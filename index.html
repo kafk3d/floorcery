@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta
+      name="apple-mobile-web-app-capable"
+      content="yes"
+    />
+    <meta
+      name="mobile-web-app-capable"
+      content="yes"
+    />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="default"
+    />
+    <meta
+      name="theme-color"
+      content="#fafafa"
+    />
+    <meta
+      name="description"
+      content="Floorcery is an open-source 2D and 3D interior design studio, with live MCP tools for agents."
+    />
+    <title>Floorcery — Interior design studio</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      sizes="64x64"
+      href="/favicon.svg"
+    />
+  </head>
+  <body>
+    <div id="app"></div>
+    <div
+      id="toast"
+      role="status"
+      class="pointer-events-none fixed bottom-24 left-1/2 z-50 -translate-x-1/2 translate-y-3 rounded-xl bg-zinc-900 px-4 py-3 text-sm text-white opacity-0 shadow-lg transition-all [&.show]:translate-y-0 [&.show]:opacity-100"
+    ></div>
+    <script
+      type="module"
+      src="/src/main.js"
+    ></script>
+  </body>
+</html>

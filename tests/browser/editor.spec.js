@@ -1,0 +1,405 @@
+import { test, expect } from '@playwright/test';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { normalizeArchitecture } from '../../src/architecture/adapters/legacyLayoutAdapter.js';
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('floorplan:guide-enabled:v1', '0');
+    localStorage.setItem('floorplan:guide-seen:v1', '1');
+  });
+});
+test('editor boots, filters furniture, resizes panels and switches locales without loading 3D', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('#gFurn .furn').first()).toBeVisible();
+  await expect(page.locator('#brandTitle')).toHaveText('Floorcery');
+  expect(
+    await page.evaluate(() =>
+      performance.getEntriesByType('resource').some((entry) => entry.name.includes('/threeScene')),
+    ),
+  ).toBe(false);
+  await page.getByRole('searchbox', { name: 'Search furniture', exact: true }).fill('sofa');
+  await expect(page.locator('#lib .item:visible')).not.toHaveCount(0);
+  await expect(page.locator('#lib .item:visible').first()).toContainText('Sofa');
+  const separator = page.getByRole('separator', { name: 'Resize furniture library' });
+  await separator.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(separator).toHaveAttribute('aria-valuenow', '276');
+  await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('pl');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
+  await page.locator('#langSel select').selectOption('en');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  expect(errors).toEqual([]);
+  await page.screenshot({ path: 'test-results/floorcery-desktop.png' });
+});
+test('MCP edits the live editor atomically, captures both views, and persists across reload', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('#gFurn .furn').first()).toBeVisible();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.locator('#homeLayoutType').selectOption('empty');
+  await expect(page.locator('#layoutType')).toHaveValue('empty');
+  await page.getByRole('button', { name: 'Connect agents', exact: true }).click();
+  await page.getByRole('button', { name: 'Enable for this tab' }).click();
+  await expect(page.getByRole('button', { name: 'Agents connected', exact: true })).toBeVisible();
+  const client = new Client({ name: 'floorcery-browser-test', version: '1.0.0' });
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [resolve('mcp/server.mjs')],
+      env: { FLOORCERY_BRIDGE_CONFIG: resolve('.floorcery/test-bridge.json') },
+    }),
+  );
+  const call = async (name, args = {}) => {
+    const response = await client.callTool({ name, arguments: args });
+    if (response.isError) throw Error(JSON.stringify(response));
+    return JSON.parse(response.content[0].text);
+  };
+  try {
+    const { sessions } = await call('list_sessions');
+    const sessionId = sessions.at(-1).id;
+    const before = await call('get_project', { sessionId });
+    const catalog = await call('search_catalog', { sessionId, query: 'sofa' });
+    const input = {
+      sessionId,
+      requestId: 'browser-add-sofa',
+      expectedRevision: before.revision,
+      operations: [
+        { type: 'addFurniture', catalogId: catalog[0].id, id: 'agent-sofa', cx: 5000, cy: 5000 },
+      ],
+    };
+    const added = await call('apply_batch', input);
+    expect(added.persistence).toBe('saved');
+    await expect(page.locator('[data-fid="agent-sofa"]')).toBeVisible();
+    expect(await call('apply_batch', input)).toEqual(added);
+    const capture = await client.callTool({ name: 'capture_view', arguments: { sessionId } });
+    expect(capture.content[0].type).toBe('image');
+    expect(capture.content[0].data.length).toBeGreaterThan(1000);
+    await call('set_view', { sessionId, mode: '3d' });
+    await expect(page.locator('#view3d canvas')).toBeVisible();
+    const shot = await client.callTool({ name: 'capture_view', arguments: { sessionId } });
+    expect(shot.content[0].type).toBe('image');
+    await page.screenshot({ path: 'test-results/floorcery-3d.png' });
+    await call('undo_agent_batch', { sessionId, expectedRevision: added.revision });
+    const undone = await call('get_project', { sessionId });
+    expect(undone.project.furniture).toEqual(before.project.furniture);
+    const saved = await call('apply_batch', {
+      ...input,
+      requestId: 'browser-save-sofa',
+      expectedRevision: undone.revision,
+    });
+    expect(saved.persistence).toBe('saved');
+    await page.reload();
+    await expect(page.locator('[data-fid="agent-sofa"]')).toBeVisible();
+    expect(errors).toEqual([]);
+  } finally {
+    await client.close();
+  }
+});
+test('mobile layout keeps the canvas and tools accessible without page overflow', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await expect(page.locator('#gFurn .furn').first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: 'test-results/floorcery-mobile.png' });
+});
+
+test('icon tooltips support hover, keyboard focus, translated labels and viewport edges', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('#gFurn .furn').first()).toBeVisible();
+  const settings = page.locator('.ribbon-help-button[data-icon="settings"]');
+  await settings.hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Settings');
+  const bounds = await page.getByRole('tooltip').boundingBox();
+  expect(bounds.x).toBeGreaterThanOrEqual(0);
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(1440);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('tooltip')).toHaveCount(0);
+  await page.locator('#langSel select').selectOption('pl');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
+  const polish = JSON.parse(readFileSync('src/i18n/pl.json', 'utf8'));
+  await page.keyboard.press('Tab');
+  await settings.focus();
+  await expect(page.getByRole('tooltip')).toHaveText(polish['ui.tutorial.settings.2']);
+  await expect(settings).toHaveAttribute(
+    'aria-describedby',
+    await page.getByRole('tooltip').getAttribute('id'),
+  );
+});
+
+test('compact side rails keep category placement, live property edits and undo working', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('#gFurn .furn').first()).toBeVisible();
+  const initialCount = await page.locator('#gFurn .furn').count();
+  const library = page.locator('aside.lib'),
+    inspector = page.locator('aside.right');
+  await page.getByRole('searchbox', { name: 'Search furniture', exact: true }).fill('sofa');
+  await library.locator('.panel-heading button').click();
+  await inspector.locator('.panel-heading button').click();
+  expect((await library.boundingBox()).width).toBe(52);
+  expect((await inspector.boundingBox()).width).toBe(52);
+  await library.getByRole('button', { name: 'Bedroom', exact: true }).hover();
+  const bedroom = page.getByRole('region', { name: 'Bedroom', exact: true });
+  await expect(bedroom).toBeVisible();
+  await expect(bedroom.locator('.item:visible')).toHaveCount(12);
+  await library.getByRole('button', { name: 'Bedroom', exact: true }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(bedroom.locator('.item').first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#gFurn .furn')).toHaveCount(initialCount + 1);
+  await inspector.getByRole('button', { name: 'Furniture Properties', exact: true }).focus();
+  const properties = page.getByRole('region', { name: 'Furniture Properties', exact: true });
+  await expect(properties).toBeVisible();
+  const originalName = await properties.locator('#fName').inputValue();
+  await properties.locator('#fName').fill('Reading nook bed');
+  await properties.locator('#fName').press('Tab');
+  await expect(properties.locator('#fName')).toHaveValue('Reading nook bed');
+  await expect(page.locator('#panel')).toHaveCount(1);
+  await page.locator('#undo').click();
+  await inspector.getByRole('button', { name: 'Furniture Properties', exact: true }).hover();
+  await expect(properties.locator('#fName')).toHaveValue(originalName);
+  await page.locator('#undo').click();
+  await expect(page.locator('#gFurn .furn')).toHaveCount(initialCount);
+  await page.reload();
+  await expect(page.locator('#gFurn .furn').first()).toBeVisible();
+  await expect(library).toHaveAttribute('data-collapsed', 'true');
+  await expect(inspector).toHaveAttribute('data-collapsed', 'true');
+  await library.getByRole('button', { name: /^Show library/ }).click();
+  await expect(library).toHaveAttribute('data-collapsed', 'false');
+  await inspector.getByRole('button', { name: 'Room Areas', exact: true }).focus();
+  const areas = page.getByRole('region', { name: 'Room Areas', exact: true });
+  await expect(areas.locator('table:visible')).toHaveCount(1);
+  await areas.getByRole('button', { name: /^Show properties/ }).click();
+  await expect(inspector.locator('#panel')).toBeVisible();
+  await expect(inspector).toHaveAttribute('data-collapsed', 'false');
+  expect(errors).toEqual([]);
+});
+
+test('touch users can open category flyouts and expand panels within the mobile viewport', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  try {
+    await page.addInitScript(() => {
+      localStorage.setItem('floorplan:guide-enabled:v1', '0');
+      localStorage.setItem('floorplan:guide-seen:v1', '1');
+    });
+    await page.goto('http://localhost:5274');
+    await expect(page.locator('#gFurn .furn').first()).toBeVisible();
+    const library = page.locator('aside.lib');
+    expect((await library.boundingBox()).width).toBe(44);
+    await library.getByRole('button', { name: 'Dining & Kitchen', exact: true }).tap();
+    const kitchen = page.getByRole('region', { name: 'Dining & Kitchen', exact: true });
+    await expect(kitchen.locator('.item:visible').first()).toBeVisible();
+    const bounds = await kitchen.boundingBox();
+    expect(bounds.x).toBeGreaterThanOrEqual(0);
+    expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
+    await kitchen.getByRole('button', { name: /^Show library/ }).tap();
+    await expect(library).toHaveAttribute('data-collapsed', 'false');
+    await expect(library.getByRole('searchbox')).toBeVisible();
+    await library.locator('.panel-heading button').tap();
+    await expect(library).toHaveAttribute('data-collapsed', 'true');
+    const inspector = page.locator('aside.right');
+    await inspector.getByRole('button', { name: 'Room Areas', exact: true }).tap();
+    const areas = page.getByRole('region', { name: 'Room Areas', exact: true });
+    await expect(areas.locator('table:visible')).toHaveCount(1);
+    expect((await areas.boundingBox()).x).toBeGreaterThanOrEqual(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      390,
+    );
+  } finally {
+    await context.close();
+  }
+});
+
+test('window dimensions and detailed furniture properties work through the editor, MCP and 3D', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('#gFurn .furn').first()).toBeVisible();
+  const project = JSON.parse(readFileSync('src/layouts/EmptyLayout.json', 'utf8'));
+  project.architecture.walls = [
+    [0, -200, 3000, 0, 'e'],
+    [4200, -200, 8000, 0, 'e'],
+    [-200, -200, 0, 6200, 'e'],
+    [8000, -200, 8200, 6200, 'e'],
+    [0, 6000, 8000, 6200, 'e'],
+  ];
+  project.architecture = normalizeArchitecture(project.architecture);
+  project.architecture.wallSegments.forEach((wall) => (wall.height = 2500));
+  project.furniture = [
+    {
+      id: 'review-window',
+      type: 'windowbuilt',
+      name: 'North window',
+      cx: 3600,
+      cy: -100,
+      w: 1200,
+      d: 200,
+      rot: 0,
+      color: '#eaf5fb',
+    },
+  ];
+  await page.locator('#fileIn').setInputFiles({
+    name: 'window-review.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(project)),
+  });
+  await expect(page.locator('#gFurn [data-fid="review-window"]')).toBeVisible();
+  await page.getByRole('button', { name: 'Connect agents', exact: true }).click();
+  await page.getByRole('button', { name: 'Enable for this tab' }).click();
+  await expect(page.getByRole('button', { name: 'Agents connected', exact: true })).toBeVisible();
+  const client = new Client({ name: 'floorcery-window-review', version: '1.0.0' });
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [resolve('mcp/server.mjs')],
+      env: { FLOORCERY_BRIDGE_CONFIG: resolve('.floorcery/test-bridge.json') },
+    }),
+  );
+  const call = async (name, args = {}) => {
+    const result = await client.callTool({ name, arguments: args });
+    if (result.isError) throw Error(JSON.stringify(result));
+    return JSON.parse(result.content[0].text);
+  };
+  try {
+    const { sessions } = await call('list_sessions');
+    const sessionId = sessions.at(-1).id;
+    const before = await call('get_project', { sessionId });
+    expect(before.project.architecture.wallSegments.every((wall) => wall.height === 2500)).toBe(
+      true,
+    );
+    const [counter] = await call('search_catalog', { sessionId, query: 'Kitchen Counter' });
+    const [radiator] = await call('search_catalog', { sessionId, query: 'radiator' });
+    const [pipes] = await call('search_catalog', { sessionId, query: 'pipes' });
+    await call('apply_batch', {
+      sessionId,
+      expectedRevision: before.revision,
+      requestId: 'review-window-properties',
+      operations: [
+        {
+          type: 'updateFurniture',
+          id: 'review-window',
+          patch: {
+            sillHeight: 800,
+            windowHeight: 1200,
+            sections: 3,
+            sillProjection: 100,
+            sillThickness: 30,
+            sillExtend: 60,
+          },
+        },
+        { type: 'addFurniture', catalogId: counter.id, id: 'review-counter', cx: 2600, cy: 1500 },
+        {
+          type: 'updateFurniture',
+          id: 'review-counter',
+          patch: { h: 900, uppers: false, fixtures: false },
+        },
+        { type: 'addFurniture', catalogId: radiator.id, id: 'review-radiator', cx: 3600, cy: 150 },
+        { type: 'updateFurniture', id: 'review-radiator', patch: { h: 600, elev: 150 } },
+        { type: 'addFurniture', catalogId: pipes.id, id: 'review-pipes', cx: 500, cy: 400 },
+        {
+          type: 'updateFurniture',
+          id: 'review-pipes',
+          patch: { h: 2500, count: 8, vertical: false, elev: 200 },
+        },
+      ],
+    });
+    await page.locator('#gFurn [data-fid="review-window"]').click({ force: true });
+    const sill = page.locator('[data-furniture-property="sillHeight"]');
+    await expect(sill).toHaveValue('800');
+    await sill.fill('900');
+    await sill.press('Tab');
+    await expect(page.locator('[data-furniture-property="windowHeight"]')).toHaveValue('1200');
+    await page.locator('#gFurn [data-fid="review-counter"]').click({ force: true });
+    await expect(page.locator('[data-furniture-property="fixtures"]')).not.toBeChecked();
+    await expect(page.locator('[data-furniture-property="uppers"]')).not.toBeChecked();
+    await page.locator('#undo').click();
+    await page.locator('#gFurn [data-fid="review-window"]').click({ force: true });
+    await expect(page.locator('[data-furniture-property="sillHeight"]')).toHaveValue('800');
+    await page.locator('#gFurn [data-fid="review-pipes"]').click({ force: true });
+    await expect(page.locator('[data-furniture-property="h"]')).toHaveCount(0);
+    await expect(page.locator('[data-furniture-property="elev"]')).toHaveValue('200');
+    await page.locator('[data-furniture-property="vertical"]').check();
+    await expect(page.locator('[data-furniture-property="h"]')).toHaveValue('2500');
+    await expect(page.locator('[data-furniture-property="elev"]')).toHaveCount(0);
+    await call('set_view', { sessionId, mode: '3d' });
+    const screenshot = await client.callTool({ name: 'capture_view', arguments: { sessionId } });
+    const models = await page.evaluate(async () => {
+      const { createFurniturePreviewModel } = await import('/src/scenes/threeScene.js');
+      function inspect(item, properties) {
+        const model = createFurniturePreviewModel(item, properties);
+        model.updateMatrixWorld(true);
+        let min = Infinity,
+          max = -Infinity,
+          valid = true;
+        model.traverse((object) => {
+          if (!object.geometry) return;
+          const positions = object.geometry.getAttribute('position');
+          valid &&= Array.from(positions.array).every(Number.isFinite);
+          object.geometry.computeBoundingBox();
+          const bounds = object.geometry.boundingBox.clone().applyMatrix4(object.matrixWorld);
+          min = Math.min(min, bounds.min.y);
+          max = Math.max(max, bounds.max.y);
+        });
+        return { height: max - min, valid };
+      }
+      return {
+        fridge: inspect(['fridge', 'Fridge', 600, 600, '#eeeeee'], { h: 1200, integrated: true }),
+        pipes: inspect(['pipe', 'Pipes', 10, 10, '#eeeeee'], { h: 2500, count: 8 }),
+        counter: inspect(['counter', 'Counter', 1800, 600, '#eeeeee'], {
+          h: 400,
+          uppers: false,
+          fixtures: false,
+        }),
+      };
+    });
+    expect(models.fridge.height).toBeCloseTo(1.2, 2);
+    expect(models.fridge.valid && models.pipes.valid && models.counter.valid).toBe(true);
+    expect(screenshot.content[0].type).toBe('image');
+    await page.screenshot({ path: 'test-results/floorcery-window-review.png' });
+    const after = await call('get_project', { sessionId });
+    expect(after.project.furniture.find((item) => item.id === 'review-window').sections).toBe(3);
+    expect(errors).toEqual([]);
+  } finally {
+    await client.close();
+  }
+});
+
+test('agent documentation is available as a readable page and plain text resources', async ({
+  page,
+}) => {
+  await page.goto('/agents/');
+  await expect(
+    page.getByRole('heading', { name: 'A live connection to your interior.' }),
+  ).toBeVisible();
+  for (const path of ['/llms.txt', '/llms-full.txt', '/agents.md', '/docs/mcp.md']) {
+    const response = await page.request.get(path);
+    expect(response.ok()).toBe(true);
+    expect(await response.text()).toContain('Floorcery');
+  }
+});

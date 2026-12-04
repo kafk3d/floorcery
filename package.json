@@ -1,0 +1,47 @@
+{
+  "name": "floorcery",
+  "version": "2.0.0",
+  "private": true,
+  "description": "An open-source interior design studio with live MCP tools for agents",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/prepare-public.mjs && vite",
+    "build": "node scripts/prepare-public.mjs && vite build",
+    "preview": "vite preview",
+    "test:architecture": "node --test tests/*.test.js",
+    "test:i18n": "node scripts/check-i18n.mjs && node scripts/check-localized-content.mjs",
+    "test:i18n:english": "node scripts/check-english-regression.mjs",
+    "test": "npm run check:source && npm run test:architecture && npm run test:i18n && npm run test:i18n:english",
+    "test:e2e": "playwright test",
+    "mcp": "node mcp/server.mjs",
+    "agent:bridge": "node mcp/bridge.mjs",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "check:source": "node scripts/check-source.mjs",
+    "mcp:setup": "node scripts/setup-mcp.mjs",
+    "brand:icons": "node scripts/build-icons.mjs"
+  },
+  "dependencies": {
+    "@floating-ui/vue": "^2.0.1",
+    "@lucide/vue": "^1.87.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "three": "^0.160.1",
+    "vue": "^3.5.13",
+    "ws": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@babel/parser": "^7.29.17",
+    "@playwright/test": "^1.65.2",
+    "@resvg/resvg-js": "^2.6.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-vue": "^5.2.0",
+    "@vue/compiler-sfc": "^3.5.47",
+    "oxfmt": "^0.81.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^6.0.7"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

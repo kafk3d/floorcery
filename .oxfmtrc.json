@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  "tabWidth": 2,
+  "singleQuote": true,
+  "semi": true,
+  "vueIndentScriptAndStyle": false,
+  "sortTailwindcss": {
+    "stylesheet": "./src/styles/floorcery.css"
+  },
+  "ignorePatterns": [
+    "node_modules/**",
+    "dist/**",
+    "package-lock.json",
+    "test-results/**",
+    ".floorcery/**",
+    ".idea/**"
+  ],
+  "htmlWhitespaceSensitivity": "ignore",
+  "singleAttributePerLine": true
+}

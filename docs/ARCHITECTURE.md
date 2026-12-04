@@ -1,0 +1,53 @@
+# Floorcery architecture
+
+The Vue application owns the interface, the project document owns design data, and the existing SVG/Three.js renderers display that document. Projects retain compatibility with the upstream JSON format and browser storage keys.
+
+## Editing boundary
+
+`src/editor/editorApi.js` validates declarative operations and prepares an entire batch against a plain draft. `src/editor/planEditor.js` connects that API to the existing command system, geometry working copies, history, rendering, and save queue. The API does not depend on Vue, DOM elements, or Three.js.
+
+`createCommandSystem` remains the shared transaction boundary for UI edits, pointer drags, and agent batches. Agent changes are committed through it rather than by simulating clicks. Expected revisions prevent writes based on stale documents, and request IDs make identical retries safe during a page lifetime.
+
+The first API supports furnishing and floor finishes. Architectural geometry continues through the established wall/opening tools. Extracting those tools into the same declarative interface is the next architectural step.
+
+## Live bridge
+
+```mermaid
+flowchart LR
+    Client[MCP client] <-->|stdio| MCP[Node MCP server]
+    MCP <-->|Authenticated loopback HTTP| Bridge[Local bridge]
+    Bridge <-->|Authenticated WebSocket| Browser[Enabled browser tab]
+    Browser --> API[Validated editing API]
+    API --> Commands[Command system and history]
+    Commands --> State[Project document]
+    State --> Views[SVG and Three.js views]
+    State --> Storage[Local saves and backups]
+```
+
+The Vite plugin starts and cleans up its own bridge. Its port and credentials remain outside version control. Browser tabs opt in separately; server tools require their explicit IDs.
+
+## Interface and styling
+
+Vue templates and legacy generated markup use inline Tailwind utilities, including responsive variants and arbitrary values. `src/styles/floorcery.css` is restricted to Tailwind imports, theme tokens, and document defaults. Components have no custom style blocks or `@apply` rules.
+
+`ToolButton` and `AppIcon` provide consistent toolbar controls and a curated Lucide icon set. Semantic classes and IDs retained in older markup are behavioral hooks rather than stylesheet selectors. Runtime geometry and user-selected colors still require dynamic SVG attributes or style values.
+
+`CollapsiblePanel` keeps a narrow category or inspector rail when collapsed. Floating UI positions section flyouts beside each rail. Vue Teleport moves the original panel content into the flyout, preserving existing control bindings and unique IDs. Desktop collapse preferences retain the upstream storage key; mobile panels expand independently. Hover, keyboard focus, arrow keys, and touch all provide access to the same live controls.
+
+The source uses English labels, names, errors, and identifiers. Dedicated locale, compatibility, and multilingual test-fixture data retain other languages. Source comments are omitted; architectural context belongs in documentation.
+
+## Loading and rendering
+
+Only the active locale is loaded alongside the English catalog. Three.js, custom-model management, and furniture previews load when requested. The 3D loop avoids drawing an unchanged idle scene and respects reduced-motion preferences during view transitions.
+
+Further renderer work should use measured fixtures: update only changed furniture, share appropriate GPU resources, and avoid rebuilding architecture during furniture-only changes.
+
+## Verification
+
+Node tests cover geometry, history, backups, API transactions, revision conflicts, retries, and authenticated bridge routing. Playwright exercises editor loading, furniture search, panel sizing, locale changes, compact-rail placement and property edits, touch flyouts, mobile bounds, and a real stdio MCP client editing the live browser, capturing views, undoing, and reloading saved edits.
+
+## Host integrations
+
+`prepareBatch` is the pure command preparation boundary shared by editor integrations. It validates every operation before returning a draft; it never mutates the original project. `validateProject` bounds imported snapshots while retaining legacy extensions. Catalog entries keep their compatible local IDs and also expose stable, versioned asset identities.
+
+`getEditorHost` resolves when the editor is ready and provides trusted application code with project snapshots, validated replacements, interaction state, capture, and view controls. Replacements go through the editor command system and remain undoable. This module does not expose a network endpoint. Local MCP continues to require the authenticated loopback bridge and an explicitly selected browser session.

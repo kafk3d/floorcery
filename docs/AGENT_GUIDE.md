@@ -1,0 +1,48 @@
+# Floorcery agent guide
+
+Floorcery is an open-source interior editor at https://app.floorcery.crapify.me. The hosted editor runs entirely in the browser. The live MCP connection currently requires a local checkout, a running development server, and an explicitly enabled browser tab.
+
+## Set up the local editor
+
+```sh
+git clone https://github.com/kafk3d/floorcery.git
+cd floorcery
+nvm install
+npm ci
+npm run dev
+```
+
+Open the Local URL printed by Vite. Choose **Connect agents**, then **Enable for this tab**. Do not select or overwrite a visitor's existing design without their instruction.
+
+For Codex, run `npm run mcp:setup`, then reconnect MCP or start a new session. For other MCP clients, configure a stdio server with a supported Node executable as `command` and the absolute path to `mcp/server.mjs` as its sole argument. The MCP server discovers its bridge relative to the checkout; no token should be pasted into a prompt or client config.
+
+## Editing workflow
+
+1. Call `list_sessions` and choose the intended browser tab by its returned ID.
+2. Read `get_project`. Retain its revision and actual object/room IDs.
+3. Use `search_catalog` to discover catalog IDs and supported property ranges. Never invent IDs.
+4. Plan against room polygons and furniture footprints in millimetres. X increases rightward; Y increases downward. Positions are object centers and rotations are clockwise degrees.
+5. Apply a small `apply_batch` with the current `expectedRevision` and a unique `requestId`. Add furniture, then update its detailed properties in the same batch if needed. One accepted batch creates one undo step.
+6. Read `diagnostics` and inspect `capture_view` in 2D and 3D. Explain overlaps that are intentional, such as a table on a rug.
+7. Check the returned persistence status before reporting that a design is saved.
+
+Furniture properties include supported heights, appliance options, radiator/access-panel elevations, pipe counts and orientation, and window sill/frame dimensions. `search_catalog` returns per-type property descriptors with values and limits. Fields unsupported by an object's type are rejected. Existing window objects can be configured through `updateFurniture`; creating wall/room geometry remains an editor workflow.
+
+On `REVISION_CONFLICT`, reread and reconsider the edit. On `BUSY`, wait for the user interaction to finish. If a response is lost, retry an identical batch with the same request ID. Request deduplication lasts only for the current page lifetime. After a reload, inspect state before retrying.
+
+Use `undo_agent_batch` only for the latest unchanged agent batch. It refuses to erase intervening manual work. Disconnecting or reloading a tab revokes access until the user enables it again.
+
+## Design review
+
+Measure clearances from the actual project, not from example notes. Walkway widths, bed access, door swings, and radiator clearances depend on the layout and object placement. Diagnostics provide advisory collision and clearance findings; they do not certify room connectivity, building regulations, or construction readiness.
+
+Use project wall heights when reviewing windows and ceilings. Window masonry infill is restricted to hosted windows or windows bounded by neighboring wall segments. Freestanding windows must not generate new walls.
+
+## Public discovery
+
+- `/llms.txt` links to the concise documentation index.
+- `/llms-full.txt` contains the complete agent guide and MCP reference.
+- `/agents/` is the setup page for people.
+- `/agents.md` and `/docs/mcp.md` provide plain Markdown.
+
+These are documentation resources, not tool endpoints. The MCP server in this repository edits local designs; hosted services are maintained separately.

@@ -1,0 +1,18 @@
+# Floorcery
+
+> Open-source 2D and 3D interior editor. Projects live in the visitor's browser. The hosted app is available at https://app.floorcery.crapify.me.
+
+## Guides
+
+- [Agent guide](https://app.floorcery.crapify.me/agents.md): Setup, supported operations, coordinates, validation, and recommended editing workflow.
+- [MCP reference](https://app.floorcery.crapify.me/docs/mcp.md): Local stdio server configuration, tools, revisions, persistence, and retry contracts.
+- [Complete agent documentation](https://app.floorcery.crapify.me/llms-full.txt): Both guides in one text resource.
+- [Human-readable setup](https://app.floorcery.crapify.me/agents/): Quick start and connection options.
+
+## Source
+
+- [Public repository](https://github.com/kafk3d/floorcery): Installation, code, tests, and upstream attribution.
+
+## Connection model
+
+The public website does not expose a remote MCP endpoint or server-side project storage. The Floorcery MCP server runs locally and controls only browser tabs that explicitly enable agent access in the local development app. Never send local bridge credentials to the public website or assume a cloud agent can access a visitor's browser storage.

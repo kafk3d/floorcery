@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1"
+    />
+    <meta
+      name="description"
+      content="Connect an agent to Floorcery's live local editor through MCP. Setup, tools, coordinates, and safe editing workflow."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="/favicon.svg"
+    />
+    <title>Agent setup — Floorcery</title>
+  </head>
+  <body class="h-auto min-h-dvh overflow-x-hidden overflow-y-auto bg-zinc-50 text-base antialiased">
+    <header class="border-b border-zinc-200 bg-white">
+      <nav
+        class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-5"
+        aria-label="Main navigation"
+      >
+        <a
+          href="/"
+          class="flex items-center gap-3 text-lg font-semibold tracking-tight text-zinc-900 no-underline"
+        >
+          <img
+            src="/src/assets/floorcery-mark.svg"
+            alt=""
+            width="40"
+            height="40"
+          />
+          Floorcery
+        </a>
+        <a
+          href="/"
+          class="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white no-underline hover:bg-zinc-700"
+        >
+          Open editor
+        </a>
+      </nav>
+    </header>
+    <main class="mx-auto max-w-5xl px-6 py-14 sm:py-20">
+      <p class="mb-4 text-sm font-semibold tracking-wide text-studio-700">WORK WITH AN AGENT</p>
+      <h1
+        class="max-w-3xl text-4xl leading-tight font-semibold tracking-tight text-zinc-900 sm:text-5xl"
+      >
+        A live connection to your interior.
+      </h1>
+      <p class="mt-6 max-w-2xl text-lg leading-relaxed text-zinc-500">
+        Let an agent arrange furniture, tune dimensions and finishes, and inspect your design in 2D
+        and 3D. Changes appear in your local editor and stay undoable.
+      </p>
+      <section
+        class="mt-10 rounded-2xl border border-studio-100 bg-linear-to-br from-studio-50 to-white p-6 sm:p-8"
+        aria-labelledby="connection-model"
+      >
+        <h2
+          id="connection-model"
+          class="text-lg font-semibold"
+        >
+          Your browser owns the project
+        </h2>
+        <p class="mt-3 max-w-3xl leading-relaxed text-zinc-600">
+          The public editor stores designs in your browser. Live MCP access uses a local checkout
+          and an explicitly enabled tab. This website provides the app and documentation; it does
+          not expose a remote MCP endpoint or upload your project to a cloud database.
+        </p>
+      </section>
+      <div class="mt-12 grid gap-10 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <section
+          aria-labelledby="quick-start"
+          class="min-w-0"
+        >
+          <h2
+            id="quick-start"
+            class="text-2xl font-semibold tracking-tight"
+          >
+            Connect in a few steps
+          </h2>
+          <ol
+            class="mt-6 list-decimal space-y-6 pl-5 text-zinc-600 marker:font-medium marker:text-studio-700"
+          >
+            <li class="pl-2">
+              <h3 class="font-semibold text-zinc-900">Start Floorcery locally</h3>
+              <pre
+                class="mt-3 overflow-x-auto rounded-xl bg-zinc-900 p-5 text-sm leading-7 text-zinc-100"
+              ><code>git clone https://github.com/kafk3d/floorcery.git
+cd floorcery
+nvm install
+npm ci
+npm run dev</code></pre>
+            </li>
+            <li class="pl-2">
+              <h3 class="font-semibold text-zinc-900">Register the MCP server</h3>
+              <p class="mt-2 leading-relaxed">
+                For Codex, run
+                <code class="rounded bg-zinc-100 px-1.5 py-0.5 text-sm text-zinc-800">
+                  npm run mcp:setup
+                </code>
+                , then reconnect MCP or start a new session. Other clients can launch
+                <code class="text-sm text-zinc-800">mcp/server.mjs</code>
+                with Node using its absolute path.
+              </p>
+            </li>
+            <li class="pl-2">
+              <h3 class="font-semibold text-zinc-900">Enable the intended tab</h3>
+              <p class="mt-2 leading-relaxed">
+                Open Vite's Local URL. Choose
+                <strong class="font-medium text-zinc-800">Connect agents</strong>
+                , then
+                <strong class="font-medium text-zinc-800">Enable for this tab</strong>
+                . Ask the agent to list sessions and read the project before editing.
+              </p>
+            </li>
+          </ol>
+        </section>
+        <aside class="space-y-6">
+          <section
+            class="rounded-2xl border border-zinc-200 bg-white p-6"
+            aria-labelledby="capabilities"
+          >
+            <h2
+              id="capabilities"
+              class="text-lg font-semibold"
+            >
+              What agents can do
+            </h2>
+            <ul
+              class="mt-4 list-disc space-y-3 pl-5 text-sm leading-relaxed text-zinc-600 marker:text-studio-600"
+            >
+              <li>Find furniture and discover supported property ranges.</li>
+              <li>Add, move, rotate, resize, and remove objects in validated batches.</li>
+              <li>
+                Configure supported furniture heights, appliance options, and existing windows.
+              </li>
+              <li>Change room names and flooring materials.</li>
+              <li>
+                Inspect advisory clearances, capture views, and undo the latest unchanged agent
+                batch.
+              </li>
+            </ul>
+          </section>
+          <section
+            class="rounded-2xl border border-zinc-200 bg-white p-6"
+            aria-labelledby="agent-resources"
+          >
+            <h2
+              id="agent-resources"
+              class="text-lg font-semibold"
+            >
+              For people and agents
+            </h2>
+            <div class="mt-4 flex flex-col gap-3 text-sm">
+              <a
+                class="text-studio-700 underline decoration-studio-100 underline-offset-4 hover:decoration-studio-600"
+                href="/agents.md"
+              >
+                Agent workflow and design review
+              </a>
+              <a
+                class="text-studio-700 underline decoration-studio-100 underline-offset-4 hover:decoration-studio-600"
+                href="/docs/mcp.md"
+              >
+                MCP tools and connection reference
+              </a>
+              <a
+                class="text-studio-700 underline decoration-studio-100 underline-offset-4 hover:decoration-studio-600"
+                href="/llms.txt"
+              >
+                llms.txt documentation index
+              </a>
+              <a
+                class="text-studio-700 underline decoration-studio-100 underline-offset-4 hover:decoration-studio-600"
+                href="https://github.com/kafk3d/floorcery"
+              >
+                Source code on GitHub
+              </a>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <footer class="mx-auto max-w-5xl border-t border-zinc-200 px-6 py-8 text-sm text-zinc-500">
+      Open source. Local projects. Explicit agent access.
+    </footer>
+    <script
+      type="module"
+      src="/src/agents.js"
+    ></script>
+  </body>
+</html>

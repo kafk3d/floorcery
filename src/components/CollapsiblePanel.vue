@@ -1,0 +1,302 @@
+<template>
+  <aside
+    ref="aside"
+    class="relative row-start-2 flex min-h-0 w-full min-w-0 flex-col border-zinc-200 bg-white max-[1100px]:z-30"
+    :class="[
+      side === 'left' ? 'lib col-start-1 border-r' : 'right col-start-3 border-l',
+      !collapsed && 'open max-[1100px]:w-[min(320px,calc(100vw-64px))] max-[1100px]:shadow-xl',
+      side === 'left' ? 'justify-self-start' : 'justify-self-end',
+    ]"
+    :aria-label="title"
+    :data-collapsed="collapsed"
+  >
+    <div
+      v-show="!collapsed"
+      class="panel-heading flex shrink-0 items-center justify-between gap-2 border-b border-zinc-100 bg-linear-to-b from-white to-zinc-50/50 py-2 pr-2 pl-4"
+    >
+      <h2 class="m-0 text-sm font-semibold">{{ title }}</h2>
+      <button
+        type="button"
+        class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+        :aria-label="collapseLabel"
+        aria-expanded="true"
+        :aria-controls="contentId"
+        @click="collapse"
+      >
+        <AppIcon
+          :name="side === 'left' ? 'chevrons-left' : 'chevrons-right'"
+          :size="17"
+        />
+      </button>
+    </div>
+    <div
+      v-show="collapsed"
+      class="flex min-h-0 flex-1 flex-col items-center gap-1 overflow-y-auto py-2"
+      role="toolbar"
+      aria-orientation="vertical"
+      :aria-label="title"
+    >
+      <button
+        type="button"
+        class="mb-1 inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+        :aria-label="expandLabel"
+        aria-expanded="false"
+        :aria-controls="contentId"
+        @click="expand"
+      >
+        <AppIcon
+          :name="side === 'left' ? 'chevrons-right' : 'chevrons-left'"
+          :size="17"
+        />
+      </button>
+      <div class="mb-1 h-px w-5 shrink-0 bg-zinc-100"></div>
+      <button
+        v-for="(section, index) in sections"
+        :key="index"
+        type="button"
+        data-tooltip-disabled
+        class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-600 aria-expanded:bg-studio-50 aria-expanded:text-studio-700"
+        :aria-label="section.label"
+        :aria-expanded="flyoutOpen && activeIndex === index"
+        :aria-controls="flyoutId"
+        @pointerenter="hover($event, index)"
+        @pointerleave="scheduleClose"
+        @focus="show($event.currentTarget, index)"
+        @blur="scheduleClose"
+        @click="show($event.currentTarget, index)"
+        @keydown="enterSection($event, index)"
+      >
+        <AppIcon
+          :name="sectionIcons[index] || 'box'"
+          :size="19"
+        />
+      </button>
+    </div>
+    <Teleport to="body">
+      <div
+        v-show="flyoutOpen"
+        :id="flyoutId"
+        data-panel-flyout
+        ref="floating"
+        :style="floatingStyles"
+        class="z-40 flex max-h-[min(640px,calc(100dvh-24px))] w-[min(320px,calc(100vw-64px))] flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl shadow-zinc-900/10"
+        role="region"
+        tabindex="-1"
+        :aria-label="activeSection?.label || title"
+        @pointerenter="cancelClose"
+        @pointerleave="scheduleClose"
+        @focusin="cancelClose"
+        @focusout="scheduleClose"
+      >
+        <div
+          class="flex shrink-0 items-center gap-2 border-b border-zinc-100 bg-linear-to-b from-white to-zinc-50/50 py-2 pr-2 pl-4"
+        >
+          <AppIcon
+            :name="sectionIcons[activeIndex] || 'box'"
+            :size="16"
+            class="text-zinc-400"
+          />
+          <h2 class="min-w-0 flex-1 text-sm font-semibold">{{ activeSection?.label }}</h2>
+          <button
+            type="button"
+            class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+            :aria-label="expandLabel"
+            @click="expand"
+          >
+            <AppIcon
+              :name="side === 'left' ? 'panel-left' : 'panel-right'"
+              :size="17"
+            />
+          </button>
+        </div>
+        <div
+          ref="flyoutHost"
+          class="min-h-0 overflow-y-auto overscroll-contain"
+        ></div>
+      </div>
+    </Teleport>
+    <Teleport
+      :to="flyoutHost || 'body'"
+      :disabled="!flyoutOpen"
+    >
+      <div
+        v-show="!collapsed || flyoutOpen"
+        :id="contentId"
+        ref="content"
+        class="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+        :class="flyoutOpen && flyoutClass"
+      >
+        <slot :floating="flyoutOpen" />
+      </div>
+    </Teleport>
+    <PanelResize
+      v-show="!collapsed"
+      :side="side"
+    />
+  </aside>
+</template>
+<script setup>
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useId, watch } from 'vue';
+import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue';
+import { t } from '../i18n/index.js';
+import { isPanelCollapsed, setPanelOpen } from '../stores/sidebarState.js';
+import AppIcon from './AppIcon.vue';
+import PanelResize from './PanelResize.vue';
+
+const props = defineProps({
+  side: { type: String, required: true },
+  title: { type: String, required: true },
+  sectionSelector: { type: String, required: true },
+  labelSelector: { type: String, default: 'h3' },
+  sectionIcons: { type: Array, default: () => [] },
+  flyoutClass: { type: String, default: '' },
+});
+const aside = ref(null),
+  content = ref(null),
+  floating = ref(null),
+  flyoutHost = ref(null);
+const reference = shallowRef(null),
+  sections = shallowRef([]),
+  activeIndex = ref(null);
+const collapsed = computed(() => isPanelCollapsed(props.side));
+const activeSection = computed(() => sections.value[activeIndex.value]);
+const flyoutOpen = computed(() => collapsed.value && !!activeSection.value);
+const contentId = useId(),
+  flyoutId = useId();
+const expandLabel = computed(() =>
+  t(props.side === 'left' ? 'ui.ribbon.title.library.show' : 'ui.ribbon.title.properties.show'),
+);
+const collapseLabel = computed(() =>
+  t(props.side === 'left' ? 'ui.ribbon.title.library.hide' : 'ui.ribbon.title.properties.hide'),
+);
+const { floatingStyles, update } = useFloating(reference, floating, {
+  placement: props.side === 'left' ? 'right-start' : 'left-start',
+  strategy: 'fixed',
+  middleware: [offset(8), flip(), shift({ padding: 12 })],
+});
+const originalStates = new Map();
+let timer, observer, cleanup;
+
+function cancelClose() {
+  clearTimeout(timer);
+}
+function close() {
+  cancelClose();
+  activeIndex.value = null;
+}
+function scheduleClose(event) {
+  if (event?.pointerType === 'touch') return;
+  cancelClose();
+  timer = setTimeout(() => {
+    if (
+      floating.value?.contains(document.activeElement) ||
+      floating.value?.matches(':hover') ||
+      reference.value?.matches(':hover')
+    )
+      return;
+    close();
+  }, 180);
+}
+function show(button, index) {
+  cancelClose();
+  reference.value = button;
+  activeIndex.value = index;
+}
+function hover(event, index) {
+  if (event.pointerType !== 'touch') show(event.currentTarget, index);
+}
+async function enterSection(event, index) {
+  if (!['Enter', ' ', props.side === 'left' ? 'ArrowRight' : 'ArrowLeft'].includes(event.key))
+    return;
+  event.preventDefault();
+  show(event.currentTarget, index);
+  await nextTick();
+  const firstControl = activeSection.value?.element.querySelector(
+    'input,select,button,[tabindex="0"]',
+  );
+  (firstControl || floating.value)?.focus();
+}
+async function expand() {
+  close();
+  setPanelOpen(props.side, true);
+  await nextTick();
+  aside.value?.querySelector('.panel-heading button')?.focus();
+}
+async function collapse() {
+  setPanelOpen(props.side, false);
+  await nextTick();
+  aside.value?.querySelector('[role="toolbar"] > button')?.focus();
+}
+function refreshSections() {
+  const found = [...content.value.querySelectorAll(props.sectionSelector)].map((element) => {
+    const heading = element.querySelector(props.labelSelector)?.cloneNode(true);
+    heading?.querySelectorAll('small').forEach((node) => node.remove());
+    return { element, label: heading?.textContent.replace(/\s+/g, ' ').trim() || props.title };
+  });
+  if (
+    found.length === sections.value.length &&
+    found.every(
+      (section, index) =>
+        section.element === sections.value[index].element &&
+        section.label === sections.value[index].label,
+    )
+  )
+    return;
+  sections.value = found;
+  if (activeIndex.value !== null && !found[activeIndex.value]) close();
+}
+function focusSection() {
+  for (const { element } of sections.value) {
+    if (!originalStates.has(element))
+      originalStates.set(element, { open: element.open, hidden: element.hidden });
+    element.toggleAttribute('data-panel-active', element === activeSection.value?.element);
+    if (element === activeSection.value?.element) {
+      element.hidden = false;
+      if (element instanceof HTMLDetailsElement) element.open = true;
+    }
+  }
+  if (content.value) content.value.scrollTop = 0;
+}
+function restoreSections() {
+  for (const [element, state] of originalStates) {
+    element.removeAttribute('data-panel-active');
+    element.hidden = state.hidden;
+    if (element instanceof HTMLDetailsElement) element.open = state.open;
+  }
+  originalStates.clear();
+}
+function outside(event) {
+  if (!aside.value?.contains(event.target) && !floating.value?.contains(event.target)) close();
+}
+function keydown(event) {
+  if (event.key !== 'Escape' || !flyoutOpen.value) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (floating.value?.contains(document.activeElement)) reference.value?.focus();
+  close();
+}
+watch(collapsed, close);
+watch([activeSection, flyoutOpen], async () => {
+  cleanup?.();
+  if (flyoutOpen.value) {
+    focusSection();
+    await nextTick();
+    if (flyoutOpen.value && reference.value && floating.value)
+      cleanup = autoUpdate(reference.value, floating.value, update);
+  } else restoreSections();
+});
+onMounted(() => {
+  observer = new MutationObserver(refreshSections);
+  observer.observe(content.value, { childList: true, subtree: true, characterData: true });
+  refreshSections();
+  document.addEventListener('pointerdown', outside, true);
+  document.addEventListener('keydown', keydown, true);
+});
+onUnmounted(() => {
+  cancelClose();
+  cleanup?.();
+  observer?.disconnect();
+  document.removeEventListener('pointerdown', outside, true);
+  document.removeEventListener('keydown', keydown, true);
+});
+</script>

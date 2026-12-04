@@ -1,0 +1,138 @@
+import { isWindow, isStandardWindow, windowSpec } from '../architecture/core/windowSpec.js';
+
+export const heightDefaults = {
+  desk: 745,
+  table: 750,
+  roundtable: 750,
+  nightstand: 500,
+  wardrobe: 2200,
+  cabinet: 850,
+  shoecab: 1000,
+  counter: 860,
+  radiator: 600,
+  wallglass: 2400,
+  fridge: 1800,
+  ovencol: 2100,
+  accesspanel: 400,
+  pipe: 2800,
+};
+const minimumHeights = {
+  desk: 200,
+  table: 200,
+  roundtable: 200,
+  nightstand: 200,
+  wardrobe: 300,
+  cabinet: 400,
+  shoecab: 300,
+  counter: 400,
+  fridge: 1200,
+  ovencol: 2000,
+};
+const field = (key, min, max, value, label = key, step = 10) => ({
+  key,
+  min,
+  max,
+  value: Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : min,
+  step,
+  label: `ui.property.${label.replace(/[A-Z]/g, (letter) => '.' + letter.toLowerCase())}`,
+  type: 'number',
+});
+const toggle = (key, value) => ({ key, value, label: `ui.property.${key}`, type: 'boolean' });
+
+export function furnitureHeight(f, fallback = heightDefaults[f.type] ?? 800) {
+  const min = minimumHeights[f.type] ?? 50;
+  return Number.isFinite(f.h) && f.h >= min ? Math.min(6000, f.h) : fallback;
+}
+export function furniturePropertyFields(f, { ceilingHeight = 2800 } = {}) {
+  const fields = [];
+  if (isWindow(f)) {
+    const spec = windowSpec(f);
+    fields.push(
+      field('sillHeight', 0, 5000, spec.sill),
+      field('windowHeight', 100, 6000, spec.height),
+    );
+    if (isStandardWindow(f))
+      fields.push(
+        field('sections', 1, 12, spec.sections, 'sections', 1),
+        field('sillProjection', 0, 1500, f.sillProjection ?? 0),
+        field('sillThickness', 5, 200, f.sillThickness ?? 30, 'sillThickness', 5),
+        field('sillExtend', 0, 500, f.sillExtend ?? 0),
+      );
+  }
+  if (Object.hasOwn(heightDefaults, f.type))
+    fields.push(
+      field(
+        'h',
+        minimumHeights[f.type] ?? 50,
+        6000,
+        furnitureHeight(f, f.type === 'pipe' ? ceilingHeight : undefined),
+        'height',
+      ),
+    );
+  if (['pipe', 'radiator', 'accesspanel'].includes(f.type))
+    fields.push(
+      field(
+        'elev',
+        0,
+        6000,
+        f.elev ?? (f.type === 'radiator' ? 150 : f.type === 'accesspanel' ? 300 : 200),
+      ),
+    );
+  if (f.type === 'pipe')
+    fields.push(
+      field('count', 1, 8, f.count ?? 2, 'count', 1),
+      toggle('vertical', f.vertical !== false),
+    );
+  if (f.type === 'fridge') fields.push(toggle('integrated', f.integrated === true));
+  if (f.type === 'shower') fields.push(toggle('enclosure', f.enclosure !== false));
+  if (f.type === 'stove') fields.push(toggle('hood', f.hood !== false));
+  if (f.type === 'counter')
+    fields.push(
+      toggle('uppers', f.uppers !== false),
+      toggle('fixtures', f.fixtures !== false),
+      toggle('handles', f.handles !== false),
+      {
+        key: 'topColor',
+        type: 'color',
+        label: 'ui.property.top.color',
+        value: f.topColor || '#f8f8f7',
+      },
+    );
+  if (f.type === 'pipe')
+    for (const field of fields) {
+      if (field.key === 'h') field.hidden = f.vertical === false;
+      if (field.key === 'elev') field.hidden = f.vertical !== false;
+    }
+  return fields;
+}
+export function validateFurnitureProperties(f, patch) {
+  const fields = new Map(furniturePropertyFields(f).map((field) => [field.key, field]));
+  const base = new Set(['name', 'cx', 'cy', 'w', 'd', 'rot', 'color', 'frameColor']);
+  for (const [key, value] of Object.entries(patch)) {
+    if (base.has(key)) continue;
+    const field = fields.get(key);
+    if (!field) throw new RangeError(`Property ${key} is not available for ${f.type}.`);
+    if (
+      field.type === 'number' &&
+      (!Number.isFinite(value) ||
+        !Number.isInteger(value) ||
+        value < field.min ||
+        value > field.max)
+    )
+      throw new RangeError(`Property ${key} must be an integer from ${field.min} to ${field.max}.`);
+    if (field.type === 'boolean' && typeof value !== 'boolean')
+      throw new TypeError(`Property ${key} must be a boolean.`);
+    if (field.type === 'color' && !/^#[0-9a-f]{6}$/i.test(value))
+      throw new TypeError(`Property ${key} must be a hex color.`);
+  }
+}
+
+export function applyFurnitureProperties(f, patch) {
+  validateFurnitureProperties(f, patch);
+  if (isWindow(f) && ('sillHeight' in patch || 'windowHeight' in patch)) {
+    const spec = windowSpec(f);
+    f.sillHeight = spec.sill;
+    f.windowHeight = spec.height;
+  }
+  Object.assign(f, patch);
+}

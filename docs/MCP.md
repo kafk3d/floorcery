@@ -1,0 +1,85 @@
+# Live agent access
+
+Floorcery exposes the open editor through a local stdio MCP server. The browser remains the authority for project state, geometry, undo, and persistence. No export/import round trip is needed.
+
+## Connection
+
+Run `npm run dev`, then enable agent access for the intended tab using the header control. Vite starts a bridge on a free loopback port and writes its credentials to the ignored `.floorcery/bridge.json` file with owner-only permissions. The MCP process discovers that file relative to its own checkout, so its working directory does not matter.
+
+For Codex, run `npm run mcp:setup` from the checkout. This creates an ignored project configuration with absolute paths to the current Node executable and server, preserving existing project settings. Reconnect MCP or open a new session afterward.
+
+Register an absolute path to `mcp/server.mjs` in your MCP client. Use a Node executable satisfying the package's engines requirement. Restart the client or refresh its MCP connections after registration.
+
+`list_sessions` returns each enabled tab's ID, title, and connection time. Every other tool requires an explicit `sessionId`. Disconnecting in the browser immediately revokes that tab's connection. Reloading requires enabling it again.
+
+This repository's MCP server controls local editor sessions. The hosted app's account services and remote MCP are maintained separately; see the [hosted agent guide](https://app.floorcery.crapify.me/agents/). Use [the local agent guide](AGENT_GUIDE.md) for the open-source workflow.
+
+The bridge accepts authenticated loopback traffic, validates the host and browser origin, and exposes a fixed list of editor methods. It does not expose file access, JavaScript evaluation, or arbitrary model URLs. The credential endpoint is available only through the local Vite server.
+
+## Tools
+
+| Tool               | Purpose                                                                   |
+| ------------------ | ------------------------------------------------------------------------- |
+| `list_sessions`    | Discover tabs that enabled agent access                                   |
+| `get_project`      | Read the project, current revision, units, room/object IDs, and materials |
+| `search_catalog`   | Find supported built-in furniture by type, name, or category              |
+| `apply_batch`      | Add, update, and remove furniture; rename rooms and change floor finishes |
+| `diagnostics`      | Inspect advisory collision, clearance, and walkway findings               |
+| `set_view`         | Switch the open editor to `2d` or `3d`                                    |
+| `capture_view`     | Read the current canvas as a PNG image                                    |
+| `undo_agent_batch` | Undo the latest agent batch if the project has not changed since it       |
+
+## Coordinates and operations
+
+Project coordinates use millimetres. X increases to the right, Y increases downward, furniture positions identify their centers, and rotation is clockwise in degrees. Read `architecture.rooms` for room polygons. The 3D renderer handles the conversion to metres and its own axes.
+
+Read the current project revision and search the catalog before writing. Use the actual IDs returned by these tools. A batch can contain up to 100 operations:
+
+```json
+{
+  "sessionId": "SESSION_FROM_LIST_SESSIONS",
+  "requestId": "living-room-layout-001",
+  "expectedRevision": 0,
+  "label": "Furnish living room",
+  "operations": [
+    {
+      "type": "addFurniture",
+      "catalogId": "CATALOG_ID_FROM_SEARCH",
+      "id": "living-sofa",
+      "cx": 5000,
+      "cy": 7000,
+      "rot": 90
+    },
+    {
+      "type": "updateFurniture",
+      "id": "living-sofa",
+      "patch": { "color": "#b8c3ab", "w": 2000 }
+    },
+    {
+      "type": "updateRoom",
+      "id": "ROOM_ID_FROM_PROJECT",
+      "patch": { "mat": "wood" }
+    }
+  ]
+}
+```
+
+Furniture updates support `name`, `cx`, `cy`, `w`, `d`, `rot`, `color`, and `frameColor`. Additions require a catalog ID; an omitted object ID is generated and returned. Removal uses `{ "type": "removeFurniture", "id": "OBJECT_ID" }`.
+
+Detailed fields depend on the object type. `search_catalog` returns its supported properties, current defaults, and numeric limits; `get_project.propertyDefinitions` describes types already in the design. Supported fields include `h`, `elev`, window `sillHeight`, `windowHeight`, `sections`, `sillProjection`, `sillThickness`, and `sillExtend`; pipe `count` and `vertical`; refrigerator `integrated`; shower `enclosure`; stove `hood`; and counter `uppers`, `fixtures`, `handles`, and `topColor`. Numeric dimensions use millimetres. Unsupported fields and invalid ranges reject the whole batch. Changing a window's sill preserves its opening height, and changing its opening height preserves its sill.
+
+All operations are validated against a draft before committing. An invalid operation leaves the project and history untouched. An accepted batch creates one undo step. Coordinates, dimensions, colors, and material IDs are constrained; collisions are advisory so users can deliberately overlap objects such as rugs and tables.
+
+Custom models, wall/room geometry creation, and automatic room-layout solving are not exposed in this first MCP toolset. Those remain editor workflows and future API additions.
+
+## Revisions, retries, and saving
+
+`REVISION_CONFLICT` means another edit happened. Read the project again, reconsider the change, and use a new request ID with the current revision. `BUSY` means a pointer interaction, transform, or view transition is underway; wait for it to finish.
+
+Use a unique `requestId` for each batch. If a response is lost, retry the identical batch with the same ID. The browser remembers applied requests for its current page lifetime and returns the original result. Reusing an ID with different arguments is rejected. After a reload, inspect state before retrying; request history is not durable across page lifetimes.
+
+The response reports `persistence: saved`, `unchanged`, or `failed`. A save failure does not roll back an otherwise successful edit. Inspect or export the design if saving fails.
+
+`undo_agent_batch` requires the revision returned by the latest agent batch. It refuses to erase intervening manual edits. The normal editor undo controls remain available for the full history.
+
+Diagnostics identify possible overlaps, insufficient clearances, and narrow passages. They do not prove route connectivity or compliance with building regulations.

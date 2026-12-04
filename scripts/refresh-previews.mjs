@@ -1,0 +1,28 @@
+import { chromium } from '@playwright/test';
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  page.setDefaultTimeout(60000);
+  await page.addInitScript(() => {
+    localStorage.setItem('floorplan:guide-enabled:v1', '0');
+    localStorage.setItem('floorplan:guide-seen:v1', '1');
+  });
+  await page.goto(process.env.FLOORCERY_PREVIEW_URL || 'http://localhost:5276');
+  await page.locator('html[data-editor-ready="true"]').waitFor();
+  await page.screenshot({ timeout: 60000, path: 'docs/assets/floorcery-2d.png' });
+  await page.getByRole('button', { name: '3D scene', exact: true }).click();
+  await page.locator('#view3d canvas').waitFor({ timeout: 45000 });
+  await page.screenshot({ timeout: 60000, path: 'docs/assets/floorcery-3d.png' });
+  await page.getByRole('tab', { name: 'View', exact: true }).click();
+  await page.locator('[data-mode="walk"]').click();
+  await page.screenshot({ timeout: 60000, path: 'docs/assets/floorcery-walk.png' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('button[data-view="2d"]').click();
+  await page.screenshot({ timeout: 60000, path: 'docs/assets/floorcery-mobile.png' });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.locator('aside.lib .panel-heading button').click();
+  await page.locator('aside.right .panel-heading button').click();
+  await page.screenshot({ timeout: 60000, path: 'docs/assets/floorcery-compact.png' });
+} finally {
+  await browser.close();
+}

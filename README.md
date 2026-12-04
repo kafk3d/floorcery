@@ -1,0 +1,81 @@
+# Floorcery
+
+An open-source interior design studio. Plan in 2D, explore in 3D, and let an agent work on your live design through MCP.
+
+Built with Vue 3, Three.js, Tailwind CSS, and Lucide. Projects stay in your browser; no account or cloud backend is required.
+
+[Open Floorcery](https://app.floorcery.crapify.me) · [Website](https://floorcery.crapify.me) · [Agent setup](https://app.floorcery.crapify.me/agents/)
+
+| 2D floor planning                                    | 3D interior preview                                  |
+| ---------------------------------------------------- | ---------------------------------------------------- |
+| ![Floorcery 2D editor](docs/assets/floorcery-2d.png) | ![Floorcery 3D editor](docs/assets/floorcery-3d.png) |
+
+<details>
+<summary>Compact workspace, walkthrough, and mobile previews</summary>
+
+![Floorcery compact rails with a category flyout](docs/assets/floorcery-compact.png)
+
+![Floorcery walkthrough](docs/assets/floorcery-walk.png)
+
+<img src="docs/assets/floorcery-mobile.png" width="320" alt="Floorcery mobile editor">
+
+</details>
+
+## Start
+
+```sh
+nvm install
+npm ci
+npm run dev
+```
+
+Open the Local URL printed by Vite. Node 24 is selected by `.nvmrc`; Node 22.12 or newer is required. For static hosting, run `npm run build` and serve `dist/`.
+
+## Features
+
+- 2D layouts, wall and opening tools, dimensions, and snapping.
+- Searchable furniture, precise properties, grouping, and resizable panels with compact icon rails and section flyouts.
+- 3D editing, walkthroughs, materials, lighting, and custom GLB models.
+- Configurable windows and sills, project-aware wall heights, detailed furniture options, radiators, pipes, and access panels.
+- Live MCP tools for furnishing, floor finishes, diagnostics, screenshots, and undo.
+- Local saves, recovery backups, design versions, and project/image exports.
+- Multilingual UI, accessible tooltips, and a quiet, canvas-focused workspace.
+
+## Connect an agent
+
+Start the local app, choose **Connect agents**, and enable access for the intended tab. For a trusted Codex project:
+
+```sh
+npm run mcp:setup
+```
+
+Reconnect MCP or open a new Codex session. Other MCP clients can launch `mcp/server.mjs` directly using its absolute path and a supported Node executable. Live agent access requires the local dev server.
+
+See [MCP setup and tools](docs/MCP.md) for client configuration and examples.
+
+The public app includes [agent instructions](https://app.floorcery.crapify.me/agents.md) and an [llms.txt index](https://app.floorcery.crapify.me/llms.txt). Live MCP edits require the local editor.
+
+## Development
+
+```sh
+npm run format
+npm run format:check
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Oxfmt handles formatting and Tailwind class order. CI checks source conventions, translations, tests, and builds. See [contributing](CONTRIBUTING.md) and [architecture](docs/ARCHITECTURE.md).
+
+Build a static app with `npm run build`. See [self-hosting](docs/SELF_HOSTING.md).
+
+This public repository contains the open-source editor and local MCP. The hosted website, accounts, remote MCP, AI services, and paid features are developed separately.
+
+## Support
+
+[![Support Floorcery on Ko-fi](https://anycrap.shop/kofi.gif)](https://ko-fi.com/kafk)
+
+## Attribution
+
+Floorcery is a fork of [ecy88214/FloorPlan-3D-OpenSource](https://github.com/ecy88214/FloorPlan-3D-OpenSource), originally inspired by [wy51ai/floorplan-3d](https://github.com/wy51ai/floorplan-3d). The original [MIT license](LICENSE) and copyright notice are preserved. Third-party assets retain their own licenses.

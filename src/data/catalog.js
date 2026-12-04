@@ -1,0 +1,168 @@
+export const MATS = {
+  wood: { name: 'Oak Flooring', price: 320, sw: '#eedecb' },
+  walnut: { name: 'Walnut Flooring', price: 380, sw: '#bda188' },
+  tile800: { name: '800 Tile', price: 220, sw: '#f6f3ed' },
+  tile600: { name: '600 Tile', price: 160, sw: '#eef1ef' },
+  marble: { name: 'Marble', price: 650, sw: '#faf8f5' },
+  antislip: { name: '300 Anti-slip Tile', price: 140, sw: '#e5ebea' },
+  terrazzo: { name: 'Terrazzo', price: 280, sw: '#ece5da' },
+  carpet: { name: 'Wall-to-wall Carpet', price: 200, sw: '#d9d4cc' },
+};
+export const LIB = [
+  {
+    cat: 'Bedroom',
+    items: [
+      ['bed', 'Double Bed 1.8m', 1800, 2000, '#f4efe8'],
+      ['bed', 'Double Bed 1.5m', 1500, 2000, '#f4efe8'],
+      ['bed', 'Single Bed', 900, 2000, '#8ea896'],
+      ['crib', 'Crib', 1250, 700, '#f2ebe1'],
+      ['nightstand', 'Nightstand', 450, 450, '#d8bea2'],
+      ['wardrobe', 'Wardrobe', 1800, 600, '#dfcbba'],
+      ['wardrobe', 'Small Wardrobe', 1200, 550, '#dfcbba'],
+      ['dresser', 'Dresser', 1000, 450, '#d8bea2'],
+      ['desk', 'Desk', 1400, 600, '#d8bea2'],
+      ['chair', 'Chair', 500, 500, '#76937f'],
+      ['bookshelf', 'Bookshelf', 800, 300, '#d8bea2'],
+      ['baycushion', 'Bay Cushion', 520, 1800, '#e7dccd'],
+    ],
+  },
+  {
+    cat: 'Living Room',
+    items: [
+      ['sofa', '3-Seat Sofa', 2200, 900, '#ede8df'],
+      ['sofa', 'Loveseat', 1700, 880, '#ede8df'],
+      ['cornersofa', 'Corner Sofa', 2700, 2000, '#ede8df'],
+      ['armchair', 'Armchair', 800, 800, '#76937f'],
+      ['beanbag', 'Beanbag', 800, 800, '#ede8df'],
+      ['coffeetable', 'Coffee Table', 1200, 600, '#d8bea2'],
+      ['sidetable', 'Side Table', 800, 800, '#f8f8f7'],
+      ['tvstand', 'TV Stand', 2000, 400, '#d8bea2'],
+      ['rug', 'Rug', 2400, 1700, '#ede7dc'],
+      ['shoecab', 'Shoe Cabinet', 1000, 350, '#d8bea2'],
+      ['shoecab', 'Entry Cabinet', 1200, 400, '#d8bea2'],
+      ['floorlamp', 'Floor Lamp', 450, 450, '#fff6dd'],
+      ['plant', 'Plant', 500, 500, '#5c8766'],
+      ['plant', 'Large Plant', 700, 700, '#4d7557'],
+    ],
+  },
+  {
+    cat: 'Dining & Kitchen',
+    items: [
+      ['table', 'Dining Table', 1400, 800, '#d8bea2'],
+      ['table', '6-Seat Dining Table', 1800, 900, '#d8bea2'],
+      ['roundtable', 'Round Table', 1000, 1000, '#d8bea2'],
+      ['chair', 'Dining Chair', 500, 500, '#b87462'],
+      ['island', 'Kitchen Island', 1800, 900, '#f8f8f7'],
+      ['barstool', 'Bar Stool', 420, 420, '#76937f'],
+      ['counter', 'Kitchen Counter', 2400, 600, '#f8f8f7'],
+      ['stove', 'Gas Stove', 750, 450, '#1f2937'],
+      ['ksink', 'Sink', 800, 450, '#cbd5e1'],
+      ['fridge', 'Fridge', 700, 700, '#d5d9dd'],
+      ['cabinet', 'Sideboard', 1200, 400, '#d8bea2'],
+    ],
+  },
+  {
+    cat: 'Bathroom',
+    items: [
+      ['toilet', 'Toilet', 400, 700, '#ffffff'],
+      ['bidettoilet', 'Bidet Toilet', 430, 720, '#ffffff'],
+      ['vanity', 'Vanity', 600, 450, '#ffffff'],
+      ['vanity', 'Double Vanity', 1200, 500, '#ffffff'],
+      ['shower', 'Shower', 900, 900, '#bae6fd'],
+      ['bathtub', 'Bathtub', 1700, 750, '#ffffff'],
+      ['washer', 'Washer', 600, 600, '#ffffff'],
+      ['waterheater', 'Water Heater', 800, 450, '#f4f4f2'],
+      ['cabinet', 'Storage Cabinet', 1000, 400, '#d8bea2'],
+    ],
+  },
+  {
+    cat: 'Appliances',
+    items: [
+      ['tv', '65-inch TV', 1450, 80, '#1d1d1f'],
+      ['tv', '55-inch TV', 1230, 80, '#1d1d1f'],
+      ['fridge', 'French-door Fridge', 910, 700, '#d5d9dd'],
+      ['aircon', 'Floor AC', 500, 380, '#f6f7f8'],
+      ['acwall', 'Wall AC', 900, 250, '#f6f7f8'],
+      ['dishwasher', 'Dishwasher', 600, 600, '#d5d9dd'],
+      ['ovencol', 'Oven Tower', 600, 600, '#dfcbba'],
+      ['dryer', 'Dryer', 600, 600, '#ffffff'],
+      ['purifier', 'Air Purifier', 400, 300, '#f4f4f2'],
+      ['radiator', 'Radiator', 1000, 100, '#f4f4f2'],
+      ['accesspanel', 'Access Panel', 400, 20, '#f2efe9'],
+      ['pipe', 'Pipes', 70, 50, '#e7e3dc'],
+    ],
+  },
+  {
+    cat: 'Study & Leisure',
+    items: [
+      ['desk', 'Long Desk', 1400, 600, '#d8bea2'],
+      ['officechair', 'Office Chair', 650, 650, '#718096'],
+      ['bookshelf', 'Large Bookshelf', 1800, 300, '#d8bea2'],
+      ['piano', 'Upright Piano', 1500, 600, '#242322'],
+      ['treadmill', 'Treadmill', 800, 1800, '#374151'],
+      ['armchair', 'Reading Chair', 800, 800, '#ede8df'],
+    ],
+  },
+  {
+    cat: 'Walls',
+    items: [
+      ['wall', 'Horizontal Partition Wall', 2400, 180, '#8a8378'],
+      ['wall', 'Vertical Partition Wall', 180, 2400, '#8a8378'],
+      ['walllow', 'Horizontal Low Wall', 1800, 120, '#b5ada3'],
+      ['walllow', 'Vertical Low Wall', 120, 1800, '#b5ada3'],
+      ['wallglass', 'Horizontal Glass Partition', 1800, 80, '#bae6fd'],
+      ['wallglass', 'Vertical Glass Partition', 80, 1800, '#bae6fd'],
+      ['wallcurve', 'Curved Partition', 1600, 180, '#9a9388'],
+    ],
+  },
+  {
+    cat: 'Windows',
+    items: [
+      ['windowbuilt', 'Building Window', 1500, 240, '#bae6fd'],
+      ['window', 'Single Window', 900, 120, '#bae6fd'],
+      ['windowwide', 'Floor-to-Ceiling Window', 1800, 120, '#bae6fd'],
+      ['windowslide', 'Sliding Window', 1500, 120, '#bae6fd'],
+      ['windowbay', 'Bay Window', 1400, 400, '#bae6fd'],
+      ['windowproject', 'Projecting Window', 1500, 550, '#a3d5ea'],
+      ['windowcorner', 'Corner Window', 1200, 120, '#bae6fd'],
+    ],
+  },
+  {
+    cat: 'Doors',
+    items: [
+      ['door', 'Single Door', 900, 90, '#c8ab8d'],
+      ['dooropen', 'Open Door', 900, 90, '#c8ab8d'],
+      ['doorentry', 'Entrance Door', 1100, 120, '#8c6c52'],
+      ['doordouble', 'Double Door', 1600, 90, '#c8ab8d'],
+      ['doorslide', 'Sliding Door', 1500, 90, '#c8ab8d'],
+      ['doorfold', 'Folding Door', 1200, 90, '#c8ab8d'],
+      ['doorglass', 'Glass Sliding Door', 1600, 70, '#bae6fd'],
+    ],
+  },
+];
+LIB.push({
+  cat: 'Balcony Styles',
+  items: [
+    ['balconyutility', 'Utility Balcony Layout', 3000, 1800, '#e5ebea'],
+    ['balconylounge', 'Lounge Balcony Layout', 3000, 1800, '#bda188'],
+    ['balconygarden', 'Garden Balcony Layout', 3000, 1800, '#eedecb'],
+    ['bench', 'Outdoor Bench', 1400, 400, '#d8bea2'],
+    ['vanity', 'Laundry Sink', 600, 500, '#ffffff'],
+  ],
+});
+LIB.push({
+  cat: 'Rooms & Architecture',
+  items: [
+    ['roomzone', 'Custom Floor Area / Room', 3000, 3000, '#f6f3ed'],
+    ['wallbearing', 'Horizontal Load-Bearing Wall', 2400, 240, '#3f3c38'],
+    ['wallbearing', 'Vertical Load-Bearing Wall', 240, 2400, '#3f3c38'],
+    ['wallexterior', 'Horizontal Exterior Wall', 2400, 240, '#5c5750'],
+    ['wallexterior', 'Vertical Exterior Wall', 240, 2400, '#5c5750'],
+    ['wallpillar', 'Square Column', 400, 400, '#3f3c38'],
+    ['walllow', 'Low Balcony Parapet', 2400, 120, '#b5ada3'],
+  ],
+});
+export const typeColor = (t) => {
+  for (const c of LIB) for (const i of c.items) if (i[0] === t) return i[4];
+  return '#eee';
+};

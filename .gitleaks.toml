@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+[[allowlists]]
+description = "Public translation identifiers in finish definitions"
+regexTarget = "secret"
+regexes = ['''^ui\.materials\.floor\.[a-z0-9]+$''']

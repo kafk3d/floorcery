@@ -1,0 +1,67 @@
+<template>
+  <div
+    class="panel-resize absolute inset-y-0 z-20 w-1.5 cursor-col-resize touch-none hover:bg-studio-100 focus-visible:bg-studio-100 max-[1100px]:hidden"
+    :class="side === 'left' ? 'right-0' : 'left-0'"
+    role="separator"
+    tabindex="0"
+    aria-orientation="vertical"
+    :aria-label="
+      side === 'left'
+        ? $t('ui.editor.resize.furniture.library')
+        : $t('ui.editor.resize.properties.inspector')
+    "
+    :aria-valuenow="width"
+    aria-valuemin="220"
+    aria-valuemax="440"
+    @pointerdown="start"
+    @pointermove="move"
+    @pointerup="finish"
+    @pointercancel="finish"
+    @keydown="keydown"
+  ></div>
+</template>
+<script setup>
+import { ref, onMounted } from 'vue';
+const props = defineProps({ side: { type: String, required: true } });
+const width = ref(props.side === 'left' ? 260 : 300);
+let drag = null;
+const variable = props.side === 'left' ? '--library-width' : '--inspector-width';
+function apply(value) {
+  width.value = Math.max(220, Math.min(440, Math.round(value)));
+  document.documentElement.style.setProperty(variable, `${width.value}px`);
+}
+function persist() {
+  try {
+    localStorage.setItem(`floorcery:${props.side}-width`, String(width.value));
+  } catch {}
+}
+function start(event) {
+  if (event.button || innerWidth <= 1100) return;
+  drag = { x: event.clientX, width: width.value };
+  event.currentTarget.setPointerCapture(event.pointerId);
+  event.preventDefault();
+}
+function move(event) {
+  if (drag) apply(drag.width + (event.clientX - drag.x) * (props.side === 'left' ? 1 : -1));
+}
+function finish() {
+  if (drag) {
+    drag = null;
+    persist();
+    window.dispatchEvent(new Event('resize'));
+  }
+}
+function keydown(event) {
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  event.preventDefault();
+  apply(width.value + (event.key === 'ArrowRight' ? 16 : -16) * (props.side === 'left' ? 1 : -1));
+  persist();
+  window.dispatchEvent(new Event('resize'));
+}
+onMounted(() => {
+  try {
+    const saved = Number(localStorage.getItem(`floorcery:${props.side}-width`));
+    if (Number.isFinite(saved) && saved >= 220) apply(saved);
+  } catch {}
+});
+</script>
