@@ -14,6 +14,9 @@ const methods = new Set([
   'get_project',
   'search_catalog',
   'apply_batch',
+  'get_project_schema',
+  'set_floor_plan',
+  'replace_project',
   'diagnostics',
   'undo_agent_batch',
   'capture_view',
@@ -70,7 +73,7 @@ export async function createBridge({
       let raw = '';
       for await (const chunk of req) {
         raw += chunk;
-        if (Buffer.byteLength(raw) > 1048576) {
+        if (Buffer.byteLength(raw) > 5_016_384) {
           send(res, 413, { error: 'Request too large' });
           return;
         }

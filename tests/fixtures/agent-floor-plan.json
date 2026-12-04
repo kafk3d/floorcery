@@ -1,0 +1,82 @@
+{
+  "ceilingHeight": 2500,
+  "walls": [
+    {
+      "id": "north",
+      "start": { "x": 0, "y": 0 },
+      "end": { "x": 8000, "y": 0 },
+      "thickness": 200,
+      "height": 2500,
+      "type": "exterior"
+    },
+    {
+      "id": "east",
+      "start": { "x": 8000, "y": 0 },
+      "end": { "x": 8000, "y": 6000 },
+      "thickness": 200,
+      "height": 2500,
+      "type": "exterior"
+    },
+    {
+      "id": "south",
+      "start": { "x": 8000, "y": 6000 },
+      "end": { "x": 0, "y": 6000 },
+      "thickness": 200,
+      "height": 2500,
+      "type": "exterior"
+    },
+    {
+      "id": "west",
+      "start": { "x": 0, "y": 6000 },
+      "end": { "x": 0, "y": 0 },
+      "thickness": 200,
+      "height": 2500,
+      "type": "exterior"
+    },
+    {
+      "id": "partition",
+      "start": { "x": 4000, "y": 0 },
+      "end": { "x": 4000, "y": 6000 },
+      "thickness": 120,
+      "height": 2500,
+      "type": "partition"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "living",
+      "name": "Living room",
+      "poly": [
+        [100, 100],
+        [3940, 100],
+        [3940, 5900],
+        [100, 5900]
+      ],
+      "mat": "wood"
+    },
+    {
+      "id": "bedroom",
+      "name": "Bedroom",
+      "poly": [
+        [4060, 100],
+        [7900, 100],
+        [7900, 5900],
+        [4060, 5900]
+      ],
+      "mat": "wood"
+    }
+  ],
+  "openings": [
+    { "id": "bedroom-door", "wallId": "partition", "offset": 3000, "width": 900, "type": "door" },
+    {
+      "id": "living-window",
+      "wallId": "north",
+      "offset": 2000,
+      "width": 1800,
+      "type": "windowbuilt",
+      "sillHeight": 800,
+      "windowHeight": 1500,
+      "sections": 3
+    }
+  ]
+}

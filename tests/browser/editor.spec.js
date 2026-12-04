@@ -67,6 +67,38 @@ test('MCP edits the live editor atomically, captures both views, and persists ac
   try {
     const { sessions } = await call('list_sessions');
     const sessionId = sessions.at(-1).id;
+    expect((await call('get_project_schema', { sessionId })).capabilities).toContain(
+      'roomPolygons',
+    );
+    const floorPlan = JSON.parse(readFileSync('tests/fixtures/agent-floor-plan.json', 'utf8'));
+    const original = await call('get_project', { sessionId });
+    const built = await call('set_floor_plan', {
+      sessionId,
+      requestId: 'build-floor-plan',
+      expectedRevision: original.revision,
+      floorPlan,
+      preserveFurniture: false,
+    });
+    await expect(page.locator('[data-fid="bedroom-door"]')).toBeVisible();
+    await expect(page.locator('[data-fid="living-window"]')).toBeVisible();
+    await call('undo_agent_batch', { sessionId, expectedRevision: built.revision });
+    expect((await call('get_project', { sessionId })).project).toEqual(original.project);
+    const rebuilt = await call('set_floor_plan', {
+      sessionId,
+      requestId: 'rebuild-floor-plan',
+      expectedRevision: (await call('get_project', { sessionId })).revision,
+      floorPlan,
+      preserveFurniture: false,
+    });
+    const snapshot = (await call('get_project', { sessionId })).project;
+    snapshot.rooms.bedroom.name = 'Imported bedroom';
+    snapshot.architecture.rooms.find((r) => r.id === 'bedroom').name = 'Imported bedroom';
+    await call('replace_project', {
+      sessionId,
+      requestId: 'import-native-project',
+      expectedRevision: rebuilt.revision,
+      project: snapshot,
+    });
     const before = await call('get_project', { sessionId });
     const catalog = await call('search_catalog', { sessionId, query: 'sofa' });
     const input = {
@@ -100,6 +132,8 @@ test('MCP edits the live editor atomically, captures both views, and persists ac
     expect(saved.persistence).toBe('saved');
     await page.reload();
     await expect(page.locator('[data-fid="agent-sofa"]')).toBeVisible();
+    await expect(page.locator('[data-fid="bedroom-door"]')).toBeVisible();
+    await expect(page.locator('#plan')).toContainText('Imported bedroom');
     expect(errors).toEqual([]);
   } finally {
     await client.close();

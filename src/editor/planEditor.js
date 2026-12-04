@@ -262,9 +262,6 @@ function load() {
 }
 function fixState(s) {
   const type = LAYOUT_GUIDES[s.layoutType] ? s.layoutType : '3';
-  const d = makeState(type);
-  const savedArchitectureVersion = Number(s?.architecture?.version || 0);
-
   const shouldRefreshDefaultArchitecture = !hasArchitecture(s.architecture);
   if (!shouldRefreshDefaultArchitecture && restoreArchitecture(s.architecture)) {
   } else {
@@ -285,7 +282,7 @@ function fixState(s) {
     if (!exists) s.furniture.push(f);
   }
   const archRooms = Object.fromEntries(ROOMS.map((r) => [r.id, { name: r.name, mat: r.mat }]));
-  s.rooms = Object.assign(d.rooms, archRooms, s.rooms || {});
+  s.rooms = Object.assign({}, archRooms, s.rooms || {});
   s.layoutType = type;
   s.demolished = s.demolished || [];
   s.measures = s.measures || [];

@@ -18,16 +18,19 @@ The bridge accepts authenticated loopback traffic, validates the host and browse
 
 ## Tools
 
-| Tool               | Purpose                                                                   |
-| ------------------ | ------------------------------------------------------------------------- |
-| `list_sessions`    | Discover tabs that enabled agent access                                   |
-| `get_project`      | Read the project, current revision, units, room/object IDs, and materials |
-| `search_catalog`   | Find supported built-in furniture by type, name, or category              |
-| `apply_batch`      | Add, update, and remove furniture; rename rooms and change floor finishes |
-| `diagnostics`      | Inspect advisory collision, clearance, and walkway findings               |
-| `set_view`         | Switch the open editor to `2d` or `3d`                                    |
-| `capture_view`     | Read the current canvas as a PNG image                                    |
-| `undo_agent_batch` | Undo the latest agent batch if the project has not changed since it       |
+| Tool                 | Purpose                                                                    |
+| -------------------- | -------------------------------------------------------------------------- |
+| `list_sessions`      | Discover tabs that enabled agent access                                    |
+| `get_project`        | Read the project, current revision, units, room/object IDs, and materials  |
+| `search_catalog`     | Find supported built-in furniture by type, name, or category               |
+| `apply_batch`        | Atomically edit walls, openings, room polygons, measurements and furniture |
+| `get_project_schema` | Discover the complete floor-plan, native project and operation schemas     |
+| `set_floor_plan`     | Build or replace walls, doors, windows, room polygons and ceiling height   |
+| `replace_project`    | Import or replace a complete native project snapshot                       |
+| `diagnostics`        | Inspect advisory collision, clearance, and walkway findings                |
+| `set_view`           | Switch the open editor to `2d` or `3d`                                     |
+| `capture_view`       | Read the current canvas as a PNG image                                     |
+| `undo_agent_batch`   | Undo the latest agent batch if the project has not changed since it        |
 
 ## Coordinates and operations
 
@@ -70,7 +73,17 @@ Detailed fields depend on the object type. `search_catalog` returns its supporte
 
 All operations are validated against a draft before committing. An invalid operation leaves the project and history untouched. An accepted batch creates one undo step. Coordinates, dimensions, colors, and material IDs are constrained; collisions are advisory so users can deliberately overlap objects such as rugs and tables.
 
-Custom models, wall/room geometry creation, and automatic room-layout solving are not exposed in this first MCP toolset. Those remain editor workflows and future API additions.
+## Complete floor plans
+
+Call `get_project_schema` before creating geometry. `set_floor_plan` takes the session ID, current `expectedRevision`, a unique `requestId`, and a `floorPlan` with `ceilingHeight`, `walls`, `rooms`, and `openings`. All dimensions are millimetres. Each wall has an `id`, centerline `start` and `end` points (`{x,y}`), `thickness`, `height`, and `type` (`partition`, `exterior`, `structural`, or `low`). Angled walls are supported.
+
+Each room has `id`, `name`, `poly` (`[[x,y], ...]`), and a material `mat` from `get_project.materials`. Polygons close implicitly; do not repeat the first vertex. An optional `at` pair positions its label. Each opening has `id`, `wallId`, `offset` (center distance from the wall's start), `width`, and a supported door/window `type`. Window sill, height, pane and sill geometry options are available. Openings must fit within the host wall. Walls remain continuous; the renderer cuts their openings in both views.
+
+`preserveFurniture` defaults to true: existing furniture stays, while old doors/windows and architecture are replaced. Set it to false to build a fresh design. Existing measurements and demolition markers are cleared when replacing the floor plan. One call creates one undo step. See [the complete two-room example](../tests/fixtures/agent-floor-plan.json).
+
+For incremental changes, `apply_batch` supports `addWall`, `updateWall`, `removeWall`, `addRoom`, `updateRoom` (including `poly` and `at`), `removeRoom`, `addOpening`, `updateOpening`, `removeOpening`, `updateArchitecture` (ceiling height), `setMeasurements`, and `setFloorPlan`, alongside furniture operations. Read the returned JSON schema for exact arguments. Moving a host wall moves its bound openings. Removing it requires removing its openings first or explicitly setting `removeOpenings: true`. Removing a room removes its floor region and settings; its furniture stays.
+
+`replace_project` accepts a complete native `project` snapshot, current revision, request ID, and optional label. It covers architecture, built-in doors/sliding doors, furniture, room settings, measurements and other supported native project data. Use this for importing a whole plan without browser export/import. Read `get_project` first and preserve unrelated data when editing an existing design. Replacement is validated, atomic, retry-safe, and undoable, with the same 5 MB document limit as editor import. Local custom models still require their assets to exist in that browser; MCP cannot upload arbitrary files or evaluate code.
 
 ## Revisions, retries, and saving
 

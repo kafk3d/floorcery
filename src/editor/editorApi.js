@@ -2,6 +2,17 @@ import { z } from 'zod';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.js';
 import { collectPlanIssues, chooseIssueSummary } from './planDiagnostics.js';
 import { furniturePropertyFields, applyFurnitureProperties } from '../models/furnitureSpec.js';
+import {
+  geometryOperations,
+  applyGeometryOperation,
+  updateRoomGeometry,
+  validateRoomGeometry,
+  normalizeProjectGeometry,
+  floorPlanSchema,
+  pair,
+  projectWalls,
+} from './projectGeometry.js';
+import { projectSchema, validateProject } from '../services/projectValidation.js';
 
 const id = z
   .string()
@@ -48,6 +59,7 @@ export const batchSchema = z
     operations: z
       .array(
         z.discriminatedUnion('type', [
+          ...geometryOperations,
           z
             .object({
               type: z.literal('addFurniture'),
@@ -66,7 +78,12 @@ export const batchSchema = z
               type: z.literal('updateRoom'),
               id,
               patch: z
-                .object({ name: z.string().min(1).max(120).optional(), mat: id.optional() })
+                .object({
+                  name: z.string().min(1).max(120).optional(),
+                  mat: id.optional(),
+                  poly: z.array(pair).min(3).max(500).optional(),
+                  at: pair.optional(),
+                })
                 .strict(),
             })
             .strict(),
@@ -76,6 +93,67 @@ export const batchSchema = z
       .max(100),
   })
   .strict();
+export const replaceProjectSchema = z
+  .object({
+    requestId: id,
+    expectedRevision: z.number().int().nonnegative(),
+    label: z.string().min(1).max(120).default('Replace project'),
+    project: projectSchema,
+  })
+  .strict();
+export const setFloorPlanSchema = z
+  .object({
+    requestId: id,
+    expectedRevision: z.number().int().nonnegative(),
+    label: z.string().min(1).max(120).default('Set floor plan'),
+    floorPlan: floorPlanSchema,
+    preserveFurniture: z.boolean().default(true),
+  })
+  .strict();
+export function prepareProjectReplacement(input, materials) {
+  const command = replaceProjectSchema.parse(input);
+  const next = validateProject(command.project);
+  next.architecture = {
+    version: 2,
+    walls: [],
+    windows: [],
+    doors: [],
+    slides: [],
+    rooms: [],
+    ...next.architecture,
+  };
+  normalizeProjectGeometry(next);
+  next.demolished ||= [];
+  next.measures ||= [];
+  next.layoutType ||= 'empty';
+  validateRoomGeometry(next, materials);
+  next.archVersion = (next.archVersion || 0) + 1;
+  return { command, next, created: [] };
+}
+const capabilities = [
+  'walls',
+  'doors',
+  'windows',
+  'roomPolygons',
+  'roomMaterials',
+  'ceilingHeight',
+  'furniture',
+  'measurements',
+  'replaceProject',
+  'undo',
+];
+export function getProjectSchema() {
+  return {
+    schemaVersion: 2,
+    units: 'mm',
+    wallCoordinates:
+      'Centerline endpoints. Opening offset is measured from wall.start, not the wall edge. Room polygons close implicitly; do not repeat the first vertex.',
+    floorPlan: z.toJSONSchema(floorPlanSchema),
+    batch: z.toJSONSchema(batchSchema),
+    project: z.toJSONSchema(projectSchema),
+    capabilities,
+  };
+}
 
 export class EditorApiError extends Error {
   constructor(code, message, details) {
@@ -90,6 +168,7 @@ export function prepareBatch(input, project, catalog, materials) {
   const next = plain(project),
     created = [];
   for (const operation of batch.operations) {
+    if (applyGeometryOperation(next, operation, materials, created)) continue;
     if (operation.type === 'addFurniture') {
       const item = catalog.find((item) => item.id === operation.catalogId);
       if (!item)
@@ -115,6 +194,7 @@ export function prepareBatch(input, project, catalog, materials) {
       if (operation.patch.mat && !Object.hasOwn(materials, operation.patch.mat))
         throw new EditorApiError('INVALID_MATERIAL', `Unknown material: ${operation.patch.mat}`);
       Object.assign(next.rooms[operation.id], operation.patch);
+      updateRoomGeometry(next, operation.id, operation.patch, materials);
     } else {
       const index = next.furniture.findIndex((item) => item.id === operation.id);
       if (index < 0) throw new EditorApiError('NOT_FOUND', `Unknown object: ${operation.id}`);
@@ -128,7 +208,7 @@ export function prepareBatch(input, project, catalog, materials) {
       }
     }
   }
-  return { batch, next, created };
+  return { batch, next: validateProject(next), created };
 }
 export function createEditorApi({
   getState,
@@ -158,19 +238,18 @@ export function createEditorApi({
         { revision: getRevision() },
       );
   }
-  function applyBatch(input) {
-    const batch = batchSchema.parse(input),
-      signature = JSON.stringify(batch);
-    const existing = requests.get(batch.requestId);
+  function commitAgent(command, kind, prepare) {
+    const signature = JSON.stringify({ kind, ...command });
+    const existing = requests.get(command.requestId);
     if (existing) {
       if (existing.signature !== signature)
         throw new EditorApiError('REQUEST_ID_REUSED', 'Use a new requestId for a different batch.');
       return existing.result;
     }
-    ready(batch.expectedRevision);
-    const { next, created } = prepareBatch(batch, getState(), getCatalog(), materials);
+    ready(command.expectedRevision);
+    const { next, created } = prepare();
     const changed =
-        JSON.stringify(next) !== JSON.stringify(getState()) && transact(next, batch.label),
+        JSON.stringify(next) !== JSON.stringify(getState()) && transact(next, command.label),
       revision = getRevision();
     if (changed) lastAgentRevision = revision;
     const result = Promise.resolve()
@@ -185,14 +264,15 @@ export function createEditorApi({
           message: 'Edits are visible and undoable, but local saving failed.',
         }),
       );
-    requests.set(batch.requestId, { signature, result });
+    requests.set(command.requestId, { signature, result });
 
     return result;
   }
   return {
     get_project() {
       return {
-        schemaVersion: 1,
+        schemaVersion: 2,
+        capabilities,
         revision: getRevision(),
         units: 'mm',
         coordinates: {
@@ -228,10 +308,30 @@ export function createEditorApi({
         .slice(0, Math.max(1, Math.min(100, Number(limit) || 30)))
         .map((item) => ({ ...item, properties: fieldsFor(item) }));
     },
-    apply_batch: applyBatch,
+    get_project_schema: getProjectSchema,
+    apply_batch(input) {
+      const batch = batchSchema.parse(input);
+      return commitAgent(batch, 'batch', () =>
+        prepareBatch(batch, getState(), getCatalog(), materials),
+      );
+    },
+    set_floor_plan(input) {
+      const { floorPlan, preserveFurniture, ...batch } = setFloorPlanSchema.parse(input);
+      const command = {
+        ...batch,
+        operations: [{ type: 'setFloorPlan', floorPlan, preserveFurniture }],
+      };
+      return commitAgent(command, 'batch', () =>
+        prepareBatch(command, getState(), getCatalog(), materials),
+      );
+    },
+    replace_project(input) {
+      const command = replaceProjectSchema.parse(input);
+      return commitAgent(command, 'replace', () => prepareProjectReplacement(command, materials));
+    },
     diagnostics() {
       const state = getState(),
-        issues = collectPlanIssues(state.furniture, state.architecture?.wallSegments || []);
+        issues = collectPlanIssues(state.furniture, projectWalls(state));
       return { revision: getRevision(), summary: chooseIssueSummary(issues), issues };
     },
     async undo_agent_batch({ expectedRevision }) {

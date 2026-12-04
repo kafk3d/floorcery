@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { batchSchema } from '../src/editor/editorApi.js';
+import { batchSchema, replaceProjectSchema, setFloorPlanSchema } from '../src/editor/editorApi.js';
 import { configPath } from './bridge.mjs';
 
 async function bridgeRequest(path, body) {
@@ -82,8 +82,24 @@ register(
 );
 register(
   'apply_batch',
-  'Apply up to 100 furniture additions, updates, removals and room finish/name changes atomically, as one undo step. Stale revisions are rejected. Returns created IDs and persistence status.',
+  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected.',
   batchSchema.shape,
+);
+register(
+  'get_project_schema',
+  'Discover full project, floor-plan and batch JSON schemas. Read this before creating architecture or importing a project.',
+  {},
+  true,
+);
+register(
+  'set_floor_plan',
+  'Build or replace the entire floor plan: walls, room polygons, doors, windows and ceiling height. Furniture is preserved by default; set preserveFurniture=false for a fresh design. One undoable revision.',
+  setFloorPlanSchema.shape,
+);
+register(
+  'replace_project',
+  'Import or replace the entire native project snapshot, including all architecture, furniture, room settings and measurements. Read get_project_schema first. Requires the current revision and a unique requestId. One undo step.',
+  replaceProjectSchema.shape,
 );
 register('diagnostics', 'Inspect advisory collision, clearance and walkway checks.', {}, true);
 register(

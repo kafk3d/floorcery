@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEditorApi } from '../src/editor/editorApi.js';
 import { createHistoryManager } from '../src/editor/historyManager.js';
+import { readFileSync } from 'node:fs';
+const floorPlan = JSON.parse(
+  readFileSync(new URL('./fixtures/agent-floor-plan.json', import.meta.url)),
+);
 
 function fixture({ flush = async () => {} } = {}) {
   let state = {
@@ -163,4 +167,156 @@ test('persistence failure reports committed edits without replaying them', async
   assert.equal(result.persistence, 'failed');
   assert.deepEqual(await c.api.apply_batch(batch), result);
   assert.equal(c.history.undoCount, 1);
+});
+test('agents build a complete floor plan and discover its full schema with a single undo step', async () => {
+  const c = fixture(),
+    before = structuredClone(c.state());
+  const schema = c.api.get_project_schema();
+  assert.ok(schema.floorPlan.properties.walls);
+  assert.ok(schema.batch.properties.operations);
+  const command = {
+    requestId: 'build-apartment',
+    expectedRevision: 0,
+    floorPlan,
+    preserveFurniture: false,
+  };
+  const result = await c.api.set_floor_plan(command);
+  assert.equal(result.persistence, 'saved');
+  assert.equal(c.state().architecture.wallSegments.length, 5);
+  assert.equal(c.state().architecture.rooms.length, 2);
+  assert.equal(c.state().architecture.ceilingHeight, 2500);
+  assert.equal(c.state().furniture.find((f) => f.id === 'bedroom-door').cx, 4000);
+  assert.equal(c.state().furniture.find((f) => f.id === 'living-window').sections, 3);
+  assert.deepEqual(await c.api.set_floor_plan(command), result);
+  assert.equal(c.history.undoCount, 1);
+  await c.api.undo_agent_batch({ expectedRevision: result.revision });
+  assert.deepEqual(c.state(), before);
+});
+test('architecture batches edit rooms, angled walls, openings and measurements atomically', async () => {
+  const c = fixture();
+  await c.api.set_floor_plan({ requestId: 'start', expectedRevision: 0, floorPlan });
+  await c.api.apply_batch(
+    c.batch(
+      [
+        {
+          type: 'updateWall',
+          id: 'partition',
+          patch: { start: { x: 4200, y: 0 }, end: { x: 4200, y: 6000 } },
+        },
+        { type: 'updateOpening', id: 'bedroom-door', patch: { offset: 3500, width: 1000 } },
+        {
+          type: 'updateRoom',
+          id: 'bedroom',
+          patch: {
+            poly: [
+              [4300, 100],
+              [7900, 100],
+              [7900, 5900],
+              [4300, 5900],
+            ],
+            mat: 'tile',
+          },
+        },
+        {
+          type: 'addWall',
+          wall: {
+            id: 'angled',
+            start: { x: 1000, y: 1000 },
+            end: { x: 2000, y: 2000 },
+            thickness: 100,
+            height: 2500,
+          },
+        },
+        { type: 'updateArchitecture', patch: { ceilingHeight: 2600 } },
+        { type: 'setMeasurements', measurements: [{ a: { x: 0, y: 0 }, b: { x: 8000, y: 0 } }] },
+      ],
+      'edit-architecture',
+    ),
+  );
+  const door = c.state().furniture.find((f) => f.id === 'bedroom-door');
+  assert.equal(door.cx, 4200);
+  assert.equal(door.cy, 3500);
+  assert.equal(door.w, 1000);
+  assert.equal(c.state().architecture.rooms.find((r) => r.id === 'bedroom').poly[0][0], 4300);
+  assert.equal(c.state().architecture.rooms.find((r) => r.id === 'bedroom').mat, 'tile');
+  assert.ok(c.state().architecture.angledWalls.some((w) => w.id === 'angled'));
+  assert.equal(c.state().measures.length, 1);
+  const before = structuredClone(c.state());
+  assert.throws(
+    () => c.api.apply_batch(c.batch([{ type: 'removeWall', id: 'partition' }], 'bad-remove')),
+    /attached openings/,
+  );
+  assert.throws(
+    () =>
+      c.api.apply_batch(
+        c.batch(
+          [{ type: 'updateWall', id: 'north', patch: { end: { x: 100, y: 0 } } }],
+          'bad-short',
+        ),
+      ),
+    /extends beyond/,
+  );
+  assert.deepEqual(c.state(), before);
+  await c.api.apply_batch(
+    c.batch(
+      [
+        { type: 'removeWall', id: 'partition', removeOpenings: true },
+        { type: 'removeRoom', id: 'bedroom' },
+      ],
+      'remove-architecture',
+    ),
+  );
+  assert.ok(!c.state().furniture.some((f) => f.id === 'bedroom-door'));
+  assert.ok(!Object.hasOwn(c.state().rooms, 'bedroom'));
+});
+test('project replacement preserves native content, rejects malformed geometry and respects conflicts', async () => {
+  const c = fixture();
+  await c.api.set_floor_plan({ requestId: 'start', expectedRevision: 0, floorPlan });
+  const project = structuredClone(c.state());
+  project.furniture = [];
+  const request = { requestId: 'replace', expectedRevision: 1, project };
+  const result = await c.api.replace_project(request);
+  assert.equal(c.state().furniture.length, 0);
+  assert.deepEqual(await c.api.replace_project(request), result);
+  const invalid = structuredClone(project);
+  invalid.architecture.wallSegments[0].start.x = 'bad';
+  assert.throws(() =>
+    c.api.replace_project({
+      ...request,
+      requestId: 'invalid',
+      expectedRevision: result.revision,
+      project: invalid,
+    }),
+  );
+  assert.throws(() => c.api.replace_project({ ...request, requestId: 'stale' }), {
+    code: 'REVISION_CONFLICT',
+  });
+  await c.api.undo_agent_batch({ expectedRevision: result.revision });
+  assert.equal(c.state().furniture.length, 2);
+});
+test('invalid polygons, duplicate IDs and invalid openings leave the entire floor plan unchanged', () => {
+  const c = fixture(),
+    before = structuredClone(c.state());
+  for (const plan of [
+    { ...floorPlan, walls: [floorPlan.walls[0], floorPlan.walls[0]] },
+    {
+      ...floorPlan,
+      rooms: [
+        {
+          ...floorPlan.rooms[0],
+          poly: [
+            [0, 0],
+            [100, 0],
+            [200, 0],
+          ],
+        },
+      ],
+    },
+    { ...floorPlan, openings: [{ ...floorPlan.openings[0], wallId: 'missing' }] },
+    { ...floorPlan, openings: [{ ...floorPlan.openings[0], offset: 50 }] },
+  ])
+    assert.throws(() =>
+      c.api.set_floor_plan({ requestId: 'invalid-plan', expectedRevision: 0, floorPlan: plan }),
+    );
+  assert.deepEqual(c.state(), before);
 });

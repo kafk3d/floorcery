@@ -26,7 +26,9 @@ For Codex, run `npm run mcp:setup`, then reconnect MCP or start a new session. F
 6. Read `diagnostics` and inspect `capture_view` in 2D and 3D. Explain overlaps that are intentional, such as a table on a rug.
 7. Check the returned persistence status before reporting that a design is saved.
 
-Furniture properties include supported heights, appliance options, radiator/access-panel elevations, pipe counts and orientation, and window sill/frame dimensions. `search_catalog` returns per-type property descriptors with values and limits. Fields unsupported by an object's type are rejected. Existing window objects can be configured through `updateFurniture`; creating wall/room geometry remains an editor workflow.
+Furniture properties include supported heights, appliance options, radiator/access-panel elevations, pipe counts and orientation, and window sill/frame dimensions. `search_catalog` returns per-type property descriptors with values and limits. Fields unsupported by an object's type are rejected.
+
+For a complete apartment, first read `get_project_schema`. Use `set_floor_plan` to define wall centerlines, thicknesses, heights, room polygons, and wall-bound doors/windows. Set `preserveFurniture: false` for a fresh plan. Then furnish it with catalog-backed batches. Incremental wall, room, opening and measurement operations are available in `apply_batch`. `replace_project` imports a whole native snapshot when that is more practical. Each write requires a current revision and unique request ID and creates one undo step. Never overwrite an existing design without the user's instruction.
 
 On `REVISION_CONFLICT`, reread and reconsider the edit. On `BUSY`, wait for the user interaction to finish. If a response is lost, retry an identical batch with the same request ID. Request deduplication lasts only for the current page lifetime. After a reload, inspect state before retrying.
 
