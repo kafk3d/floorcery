@@ -95,6 +95,12 @@ import {
   SlidersHorizontal,
   Activity,
   Sun,
+  MapPin,
+  LocateFixed,
+  Pause,
+  ChevronLeft,
+  ChevronRight,
+  Navigation2,
   LoaderCircle,
 } from '@lucide/vue';
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 18 } });
@@ -184,6 +190,12 @@ const icons = {
   sliders: SlidersHorizontal,
   activity: Activity,
   sun: Sun,
+  pin: MapPin,
+  locate: LocateFixed,
+  pause: Pause,
+  'chevron-left': ChevronLeft,
+  'chevron-right': ChevronRight,
+  north: Navigation2,
   loader: LoaderCircle,
 };
 </script>

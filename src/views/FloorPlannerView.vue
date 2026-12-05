@@ -1,6 +1,7 @@
 <template>
   <main
     id="stage"
+    :data-sun-study="sunStudy.active"
     class="relative isolate col-start-2 row-start-2 overflow-hidden bg-canvas"
   >
     <Plan2DView />
@@ -163,31 +164,14 @@
             </ToolButton>
           </div>
           <span :class="dividerClass"></span>
-          <label
-            class="range flex shrink-0 items-center gap-2 px-2 text-[12px] text-mute"
-            :title="$t('ui.view.sunlight')"
+          <ToolButton
+            icon="sun"
+            :class="sunStudy.active && 'on'"
+            :aria-pressed="sunStudy.active"
+            @click="sunStudy.active = !sunStudy.active"
           >
-            <AppIcon
-              name="sun"
-              :size="15"
-            />
-            <span class="sr-only">{{ $t('ui.view.sunlight') }}</span>
-            <input
-              type="range"
-              id="sun"
-              min="7"
-              max="18"
-              step=".25"
-              value="10"
-              class="w-20 accent-studio-600"
-            />
-            <span
-              id="sunT"
-              class="w-10 font-mono text-[11px] text-graphite tabular-nums"
-            >
-              10:00
-            </span>
-          </label>
+            {{ $t('ui.sun.title') }}
+          </ToolButton>
         </div>
       </div>
       <div
@@ -490,9 +474,27 @@
     ></div>
     <div
       id="fab"
-      class="invisible absolute bottom-16 left-1/2 z-20 flex max-w-[calc(100%-24px)] -translate-x-1/2 translate-y-3 items-center gap-0.5 p-1 opacity-0 transition-all in-[.drawer-panel]:hidden [&_.name]:font-medium [&_.name]:text-ink [&.show]:visible [&.show]:translate-y-0 [&.show]:opacity-100"
+      class="invisible absolute bottom-16 left-1/2 z-20 flex max-w-[calc(100%-24px)] -translate-x-1/2 translate-y-3 items-center gap-0.5 p-1 opacity-0 transition-all in-[.drawer-panel]:hidden in-[[data-sun-study=true]]:in-[body.m3d]:hidden! [&_.name]:font-medium [&_.name]:text-ink [&.show]:visible [&.show]:translate-y-0 [&.show]:opacity-100"
       :class="floatingClass"
     ></div>
+    <SunStudy />
+    <div
+      v-if="viewState.site"
+      class="only2d pointer-events-none absolute right-3 bottom-3 z-10 flex size-11 items-center justify-center rounded-full in-[body.m3d]:hidden!"
+      :class="floatingClass"
+      :title="`${$t('ui.sun.north')} ${Math.round(viewState.site.north || 0)}°`"
+      aria-hidden="true"
+    >
+      <span
+        class="absolute inset-1.5 flex justify-center"
+        :style="{ transform: `rotate(${viewState.site.north || 0}deg)` }"
+      >
+        <span
+          class="mt-0.5 h-0 w-0 border-x-[5px] border-b-[12px] border-x-transparent border-b-ink"
+        ></span>
+      </span>
+      <span class="mt-3 font-mono text-[9px] font-medium text-ink">N</span>
+    </div>
     <aside
       id="diagnosticsList"
       class="diagnostics-list absolute top-16 right-3 z-20 max-h-[calc(100%-80px)] w-[min(310px,calc(100%-24px))] overflow-auto p-3 text-sm"
@@ -509,6 +511,9 @@ import Scene3DView from './Scene3DView.vue';
 import AppIcon from '../components/AppIcon.vue';
 import ToolButton from '../components/ToolButton.vue';
 import MenuPopover from '../components/MenuPopover.vue';
+import SunStudy from '../components/SunStudy.vue';
+import { sunStudy } from '../stores/sunStudy.js';
+import { viewState } from '../stores/viewState.js';
 import { dividerClass, floatingClass, labelClass } from '../components/ui.js';
 
 const scaleClass =

@@ -1,5 +1,6 @@
 <template>
   <aside
+    v-show="!sunStudy.active"
     class="studio-panel fixed right-[calc(var(--inspector-width,300px)+12px)] bottom-10 z-30 max-h-[calc(100dvh-200px)] w-[min(340px,calc(100vw-28px))] overflow-auto rounded-xl border border-line bg-paper/95 text-ink shadow-float backdrop-blur-md max-[1100px]:right-[56px] [&.collapsed]:w-auto"
     :class="{ collapsed: !expanded }"
   >
@@ -209,6 +210,7 @@
   </aside>
 </template>
 <script setup>
+import { sunStudy } from '../stores/sunStudy.js';
 import AppIcon from './AppIcon.vue';
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
 import { authorizeExport } from '../services/exportAccess.js';

@@ -36,6 +36,8 @@ const acceptedSharedValues = new Set([
   'Plans / Versions',
   'Toilet',
   'ping',
+  'Latitude',
+  'Longitude',
 ]);
 let failures = 0;
 

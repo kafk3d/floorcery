@@ -43,6 +43,20 @@ Open the Local URL printed by Vite. Node 24 is selected by `.nvmrc`; Node 22.12 
 
 ## Connect an agent
 
+### Remote MCP, nothing to install
+
+Save a plan as a cloud project at [app.floorcery.crapify.me](https://app.floorcery.crapify.me), then add `https://app.floorcery.crapify.me/mcp` as a remote MCP connector in Claude, ChatGPT, Cursor, VS Code, Gemini CLI, or any client that supports Streamable HTTP with OAuth. Step-by-step setup for each client is on the [agent guide](https://floorcery.crapify.me/agents/).
+
+Claude Code can install it as a plugin:
+
+```text
+/plugin install floorcery --marketplace kafk3d/floorcery
+```
+
+Or add the server directly with `claude mcp add --transport http --scope user floorcery https://app.floorcery.crapify.me/mcp`, then run `/mcp` to sign in.
+
+### Local MCP for a self-hosted editor
+
 Start the local app, choose **Connect agents**, and enable access for the intended tab. For a trusted Codex project:
 
 ```sh

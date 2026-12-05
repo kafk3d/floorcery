@@ -59,6 +59,26 @@ const furniture = z
     rot: finite.optional(),
   })
   .passthrough();
+export const siteSchema = z
+  .object({
+    latitude: z.number().finite().min(-90).max(90),
+    longitude: z.number().finite().min(-180).max(180),
+    timeZone: z
+      .string()
+      .min(1)
+      .max(64)
+      .refine((value) => {
+        try {
+          new Intl.DateTimeFormat('en-US', { timeZone: value });
+          return true;
+        } catch {
+          return false;
+        }
+      }),
+    north: z.number().finite().min(0).max(360).optional(),
+    label: z.string().max(120).optional(),
+  })
+  .passthrough();
 export const projectSchema = z
   .object({
     furniture: z.array(furniture).max(10000),
@@ -72,6 +92,7 @@ export const projectSchema = z
       .array(z.object({ a: point, b: point }).passthrough())
       .max(2000)
       .optional(),
+    site: siteSchema.optional(),
   })
   .passthrough();
 export function validateProject(input) {

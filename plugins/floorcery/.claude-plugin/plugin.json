@@ -1,0 +1,11 @@
+{
+  "name": "floorcery",
+  "version": "1.0.0",
+  "description": "Connects Claude Code to your Floorcery cloud projects over remote MCP with OAuth",
+  "author": {
+    "name": "kafk3d",
+    "url": "https://github.com/kafk3d"
+  },
+  "homepage": "https://floorcery.crapify.me/agents/",
+  "repository": "https://github.com/kafk3d/floorcery"
+}

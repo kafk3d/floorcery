@@ -1,0 +1,13 @@
+{
+  "name": "floorcery",
+  "owner": { "name": "kafk3d" },
+  "description": "Floorcery remote MCP connector for Claude Code",
+  "plugins": [
+    {
+      "name": "floorcery",
+      "source": "./plugins/floorcery",
+      "description": "Connects Claude Code to your Floorcery cloud projects over remote MCP with OAuth",
+      "version": "1.0.0"
+    }
+  ]
+}

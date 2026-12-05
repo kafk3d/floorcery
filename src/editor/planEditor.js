@@ -2625,7 +2625,10 @@ function updateHeader() {
   const guide = LAYOUT_GUIDES[state.layoutType],
     layout = guide.name;
   $('#layoutType').value = state.layoutType;
-  if (viewState) viewState.layoutType = state.layoutType;
+  if (viewState) {
+    viewState.layoutType = state.layoutType;
+    viewState.site = state.site ? { ...state.site } : null;
+  }
   $('#brandTitle').textContent = 'Floorcery';
   const layoutName = T(`ui.layout.name.${state.layoutType}`);
   document.title = `${layoutName} — Floorcery`;
@@ -4842,6 +4845,13 @@ new ResizeObserver(() => {
 function syncAreaDisplay() {
   setAreaDisplay(resolveAreaDisplay(localeState.locale));
 }
+window.addEventListener('floorplan:set-site', (event) => {
+  const site = event.detail;
+  if (JSON.stringify(site) === JSON.stringify(state.site)) return;
+  mutate(() => {
+    state.site = site;
+  }, 'site');
+});
 window.addEventListener('floorplan:preferences-changed', () => {
   syncAreaDisplay();
   renderAll();

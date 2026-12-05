@@ -12,6 +12,7 @@ import {
   isBayWindow,
 } from '../architecture/core/windowSpec.js';
 import { registerScene } from '../services/sceneController.js';
+import { sunAt } from '../services/solarPosition.js';
 import { editorPreferences } from '../services/editorPreferences.js';
 import {
   ANGLED_WALLS,
@@ -69,6 +70,10 @@ const wx = (x) => (x - OX) / 1000,
 const SW = () => stage.clientWidth,
   SH = () => stage.clientHeight;
 const opt = { cut: 2.8, furn: true, labels: true, night: false, hour: 10, mode: 'orbit' };
+let study = null,
+  studyRestore = null,
+  sunPathG = null,
+  sunPathKey = '';
 const studio = { tool: 'translate', quality: 'medium', lighting: 'day', wallColor: '#f4eee5' };
 let transform = null,
   transformBefore = null,
@@ -3165,6 +3170,8 @@ function buildArch() {
     const ceil = new THREE.Mesh(cg, mat('#fbfaf7', { roughness: 1 }));
     ceil.position.y = ceilingY;
     ceil.visible = cut >= ceilingY;
+    ceil.userData.ceiling = true;
+    ceil.castShadow = !!study;
     archUp.add(ceil);
     if (r.at) {
       const lamp = new THREE.Mesh(
@@ -3878,14 +3885,18 @@ function sync(force) {
     ]),
     f = JSON.stringify(state.furniture),
     l = JSON.stringify([state.rooms, opt.cut]);
+  let built = false;
   if (force || a !== sigArch) {
     sigArch = a;
     buildArch();
+    built = true;
   }
   if (force || f !== sigFurn) {
     sigFurn = f;
     buildFurn();
+    built = true;
   }
+  if (built) refreshStudyShadows();
   if (force || l !== sigLabels) {
     sigLabels = l;
     buildLabels();
@@ -3963,7 +3974,194 @@ function updateShadowBounds() {
   sun.target.position.set(cx, 0, cz);
 }
 
+function setShadowSize(size) {
+  if (sun.shadow.mapSize.x === size) return;
+  sun.shadow.mapSize.setScalar(size);
+  sun.shadow.map?.dispose();
+  sun.shadow.map = null;
+  sun.shadow.needsUpdate = true;
+}
+const qualityShadowSize = () =>
+  studio.quality === 'high' ? 4096 : studio.quality === 'medium' ? 2048 : 1024;
+function refreshStudyShadows() {
+  archUp?.traverse((o) => {
+    if (o.userData.ceiling) o.castShadow = !!study;
+  });
+  scene?.traverse((o) => {
+    if (o.isMesh && o.material === glassMat) o.castShadow = false;
+  });
+}
+function sunDirection(position, north = 0) {
+  const turn = position.azimuth + (north * Math.PI) / 180,
+    flat = Math.cos(position.altitude);
+  return new THREE.Vector3(
+    Math.sin(turn) * flat,
+    Math.sin(position.altitude),
+    -Math.cos(turn) * flat,
+  );
+}
+function northLabel() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#18181b';
+  context.beginPath();
+  context.arc(64, 64, 52, 0, Math.PI * 2);
+  context.fill();
+  context.fillStyle = '#ffffff';
+  context.font = '600 64px system-ui, sans-serif';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  context.fillText('N', 64, 68);
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), depthTest: false }),
+  );
+  sprite.scale.setScalar(0.7);
+  sprite.renderOrder = 10;
+  return sprite;
+}
+function updateSunPath(current) {
+  if (!sunPathG) {
+    sunPathG = new THREE.Group();
+    scene.add(sunPathG);
+  }
+  sunPathG.visible = !!study;
+  if (!study) return;
+  const north = study.site.north || 0,
+    centre = sun.target.position,
+    radius = sun.shadow.camera.right * 1.1;
+  const key = JSON.stringify([study.date, study.site, radius, centre.x, centre.z]);
+  if (key !== sunPathKey) {
+    sunPathKey = key;
+    sunPathG.children.slice().forEach((o) => {
+      sunPathG.remove(o);
+      o.geometry?.dispose();
+      o.material?.map?.dispose();
+      o.material?.dispose();
+    });
+    const points = [];
+    for (let minute = 0; minute <= 1440; minute += 10) {
+      const position = sunAt(study.date, minute, study.site);
+      if (position.altitude > 0)
+        points.push(centre.clone().addScaledVector(sunDirection(position, north), radius));
+    }
+    if (points.length > 1) {
+      const line = new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(points),
+        new THREE.LineDashedMaterial({
+          color: 0xd99a4e,
+          dashSize: 0.3,
+          gapSize: 0.2,
+          transparent: true,
+          opacity: 0.85,
+        }),
+      );
+      line.computeLineDistances();
+      sunPathG.add(line);
+    }
+    const northward = sunDirection({ azimuth: 0, altitude: 0 }, north);
+    const axis = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([
+        centre.clone().setY(0.02),
+        centre
+          .clone()
+          .addScaledVector(northward, radius * 0.92)
+          .setY(0.02),
+      ]),
+      new THREE.LineDashedMaterial({ color: 0x18181b, dashSize: 0.18, gapSize: 0.14 }),
+    );
+    axis.computeLineDistances();
+    const label = northLabel();
+    label.position.copy(centre).addScaledVector(northward, radius).setY(0.4);
+    const disc = new THREE.Mesh(
+      new THREE.SphereGeometry(0.38, 24, 16),
+      new THREE.MeshBasicMaterial({ color: 0xffc46b }),
+    );
+    disc.userData.sunDisc = true;
+    sunPathG.add(axis, label, disc);
+    sunPathG.traverse((o) => (o.raycast = () => {}));
+  }
+  const disc = sunPathG.children.find((o) => o.userData.sunDisc);
+  disc.visible = current.altitude > 0;
+  disc.position.copy(centre).addScaledVector(sunDirection(current, north), radius);
+}
+function applyStudyLight() {
+  renderDirty = true;
+  updateShadowBounds();
+  const position = sunAt(study.date, study.minutes, study.site),
+    altitude = (position.altitude * 180) / Math.PI,
+    day = clamp01(altitude / 35),
+    twilight = clamp01((altitude + 8) / 14),
+    low = 1 - clamp01(altitude / 25),
+    night = altitude < -4,
+    camera = sun.shadow.camera,
+    reach = camera.right * 2 + 12;
+  sun.position
+    .copy(sun.target.position)
+    .addScaledVector(sunDirection(position, study.site.north || 0), reach);
+  camera.far = reach * 2 + 20;
+  camera.updateProjectionMatrix();
+  sun.intensity = altitude <= 0 ? 0 : 1.4 + day * 3.4;
+  sun.color.setHSL(0.08, 0.3 + low * 0.55, 0.9 - low * 0.2);
+  hemi.intensity = 0.08 + twilight * 0.44;
+  const isHand = editorPreferences.renderStyle === 'handDrawn';
+  const sky = new THREE.Color(0x1c2130)
+    .lerp(new THREE.Color(0xefc9a3), clamp01((altitude + 8) / 9))
+    .lerp(new THREE.Color(isHand ? 0xf6ede0 : 0xf8f6f0), clamp01(altitude / 14));
+  scene.background = sky;
+  ground.material.color.copy(sky);
+  lampG.children.forEach((o) => {
+    if (o.isPointLight) o.intensity = night ? 6 : 0;
+    else o.material.emissiveIntensity = night ? 2 : 0.3;
+  });
+  furnG.traverse((o) => {
+    if (o.userData?.isLocalLamp)
+      o.intensity = night
+        ? o.userData.nightIntensity || 2.5
+        : altitude < 6
+          ? (o.userData.nightIntensity || 2.5) * 0.45
+          : 0;
+  });
+  renderer.toneMappingExposure = night ? 1.25 : 1.05;
+  envK = 0.15 + twilight * 0.85;
+  matCache.forEach((m) => {
+    if (m.envMap) m.envMapIntensity = m.userData.env * envK;
+  });
+  updateSunPath(position);
+}
+function setSunStudy(next) {
+  const wasActive = !!study;
+  study =
+    next?.active && next.site ? { date: next.date, minutes: next.minutes, site: next.site } : null;
+  if (!inited) return;
+  if (!!study !== wasActive) {
+    if (study) {
+      studyRestore = { cut: opt.cut };
+      const full = Math.max(2.8, sceneCeiling || 2.8);
+      if (opt.cut < full && opt.mode !== 'walk') {
+        opt.cut = full;
+        syncCutBtns();
+        sync();
+      }
+      setShadowSize(COARSE ? 2048 : 4096);
+    } else {
+      if (studyRestore && opt.mode !== 'walk' && opt.cut !== studyRestore.cut) {
+        opt.cut = studyRestore.cut;
+        syncCutBtns();
+        sync();
+      }
+      studyRestore = null;
+      setShadowSize(qualityShadowSize());
+      sunPathKey = '';
+      if (sunPathG) sunPathG.visible = false;
+    }
+    refreshStudyShadows();
+  }
+  applyLight();
+}
+
 function applyLight() {
+  if (study) return applyStudyLight();
   renderDirty = true;
   const t = (opt.hour - 6) / 12,
     az = Math.PI * (0.15 + t * 0.7),
@@ -3996,9 +4194,6 @@ function applyLight() {
   matCache.forEach((m) => {
     if (m.envMap) m.envMapIntensity = m.userData.env * envK;
   });
-  const h = Math.floor(opt.hour),
-    m = Math.round((opt.hour - h) * 60);
-  $('#sunT').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -4505,10 +4700,6 @@ function bindUI() {
         if (k === 'night') applyLight();
       }),
   );
-  $('#sun').oninput = (e) => {
-    opt.hour = +e.target.value;
-    applyLight();
-  };
 }
 
 const clock = new THREE.Clock();
@@ -4590,6 +4781,7 @@ registerScene({
   enter,
   exit,
   relang,
+  setSunStudy,
   sync: () => sync(),
   shot,
   shotHD,
