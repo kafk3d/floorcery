@@ -1,7 +1,7 @@
 <template>
   <svg
     id="plan"
-    class="tool-select block size-full touch-none bg-zinc-50 bg-[radial-gradient(#d4d4d8_0.8px,transparent_0.8px)] bg-size-[20px_20px] transition-opacity duration-300 in-[.is3d]:pointer-events-none in-[.is3d]:opacity-0 [&_[data-handle=size]]:cursor-nwse-resize [&_[data-handle]]:cursor-pointer [&.panning]:cursor-grabbing [&.tool-demolish_.wall:hover]:fill-red-400 [&.tool-measure]:cursor-crosshair [&.tool-select_.wall:hover]:fill-studio-600 [&.tool-wallDraw]:cursor-crosshair [&.tool-wallMove_.wall]:cursor-move"
+    class="tool-select block size-full touch-none bg-canvas bg-[radial-gradient(#d6d3cc_0.9px,transparent_0.9px)] bg-size-[20px_20px] transition-opacity duration-300 in-[.is3d]:pointer-events-none in-[.is3d]:opacity-0 [&_[data-handle=size]]:cursor-nwse-resize [&_[data-handle]]:cursor-pointer [&.panning]:cursor-grabbing [&.tool-demolish_.wall:hover]:fill-red-400 [&.tool-measure]:cursor-crosshair [&.tool-select_.wall:hover]:fill-studio-600 [&.tool-wallDraw]:cursor-crosshair [&.tool-wallMove_.wall]:cursor-move"
     font-family="-apple-system,'PingFang SC','Microsoft YaHei',sans-serif"
   >
     <defs id="defs">

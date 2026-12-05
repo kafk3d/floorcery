@@ -1,6 +1,6 @@
 <template>
   <footer
-    class="col-span-full flex items-center gap-4 overflow-hidden border-t border-zinc-200 bg-white px-4 text-xs whitespace-nowrap text-zinc-500 [&_b]:font-medium [&_b]:text-zinc-700"
+    class="col-span-full flex items-center gap-4 overflow-hidden border-t border-line bg-paper px-3 font-mono text-[11px] whitespace-nowrap text-faint tabular-nums [&_b]:font-normal [&_b]:text-graphite"
   >
     <span class="only2d in-[body.m3d]:hidden!">
       X
@@ -16,12 +16,12 @@
     </span>
     <span
       id="hover"
-      class="only2d in-[body.m3d]:hidden!"
+      class="only2d font-sans in-[body.m3d]:hidden!"
     ></span>
     <span class="spacer flex-1"></span>
     <span
       id="tip"
-      class="truncate"
+      class="truncate font-sans text-[11.5px] text-mute"
     ></span>
   </footer>
 </template>

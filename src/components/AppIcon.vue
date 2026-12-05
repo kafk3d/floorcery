@@ -94,6 +94,7 @@ import {
   CircleHelp,
   SlidersHorizontal,
   Activity,
+  Sun,
   LoaderCircle,
 } from '@lucide/vue';
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 18 } });
@@ -182,6 +183,7 @@ const icons = {
   help: CircleHelp,
   sliders: SlidersHorizontal,
   activity: Activity,
+  sun: Sun,
   loader: LoaderCircle,
 };
 </script>

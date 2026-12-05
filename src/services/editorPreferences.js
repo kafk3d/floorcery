@@ -1,15 +1,8 @@
 import { reactive } from 'vue';
 
-const KEY_LABELS = 'floorplan:ribbon-show-labels';
 const KEY_STYLE = 'floorplan:render-style';
-
-function readLabelsPreference() {
-  try {
-    return localStorage.getItem(KEY_LABELS) === '1';
-  } catch {
-    return false;
-  }
-}
+const KEY_AREA = 'floorplan:area-units';
+const AREA_UNITS = ['auto', 'metric', 'ping', 'imperial'];
 
 function readStylePreference() {
   try {
@@ -19,16 +12,33 @@ function readStylePreference() {
   }
 }
 
+function readAreaPreference() {
+  try {
+    const value = localStorage.getItem(KEY_AREA);
+    return AREA_UNITS.includes(value) ? value : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
 export const editorPreferences = reactive({
-  ribbonShowLabels: readLabelsPreference(),
   renderStyle: readStylePreference(),
+  areaUnits: readAreaPreference(),
 });
 
-export function setRibbonShowLabels(value) {
-  editorPreferences.ribbonShowLabels = Boolean(value);
+export function resolveAreaDisplay(locale) {
+  const value = editorPreferences.areaUnits;
+  if (value !== 'auto') return value;
+  return locale === 'zh-TW' ? 'ping' : 'metric';
+}
+
+export function setAreaUnits(value) {
+  editorPreferences.areaUnits = AREA_UNITS.includes(value) ? value : 'auto';
   try {
-    localStorage.setItem(KEY_LABELS, value ? '1' : '0');
+    localStorage.setItem(KEY_AREA, editorPreferences.areaUnits);
   } catch {}
+  if (typeof window !== 'undefined')
+    window.dispatchEvent(new CustomEvent('floorplan:preferences-changed'));
 }
 
 export function applyRenderStyleToDOM(style = editorPreferences.renderStyle) {

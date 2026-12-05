@@ -5,7 +5,7 @@
   >
     <div
       id="walkOverlay"
-      class="absolute inset-0 z-10 hidden cursor-pointer items-center justify-center bg-zinc-900/35 [&_h3]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_p]:my-1 [&_p]:text-sm [&_p]:text-zinc-500 [&>div]:max-w-[360px] [&>div]:rounded-xl [&>div]:bg-white [&>div]:p-6 [&>div]:text-center"
+      class="absolute inset-0 z-10 hidden cursor-pointer items-center justify-center bg-ink/30 backdrop-blur-[2px] [&_h3]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:tracking-tight [&_p]:my-1 [&_p]:text-[13px] [&_p]:text-mute [&>div]:max-w-[360px] [&>div]:rounded-xl [&>div]:border [&>div]:border-line [&>div]:bg-paper [&>div]:p-6 [&>div]:text-center [&>div]:shadow-float"
     >
       <div>
         <h3 data-en="Walk mode">{{ $t('ui.editor.walk.mode') }}</h3>
@@ -25,7 +25,7 @@
       <i></i>
     </div>
     <button
-      class="btn primary absolute right-4 bottom-7 z-10 hidden inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 max-xl:px-2 pointer-coarse:min-h-11 [&.danger]:text-red-600 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700"
+      class="btn primary absolute right-4 bottom-7 z-10 hidden h-9 rounded-lg bg-ink px-4 text-[13px] font-medium text-paper shadow-float transition-colors hover:bg-graphite"
       id="walkExit"
       data-en="Exit walk"
     >
@@ -33,7 +33,7 @@
     </button>
     <div
       id="hint3d"
-      class="pointer-events-none absolute top-3 left-1/2 z-10 -translate-x-1/2 rounded-full bg-zinc-900/80 px-4 py-1.5 text-xs whitespace-nowrap text-white in-[.animating]:opacity-0"
+      class="pointer-events-none absolute top-16 left-1/2 z-10 -translate-x-1/2 rounded-full bg-ink/85 px-3.5 py-1.5 text-xs whitespace-nowrap text-paper shadow-float backdrop-blur in-[.animating]:opacity-0"
     ></div>
   </div>
 </template>

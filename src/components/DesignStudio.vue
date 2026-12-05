@@ -1,10 +1,10 @@
 <template>
   <aside
-    class="studio-panel fixed right-[calc(var(--inspector-width,300px)+16px)] bottom-12 z-30 max-h-[calc(100dvh-200px)] w-[min(340px,calc(100vw-28px))] overflow-auto rounded-xl border border-zinc-200 bg-white text-zinc-800 shadow-lg max-[1100px]:right-3 [&.collapsed]:w-auto"
+    class="studio-panel fixed right-[calc(var(--inspector-width,300px)+12px)] bottom-10 z-30 max-h-[calc(100dvh-200px)] w-[min(340px,calc(100vw-28px))] overflow-auto rounded-xl border border-line bg-paper/95 text-ink shadow-float backdrop-blur-md max-[1100px]:right-[56px] [&.collapsed]:w-auto"
     :class="{ collapsed: !expanded }"
   >
     <button
-      class="studio-toggle inline-flex w-full items-center justify-between gap-3 border-0 bg-linear-to-b from-white to-zinc-50 px-4 py-3 text-sm font-medium"
+      class="studio-toggle inline-flex h-9 w-full items-center justify-between gap-3 border-0 bg-transparent px-3.5 text-[13px] font-medium text-ink"
       @click="expanded = !expanded"
       :aria-expanded="expanded"
     >
@@ -16,10 +16,10 @@
     </button>
     <div
       v-if="expanded"
-      class="studio-body grid gap-3 p-4 [&_button]:rounded-lg [&_button]:border [&_button]:border-zinc-200 [&_button]:bg-zinc-50 [&_button]:px-3 [&_button]:py-2 [&_button]:text-sm [&_button]:hover:bg-zinc-100 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-zinc-200 [&_input]:bg-white [&_input]:p-2 [&_label]:grid [&_label]:gap-1 [&_label]:text-sm [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-zinc-200 [&_select]:bg-white [&_select]:p-2"
+      class="studio-body grid gap-3 border-t border-line p-3.5 [&_button]:h-8 [&_button]:rounded-lg [&_button]:border [&_button]:border-line [&_button]:bg-paper [&_button]:px-3 [&_button]:text-[13px] [&_button]:transition-colors [&_button:hover]:border-rule [&_input]:h-8 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-paper [&_input]:px-2.5 [&_input]:text-[13px] [&_label]:grid [&_label]:gap-1 [&_label]:text-[12px] [&_label]:text-mute [&_select]:h-8 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-line [&_select]:bg-paper [&_select]:px-2.5 [&_select]:text-[13px] [&_select]:text-ink"
     >
       <div
-        class="studio-tabs flex gap-1 [&_.active]:border-zinc-900 [&_.active]:bg-zinc-900 [&_.active]:text-white [&_button]:flex-1 [&_button]:text-xs"
+        class="studio-tabs flex gap-0.5 rounded-lg bg-ink/[0.05] p-0.5 [&_.active]:bg-paper! [&_.active]:text-ink! [&_.active]:shadow-sm [&_button]:h-7! [&_button]:flex-1 [&_button]:border-0! [&_button]:bg-transparent [&_button]:px-2! [&_button]:text-[12px]! [&_button]:text-mute"
       >
         <button
           v-for="item in ['3D / Materials', 'Plans / Versions', 'Estimate / Export']"
@@ -51,7 +51,7 @@
             <option value="off">{{ $t('ui.disable.gizmo') }}</option>
           </select>
         </label>
-        <p class="studio-hint m-0 text-xs leading-relaxed text-zinc-500">
+        <p class="studio-hint m-0 text-xs leading-relaxed text-mute">
           {{
             $t(
               'ui.select.furniture.in.three.d.then.use.the.axis.controls.one.undo.step.is.recorded.when.the.ac',
@@ -121,7 +121,7 @@
           </select>
         </label>
         <button @click="applyFinish">{{ $t('ui.apply.to.selected.room') }}</button>
-        <p class="studio-hint m-0 text-xs leading-relaxed text-zinc-500">
+        <p class="studio-hint m-0 text-xs leading-relaxed text-mute">
           {{
             $t(
               'ui.select.a.room.in.two.d.or.three.d.first.furniture.can.be.dragged.and.edited.using.gizmo.in.t',
@@ -187,10 +187,10 @@
             <option :value="0.2">20%</option>
           </select>
         </label>
-        <div class="studio-total text-lg font-semibold">
+        <div class="studio-total font-mono text-lg font-medium tabular-nums">
           {{ $t('ui.estimate.total.caption') }} {{ currency(estimate.total) }}
         </div>
-        <p class="studio-hint m-0 text-xs leading-relaxed text-zinc-500">
+        <p class="studio-hint m-0 text-xs leading-relaxed text-mute">
           {{ $t('ui.estimate.assumptions') }}
         </p>
         <button @click="exportEstimate">{{ $t('ui.estimate.export.csv') }}</button>

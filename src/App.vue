@@ -1,6 +1,6 @@
 <template>
   <div
-    class="app grid h-dvh grid-cols-[var(--library-width,260px)_minmax(0,1fr)_var(--inspector-width,300px)] grid-rows-[auto_minmax(0,1fr)_32px] overflow-hidden select-none max-[1100px]:grid-cols-[44px_minmax(0,1fr)_44px] min-[1101px]:[&.hide-lib]:grid-cols-[52px_minmax(0,1fr)_var(--inspector-width,300px)] min-[1101px]:[&.hide-lib.hide-panel]:grid-cols-[52px_minmax(0,1fr)_52px] min-[1101px]:[&.hide-panel]:grid-cols-[var(--library-width,260px)_minmax(0,1fr)_52px]"
+    class="app grid h-dvh grid-cols-[var(--library-width,260px)_minmax(0,1fr)_var(--inspector-width,300px)] grid-rows-[48px_minmax(0,1fr)_28px] overflow-hidden bg-canvas text-ink select-none max-[1100px]:grid-cols-[44px_minmax(0,1fr)_44px] min-[1101px]:[&.hide-lib]:grid-cols-[52px_minmax(0,1fr)_var(--inspector-width,300px)] min-[1101px]:[&.hide-lib.hide-panel]:grid-cols-[52px_minmax(0,1fr)_52px] min-[1101px]:[&.hide-panel]:grid-cols-[var(--library-width,260px)_minmax(0,1fr)_52px]"
     :data-view="viewState.mode"
     :data-language="viewState.language"
     :class="{

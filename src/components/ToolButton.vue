@@ -2,13 +2,48 @@
   <button
     type="button"
     :data-icon="icon"
-    class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 max-xl:px-2 pointer-coarse:min-h-11 [&.danger]:text-red-600 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700"
+    :data-tooltip-placement="tooltip"
+    :class="classes[variant]"
   >
-    <AppIcon :name="icon" />
-    <span class="ribbon-button-text text-[13px] max-xl:hidden"><slot /></span>
+    <AppIcon
+      :name="icon"
+      :size="16"
+    />
+    <span
+      class="ribbon-button-text"
+      :class="labelClasses[variant]"
+    >
+      <slot />
+    </span>
+    <span
+      v-if="variant === 'toggle'"
+      aria-hidden="true"
+      class="relative ml-auto h-4 w-7 shrink-0 rounded-full bg-rule transition-colors in-[.on]:bg-studio-600"
+    >
+      <span
+        class="absolute top-0.5 left-0.5 size-3 rounded-full bg-paper shadow-sm transition-transform in-[.on]:translate-x-3"
+      ></span>
+    </span>
   </button>
 </template>
 <script setup>
 import AppIcon from './AppIcon.vue';
-defineProps({ icon: { type: String, required: true } });
+import { btnClass, btnIconClass, btnRowClass, btnToggleClass } from './ui.js';
+defineProps({
+  icon: { type: String, required: true },
+  variant: { type: String, default: 'label' },
+  tooltip: { type: String, default: undefined },
+});
+const classes = {
+  label: btnClass,
+  icon: btnIconClass,
+  row: btnRowClass,
+  toggle: btnToggleClass,
+};
+const labelClasses = {
+  label: 'text-[13px]',
+  icon: 'sr-only',
+  row: 'min-w-0 flex-1 truncate text-left',
+  toggle: 'min-w-0 flex-1 truncate text-left',
+};
 </script>

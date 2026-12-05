@@ -1,13 +1,23 @@
 import { registerEditorHost } from '../services/editorHost.js';
 import { validateProject } from '../services/projectValidation.js';
 import { catalog } from '../services/catalogIndex.js';
-import { sourceEnglish } from '../i18n/index.js';
+import { sourceEnglish, localeState } from '../i18n/index.js';
 import { authorizeExport } from '../services/exportAccess.js';
 import { formatCurrency } from '../i18n/currency.js';
 import { createProjectStore } from '../stores/projectStore.js';
 import { createSelectionManager } from './selectionManager.js';
 import { createSvgRenderer, setSvgLayerMarkup } from './svgRendering.js';
-import { area, perim, bbox, aabb, fmt, ping, areaUnit, norm } from './planMetrics.js';
+import {
+  area,
+  perim,
+  bbox,
+  aabb,
+  fmt,
+  ping,
+  areaUnit,
+  norm,
+  setAreaDisplay,
+} from './planMetrics.js';
 import { createHistoryManager } from './historyManager.js';
 import { createCommandSystem } from './commandSystem.js';
 import { createPointerController } from './pointerController.js';
@@ -42,7 +52,16 @@ import { isOpening, wallCentreLines, placeOpening } from '../architecture/core/o
 const showFurniturePreview = async (item) =>
   (await import('../services/furniturePreview3d.js')).showFurniturePreview(item);
 import { sceneController, ensureScene } from '../services/sceneController.js';
-import { editorPreferences } from '../services/editorPreferences.js';
+import { editorPreferences, resolveAreaDisplay } from '../services/editorPreferences.js';
+import {
+  actionsClass,
+  btnClass,
+  btnNarrowClass,
+  formClass,
+  statValueClass,
+  statsClass,
+  totalClass,
+} from '../components/ui.js';
 import { synchronizeWallSegments, normalizeArchitecture } from '../architecture/core/wallEngine.js';
 import { segmentFootprint, length as segmentLength } from '../architecture/core/geometry.js';
 import { snapEndpoint, joinFootprints } from '../architecture/core/cornerEngine.js';
@@ -58,6 +77,7 @@ import { houseBounds, resizeArchitecture } from '../models/houseGeometry.js';
 import { balconyPresets } from '../data/balconyPresets.js';
 import { completeCatalog } from '../data/completeCatalog.js';
 import { subtractZone } from '../models/roomZones.js';
+setAreaDisplay(resolveAreaDisplay(localeState.locale));
 const WALLS = [],
   WINS = [],
   DOORS = [],
@@ -2351,7 +2371,7 @@ function renderLabels() {
       const [x, y] = r.at,
         halo = 'stroke="#fbf9f4" stroke-width="45" paint-order="stroke" stroke-linejoin="round"';
       return `<text x="${x}" y="${y}" font-size="250" font-weight="600" text-anchor="middle" fill="#2b2824" ${halo}>${esc(nm(state.rooms[r.id].name))}</text>
-      <text x="${x}" y="${y + 260}" font-size="175" text-anchor="middle" fill="#7d7366" ${halo}>${fmt(area(r.poly))} m²／${fmt(ping(area(r.poly)))} ping</text>`;
+      <text x="${x}" y="${y + 260}" font-size="175" text-anchor="middle" fill="#7d7366" ${halo}>${areaUnit(area(r.poly))}</text>`;
     })
     .join('');
 }
@@ -2626,7 +2646,7 @@ function renderPanel() {
   renderFab();
   const p = $('#panel');
   if (ui.sel?.kind === 'furn' && multiFurniture.size > 1) {
-    p.innerHTML = `<div class="section"><h3>${T('ui.room.multi.selection', { count: multiFurniture.size })}</h3><p class="muted text-xs leading-relaxed text-zinc-500">${T('ui.room.multi.help')}</p><label>${T('ui.room.multi.rotation')}<input type="number" id="multiRotAngle" value="45" step="1"></label><div class="actions mt-3 flex flex-wrap items-center gap-2 [&_.btn]:border-zinc-200"><button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="multiRotApply">${T('ui.room.multi.rotate.all')}</button><button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="clearFurnMulti">${T('ui.keyboard.deselect.description')}</button></div></div>`;
+    p.innerHTML = `<div class="section"><h3>${T('ui.room.multi.selection', { count: multiFurniture.size })}</h3><p class="muted text-xs leading-relaxed text-mute">${T('ui.room.multi.help')}</p><label>${T('ui.room.multi.rotation')}<input type="number" id="multiRotAngle" value="45" step="1"></label><div class="${actionsClass}"><button class="${btnClass}" id="multiRotApply">${T('ui.room.multi.rotate.all')}</button><button class="${btnClass}" id="clearFurnMulti">${T('ui.keyboard.deselect.description')}</button></div></div>`;
     $('#multiRotApply').onclick = () => rotateFurnitureSelection(Number($('#multiRotAngle').value));
     $('#clearFurnMulti').onclick = () => select(null);
     return;
@@ -2672,7 +2692,7 @@ function overviewPanel() {
   const rows = ROOMS.filter((r) => r.counted !== false)
     .map((r) => {
       const st = state.rooms[r.id];
-      return `<tr class="click cursor-pointer hover:bg-zinc-50" data-room="${r.id}"><td><span class="sw mr-1.5 inline-block size-3 rounded-sm border border-black/10 align-middle" style="background:${MATS[st.mat].sw}"></span>${esc(nm(st.name))}${r.counted === false ? ' <span class="muted text-xs leading-relaxed text-zinc-500">*</span>' : ''}</td>
+      return `<tr class="click cursor-pointer hover:bg-sheet" data-room="${r.id}"><td><span class="sw mr-1.5 inline-block size-3 rounded-sm border border-black/10 align-middle" style="background:${MATS[st.mat].sw}"></span>${esc(nm(st.name))}${r.counted === false ? ' <span class="muted text-xs leading-relaxed text-mute">*</span>' : ''}</td>
       <td class="r text-right">${areaUnit(area(r.poly))}</td></tr>`;
     })
     .join('');
@@ -2695,23 +2715,23 @@ function overviewPanel() {
   return `
   <section><h3>${T('ui.room.areas')} <small>${T('ui.room.flooring.help')}</small></h3>
     <table>${rows}</table>
-    <div class="total mt-3 flex items-center justify-between text-sm [&_b]:font-semibold"><span>${T('ui.room.net.floor')}</span><b>${areaUnit(tot)}</b></div>
-    <div class="[font-size:11px] [margin-top:4px] muted text-xs leading-relaxed text-zinc-500" >${T('ui.room.net.note')}</div></section>
+    <div class="${totalClass}"><span>${T('ui.room.net.floor')}</span><b>${areaUnit(tot)}</b></div>
+    <div class="[font-size:11px] [margin-top:4px] muted text-xs leading-relaxed text-mute" >${T('ui.room.net.note')}</div></section>
   <section><h3>${T('ui.room.flooring.estimate')} <small>${T('ui.room.waste')}</small></h3>
     <table>${matRows}</table>
-    <div class="total mt-3 flex items-center justify-between text-sm [&_b]:font-semibold"><span>${T('ui.room.flooring.total')}</span><b>${money(cost)}</b></div></section>
+    <div class="${totalClass}"><span>${T('ui.room.flooring.total')}</span><b>${money(cost)}</b></div></section>
   <section><h3>${T('ui.room.bedroom.plan')}</h3>
-    <div class="stats mb-2 grid grid-cols-2 gap-2 [&>div]:rounded-lg [&>div]:bg-zinc-50 [&>div]:p-3 [&_small]:block [&_small]:text-xs [&_small]:text-zinc-500"><div><small>${T('ui.room.selected')}</small><span class="big text-2xl font-semibold tabular-nums tracking-tight">${T(`ui.layout.name.${state.layoutType}`)}</span></div></div>
-    <div class="muted text-xs leading-relaxed text-zinc-500">${T(`ui.room.guide.${{ 1: 'one', 2: 'two', 3: 'three', 4: 'four', empty: 'empty' }[state.layoutType] || 'one'}`)}</div></section>
+    <div class="${statsClass}"><div><small>${T('ui.room.selected')}</small><span class="${statValueClass}">${T(`ui.layout.name.${state.layoutType}`)}</span></div></div>
+    <div class="muted text-xs leading-relaxed text-mute">${T(`ui.room.guide.${{ 1: 'one', 2: 'two', 3: 'three', 4: 'four', empty: 'empty' }[state.layoutType] || 'one'}`)}</div></section>
   <section><h3>${T('ui.room.plan.stats')}</h3>
-    <div class="stats mb-2 grid grid-cols-2 gap-2 [&>div]:rounded-lg [&>div]:bg-zinc-50 [&>div]:p-3 [&_small]:block [&_small]:text-xs [&_small]:text-zinc-500"><div><small>${T('ui.furniture')}</small><span class="big text-2xl font-semibold tabular-nums tracking-tight">${state.furniture.length}</span></div>
-      <div><small>${T('ui.room.walls.removed')}</small><span class="big text-2xl font-semibold tabular-nums tracking-tight">${fmt(demLen, 1)}</span> m</div></div>
-    <div class="actions mt-3 flex flex-wrap items-center gap-2 [&_.btn]:border-zinc-200"><button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="clearMeasure">${T('ui.room.clear.measures')} (${state.measures.length})</button>
-      <button class="btn danger inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="clearFurn">${T('ui.clear.layout')}</button></div></section>
-  ${state.measures.length ? `<section><h3>${T('ui.room.custom.dimensions')}</h3><div class="form grid grid-cols-2 gap-3 [&_label]:flex [&_label]:min-w-0 [&_label]:flex-col [&_label]:gap-1 [&_label]:text-xs [&_label]:text-zinc-500 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-zinc-200 [&_input]:bg-white [&_input]:px-2.5 [&_input]:py-2 [&_input]:text-sm [&_input]:text-zinc-800 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-zinc-200 [&_select]:bg-white [&_select]:px-2 [&_select]:py-2 [&_select]:text-sm [&_select]:text-zinc-800 [&_input[type=color]]:h-9 [&_input[type=color]]:p-1 pointer-coarse:[&_input]:text-base">${state.measures.map((m, i) => `<label>${tr('ui.editor.dimension')}<input data-measure="${i}" type="number" value="${m.label ?? Math.round(Math.hypot(m.b.x - m.a.x, m.b.y - m.a.y))}" min="1" step="10"></label>`).join('')}</div><div class="[margin-top:7px] muted text-xs leading-relaxed text-zinc-500" >${T('ui.room.measure.note')}</div></section>` : ''}
+    <div class="${statsClass}"><div><small>${T('ui.furniture')}</small><span class="${statValueClass}">${state.furniture.length}</span></div>
+      <div><small>${T('ui.room.walls.removed')}</small><span class="${statValueClass}">${fmt(demLen, 1)}</span> m</div></div>
+    <div class="${actionsClass}"><button class="${btnClass}" id="clearMeasure">${T('ui.room.clear.measures')} (${state.measures.length})</button>
+      <button class="${btnClass} danger" id="clearFurn">${T('ui.clear.layout')}</button></div></section>
+  ${state.measures.length ? `<section><h3>${T('ui.room.custom.dimensions')}</h3><div class="${formClass}">${state.measures.map((m, i) => `<label>${tr('ui.editor.dimension')}<input data-measure="${i}" type="number" value="${m.label ?? Math.round(Math.hypot(m.b.x - m.a.x, m.b.y - m.a.y))}" min="1" step="10"></label>`).join('')}</div><div class="[margin-top:7px] muted text-xs leading-relaxed text-mute" >${T('ui.room.measure.note')}</div></section>` : ''}
   ${
     COARSE
-      ? tr(`<section><h3>Touch Controls</h3><div class="kbd grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-zinc-500">
+      ? tr(`<section><h3>Touch Controls</h3><div class="kbd grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-mute">
     <kbd>1-finger drag</kbd><span>Pan on empty space</span><kbd>2 fingers</kbd><span>Pinch to zoom, drag to pan</span>
     <kbd>Library</kbd><span>Tap to place at center, or hold and drag right to a spot</span>
     <kbd>Tap item</kbd><span>Drag to move; top dot rotates, bottom-right square resizes</span>
@@ -2721,7 +2741,7 @@ function overviewPanel() {
   </div></section>`)
       : ''
   }
-  <section><h3>${T('ui.keyboard.title')}</h3><div class="kbd grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-zinc-500">
+  <section><h3>${T('ui.keyboard.title')}</h3><div class="kbd grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-mute">
     <kbd>${T('ui.keyboard.drag.key')}</kbd><span>${T('ui.keyboard.drag.description')}</span>
     <kbd>${T('ui.keyboard.v.key')}</kbd><span>${T('ui.keyboard.v.description')}</span>
     <kbd>${T('ui.keyboard.m.key')}</kbd><span>${T('ui.keyboard.m.description')}</span>
@@ -2765,10 +2785,10 @@ function renderFab() {
     return;
   }
   fab.innerHTML = f
-    ? `<span class="name max-w-36 truncate px-2 text-sm font-medium">${esc(nm(f.name))}</span><button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" data-a="rotL">↺</button><button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" data-a="rotR">↻ ${T('ui.prop.rotate')}</button>
-       <button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" data-a="dup">${T('ui.keyboard.copy.description')}</button><button class="btn danger inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" data-a="del">${T('ui.keyboard.delete.description')}</button><span class="sep mx-1 my-1 w-px self-stretch bg-zinc-200"></span>
-       <button class="btn narrow-only inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2 hidden! max-[1100px]:inline-flex!" data-a="prop">${T('ui.properties')}</button><button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" data-a="done">${T('ui.guide.done')}</button>`
-    : `<span class="name max-w-36 truncate px-2 text-sm font-medium">${esc(nm(state.rooms[r.id].name))}</span><button class="btn narrow-only inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2 hidden! max-[1100px]:inline-flex!" data-a="prop">${tr('ui.editor.floor.properties')}</button><button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" data-a="done">${T('ui.guide.done')}</button>`;
+    ? `<span class="name max-w-36 truncate px-2 text-sm font-medium">${esc(nm(f.name))}</span><button class="${btnClass}" data-a="rotL">↺</button><button class="${btnClass}" data-a="rotR">↻ ${T('ui.prop.rotate')}</button>
+       <button class="${btnClass}" data-a="dup">${T('ui.keyboard.copy.description')}</button><button class="${btnClass} danger" data-a="del">${T('ui.keyboard.delete.description')}</button><span class="sep mx-1 my-1 w-px self-stretch bg-zinc-200"></span>
+       <button class="${btnNarrowClass}" data-a="prop">${T('ui.properties')}</button><button class="${btnClass}" data-a="done">${T('ui.guide.done')}</button>`
+    : `<span class="name max-w-36 truncate px-2 text-sm font-medium">${esc(nm(state.rooms[r.id].name))}</span><button class="${btnNarrowClass}" data-a="prop">${tr('ui.editor.floor.properties')}</button><button class="${btnClass}" data-a="done">${T('ui.guide.done')}</button>`;
   fab.classList.add('show');
   fab.querySelectorAll('[data-a]').forEach(
     (b) =>
@@ -2841,22 +2861,22 @@ function roomPanel(r) {
   const mats = Object.entries(MATS)
     .map(
       ([k, m]) =>
-        `<button class="mat ${k === st.mat ? 'on' : ''} flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-white p-2 text-left text-xs hover:bg-zinc-50 [&.on]:border-studio-600 [&.on]:ring-1 [&.on]:ring-studio-100 [&_i]:size-7 [&_i]:shrink-0 [&_i]:rounded-md [&_i]:border [&_i]:border-black/10 [&_small]:block [&_small]:text-zinc-500" data-mat="${k}"><i style="background:${m.sw}"></i><span>${nm(m.name)}<small>${money(m.price)}/m²</small></span></button>`,
+        `<button class="mat ${k === st.mat ? 'on' : ''} flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-paper p-2 text-left text-xs hover:bg-sheet [&.on]:border-studio-600 [&.on]:ring-1 [&.on]:ring-studio-100 [&_i]:size-7 [&_i]:shrink-0 [&_i]:rounded-md [&_i]:border [&_i]:border-black/10 [&_small]:block [&_small]:text-mute" data-mat="${k}"><i style="background:${m.sw}"></i><span>${nm(m.name)}<small>${money(m.price)}/m²</small></span></button>`,
     )
     .join('');
   return `<section><h3>${tr('ui.rooms.2')}</h3>
-    <div class="form grid grid-cols-2 gap-3 [&_label]:flex [&_label]:min-w-0 [&_label]:flex-col [&_label]:gap-1 [&_label]:text-xs [&_label]:text-zinc-500 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-zinc-200 [&_input]:bg-white [&_input]:px-2.5 [&_input]:py-2 [&_input]:text-sm [&_input]:text-zinc-800 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-zinc-200 [&_select]:bg-white [&_select]:px-2 [&_select]:py-2 [&_select]:text-sm [&_select]:text-zinc-800 [&_input[type=color]]:h-9 [&_input[type=color]]:p-1 pointer-coarse:[&_input]:text-base"><label class="full col-span-full">${tr('ui.prop.name')}<input id="rName" value="${esc(nm(st.name))}"></label></div>
-    <div class="stats mb-2 grid grid-cols-2 gap-2 [&>div]:rounded-lg [&>div]:bg-zinc-50 [&>div]:p-3 [&_small]:block [&_small]:text-xs [&_small]:text-zinc-500" style="margin-top:10px">
-      <div><small>${tr('ui.editor.floor.area')}</small><span class="big text-2xl font-semibold tabular-nums tracking-tight">${fmt(a)}</span> m²<br><small>${fmt(ping(a))} ping</small></div>
-      <div><small>${tr('ui.editor.perimeter')}</small><span class="big text-2xl font-semibold tabular-nums tracking-tight">${fmt(perim(r.poly), 1)}</span> m</div>
-      <div><small>${tr('ui.prop.width')}</small><span class="big text-2xl font-semibold tabular-nums tracking-tight">${x1 - x0}</span> mm</div>
-      <div><small>${tr('ui.prop.depth')}</small><span class="big text-2xl font-semibold tabular-nums tracking-tight">${y1 - y0}</span> mm</div></div>
-    <div class="muted text-xs leading-relaxed text-zinc-500">${tr('ui.property.wall.area', { height: fmt(projectCeilingHeight(state.architecture, state.demolished) / 1000, 2), area: fmt((perim(r.poly) * projectCeilingHeight(state.architecture, state.demolished)) / 1000, 1) })}</div></section>
+    <div class="${formClass}"><label class="full col-span-full">${tr('ui.prop.name')}<input id="rName" value="${esc(nm(st.name))}"></label></div>
+    <div class="${statsClass}" style="margin-top:10px">
+      <div><small>${tr('ui.editor.floor.area')}</small><span class="${statValueClass} text-[15px]!">${areaUnit(a)}</span></div>
+      <div><small>${tr('ui.editor.perimeter')}</small><span class="${statValueClass}">${fmt(perim(r.poly), 1)}</span> m</div>
+      <div><small>${tr('ui.prop.width')}</small><span class="${statValueClass}">${x1 - x0}</span> mm</div>
+      <div><small>${tr('ui.prop.depth')}</small><span class="${statValueClass}">${y1 - y0}</span> mm</div></div>
+    <div class="muted text-xs leading-relaxed text-mute">${tr('ui.property.wall.area', { height: fmt(projectCeilingHeight(state.architecture, state.demolished) / 1000, 2), area: fmt((perim(r.poly) * projectCeilingHeight(state.architecture, state.demolished)) / 1000, 1) })}</div></section>
   <section><h3>${tr('ui.editor.flooring')}</h3><div class="mats grid grid-cols-2 gap-2">${mats}</div>
-    <div class="total mt-3 flex items-center justify-between text-sm [&_b]:font-semibold"><span>${tr('ui.editor.estimated.cost')}</span><b>${money(a * MATS[st.mat].price * 1.05)}</b></div></section>
+    <div class="${totalClass}"><span>${tr('ui.editor.estimated.cost')}</span><b>${money(a * MATS[st.mat].price * 1.05)}</b></div></section>
   <section><h3>${tr('ui.editor.furniture.in.room')} <small>${tr('ui.editor.value1.items', { value1: inside.length })}</small></h3>
-    <table>${inside.map((f) => `<tr class="click cursor-pointer hover:bg-zinc-50" data-fid="${f.id}"><td>${esc(nm(f.name))}</td><td class="r muted text-right text-xs leading-relaxed text-zinc-500">${f.w}×${f.d}</td></tr>`).join('') || `<tr><td class="muted text-xs leading-relaxed text-zinc-500">${tr('ui.editor.none')}</td></tr>`}</table>
-    <div class="actions mt-3 flex flex-wrap items-center gap-2 [&_.btn]:border-zinc-200">${r.zone ? `<button class="btn danger inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="removeZone">${tr('ui.editor.delete.this.space.and.its.preset.furniture')}</button>` : ''}<button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="back">${tr('ui.editor.back.to.overview')}</button></div></section>`;
+    <table>${inside.map((f) => `<tr class="click cursor-pointer hover:bg-sheet" data-fid="${f.id}"><td>${esc(nm(f.name))}</td><td class="r muted text-right text-xs leading-relaxed text-mute">${f.w}×${f.d}</td></tr>`).join('') || `<tr><td class="muted text-xs leading-relaxed text-mute">${tr('ui.editor.none')}</td></tr>`}</table>
+    <div class="${actionsClass}">${r.zone ? `<button class="${btnClass} danger" id="removeZone">${tr('ui.editor.delete.this.space.and.its.preset.furniture')}</button>` : ''}<button class="${btnClass}" id="back">${tr('ui.editor.back.to.overview')}</button></div></section>`;
 }
 function bindRoomPanel() {
   const id = ui.sel.id;
@@ -2875,13 +2895,13 @@ function doorPanel(index) {
   const d = DOORS[index];
   if (!d) return '';
   const [x0, y0, x1, y1] = d.rect;
-  return `<section><h3>${tr('ui.editor.existing.door')}</h3><div class="form grid grid-cols-2 gap-3 [&_label]:flex [&_label]:min-w-0 [&_label]:flex-col [&_label]:gap-1 [&_label]:text-xs [&_label]:text-zinc-500 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-zinc-200 [&_input]:bg-white [&_input]:px-2.5 [&_input]:py-2 [&_input]:text-sm [&_input]:text-zinc-800 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-zinc-200 [&_select]:bg-white [&_select]:px-2 [&_select]:py-2 [&_select]:text-sm [&_select]:text-zinc-800 [&_input[type=color]]:h-9 [&_input[type=color]]:p-1 pointer-coarse:[&_input]:text-base">
+  return `<section><h3>${tr('ui.editor.existing.door')}</h3><div class="${formClass}">
     <label class="full col-span-full">${tr('ui.prop.name')}<input id="dName" value="${esc(d.name)}"></label>
     <label>${tr('ui.editor.center.x')} (mm)<input id="dX" type="number" step="10" value="${(x0 + x1) / 2}"></label>
     <label>${tr('ui.editor.center.y')} (mm)<input id="dY" type="number" step="10" value="${(y0 + y1) / 2}"></label>
     <label>${tr('ui.editor.door.width')} (mm)<input id="dLen" type="number" min="500" max="2500" step="10" value="${d.len}"></label>
-  </div><div class="[margin-top:8px] muted text-xs leading-relaxed text-zinc-500" >${tr('ui.editor.edit.position.name.and.width.2d.and.3d.update.together')}</div>
-  <div class="actions mt-3 flex flex-wrap items-center gap-2 [&_.btn]:border-zinc-200"><button class="btn danger inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="dDel">${tr('ui.editor.delete.door')}</button><button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="back">${tr('ui.back')}</button></div></section>`;
+  </div><div class="[margin-top:8px] muted text-xs leading-relaxed text-mute" >${tr('ui.editor.edit.position.name.and.width.2d.and.3d.update.together')}</div>
+  <div class="${actionsClass}"><button class="${btnClass} danger" id="dDel">${tr('ui.editor.delete.door')}</button><button class="${btnClass}" id="back">${tr('ui.back')}</button></div></section>`;
 }
 function bindDoorPanel(index) {
   const update = () =>
@@ -2929,12 +2949,12 @@ function windowPanel(index) {
   const r = WINS[index];
   if (!r) return '';
   const horizontal = r[2] - r[0] >= r[3] - r[1];
-  return `<section><h3>${tr('ui.editor.existing.window')}</h3><div class="form grid grid-cols-2 gap-3 [&_label]:flex [&_label]:min-w-0 [&_label]:flex-col [&_label]:gap-1 [&_label]:text-xs [&_label]:text-zinc-500 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-zinc-200 [&_input]:bg-white [&_input]:px-2.5 [&_input]:py-2 [&_input]:text-sm [&_input]:text-zinc-800 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-zinc-200 [&_select]:bg-white [&_select]:px-2 [&_select]:py-2 [&_select]:text-sm [&_select]:text-zinc-800 [&_input[type=color]]:h-9 [&_input[type=color]]:p-1 pointer-coarse:[&_input]:text-base">
+  return `<section><h3>${tr('ui.editor.existing.window')}</h3><div class="${formClass}">
     <label>${tr('ui.editor.center.x')} (mm)<input id="winX" type="number" step="10" value="${(r[0] + r[2]) / 2}"></label>
     <label>${tr('ui.editor.center.y')} (mm)<input id="winY" type="number" step="10" value="${(r[1] + r[3]) / 2}"></label>
     <label>${tr('ui.editor.window.width')} (mm)<input id="winL" type="number" min="200" step="10" value="${horizontal ? r[2] - r[0] : r[3] - r[1]}"></label>
     <label>${tr('ui.wall.thickness')} (mm)<input id="winT" type="number" min="50" step="10" value="${horizontal ? r[3] - r[1] : r[2] - r[0]}"></label>
-  </div><div class="actions mt-3 flex flex-wrap items-center gap-2 [&_.btn]:border-zinc-200"><button class="btn danger inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="winDel">${tr('ui.editor.delete.window')}</button><button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="back">${tr('ui.back')}</button></div></section>`;
+  </div><div class="${actionsClass}"><button class="${btnClass} danger" id="winDel">${tr('ui.editor.delete.window')}</button><button class="${btnClass}" id="back">${tr('ui.back')}</button></div></section>`;
 }
 function bindWindowPanel(index) {
   const update = () =>
@@ -2976,7 +2996,7 @@ function moveConnectedAngledEndpoints(oldPoint, newPoint, excludedIndex = -1) {
 function angledWallPanel(index) {
   const w = ANGLED_WALLS[index];
   if (!w) return '';
-  return `<section><h3>${T('ui.wall.angled.properties')}</h3><div class="form grid grid-cols-2 gap-3 [&_label]:flex [&_label]:min-w-0 [&_label]:flex-col [&_label]:gap-1 [&_label]:text-xs [&_label]:text-zinc-500 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-zinc-200 [&_input]:bg-white [&_input]:px-2.5 [&_input]:py-2 [&_input]:text-sm [&_input]:text-zinc-800 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-zinc-200 [&_select]:bg-white [&_select]:px-2 [&_select]:py-2 [&_select]:text-sm [&_select]:text-zinc-800 [&_input[type=color]]:h-9 [&_input[type=color]]:p-1 pointer-coarse:[&_input]:text-base">
+  return `<section><h3>${T('ui.wall.angled.properties')}</h3><div class="${formClass}">
     <label>${T('ui.wall.start.x')}<input id="ax0" type="number" value="${Math.round(w.start.x)}"></label>
     <label>${T('ui.wall.start.y')}<input id="ay0" type="number" value="${Math.round(w.start.y)}"></label>
     <label>${T('ui.wall.end.x')}<input id="ax1" type="number" value="${Math.round(w.end.x)}"></label>
@@ -2984,7 +3004,7 @@ function angledWallPanel(index) {
     <label>${T('ui.wall.thickness')} (mm)<input id="at" type="number" value="${w.thickness}" min="50"></label>
     <label>${T('ui.wall.height')} (mm)<input id="ah" type="number" value="${w.height}" min="100"></label>
     <label>${T('ui.wall.length')} (mm)<input value="${Math.round(segmentLength(w.start, w.end))}" disabled></label>
-  </div><div class="actions mt-3 flex flex-wrap items-center gap-2 [&_.btn]:border-zinc-200"><button class="btn danger inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="aDel">${T('ui.wall.delete')}</button><button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="back">${T('ui.back')}</button></div></section>`;
+  </div><div class="${actionsClass}"><button class="${btnClass} danger" id="aDel">${T('ui.wall.delete')}</button><button class="${btnClass}" id="back">${T('ui.back')}</button></div></section>`;
 }
 function bindAngledWallPanel(index) {
   const edit = () => {
@@ -3017,11 +3037,11 @@ function wallPanel(index) {
   if (!w) return '';
   const [x0, y0, x1, y1, k] = w,
     thickness = Math.min(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  return `<section><h3>${T('ui.wall.properties')}</h3><div class="form grid grid-cols-2 gap-3 [&_label]:flex [&_label]:min-w-0 [&_label]:flex-col [&_label]:gap-1 [&_label]:text-xs [&_label]:text-zinc-500 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-zinc-200 [&_input]:bg-white [&_input]:px-2.5 [&_input]:py-2 [&_input]:text-sm [&_input]:text-zinc-800 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-zinc-200 [&_select]:bg-white [&_select]:px-2 [&_select]:py-2 [&_select]:text-sm [&_select]:text-zinc-800 [&_input[type=color]]:h-9 [&_input[type=color]]:p-1 pointer-coarse:[&_input]:text-base">
+  return `<section><h3>${T('ui.wall.properties')}</h3><div class="${formClass}">
     <label>${T('ui.wall.start.x')}<input id="wx0" type="number" value="${x0}" step="10"></label><label>${T('ui.wall.start.y')}<input id="wy0" type="number" value="${y0}" step="10"></label>
     <label>${T('ui.wall.end.x')}<input id="wx1" type="number" value="${x1}" step="10"></label><label>${T('ui.wall.end.y')}<input id="wy1" type="number" value="${y1}" step="10"></label>
     <label>${T('ui.wall.thickness')} (mm)<input id="wThick" type="number" value="${thickness}" min="50" step="10"></label><label class="full col-span-full">${T('ui.wall.type')}<select id="wType"><option value="n">${T('ui.wall.type.partition')}</option><option value="b">${T('ui.wall.type.bearing')}</option><option value="e">${T('ui.wall.type.exterior')}</option><option value="low">${T('ui.wall.type.low')}</option></select></label>
-  </div><div class="actions mt-3 flex flex-wrap items-center gap-2 [&_.btn]:border-zinc-200"><button class="btn danger inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="wDel">${T('ui.wall.remove')}</button><button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="back">${T('ui.back')}</button></div></section>`;
+  </div><div class="${actionsClass}"><button class="${btnClass} danger" id="wDel">${T('ui.wall.remove')}</button><button class="${btnClass}" id="back">${T('ui.back')}</button></div></section>`;
 }
 function bindWallPanel(index) {
   $('#wType').value = WALLS[index][4];
@@ -3057,7 +3077,7 @@ function bindWallPanel(index) {
 
 function furnPanel(f) {
   return `<section><h3>${T('ui.furniture.properties')}</h3>
-    <div class="form grid grid-cols-2 gap-3 [&_label]:flex [&_label]:min-w-0 [&_label]:flex-col [&_label]:gap-1 [&_label]:text-xs [&_label]:text-zinc-500 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-zinc-200 [&_input]:bg-white [&_input]:px-2.5 [&_input]:py-2 [&_input]:text-sm [&_input]:text-zinc-800 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-zinc-200 [&_select]:bg-white [&_select]:px-2 [&_select]:py-2 [&_select]:text-sm [&_select]:text-zinc-800 [&_input[type=color]]:h-9 [&_input[type=color]]:p-1 pointer-coarse:[&_input]:text-base">
+    <div class="${formClass}">
       <label class="full col-span-full">${T('ui.prop.name')}<input id="fName" value="${esc(nm(f.name))}"></label>
       <label>${T('ui.prop.width')} (mm)<input type="number" id="fW" value="${f.w}" min="50" step="10"></label>
       <label>${T('ui.prop.depth')} (mm)<input type="number" id="fD" value="${f.d}" min="50" step="10"></label>
@@ -3067,13 +3087,13 @@ function furnPanel(f) {
       <label>${T('ui.furniture.color')}<input type="color" id="fC" value="${f.color}"></label>
       ${extraFurnFields(f)}
     </div>
-    <div class="[margin-top:8px] muted text-xs leading-relaxed text-zinc-500" >${T('ui.prop.footprint')} ${areaUnit((f.w * f.d) / 1e6)}</div>
-    <div class="actions mt-3 flex flex-wrap items-center gap-2 [&_.btn]:border-zinc-200">
-      <button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="aRot">${T('ui.prop.rotate.90')}</button><button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="aDup">${T('ui.keyboard.copy.description')}</button>${f.type.startsWith('window') || f.type.startsWith('door') ? `<button class="btn primary inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="embedWin">${T('ui.prop.embed.wall')}</button>` : ''}
-      <button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="aTop">${T('ui.prop.bring.to.front')}</button><button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="aBot">${T('ui.prop.send.to.back')}</button>
-      <button class="btn danger inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="aDel">${T('ui.keyboard.delete.description')}</button><button class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.danger]:text-red-600 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700 pointer-coarse:min-h-11 max-xl:px-2" id="back">${T('ui.back')}</button>
+    <div class="[margin-top:8px] muted text-xs leading-relaxed text-mute" >${T('ui.prop.footprint')} ${areaUnit((f.w * f.d) / 1e6)}</div>
+    <div class="${actionsClass}">
+      <button class="${btnClass}" id="aRot">${T('ui.prop.rotate.90')}</button><button class="${btnClass}" id="aDup">${T('ui.keyboard.copy.description')}</button>${f.type.startsWith('window') || f.type.startsWith('door') ? `<button class="${btnClass} primary" id="embedWin">${T('ui.prop.embed.wall')}</button>` : ''}
+      <button class="${btnClass}" id="aTop">${T('ui.prop.bring.to.front')}</button><button class="${btnClass}" id="aBot">${T('ui.prop.send.to.back')}</button>
+      <button class="${btnClass} danger" id="aDel">${T('ui.keyboard.delete.description')}</button><button class="${btnClass}" id="back">${T('ui.back')}</button>
     </div></section>
-  <section class="[font-size:12px] muted text-xs leading-relaxed text-zinc-500" >${T('ui.prop.furniture.hint')}</section>`;
+  <section class="[font-size:12px] muted text-xs leading-relaxed text-mute" >${T('ui.prop.furniture.hint')}</section>`;
 }
 function extraFurnFields(f) {
   return furniturePropertyFields(f, {
@@ -3083,7 +3103,7 @@ function extraFurnFields(f) {
     .map((field) => {
       const label = esc(T(field.label));
       if (field.type === 'boolean')
-        return `<label class="col-span-full flex-row! items-center! gap-2! rounded-lg border border-zinc-100 p-2 text-zinc-700! [&_input]:size-4! [&_input]:shrink-0! [&_input]:rounded! [&_input]:p-0!"><input type="checkbox" data-furniture-property="${field.key}" ${field.value ? 'checked' : ''}>${label}</label>`;
+        return `<label class="col-span-full flex-row! items-center! gap-2! rounded-lg border border-line p-2 text-graphite! [&_input]:size-4! [&_input]:shrink-0! [&_input]:rounded! [&_input]:p-0!"><input type="checkbox" data-furniture-property="${field.key}" ${field.value ? 'checked' : ''}>${label}</label>`;
       if (field.type === 'color')
         return `<label>${label}<input type="color" data-furniture-property="${field.key}" value="${esc(field.value)}"></label>`;
       return `<label>${label}${['sections', 'count'].includes(field.key) ? '' : ' (mm)'}<input type="number" data-furniture-property="${field.key}" value="${field.value}" min="${field.min}" max="${field.max}" step="${field.step}"></label>`;
@@ -3740,18 +3760,18 @@ function renderPlanDiagnostics() {
         ? tr('ui.editor.insufficient.clearance')
         : tr('ui.editor.possible.narrow.passage');
   list.innerHTML =
-    `<div class="diag-head flex items-center justify-between [&_button]:border-0 [&_button]:bg-transparent [&_button]:text-xl"><b>${tr('ui.space.check')}</b><button type="button" id="diagClose" aria-label="${tr('ui.editor.close.diagnostics')}">×</button></div><div class="diag-summary my-2 rounded-lg bg-zinc-50 p-2 text-xs">${tr('ui.editor.collisions.value1.clearances.value2.walkways.value3', { value1: summary.collisions, value2: summary.clearances, value3: summary.walkways })}</div>` +
+    `<div class="diag-head flex items-center justify-between [&_button]:border-0 [&_button]:bg-transparent [&_button]:text-xl"><b>${tr('ui.space.check')}</b><button type="button" id="diagClose" aria-label="${tr('ui.editor.close.diagnostics')}">×</button></div><div class="diag-summary my-2 rounded-lg bg-sheet p-2 text-xs">${tr('ui.editor.collisions.value1.clearances.value2.walkways.value3', { value1: summary.collisions, value2: summary.clearances, value3: summary.walkways })}</div>` +
     (issues.length
       ? issues
           .slice(0, 40)
           .map(
             (issue, i) =>
-              `<button type="button" class="diag-issue flex w-full flex-col gap-1 border-0 border-b border-zinc-100 bg-white p-2 text-left text-xs hover:bg-zinc-50 [&_small]:text-zinc-500" data-diag-fid="${esc(issue.furnitureId)}"><b>${i + 1}. ${esc(diagTitle(issue))}</b><small>${esc(issue.detail)}</small></button>`,
+              `<button type="button" class="diag-issue flex w-full flex-col gap-1 border-0 border-b border-line bg-paper p-2 text-left text-xs hover:bg-sheet [&_small]:text-mute" data-diag-fid="${esc(issue.furnitureId)}"><b>${i + 1}. ${esc(diagTitle(issue))}</b><small>${esc(issue.detail)}</small></button>`,
           )
           .join('')
-      : `<p class="diag-empty text-xs text-zinc-500">${tr('ui.editor.no.furniture.collisions.or.clearance.issues.detected')}</p>`) +
+      : `<p class="diag-empty text-xs text-mute">${tr('ui.editor.no.furniture.collisions.or.clearance.issues.detected')}</p>`) +
     (issues.length > 40
-      ? `<p class="diag-empty text-xs text-zinc-500">${tr('ui.editor.value1.more.items.please.resolve.displayed.issues.first', { value1: issues.length - 40 })}</p>`
+      ? `<p class="diag-empty text-xs text-mute">${tr('ui.editor.value1.more.items.please.resolve.displayed.issues.first', { value1: issues.length - 40 })}</p>`
       : '');
   list.querySelector('#diagClose').onclick = () => {
     ui.layers.diagnostics = false;
@@ -4425,7 +4445,7 @@ function buildLib() {
     </div>
   `;
   const glbBtn = `
-    <button type="button" class="f5-manager-btn mx-3 mb-3 inline-flex w-[calc(100%-24px)] items-center justify-center gap-2 rounded-lg border border-dashed border-zinc-300 bg-white px-3 py-2 text-xs font-medium text-zinc-600 hover:border-studio-600 hover:bg-studio-50" aria-label="${T('ui.import.manage.glb.models')}">
+    <button type="button" class="f5-manager-btn mx-3 mb-3 inline-flex h-8 w-[calc(100%-24px)] items-center justify-center gap-2 rounded-lg border border-dashed border-rule bg-paper px-3 text-[12px] font-medium text-graphite transition-colors hover:border-studio-600 hover:bg-studio-50 hover:text-studio-700" aria-label="${T('ui.import.manage.glb.models')}">
       <svg class="f5-manager-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
         <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
@@ -4439,25 +4459,25 @@ function buildLib() {
     glbBtn +
     LIB.map(
       (c, ci) =>
-        `<details class="lib-accordion group/section border-b border-zinc-100" data-group="${ci}" ${hasPreviousGroups ? (previouslyOpen.includes(ci) ? 'open' : '') : ci === 0 ? 'open' : ''}><summary class="lib-accordion-header flex list-none cursor-pointer items-center gap-2 bg-white px-3 py-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50 [&::-webkit-details-marker]:hidden"><span class="lib-accordion-arrow inline-block size-1.5 -rotate-45 border-r border-b border-zinc-400 transition-transform group-open/section:rotate-45 motion-reduce:transition-none" aria-hidden="true"></span><span class="lib-accordion-title min-w-0 flex-1">${esc(nm(c.cat))}</span><span class="lib-accordion-count rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-500">${c.items.length}</span></summary><div class="lib-grid grid grid-cols-2 gap-2 px-3 pt-1 pb-3 max-[1100px]:grid-cols-3">${c.items
+        `<details class="lib-accordion group/section border-b border-line" data-group="${ci}" ${hasPreviousGroups ? (previouslyOpen.includes(ci) ? 'open' : '') : ci === 0 ? 'open' : ''}><summary class="lib-accordion-header flex h-10 list-none cursor-pointer items-center gap-2.5 bg-paper px-4 text-[13px] font-medium text-ink transition-colors hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="lib-accordion-arrow inline-block size-1.5 -rotate-45 border-r border-b border-faint transition-transform group-open/section:rotate-45 motion-reduce:transition-none" aria-hidden="true"></span><span class="lib-accordion-title min-w-0 flex-1">${esc(nm(c.cat))}</span><span class="lib-accordion-count font-mono text-[11px] text-faint tabular-nums">${c.items.length}</span></summary><div class="lib-grid grid grid-cols-2 gap-1.5 px-3 pt-0.5 pb-3 max-[1100px]:grid-cols-3">${c.items
           .map((it, ii) => {
             const [t, n, w, d, col] = it,
               pad = Math.max(w, d) * 0.1;
-            return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-1 rounded-xl border border-zinc-200 bg-linear-to-b from-zinc-50 to-white px-2 py-3 transition-colors hover:border-studio-600 hover:bg-studio-50 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(nm(n) + ' ' + t)}" aria-label="${esc(nm(n))}" title="${T('ui.catalog.add.hint')}">
+            return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-0.5 rounded-lg border border-line bg-paper px-2 pt-2 pb-2.5 transition-[border-color,box-shadow] hover:border-rule hover:shadow-float focus-visible:border-studio-600 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(nm(n) + ' ' + t)}" aria-label="${esc(nm(n))}" title="${T('ui.catalog.add.hint')}">
       <div class="item-preview relative flex h-[58px] w-full items-center justify-center p-0.5 [&>svg]:block [&>svg]:size-full [&>svg]:max-h-[52px] [&>svg]:overflow-visible">
         <svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col)}</svg>
-        <button type="button" class="preview3d-btn absolute top-0 right-0 z-10 inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-white/95 px-1.5 py-1 text-xs text-zinc-600 opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" title="${T('ui.catalog.preview.tooltip')}" aria-label="${T('ui.catalog.preview.tooltip')} ${esc(window.floorplanTranslate?.(`ui.catalog.item.${ci}.${ii}`) ?? nm(n))}">
+        <button type="button" class="preview3d-btn absolute top-0 right-0 z-10 inline-flex items-center gap-1 rounded-md border border-line bg-paper/95 px-1.5 py-1 text-xs text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" title="${T('ui.catalog.preview.tooltip')}" aria-label="${T('ui.catalog.preview.tooltip')} ${esc(window.floorplanTranslate?.(`ui.catalog.item.${ci}.${ii}`) ?? nm(n))}">
           <svg class="preview3d-icon shrink-0 text-current" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
           <span>3D</span>
         </button>
       </div>
-      <b class="item-name mt-1 text-center text-xs leading-snug font-medium text-zinc-700">${esc(window.floorplanTranslate?.(`ui.catalog.item.${ci}.${ii}`) ?? nm(n))}</b>
-      <small class="item-dim rounded px-1 text-xs text-zinc-500">${w} × ${d}</small>
+      <b class="item-name mt-1 line-clamp-2 text-center text-[12px] leading-snug font-medium text-ink">${esc(window.floorplanTranslate?.(`ui.catalog.item.${ci}.${ii}`) ?? nm(n))}</b>
+      <small class="item-dim font-mono text-[10.5px] text-faint tabular-nums">${w} × ${d}</small>
     </div>`;
           })
           .join('')}</div></details>`,
     ).join('') +
-    `<div class="hint px-4 py-3 text-xs leading-relaxed text-zinc-500">${T(COARSE ? 'ui.catalog.instructions.touch' : 'ui.catalog.instructions.desktop')}</div>`;
+    `<div class="hint px-4 py-3 text-xs leading-relaxed text-mute">${T(COARSE ? 'ui.catalog.instructions.touch' : 'ui.catalog.instructions.desktop')}</div>`;
   $('#lib').querySelector('.f5-manager-btn').onclick = () =>
     openModelManager({ onChange: buildLib });
   document.querySelectorAll('.preview3d-btn').forEach((btn) => {
@@ -4819,8 +4839,17 @@ new ResizeObserver(() => {
   lastH = h;
 }).observe(svg);
 
+function syncAreaDisplay() {
+  setAreaDisplay(resolveAreaDisplay(localeState.locale));
+}
+window.addEventListener('floorplan:preferences-changed', () => {
+  syncAreaDisplay();
+  renderAll();
+  sceneController?.relang();
+});
 function setLang(l) {
   LANG = l;
+  syncAreaDisplay();
   try {
     localStorage.setItem(LANG_KEY, l);
   } catch (e) {}

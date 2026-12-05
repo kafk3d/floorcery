@@ -47,6 +47,7 @@ import {
   drag,
   download,
 } from '../editor/planEditor.js';
+import { areaShort } from '../editor/planMetrics.js';
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -3838,7 +3839,7 @@ function buildLabels() {
     const el = document.createElement('div');
     el.className =
       'rlabel pointer-events-none rounded-full border border-zinc-200 bg-white/90 px-2 py-1 text-xs font-medium whitespace-nowrap [&_small]:ml-1 [&_small]:font-normal [&_small]:text-zinc-500';
-    el.innerHTML = `${esc(nm(state.rooms[r.id].name))}<small>${area(r.poly).toFixed(1)}m²</small>`;
+    el.innerHTML = `${esc(nm(state.rooms[r.id].name))}<small>${areaShort(area(r.poly), 1)}</small>`;
     const o = new CSS2DObject(el);
     o.position.set(wx(r.at[0]), opt.cut + 0.15, wz(r.at[1]));
     o.visible = labelG.visible;
@@ -3849,10 +3850,10 @@ function buildLabels() {
     counted
       .map(
         (r) =>
-          `<button data-room="${r.id}"><span>${esc(nm(state.rooms[r.id].name))}</span><small>${area(r.poly).toFixed(2)} m²</small></button>`,
+          `<button data-room="${r.id}"><span>${esc(nm(state.rooms[r.id].name))}</span><small>${areaShort(area(r.poly))}</small></button>`,
       )
       .join('') +
-    `<button data-room="__all"><span>${tr('ui.editor.whole.home')}</span><small>${counted.reduce((a, r) => a + area(r.poly), 0).toFixed(2)} m²</small></button>`;
+    `<button data-room="__all"><span>${tr('ui.editor.whole.home')}</span><small>${areaShort(counted.reduce((a, r) => a + area(r.poly), 0))}</small></button>`;
   document.querySelectorAll('#roomList button').forEach(
     (b) =>
       (b.onclick = () => {

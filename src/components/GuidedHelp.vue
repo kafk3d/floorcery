@@ -2,84 +2,104 @@
   <Teleport to="body">
     <div
       v-if="tourOpen && currentRect"
-      class="fp-tour-highlight pointer-events-none fixed z-[150100] rounded-lg border-2 border-studio-600 ring-4 ring-white/70"
+      class="fp-tour-highlight pointer-events-none fixed z-[150100] rounded-lg ring-2 ring-studio-600 ring-offset-2 ring-offset-paper transition-all duration-200"
       :style="currentRect"
       aria-hidden="true"
     ></div>
     <section
       v-if="tourOpen"
-      class="fp-guide-card fixed right-5 bottom-5 z-[150101] w-[min(410px,calc(100vw-30px))] rounded-2xl border border-zinc-200 bg-white p-5 text-sm leading-relaxed shadow-2xl max-sm:right-3 max-sm:bottom-3 [&_.primary]:border-zinc-900 [&_.primary]:bg-zinc-900 [&_.primary]:text-white [&_button]:rounded-lg [&_button]:border [&_button]:border-zinc-200 [&_button]:px-3 [&_button]:py-2 [&_button:disabled]:opacity-40 [&_h3]:my-2 [&_h3]:text-lg [&_h3]:font-semibold [&_p]:mb-4"
+      class="fp-guide-card fixed right-4 bottom-10 z-[150101] w-[min(380px,calc(100vw-24px))] overflow-hidden rounded-xl border border-line bg-paper text-sm shadow-float max-sm:right-3 max-sm:bottom-3"
       role="dialog"
       aria-modal="false"
       :aria-label="t('ui.guide.tour.title')"
     >
-      <div
-        class="fp-guide-head flex items-center justify-between gap-3 [&_button]:border-0 [&_strong]:inline-flex [&_strong]:items-center [&_strong]:gap-2"
-      >
-        <strong>
-          <AppIcon name="hand" />
-          {{ t('ui.guide.tour.title') }}
-        </strong>
-        <button
-          type="button"
-          @click="closeTour"
-          :aria-label="t('ui.guide.close.tour')"
-        >
-          <AppIcon name="x" />
-        </button>
+      <div class="h-0.5 bg-line">
+        <div
+          class="h-full bg-studio-600 transition-[width] duration-300"
+          :style="{ width: ((stepIndex + 1) / steps.length) * 100 + '%' }"
+        ></div>
       </div>
-      <div class="fp-guide-count mt-3 text-xs text-zinc-500">
-        {{ t('ui.guide.step.counter', { current: stepIndex + 1, total: steps.length }) }}
-      </div>
-      <h3>{{ step.title }}</h3>
-      <p>{{ step.description }}</p>
-      <div
-        class="fp-guide-progress h-1 overflow-hidden rounded-full bg-zinc-100 [&_span]:block [&_span]:h-full [&_span]:bg-studio-600 [&_span]:transition-[width]"
-      >
-        <span :style="{ width: ((stepIndex + 1) / steps.length) * 100 + '%' }"></span>
-      </div>
-      <div class="fp-guide-actions mt-4 flex items-center gap-2 [&>span]:flex-1">
-        <button
-          type="button"
-          @click="closeTour"
-        >
-          {{ t('ui.guide.end') }}
-        </button>
-        <span></span>
-        <button
-          type="button"
-          :disabled="stepIndex === 0"
-          @click="changeStep(-1)"
-        >
-          {{ t('ui.guide.previous') }}
-        </button>
-        <button
-          type="button"
-          class="primary"
-          @click="changeStep(1)"
-        >
-          {{ stepIndex === steps.length - 1 ? t('ui.guide.done') : t('ui.guide.next') }}
-        </button>
+      <div class="p-4">
+        <div class="flex items-center justify-between gap-3">
+          <span class="font-mono text-[10.5px] tracking-wide text-faint uppercase">
+            {{ t('ui.guide.tour.title') }} ·
+            <span class="text-graphite tabular-nums">
+              {{ String(stepIndex + 1).padStart(2, '0') }} /
+              {{ String(steps.length).padStart(2, '0') }}
+            </span>
+          </span>
+          <button
+            type="button"
+            :class="btnIconClass"
+            class="-mr-1.5 size-7!"
+            @click="closeTour"
+            :aria-label="t('ui.guide.close.tour')"
+          >
+            <AppIcon
+              name="x"
+              :size="15"
+            />
+          </button>
+        </div>
+        <p class="sr-only">
+          {{ t('ui.guide.step.counter', { current: stepIndex + 1, total: steps.length }) }}
+        </p>
+        <h3 class="mt-1.5 text-[15px] font-semibold tracking-tight">{{ step.title }}</h3>
+        <p class="mt-1.5 text-[13px] leading-relaxed text-mute">{{ step.description }}</p>
+        <div class="mt-4 flex items-center gap-1.5">
+          <button
+            type="button"
+            :class="btnClass"
+            class="-ml-2 text-mute"
+            @click="closeTour"
+          >
+            {{ t('ui.guide.end') }}
+          </button>
+          <span class="flex-1"></span>
+          <button
+            type="button"
+            :class="btnOutlineClass"
+            :disabled="stepIndex === 0"
+            @click="changeStep(-1)"
+          >
+            {{ t('ui.guide.previous') }}
+          </button>
+          <button
+            type="button"
+            :class="btnClass"
+            class="primary"
+            @click="changeStep(1)"
+          >
+            {{ stepIndex === steps.length - 1 ? t('ui.guide.done') : t('ui.guide.next') }}
+          </button>
+        </div>
       </div>
     </section>
     <div
       v-if="helpOpen || settingsOpen"
-      class="fp-help-backdrop fixed inset-0 z-[150110] grid place-items-center overflow-auto bg-zinc-950/45 p-4 backdrop-blur-xs"
+      class="fp-help-backdrop fixed inset-0 z-[150110] grid place-items-center overflow-auto bg-ink/40 p-4 backdrop-blur-[2px] max-sm:p-2"
       @click.self="closeDialogs"
     >
       <section
-        class="fp-help-modal m-auto flex max-h-[min(calc(100dvh-32px),850px)] w-[min(760px,100%)] flex-col gap-4 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-6 text-sm leading-relaxed shadow-2xl max-sm:p-4 [&_.primary]:border-zinc-900 [&_.primary]:bg-zinc-900 [&_.primary]:text-white [&_button]:rounded-lg [&_button]:border [&_button]:border-zinc-200 [&_button]:px-3 [&_button]:py-2 [&_button]:text-sm [&_footer]:flex [&_footer]:items-center [&_footer]:justify-between [&_footer]:gap-3 [&_footer]:border-t [&_footer]:border-zinc-100 [&_footer]:pt-3 [&_h2]:inline-flex [&_h2]:items-center [&_h2]:gap-2 [&_h2]:text-lg [&_h2]:font-semibold [&_header]:flex [&_header]:shrink-0 [&_header]:items-center [&_header]:justify-between [&_header]:border-b [&_header]:border-zinc-100 [&_header]:pb-3"
+        class="fp-help-modal m-auto flex max-h-[min(calc(100dvh-32px),820px)] w-[min(680px,100%)] flex-col overflow-hidden rounded-2xl border border-line bg-paper text-sm shadow-float"
         role="dialog"
         aria-modal="true"
         :aria-label="settingsOpen ? t('ui.tutorial.settings.2') : t('ui.user.guide')"
       >
-        <header>
-          <h2>
-            <AppIcon :name="settingsOpen ? 'settings' : 'book'" />
+        <header
+          class="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-line pr-3 pl-5"
+        >
+          <h2 class="flex items-center gap-2.5 text-[15px] font-semibold tracking-tight">
+            <AppIcon
+              :name="settingsOpen ? 'settings' : 'book'"
+              :size="17"
+              class="text-mute"
+            />
             {{ settingsOpen ? t('ui.tutorial.settings.2') : t('ui.user.guide') }}
           </h2>
           <button
             type="button"
+            :class="btnIconClass"
             @click="closeDialogs"
             :aria-label="t('ui.close')"
           >
@@ -87,194 +107,233 @@
           </button>
         </header>
         <template v-if="settingsOpen">
-          <div class="[display:flex] [flex-direction:column] [gap:14px]">
-            <div class="fp-settings-card rounded-xl border border-zinc-200 bg-white p-4">
-              <div
-                class="fp-settings-card-head mb-2 [&_strong]:inline-flex [&_strong]:items-center [&_strong]:gap-2 [&_strong]:text-sm [&_strong]:font-semibold"
-              >
-                <strong>
-                  <AppIcon name="palette" />
-                  {{ t('ui.style.title') }}
-                </strong>
-              </div>
-              <p class="fp-help-muted [margin:4px_0_10px_0] text-xs leading-relaxed text-zinc-500">
-                {{ t('ui.style.description') }}
-              </p>
-              <div
-                class="fp-style-grid mt-2 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3"
-              >
-                <button
-                  type="button"
-                  class="fp-style-card relative flex items-start gap-3 rounded-xl border border-zinc-200 bg-white p-3 text-left hover:bg-zinc-50 [&.selected]:border-studio-600 [&.selected]:bg-studio-50"
-                  :class="{ selected: editorPreferences.renderStyle !== 'handDrawn' }"
-                  @click="changeRenderStyle('default')"
-                >
-                  <div class="fp-style-card-badge mt-1 shrink-0 text-zinc-500">
-                    <AppIcon
-                      name="compass"
-                      :size="24"
-                    />
-                  </div>
-                  <div
-                    class="fp-style-card-body [&_p]:m-0 [&_p]:text-xs [&_p]:text-zinc-500 [&_strong]:mb-1 [&_strong]:block [&_strong]:text-sm"
-                  >
-                    <strong>{{ t('ui.style.default.name') }}</strong>
-                    <p>{{ t('ui.style.default.desc') }}</p>
-                  </div>
-                  <div
-                    class="fp-style-check ml-auto text-studio-700"
-                    aria-hidden="true"
-                  >
-                    <AppIcon
-                      v-if="editorPreferences.renderStyle !== 'handDrawn'"
-                      name="check"
-                    />
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  class="fp-style-card relative flex items-start gap-3 rounded-xl border border-zinc-200 bg-white p-3 text-left hover:bg-zinc-50 [&.selected]:border-studio-600 [&.selected]:bg-studio-50"
-                  :class="{ selected: editorPreferences.renderStyle === 'handDrawn' }"
-                  @click="changeRenderStyle('handDrawn')"
-                >
-                  <div class="fp-style-card-badge mt-1 shrink-0 text-zinc-500">
-                    <AppIcon
-                      name="palette"
-                      :size="24"
-                    />
-                  </div>
-                  <div
-                    class="fp-style-card-body [&_p]:m-0 [&_p]:text-xs [&_p]:text-zinc-500 [&_strong]:mb-1 [&_strong]:block [&_strong]:text-sm"
-                  >
-                    <strong>{{ t('ui.style.handdrawn.name') }}</strong>
-                    <p>{{ t('ui.style.handdrawn.desc') }}</p>
-                  </div>
-                  <div
-                    class="fp-style-check ml-auto text-studio-700"
-                    aria-hidden="true"
-                  >
-                    <AppIcon
-                      v-if="editorPreferences.renderStyle === 'handDrawn'"
-                      name="check"
-                    />
-                  </div>
-                </button>
-              </div>
-            </div>
-            <div class="fp-settings-card rounded-xl border border-zinc-200 bg-white p-4">
+          <div class="min-h-0 flex-1 divide-y divide-line overflow-y-auto">
+            <div class="grid gap-3 px-5 py-4 sm:grid-cols-[minmax(0,1fr)_220px] sm:items-center">
               <label
-                class="fp-guide-switch flex items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm font-medium [&_input]:size-4"
+                for="settingsLanguage"
+                class="block"
               >
-                <input
-                  type="checkbox"
-                  :checked="editorPreferences.ribbonShowLabels"
-                  @change="toggleRibbonLabels($event.target.checked)"
-                />
-                <span>
-                  {{ t('ui.ribbon.show.labels') }}（{{
-                    localeState.locale.startsWith('zh')
-                      ? 'Icons and labels'
-                      : t('ui.ribbon.show.labels')
-                  }}）
+                <span class="block text-[13px] font-medium">{{ t('ui.language') }}</span>
+                <span class="mt-0.5 block text-[12px] leading-relaxed text-mute">
+                  {{ t('ui.settings.language.description') }}
                 </span>
               </label>
-              <p class="fp-help-muted [margin:6px_0_0_4px] text-xs leading-relaxed text-zinc-500">
-                {{ t('ui.ribbon.show.labels.description') }}
-              </p>
-            </div>
-            <div class="fp-settings-card rounded-xl border border-zinc-200 bg-white p-4">
-              <label
-                class="fp-guide-switch flex items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm font-medium [&_input]:size-4"
+              <select
+                id="settingsLanguage"
+                :class="inputClass"
+                class="pr-7"
+                :value="localeState.locale"
+                @change="setLocale($event.target.value)"
               >
+                <option
+                  v-for="item in locales"
+                  :key="item.code"
+                  :value="item.code"
+                >
+                  {{ item.name }}
+                </option>
+              </select>
+            </div>
+            <div class="grid gap-3 px-5 py-4">
+              <div>
+                <p class="text-[13px] font-medium">{{ t('ui.settings.units.title') }}</p>
+                <p class="mt-0.5 text-[12px] leading-relaxed text-mute">
+                  {{ t('ui.settings.units.description') }}
+                </p>
+              </div>
+              <div
+                class="grid grid-cols-2 gap-0.5 rounded-lg bg-ink/[0.05] p-0.5 sm:grid-cols-4"
+                role="radiogroup"
+                :aria-label="t('ui.settings.units.title')"
+              >
+                <button
+                  v-for="option in areaOptions"
+                  :key="option.value"
+                  type="button"
+                  role="radio"
+                  :aria-checked="editorPreferences.areaUnits === option.value"
+                  class="h-8 rounded-md px-2 text-[12.5px] text-mute transition-colors hover:text-ink aria-checked:bg-paper aria-checked:font-medium aria-checked:text-ink aria-checked:shadow-sm"
+                  :class="option.value !== 'auto' && 'font-mono'"
+                  @click="setAreaUnits(option.value)"
+                >
+                  {{ option.value === 'auto' ? t('ui.settings.units.auto') : option.label }}
+                </button>
+              </div>
+            </div>
+            <div class="grid gap-3 px-5 py-4">
+              <div>
+                <p class="text-[13px] font-medium">{{ t('ui.style.title') }}</p>
+                <p class="mt-0.5 text-[12px] leading-relaxed text-mute">
+                  {{ t('ui.style.description') }}
+                </p>
+              </div>
+              <div class="grid gap-2 sm:grid-cols-2">
+                <button
+                  v-for="style in styles"
+                  :key="style.value"
+                  type="button"
+                  :aria-pressed="
+                    (editorPreferences.renderStyle === 'handDrawn') ===
+                    (style.value === 'handDrawn')
+                  "
+                  class="fp-style-card group flex items-start gap-3 rounded-xl border border-line bg-paper p-3 text-left transition-colors hover:border-rule aria-pressed:border-studio-600 aria-pressed:bg-studio-50/60"
+                  @click="changeRenderStyle(style.value)"
+                >
+                  <span
+                    class="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-sheet text-mute group-aria-pressed:border-studio-100 group-aria-pressed:bg-paper group-aria-pressed:text-studio-700"
+                  >
+                    <AppIcon
+                      :name="style.icon"
+                      :size="18"
+                    />
+                  </span>
+                  <span class="min-w-0 flex-1">
+                    <span class="block text-[13px] font-medium">{{ t(style.name) }}</span>
+                    <span class="mt-0.5 block text-[12px] leading-relaxed text-mute">
+                      {{ t(style.description) }}
+                    </span>
+                  </span>
+                  <span
+                    class="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-rule text-paper group-aria-pressed:border-studio-600 group-aria-pressed:bg-studio-600"
+                    aria-hidden="true"
+                  >
+                    <AppIcon
+                      name="check"
+                      :size="11"
+                    />
+                  </span>
+                </button>
+              </div>
+            </div>
+            <div class="px-5 py-4">
+              <label class="flex cursor-pointer items-center gap-4">
+                <span class="min-w-0 flex-1">
+                  <span class="block text-[13px] font-medium">
+                    {{ t('ui.guide.settings.enable') }}
+                  </span>
+                  <span class="mt-0.5 block text-[12px] leading-relaxed text-mute">
+                    {{ t('ui.guide.settings.description') }}
+                  </span>
+                </span>
                 <input
                   type="checkbox"
+                  class="peer sr-only"
                   v-model="autoGuide"
                   @change="savePreferences"
                 />
-                <span>{{ t('ui.guide.settings.enable') }}</span>
+                <span
+                  aria-hidden="true"
+                  class="relative h-5 w-9 shrink-0 rounded-full bg-rule transition-colors peer-checked:bg-studio-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-studio-600 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-paper after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
+                ></span>
               </label>
-              <p class="fp-help-muted [margin:6px_0_0_4px] text-xs leading-relaxed text-zinc-500">
-                {{ t('ui.guide.settings.description') }}
-              </p>
-              <p class="fp-help-muted [margin:4px_0_0_4px] text-xs leading-relaxed text-zinc-500">
+              <p
+                v-if="!autoGuide"
+                class="mt-2 text-[12px] leading-relaxed text-mute"
+              >
                 {{ t('ui.guide.settings.disabled.notice') }}
               </p>
             </div>
           </div>
-          <div
-            class="fp-help-footer flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3"
+          <footer
+            class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line px-5 py-3"
           >
             <button
               type="button"
+              :class="btnOutlineClass"
               @click="startTour"
             >
               <AppIcon
                 name="play"
-                :size="16"
+                :size="15"
               />
               {{ t('ui.guide.replay') }}
             </button>
             <button
               type="button"
+              :class="btnClass"
               class="primary"
               @click="closeDialogs"
             >
               {{ t('ui.guide.done') }}
             </button>
-          </div>
+          </footer>
         </template>
         <template v-else>
-          <div
-            class="fp-help-tools flex shrink-0 flex-wrap gap-2 [&_input]:min-w-40 [&_input]:flex-1 [&_input]:rounded-lg [&_input]:border [&_input]:border-zinc-200 [&_input]:px-3 [&_input]:py-2"
-          >
-            <input
-              v-model="search"
-              :placeholder="t('ui.guide.search.placeholder')"
-              :aria-label="t('ui.guide.search.label')"
-            />
+          <div class="flex shrink-0 flex-wrap gap-2 border-b border-line px-5 py-3">
+            <label class="relative flex min-w-48 flex-1 items-center">
+              <AppIcon
+                name="search"
+                :size="15"
+                class="pointer-events-none absolute left-2.5 text-faint"
+              />
+              <input
+                v-model="search"
+                :class="inputClass"
+                class="pl-8"
+                :placeholder="t('ui.guide.search.placeholder')"
+                :aria-label="t('ui.guide.search.label')"
+              />
+            </label>
             <button
               type="button"
+              :class="btnOutlineClass"
               @click="startTour"
             >
               <AppIcon
                 name="play"
-                :size="16"
+                :size="15"
               />
               {{ t('ui.guide.start') }}
             </button>
             <button
               type="button"
+              :class="btnOutlineClass"
               @click="openSettings"
             >
               <AppIcon
                 name="settings"
-                :size="16"
+                :size="15"
               />
               {{ t('ui.guide.settings.short') }}
             </button>
           </div>
-          <div class="fp-help-body min-h-0 flex-1 overflow-auto pr-2 pb-2">
+          <div class="fp-help-body min-h-0 flex-1 overflow-y-auto px-5">
             <article
-              v-for="item in filteredHelp"
+              v-for="(item, index) in filteredHelp"
               :key="item.title"
-              class="fp-help-topic border-b border-zinc-100 py-3 [&_h3]:mb-2 [&_h3]:text-base [&_h3]:font-semibold [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-5"
+              class="fp-help-topic grid gap-x-4 border-b border-line py-4 last:border-b-0 sm:grid-cols-[32px_minmax(0,1fr)]"
             >
-              <h3>{{ item.title }}</h3>
-              <ol>
-                <li
-                  v-for="(line, i) in item.lines"
-                  :key="i"
+              <span class="pt-0.5 font-mono text-[11px] text-faint tabular-nums max-sm:hidden">
+                {{ String(index + 1).padStart(2, '0') }}
+              </span>
+              <div>
+                <h3 class="text-[14px] font-semibold tracking-tight">{{ item.title }}</h3>
+                <ol
+                  class="mt-2 list-decimal space-y-1 pl-4 text-[13px] leading-relaxed text-graphite marker:font-mono marker:text-[11px] marker:text-faint"
                 >
-                  {{ line }}
-                </li>
-              </ol>
+                  <li
+                    v-for="(line, i) in item.lines"
+                    :key="i"
+                  >
+                    {{ line }}
+                  </li>
+                </ol>
+              </div>
             </article>
-            <p v-if="!filteredHelp.length">{{ t('ui.guide.no.results') }}</p>
+            <p
+              v-if="!filteredHelp.length"
+              class="py-8 text-center text-[13px] text-mute"
+            >
+              {{ t('ui.guide.no.results') }}
+            </p>
           </div>
-          <footer>
-            <span>{{ t('ui.guide.shortcuts') }}</span>
+          <footer
+            class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3"
+          >
+            <span class="font-mono text-[11px] text-faint">{{ t('ui.guide.shortcuts') }}</span>
             <button
               type="button"
+              :class="btnClass"
               class="primary"
               @click="closeDialogs"
             >
@@ -289,15 +348,29 @@
 <script setup>
 import AppIcon from './AppIcon.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
-import { t, localeState } from '../i18n/index.js';
-import {
-  editorPreferences,
-  setRibbonShowLabels,
-  setRenderStyle,
-} from '../services/editorPreferences.js';
-function toggleRibbonLabels(val) {
-  setRibbonShowLabels(val);
-}
+import { t, localeState, locales, setLocale } from '../i18n/index.js';
+import { btnClass, btnIconClass, btnOutlineClass, inputClass } from './ui.js';
+import { editorPreferences, setAreaUnits, setRenderStyle } from '../services/editorPreferences.js';
+const areaOptions = [
+  { value: 'auto', label: '' },
+  { value: 'metric', label: 'm²' },
+  { value: 'ping', label: 'm² + ping' },
+  { value: 'imperial', label: 'ft²' },
+];
+const styles = [
+  {
+    value: 'default',
+    icon: 'compass',
+    name: 'ui.style.default.name',
+    description: 'ui.style.default.desc',
+  },
+  {
+    value: 'handDrawn',
+    icon: 'palette',
+    name: 'ui.style.handdrawn.name',
+    description: 'ui.style.handdrawn.desc',
+  },
+];
 function changeRenderStyle(style) {
   setRenderStyle(style);
 }
@@ -311,73 +384,23 @@ const tourOpen = ref(false),
   currentRect = ref(null),
   search = ref('');
 const steps = [
-  {
-    tab: 'home',
-    selector: '.ribbon-tabs',
-    titleKey: 'ui.guide.tour.1.title',
-    descriptionKey: 'ui.guide.tour.1.description',
-  },
-  {
-    tab: 'home',
-    selector: '#homeLayoutType',
-    titleKey: 'ui.guide.tour.2.title',
-    descriptionKey: 'ui.guide.tour.2.description',
-  },
-  {
-    tab: 'building',
-    selector: '#houseSettings',
-    titleKey: 'ui.guide.tour.3.title',
-    descriptionKey: 'ui.guide.tour.3.description',
-  },
-  {
-    tab: 'edit',
-    selector: '[data-tool="wallDraw"]',
-    titleKey: 'ui.guide.tour.4.title',
-    descriptionKey: 'ui.guide.tour.4.description',
-  },
-  {
-    tab: 'furniture',
-    selector: '.lib',
-    titleKey: 'ui.guide.tour.5.title',
-    descriptionKey: 'ui.guide.tour.5.description',
-  },
-  {
-    tab: 'furniture',
-    selector: '#furnitureArrange',
-    titleKey: 'ui.guide.tour.6.title',
-    descriptionKey: 'ui.guide.tour.6.description',
-  },
-  {
-    tab: 'furniture',
-    selector: '#furnitureTransform',
-    titleKey: 'ui.guide.tour.7.title',
-    descriptionKey: 'ui.guide.tour.7.description',
-  },
-  {
-    tab: 'building',
-    selector: '[data-layer="smartSnap"]',
-    titleKey: 'ui.guide.tour.8.title',
-    descriptionKey: 'ui.guide.tour.8.description',
-  },
-  {
-    tab: 'view',
-    selector: '#viewSeg',
-    titleKey: 'ui.guide.tour.9.title',
-    descriptionKey: 'ui.guide.tour.9.description',
-  },
-  {
-    tab: 'file',
-    selector: '#exportJson',
-    titleKey: 'ui.guide.tour.10.title',
-    descriptionKey: 'ui.guide.tour.10.description',
-  },
-  {
-    tab: 'home',
-    selector: '.ribbon-help-button',
-    titleKey: 'ui.guide.tour.11.title',
-    descriptionKey: 'ui.guide.tour.11.description',
-  },
-];
+  ['[data-tour="topbar"]', 1],
+  ['#homeLayoutType', 2],
+  ['#houseSettings', 3],
+  ['[data-tool="wallDraw"]', 4],
+  ['.lib', 5],
+  ['#furnitureArrange', 6, 'arrange'],
+  ['#furnitureTransform', 7, 'arrange'],
+  ['[data-layer="smartSnap"]', 8, 'layers'],
+  ['#viewSeg', 9],
+  ['#exportJson', 10, 'file'],
+  ['.ribbon-help-button', 11],
+].map(([selector, index, menu]) => ({
+  selector,
+  menu,
+  titleKey: `ui.guide.tour.${index}.title`,
+  descriptionKey: `ui.guide.tour.${index}.description`,
+}));
 const topics = [
   {
     titleKey: 'ui.guide.topic.1.title',
@@ -498,9 +521,10 @@ function syncHighlight() {
       : null;
 }
 async function jumpToStep() {
-  window.dispatchEvent(new CustomEvent('floorplan:tour-tab', { detail: step.value.tab }));
+  window.dispatchEvent(new CustomEvent('floorplan:tour-tab', { detail: step.value.menu || null }));
   await nextTick();
   requestAnimationFrame(syncHighlight);
+  setTimeout(syncHighlight, 120);
 }
 function startTour() {
   closeDialogs();
@@ -509,6 +533,7 @@ function startTour() {
   jumpToStep();
 }
 function closeTour() {
+  if (tourOpen.value) window.dispatchEvent(new CustomEvent('floorplan:tour-tab', { detail: null }));
   tourOpen.value = false;
   currentRect.value = null;
   try {

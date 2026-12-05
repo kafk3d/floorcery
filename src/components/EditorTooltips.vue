@@ -6,7 +6,7 @@
       ref="floating"
       role="tooltip"
       :style="floatingStyles"
-      class="pointer-events-none z-[200000] max-w-[min(280px,calc(100vw-16px))] rounded-lg border border-white/10 bg-linear-to-b from-zinc-800 to-zinc-900 px-3 py-2 text-center text-xs leading-relaxed font-medium text-white shadow-lg"
+      class="pointer-events-none z-[200000] max-w-[min(280px,calc(100vw-16px))] rounded-md bg-ink px-2 py-1 text-center text-xs leading-relaxed font-medium text-paper shadow-float"
     >
       {{ label }}
     </div>
@@ -20,11 +20,12 @@ import { localeState } from '../i18n/index.js';
 const reference = shallowRef(null),
   floating = ref(null),
   open = ref(false),
-  label = ref('');
+  label = ref(''),
+  placement = ref('bottom');
 const tooltipId = useId();
 let timer;
 const { floatingStyles } = useFloating(reference, floating, {
-  placement: 'bottom',
+  placement,
   strategy: 'fixed',
   middleware: [offset(8), flip(), shift({ padding: 8 })],
   whileElementsMounted: autoUpdate,
@@ -69,6 +70,7 @@ function show(node, delay) {
   timer = setTimeout(() => {
     if (reference.value !== node || !node.isConnected) return;
     refreshLabel();
+    placement.value = node.dataset.tooltipPlacement || 'bottom';
     node.removeAttribute('title');
     open.value = !!label.value;
     if (open.value) {

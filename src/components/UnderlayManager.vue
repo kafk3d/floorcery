@@ -2,11 +2,11 @@
   <Teleport to="body">
     <div
       v-if="open"
-      class="ul-overlay fixed inset-0 z-[150110] grid place-items-center overflow-auto bg-zinc-950/45 p-4"
+      class="ul-overlay fixed inset-0 z-[150110] grid place-items-center overflow-auto bg-ink/40 p-4"
       @click.self="close"
     >
       <section
-        class="ul-dialog flex max-h-[92dvh] w-[min(760px,100%)] flex-col gap-4 overflow-auto rounded-2xl border border-zinc-200 bg-white p-6 text-sm shadow-2xl [&_button]:rounded-lg [&_button]:border [&_button]:border-zinc-200 [&_button]:px-3 [&_button]:py-2 [&_footer]:flex [&_footer]:items-center [&_footer]:gap-2 [&_footer>span]:flex-1 [&_h2]:text-lg [&_h2]:font-semibold [&_header]:flex [&_header]:items-center [&_header]:justify-between [&_input]:rounded-lg [&_input]:border [&_input]:border-zinc-200 [&_input]:p-2"
+        class="ul-dialog flex max-h-[92dvh] w-[min(760px,100%)] flex-col gap-4 overflow-auto rounded-2xl border border-line bg-paper p-6 text-sm shadow-float [&_button]:rounded-lg [&_button]:border [&_button]:border-line [&_button]:px-3 [&_button]:py-2 [&_footer]:flex [&_footer]:items-center [&_footer]:gap-2 [&_footer>span]:flex-1 [&_h2]:text-lg [&_h2]:font-semibold [&_header]:flex [&_header]:items-center [&_header]:justify-between [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:p-2"
         role="dialog"
         aria-modal="true"
         :aria-label="tr('ui.editor.underlay.import.scale.calibration')"
@@ -25,7 +25,7 @@
           </button>
         </header>
         <div class="ul-scroll min-h-0 flex-1 overflow-auto">
-          <p class="ul-muted my-2 text-xs leading-relaxed text-zinc-500">
+          <p class="ul-muted my-2 text-xs leading-relaxed text-mute">
             {{
               tr(
                 'ui.editor.import.a.floor.plan.as.reference.automatic.dimension.recognition.aids.scale.calibration.walls.are.drawn.m',
@@ -33,7 +33,7 @@
             }}
           </p>
           <label
-            class="ul-upload flex flex-col items-center gap-3 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-8 text-center"
+            class="ul-upload flex flex-col items-center gap-3 rounded-xl border border-dashed border-rule bg-sheet p-8 text-center"
           >
             {{ tr('ui.editor.underlay.file.jpg.png.webp.or.pdf') }}
             <input
@@ -66,7 +66,7 @@
           </div>
           <p
             v-if="busy"
-            class="ul-muted my-2 text-xs leading-relaxed text-zinc-500"
+            class="ul-muted my-2 text-xs leading-relaxed text-mute"
             role="status"
           >
             {{ progressMessage || tr('ui.editor.processing.underlay.please.wait') }}
@@ -80,7 +80,7 @@
           </p>
           <template v-if="underlay.image">
             <div
-              class="ul-preview my-3 flex max-h-80 justify-center overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 [&_img]:max-h-80 [&_img]:max-w-full [&_img]:object-contain"
+              class="ul-preview my-3 flex max-h-80 justify-center overflow-hidden rounded-xl border border-line bg-sheet [&_img]:max-h-80 [&_img]:max-w-full [&_img]:object-contain"
             >
               <img
                 :src="underlay.image"
@@ -140,14 +140,12 @@
                 />
               </label>
             </div>
-            <div
-              class="ul-calibration my-3 grid gap-3 rounded-xl border border-zinc-200 bg-zinc-50 p-4"
-            >
+            <div class="ul-calibration my-3 grid gap-3 rounded-xl border border-line bg-sheet p-4">
               <div class="ul-line my-3 flex flex-wrap items-center justify-between gap-3">
                 <strong>{{ tr('ui.editor.scale.calibration') }}</strong>
                 <button
                   type="button"
-                  class="ul-primary border-zinc-900! bg-zinc-900! text-white!"
+                  class="ul-primary border-ink! bg-ink! text-paper!"
                   :disabled="busy"
                   @click="runAutomatic"
                 >
@@ -156,7 +154,7 @@
                   }}
                 </button>
               </div>
-              <p class="ul-muted my-2 text-xs leading-relaxed text-zinc-500">
+              <p class="ul-muted my-2 text-xs leading-relaxed text-mute">
                 {{
                   tr(
                     'ui.editor.analyzes.dimension.lines.first.falls.back.to.room.areas.estimates.cannot.be.used.as.construction.dimensio',
@@ -193,7 +191,7 @@
                 <div class="ul-line my-3 flex flex-wrap items-center justify-between gap-3">
                   <button
                     type="button"
-                    class="ul-primary border-zinc-900! bg-zinc-900! text-white!"
+                    class="ul-primary border-ink! bg-ink! text-paper!"
                     @click="beginCalibration"
                   >
                     {{
@@ -240,7 +238,7 @@
           <button
             type="button"
             @click="close"
-            class="ul-primary border-zinc-900! bg-zinc-900! text-white!"
+            class="ul-primary border-ink! bg-ink! text-paper!"
           >
             {{ tr('ui.editor.done.start.tracing') }}
           </button>
@@ -249,7 +247,7 @@
     </div>
     <div
       v-if="calibrating"
-      class="ul-calibration-banner fixed top-3 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-zinc-200 bg-white p-4 text-sm shadow-lg"
+      class="ul-calibration-banner fixed top-3 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-line bg-paper p-4 text-sm shadow-lg"
     >
       {{
         tr('ui.editor.click.point.value1.on.plan.for.calibration.esc.to.cancel', {

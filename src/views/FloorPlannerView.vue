@@ -1,31 +1,502 @@
 <template>
   <main
     id="stage"
-    class="relative col-start-2 row-start-2 overflow-hidden bg-zinc-50"
+    class="relative isolate col-start-2 row-start-2 overflow-hidden bg-canvas"
   >
     <Plan2DView />
     <Scene3DView />
     <div
-      class="scalebar pointer-events-none absolute bottom-3 left-3 rounded-lg border border-zinc-200 bg-white/95 px-3 py-2 text-xs text-zinc-500 in-[.is3d]:opacity-0"
-      id="scalebar"
+      class="only2d pointer-events-none absolute inset-y-0 left-3 z-10 flex items-center in-[body.m3d]:hidden! max-sm:left-2"
     >
-      <span id="sbText">1 m</span>
       <div
-        class="bar mt-1 h-1.5 border border-t-0 border-zinc-700"
-        id="sbBar"
-      ></div>
+        id="tools"
+        class="grp pointer-events-auto flex flex-col gap-0.5 p-1"
+        :class="floatingClass"
+        role="toolbar"
+        aria-orientation="vertical"
+        :aria-label="$t('ui.edit.tools')"
+      >
+        <ToolButton
+          class="on"
+          data-tool="select"
+          icon="pointer"
+          variant="icon"
+          tooltip="right"
+          :title="$t('ui.select') + ' (V)'"
+        >
+          {{ $t('ui.select') }}
+        </ToolButton>
+        <ToolButton
+          data-tool="measure"
+          icon="ruler"
+          variant="icon"
+          tooltip="right"
+          :title="$t('ui.measure') + ' (M)'"
+        >
+          {{ $t('ui.measure') }}
+        </ToolButton>
+        <span class="mx-auto my-0.5 h-px w-5 bg-line"></span>
+        <ToolButton
+          data-tool="wallDraw"
+          icon="wall"
+          variant="icon"
+          tooltip="right"
+          :title="$t('ui.editor.draw.a.wall.between.two.points.shift.locks.axes.endpoints.snap')"
+        >
+          {{ $t('ui.draw.wall') }}
+        </ToolButton>
+        <ToolButton
+          data-tool="wallMove"
+          icon="move"
+          variant="icon"
+          tooltip="right"
+          :title="$t('ui.editor.drag.to.move.a.wall')"
+        >
+          {{ $t('ui.move.wall') }}
+        </ToolButton>
+        <ToolButton
+          id="splitWall"
+          icon="scissors"
+          variant="icon"
+          tooltip="right"
+          :title="$t('ui.editor.split.the.selected.wall.at.its.midpoint')"
+        >
+          {{ $t('ui.split.wall') }}
+        </ToolButton>
+        <ToolButton
+          data-tool="demolish"
+          icon="hammer"
+          variant="icon"
+          tooltip="right"
+          :title="$t('ui.editor.modify.non.bearing.walls.x')"
+        >
+          {{ $t('ui.modify.walls') }}
+        </ToolButton>
+      </div>
     </div>
     <div
-      class="modehint pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-zinc-900 px-3 py-1.5 text-xs text-white opacity-0 transition-opacity [&.show]:opacity-95"
+      class="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-start gap-2 max-sm:inset-x-2"
+    >
+      <div class="only3d flex min-w-0 flex-1 justify-center not-in-[body.m3d]:invisible">
+        <div
+          class="pointer-events-auto flex max-w-full [scrollbar-width:none] items-center gap-0.5 overflow-x-auto p-1"
+          :class="floatingClass"
+        >
+          <div
+            id="modes3d"
+            class="grp flex items-center gap-0.5 rounded-lg bg-ink/[0.05] p-0.5 [&_.btn]:h-7 [&_.btn]:px-2.5 [&_.btn.on]:bg-paper [&_.btn.on]:text-ink [&_.btn.on]:shadow-sm max-xl:[&_.ribbon-button-text]:sr-only"
+          >
+            <ToolButton
+              class="on"
+              data-mode="orbit"
+              icon="orbit"
+            >
+              {{ $t('ui.orbit') }}
+            </ToolButton>
+            <ToolButton
+              data-mode="walk"
+              icon="walk"
+            >
+              {{ $t('ui.walk') }}
+            </ToolButton>
+          </div>
+          <span :class="dividerClass"></span>
+          <ToolButton
+            id="vIso"
+            icon="box"
+            variant="icon"
+          >
+            {{ $t('ui.isometric') }}
+          </ToolButton>
+          <ToolButton
+            id="vTop"
+            icon="top-view"
+            variant="icon"
+          >
+            {{ $t('ui.top') }}
+          </ToolButton>
+          <span :class="dividerClass"></span>
+          <ToolButton
+            class="chip on"
+            data-cut="2.8"
+            icon="building"
+            variant="icon"
+          >
+            {{ $t('ui.full.height.walls') }}
+          </ToolButton>
+          <ToolButton
+            class="chip"
+            data-cut="1.2"
+            icon="scissors"
+            variant="icon"
+          >
+            {{ $t('ui.cutaway.walls') }}
+          </ToolButton>
+          <span :class="dividerClass"></span>
+          <div
+            id="toggles3d"
+            class="grp flex items-center gap-0.5"
+          >
+            <ToolButton
+              class="chip on"
+              data-t="furn"
+              icon="sofa"
+              variant="icon"
+            >
+              {{ $t('ui.furniture') }}
+            </ToolButton>
+            <ToolButton
+              class="chip on"
+              data-t="labels"
+              icon="tag"
+              variant="icon"
+            >
+              {{ $t('ui.room.labels') }}
+            </ToolButton>
+            <ToolButton
+              class="chip"
+              data-t="night"
+              icon="moon"
+              variant="icon"
+            >
+              {{ $t('ui.night') }}
+            </ToolButton>
+          </div>
+          <span :class="dividerClass"></span>
+          <label
+            class="range flex shrink-0 items-center gap-2 px-2 text-[12px] text-mute"
+            :title="$t('ui.view.sunlight')"
+          >
+            <AppIcon
+              name="sun"
+              :size="15"
+            />
+            <span class="sr-only">{{ $t('ui.view.sunlight') }}</span>
+            <input
+              type="range"
+              id="sun"
+              min="7"
+              max="18"
+              step=".25"
+              value="10"
+              class="w-20 accent-studio-600"
+            />
+            <span
+              id="sunT"
+              class="w-10 font-mono text-[11px] text-graphite tabular-nums"
+            >
+              10:00
+            </span>
+          </label>
+        </div>
+      </div>
+      <div
+        class="pointer-events-auto flex shrink-0 items-center gap-0.5 p-1"
+        :class="floatingClass"
+      >
+        <div class="only2d flex items-center gap-0.5 in-[body.m3d]:hidden!">
+          <MenuPopover
+            name="layers"
+            icon="layers"
+            :label="$t('ui.view')"
+            show-label
+            panel-class="w-64"
+          >
+            <p :class="[labelClass, 'px-2.5 pt-1.5 pb-1']">{{ $t('ui.drawing.layers') }}</p>
+            <div
+              id="layers"
+              class="grp flex flex-col"
+            >
+              <ToolButton
+                class="chip on"
+                data-layer="dims"
+                icon="align-center-x"
+                variant="toggle"
+              >
+                {{ $t('ui.dimensions') }}
+              </ToolButton>
+              <ToolButton
+                class="chip on"
+                data-layer="customDimensions"
+                icon="ruler"
+                variant="toggle"
+                :title="$t('ui.editor.show.or.hide.measurement.annotations')"
+              >
+                {{ $t('ui.measurement.lines') }}
+              </ToolButton>
+              <ToolButton
+                class="chip on"
+                data-layer="labels"
+                icon="tag"
+                variant="toggle"
+              >
+                {{ $t('ui.rooms.2') }}
+              </ToolButton>
+              <ToolButton
+                class="chip on"
+                data-layer="furn"
+                icon="sofa"
+                variant="toggle"
+              >
+                {{ $t('ui.furniture') }}
+              </ToolButton>
+              <ToolButton
+                class="chip"
+                data-layer="grid"
+                icon="grid"
+                variant="toggle"
+              >
+                {{ $t('ui.grid') }}
+              </ToolButton>
+              <ToolButton
+                class="chip"
+                data-layer="bearing"
+                icon="wall"
+                variant="toggle"
+              >
+                {{ $t('ui.load.bearing.walls') }}
+              </ToolButton>
+              <ToolButton
+                class="chip"
+                id="constructionMode"
+                icon="compass"
+                variant="toggle"
+              >
+                {{ $t('ui.construction.drawing') }}
+              </ToolButton>
+              <span class="mx-1 my-1 h-px shrink-0 bg-line"></span>
+              <ToolButton
+                class="chip on"
+                data-layer="smartSnap"
+                icon="magnet"
+                variant="toggle"
+                :title="$t('ui.editor.snap.furniture.centers.and.edges.to.other.furniture')"
+              >
+                {{ $t('ui.smart.snapping') }}
+              </ToolButton>
+              <ToolButton
+                class="chip on"
+                data-layer="wallSnap"
+                icon="wall"
+                variant="toggle"
+                :title="$t('ui.editor.snap.furniture.to.walls')"
+              >
+                {{ $t('ui.snap.to.walls') }}
+              </ToolButton>
+              <ToolButton
+                class="chip on"
+                data-layer="collisionWarnings"
+                icon="warning"
+                variant="toggle"
+                :title="$t('ui.editor.show.overlap.and.600.mm.clearance.warnings')"
+              >
+                {{ $t('ui.collision.alerts') }}
+              </ToolButton>
+              <ToolButton
+                class="chip"
+                data-layer="diagnostics"
+                icon="scan"
+                variant="toggle"
+                :title="$t('ui.editor.check.collisions.clearances.and.narrow.passages')"
+              >
+                {{ $t('ui.space.check') }}
+              </ToolButton>
+            </div>
+            <span class="mx-1 my-1 h-px shrink-0 bg-line"></span>
+            <p :class="[labelClass, 'px-2.5 pt-1.5 pb-1']">{{ $t('ui.panels') }}</p>
+            <div
+              id="paneBtns"
+              class="grp flex flex-col"
+            >
+              <ToolButton
+                class="chip"
+                id="tgLib"
+                icon="sofa"
+                variant="toggle"
+              >
+                {{ $t('ui.ribbon.library') }}
+              </ToolButton>
+              <ToolButton
+                class="chip"
+                id="tgPanel"
+                icon="panel-right"
+                variant="toggle"
+              >
+                {{ $t('ui.ribbon.properties') }}
+              </ToolButton>
+            </div>
+          </MenuPopover>
+          <span :class="dividerClass"></span>
+        </div>
+        <MenuPopover
+          name="arrange"
+          icon="align-center-x"
+          :label="$t('ui.editor.align')"
+          show-label
+          panel-class="w-72"
+        >
+          <p :class="[labelClass, 'px-2.5 pt-1.5 pb-1']">{{ $t('ui.rotate.group') }}</p>
+          <div
+            id="furnitureTransform"
+            class="grp grid grid-cols-2 gap-0.5"
+            :aria-label="$t('ui.editor.rotation.and.grouping')"
+          >
+            <ToolButton
+              data-furn-rotate="-15"
+              icon="rotate-left"
+              variant="row"
+              :title="$t('ui.editor.rotate.15.degrees.counterclockwise')"
+            >
+              −15°
+            </ToolButton>
+            <ToolButton
+              data-furn-rotate="15"
+              icon="rotate-right"
+              variant="row"
+              :title="$t('ui.editor.rotate.15.degrees.clockwise')"
+            >
+              +15°
+            </ToolButton>
+            <ToolButton
+              data-furn-rotate="45"
+              icon="refresh"
+              variant="row"
+              :title="$t('ui.editor.rotate.45.degrees')"
+            >
+              +45°
+            </ToolButton>
+            <ToolButton
+              data-furn-rotate="custom"
+              icon="crosshair"
+              variant="row"
+              :title="$t('ui.editor.enter.a.rotation.angle')"
+            >
+              {{ $t('ui.custom.angle') }}
+            </ToolButton>
+            <ToolButton
+              data-furn-group="create"
+              icon="group"
+              variant="row"
+              :title="$t('ui.editor.group.selected.furniture')"
+            >
+              {{ $t('ui.create.group') }}
+            </ToolButton>
+            <ToolButton
+              data-furn-group="break"
+              icon="ungroup"
+              variant="row"
+              :title="$t('ui.editor.ungroup.selected.furniture')"
+            >
+              {{ $t('ui.ungroup') }}
+            </ToolButton>
+          </div>
+          <span class="mx-1 my-1 h-px shrink-0 bg-line"></span>
+          <p :class="[labelClass, 'px-2.5 pt-1.5 pb-1']">{{ $t('ui.furniture.alignment') }}</p>
+          <div
+            id="furnitureArrange"
+            class="grp grid grid-cols-4 gap-0.5 px-1 pb-1"
+            :aria-label="$t('ui.furniture.alignment')"
+          >
+            <ToolButton
+              v-for="item in arrange"
+              :key="item.key"
+              :data-furn-arrange="item.key"
+              :icon="item.icon"
+              variant="icon"
+              class="w-full"
+              :title="$t(item.title)"
+            >
+              {{ $t(item.label) }}
+            </ToolButton>
+          </div>
+          <span class="mx-1 my-1 h-px shrink-0 bg-line"></span>
+          <ToolButton
+            id="clearAll"
+            class="danger"
+            icon="trash"
+            variant="row"
+            :title="$t('ui.editor.clear.furniture.and.appliances.undo.is.available')"
+          >
+            {{ $t('ui.clear.layout') }}
+          </ToolButton>
+        </MenuPopover>
+      </div>
+    </div>
+    <div class="absolute bottom-3 left-3 z-10 flex items-end gap-2">
+      <div
+        class="only2d flex items-center gap-0.5 p-1 in-[body.m3d]:hidden! max-md:hidden"
+        :class="floatingClass"
+      >
+        <ToolButton
+          id="zoomOut"
+          icon="minus"
+          variant="icon"
+          :title="$t('ui.editor.zoom.out')"
+          data-en-title="Zoom out"
+        >
+          {{ $t('ui.editor.zoom.out') }}
+        </ToolButton>
+        <ToolButton
+          id="zoomIn"
+          icon="plus"
+          variant="icon"
+          :title="$t('ui.editor.zoom.in')"
+          data-en-title="Zoom in"
+        >
+          {{ $t('ui.editor.zoom.in') }}
+        </ToolButton>
+        <ToolButton
+          id="fit"
+          icon="maximize"
+          variant="icon"
+          :title="$t('ui.editor.fit.to.window.f')"
+        >
+          {{ $t('ui.fit') }}
+        </ToolButton>
+        <span :class="dividerClass"></span>
+        <button
+          type="button"
+          id="s60"
+          :class="scaleClass"
+          :title="$t('ui.editor.scale.1.60.original.plan.scale')"
+          data-en-title="Show at 1:60 (same scale as the original plan)"
+        >
+          1:60
+        </button>
+        <button
+          type="button"
+          id="s100"
+          :class="scaleClass"
+          :title="$t('ui.editor.scale.1.100.display')"
+          data-en-title="Show at 1:100"
+        >
+          1:100
+        </button>
+      </div>
+      <div
+        class="scalebar pointer-events-none rounded-lg border border-line bg-paper/90 px-2.5 py-1.5 font-mono text-[11px] text-mute tabular-nums backdrop-blur in-[.is3d]:opacity-0"
+        id="scalebar"
+      >
+        <span id="sbText">1 m</span>
+        <div
+          class="bar mt-1 h-1.5 border border-t-0 border-graphite"
+          id="sbBar"
+        ></div>
+      </div>
+    </div>
+    <div
+      class="modehint pointer-events-none absolute top-16 left-1/2 z-10 -translate-x-1/2 rounded-full bg-ink px-3 py-1.5 text-xs text-paper opacity-0 shadow-float transition-opacity [&.show]:opacity-95"
       id="modehint"
     ></div>
     <div
       id="fab"
-      class="invisible absolute bottom-4 left-1/2 z-10 flex max-w-[calc(100%-24px)] -translate-x-1/2 translate-y-3 items-center gap-1 rounded-xl border border-zinc-200 bg-white/95 p-1.5 opacity-0 shadow-xl transition-all in-[.drawer-panel]:hidden [&.show]:visible [&.show]:translate-y-0 [&.show]:opacity-100"
+      class="invisible absolute bottom-16 left-1/2 z-20 flex max-w-[calc(100%-24px)] -translate-x-1/2 translate-y-3 items-center gap-0.5 p-1 opacity-0 transition-all in-[.drawer-panel]:hidden [&_.name]:font-medium [&_.name]:text-ink [&.show]:visible [&.show]:translate-y-0 [&.show]:opacity-100"
+      :class="floatingClass"
     ></div>
     <aside
       id="diagnosticsList"
-      class="diagnostics-list absolute top-3 right-3 z-20 max-h-[calc(100%-30px)] w-[min(310px,calc(100%-24px))] overflow-auto rounded-xl border border-zinc-200 bg-white p-3 text-sm shadow-lg"
+      class="diagnostics-list absolute top-16 right-3 z-20 max-h-[calc(100%-80px)] w-[min(310px,calc(100%-24px))] overflow-auto p-3 text-sm"
+      :class="floatingClass"
       hidden
       :aria-label="$t('ui.editor.space.diagnostics')"
     ></aside>
@@ -35,4 +506,61 @@
 <script setup>
 import Plan2DView from './Plan2DView.vue';
 import Scene3DView from './Scene3DView.vue';
+import AppIcon from '../components/AppIcon.vue';
+import ToolButton from '../components/ToolButton.vue';
+import MenuPopover from '../components/MenuPopover.vue';
+import { dividerClass, floatingClass, labelClass } from '../components/ui.js';
+
+const scaleClass =
+  'btn inline-flex h-8 shrink-0 items-center rounded-lg px-2 font-mono text-[11.5px] text-mute tabular-nums transition-colors hover:bg-ink/[0.05] hover:text-ink [&.on]:bg-studio-50 [&.on]:text-studio-700';
+const arrange = [
+  {
+    key: 'left',
+    icon: 'align-left',
+    label: 'ui.align.left',
+    title: 'ui.editor.align.left',
+  },
+  {
+    key: 'centerX',
+    icon: 'align-center-x',
+    label: 'ui.center.horizontally',
+    title: 'ui.center.horizontally',
+  },
+  {
+    key: 'right',
+    icon: 'align-right',
+    label: 'ui.align.right',
+    title: 'ui.editor.align.right',
+  },
+  {
+    key: 'distributeX',
+    icon: 'distribute-x',
+    label: 'ui.distribute.horizontally',
+    title: 'ui.editor.distribute.horizontally.select.at.least.three.items',
+  },
+  {
+    key: 'top',
+    icon: 'align-top',
+    label: 'ui.align.top',
+    title: 'ui.editor.align.top',
+  },
+  {
+    key: 'centerY',
+    icon: 'align-center-y',
+    label: 'ui.center.vertically',
+    title: 'ui.center.vertically',
+  },
+  {
+    key: 'bottom',
+    icon: 'align-bottom',
+    label: 'ui.align.bottom',
+    title: 'ui.editor.align.bottom',
+  },
+  {
+    key: 'distributeY',
+    icon: 'distribute-y',
+    label: 'ui.distribute.vertically',
+    title: 'ui.editor.distribute.vertically.select.at.least.three.items',
+  },
+];
 </script>

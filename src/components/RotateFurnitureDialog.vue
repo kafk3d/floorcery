@@ -3,20 +3,23 @@
     <dialog
       id="rotateFurnitureDialog"
       aria-labelledby="rotateFurnitureTitle"
-      class="w-[min(420px,calc(100%-32px))] rounded-2xl border border-zinc-200 bg-white p-6 text-sm text-zinc-800 shadow-2xl backdrop:bg-zinc-950/45 [&_h3]:mb-3 [&_h3]:text-lg [&_h3]:font-semibold"
+      class="w-[min(420px,calc(100%-32px))] rounded-2xl border border-line bg-paper p-6 text-sm text-ink shadow-float backdrop:bg-ink/40 backdrop:backdrop-blur-[2px] [&_h3]:mb-3 [&_h3]:text-lg [&_h3]:font-semibold"
     >
       <form id="rotateFurnitureForm">
-        <h3 id="rotateFurnitureTitle">{{ tr('ui.editor.custom.furniture.rotation') }}</h3>
-        <p class="muted text-xs leading-relaxed text-zinc-500">
+        <h3
+          id="rotateFurnitureTitle"
+          class="mb-1 text-[15px] font-semibold tracking-tight"
+        >
+          {{ tr('ui.editor.custom.furniture.rotation') }}
+        </h3>
+        <p class="muted text-xs leading-relaxed text-mute">
           {{
             tr(
               'ui.editor.enter.rotation.angle.positive.is.clockwise.negative.is.counter.clockwise.multi.selection.or.groups.rotate',
             )
           }}
         </p>
-        <div
-          class="form grid grid-cols-2 gap-3 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-zinc-200 [&_input]:bg-white [&_input]:px-2.5 [&_input]:py-2 [&_input]:text-sm [&_input]:text-zinc-800 pointer-coarse:[&_input]:text-base [&_input[type=color]]:h-9 [&_input[type=color]]:p-1 [&_label]:flex [&_label]:min-w-0 [&_label]:flex-col [&_label]:gap-1 [&_label]:text-xs [&_label]:text-zinc-500 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-zinc-200 [&_select]:bg-white [&_select]:px-2 [&_select]:py-2 [&_select]:text-sm [&_select]:text-zinc-800"
-        >
+        <div :class="formClass">
           <label for="rotateFurnitureAngle">
             {{ tr('ui.editor.rotation.angle') }}
             <input
@@ -39,15 +42,15 @@
         >
           {{ tr('ui.editor.please.enter.a.valid.rotation.angle') }}
         </p>
-        <div class="actions mt-3 flex flex-wrap items-center gap-2 [&_.btn]:border-zinc-200">
+        <div class="actions mt-4 flex flex-wrap items-center justify-end gap-1.5">
           <button
-            class="btn primary inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 max-xl:px-2 pointer-coarse:min-h-11 [&.danger]:text-red-600 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700"
+            :class="[btnClass, 'primary']"
             type="submit"
           >
             {{ tr('ui.prop.rotate') }}
           </button>
           <button
-            class="btn inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-transparent bg-transparent px-2.5 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 max-xl:px-2 pointer-coarse:min-h-11 [&.danger]:text-red-600 [&.is-active]:bg-studio-50 [&.is-active]:text-studio-700 [&.on]:border-studio-100 [&.on]:bg-studio-50 [&.on]:text-studio-700 [&.primary]:border-zinc-900 [&.primary]:bg-zinc-900 [&.primary]:text-white [&.primary]:hover:bg-zinc-700"
+            :class="btnOutlineClass"
             type="button"
             id="cancelFurnitureRotation"
           >
@@ -59,6 +62,7 @@
   </Teleport>
 </template>
 <script setup>
+import { btnClass, btnOutlineClass, formClass } from './ui.js';
 import { computed } from 'vue';
 import { localeState, t } from '../i18n/index.js';
 const isEn = computed(() => localeState.locale === 'en');

@@ -23,11 +23,11 @@
     <template #default="{ floating }">
       <label
         v-show="!floating"
-        class="library-search relative mx-3 my-3 flex items-center [&_.app-icon]:absolute [&_.app-icon]:left-3 [&_.app-icon]:text-zinc-400 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-zinc-200 [&_input]:bg-zinc-50 [&_input]:py-2 [&_input]:pr-3 [&_input]:pl-9 [&_input]:text-sm"
+        class="library-search relative mx-3 my-3 flex items-center [&_.app-icon]:pointer-events-none [&_.app-icon]:absolute [&_.app-icon]:left-2.5 [&_.app-icon]:text-faint [&_input]:h-8 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-sheet [&_input]:pr-3 [&_input]:pl-8 [&_input]:text-[13px] [&_input]:transition-colors [&_input]:outline-none [&_input]:placeholder:text-faint [&_input:focus]:border-studio-600 [&_input:focus]:bg-paper [&_input:focus]:ring-2 [&_input:focus]:ring-studio-600/15"
       >
         <AppIcon
           name="search"
-          :size="16"
+          :size="15"
         />
         <input
           v-model="query"
@@ -38,7 +38,7 @@
       </label>
       <p
         v-if="noResults"
-        class="px-4 text-sm text-zinc-500"
+        class="px-4 text-[13px] text-mute"
         role="status"
       >
         {{ $t('ui.editor.no.furniture.matches.query', { query }) }}
@@ -48,10 +48,15 @@
         v-show="!floating"
         class="only3d not-in-[body.m3d]:hidden!"
       >
-        <h4 data-en="Rooms · click to fly there">{{ $t('ui.editor.rooms.select.to.focus') }}</h4>
+        <h4
+          class="px-4 pb-2 font-mono text-[10.5px] tracking-wide text-faint uppercase"
+          data-en="Rooms · click to fly there"
+        >
+          {{ $t('ui.editor.rooms.select.to.focus') }}
+        </h4>
         <div
           id="roomList"
-          class="grid grid-cols-2 gap-1 px-3 pb-3 [&_.on]:border-studio-600 [&_.on]:bg-studio-50 [&_button]:flex [&_button]:flex-col [&_button]:rounded-lg [&_button]:border [&_button]:border-zinc-200 [&_button]:bg-white [&_button]:p-2 [&_button]:text-left [&_button]:text-xs [&_button:hover]:bg-zinc-50 [&_small]:text-zinc-500"
+          class="grid grid-cols-2 gap-1.5 px-3 pb-3 [&_.on]:border-studio-600 [&_.on]:bg-studio-50 [&_button]:flex [&_button]:flex-col [&_button]:rounded-lg [&_button]:border [&_button]:border-line [&_button]:bg-paper [&_button]:p-2 [&_button]:text-left [&_button]:text-[12px] [&_button:hover]:border-rule [&_small]:font-mono [&_small]:text-[10.5px] [&_small]:text-faint"
         ></div>
       </div>
       <div id="lib"></div>

@@ -1,6 +1,6 @@
 <template>
   <div
-    class="grp layout-picker flex inline-flex items-center gap-1 gap-2 rounded-lg border border-zinc-200 bg-white p-1 px-2 py-1 [&_label]:hidden [&_select]:min-h-7 [&_select]:max-w-[180px] [&_select]:border-0 [&_select]:bg-transparent [&_select]:text-sm [&_select]:font-medium"
+    class="grp layout-picker flex min-w-0 items-center [&_label]:hidden"
     :class="{ 'home-layout-picker': home }"
     :aria-label="$t('ui.room.layout.2')"
   >
@@ -9,6 +9,7 @@
     </label>
     <select
       :id="home ? 'homeLayoutType' : 'layoutType'"
+      class="h-8 max-w-[168px] min-w-0 truncate rounded-lg border-0 bg-transparent py-0 pr-7 pl-2 text-[13px] font-medium text-ink transition-colors hover:bg-ink/[0.05] max-sm:max-w-[112px]"
       :aria-label="$t('ui.room.layout.2')"
       :value="viewState.layoutType"
       @change="handleChange"

@@ -25,6 +25,17 @@ export function aabb(f) {
 }
 export const fmt = (n, d = 2) => n.toFixed(d);
 export const ping = (sqm) => sqm / 3.305785;
+export const sqft = (sqm) => sqm * 10.7639104;
+let areaDisplay = 'ping';
+export function setAreaDisplay(mode) {
+  areaDisplay = ['metric', 'ping', 'imperial'].includes(mode) ? mode : 'ping';
+}
+export const areaShort = (sqm, digits = 2) =>
+  areaDisplay === 'imperial'
+    ? `${fmt(sqft(sqm), Math.min(digits, 1))} ft²`
+    : `${fmt(sqm, digits)} m²`;
 export const areaUnit = (sqm, digits = 2) =>
-  `${fmt(sqm, digits)} m²／${fmt(ping(sqm), digits)} ping`;
+  areaDisplay === 'ping'
+    ? `${fmt(sqm, digits)} m²／${fmt(ping(sqm), digits)} ping`
+    : areaShort(sqm, digits);
 export const norm = (a) => ((Math.round(a) % 360) + 360) % 360;

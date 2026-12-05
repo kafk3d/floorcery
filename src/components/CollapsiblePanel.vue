@@ -1,10 +1,10 @@
 <template>
   <aside
     ref="aside"
-    class="relative row-start-2 flex min-h-0 w-full min-w-0 flex-col border-zinc-200 bg-white max-[1100px]:z-30"
+    class="relative row-start-2 flex min-h-0 w-full min-w-0 flex-col border-line bg-paper max-[1100px]:z-30"
     :class="[
       side === 'left' ? 'lib col-start-1 border-r' : 'right col-start-3 border-l',
-      !collapsed && 'open max-[1100px]:w-[min(320px,calc(100vw-64px))] max-[1100px]:shadow-xl',
+      !collapsed && 'open max-[1100px]:w-[min(320px,calc(100vw-64px))] max-[1100px]:shadow-float',
       side === 'left' ? 'justify-self-start' : 'justify-self-end',
     ]"
     :aria-label="title"
@@ -12,12 +12,12 @@
   >
     <div
       v-show="!collapsed"
-      class="panel-heading flex shrink-0 items-center justify-between gap-2 border-b border-zinc-100 bg-linear-to-b from-white to-zinc-50/50 py-2 pr-2 pl-4"
+      class="panel-heading flex h-11 shrink-0 items-center justify-between gap-2 border-b border-line pr-1.5 pl-4"
     >
-      <h2 class="m-0 text-sm font-semibold">{{ title }}</h2>
+      <h2 class="m-0 truncate text-[13px] font-semibold tracking-tight">{{ title }}</h2>
       <button
         type="button"
-        class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+        class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-faint transition-colors hover:bg-ink/[0.05] hover:text-ink"
         :aria-label="collapseLabel"
         aria-expanded="true"
         :aria-controls="contentId"
@@ -38,7 +38,7 @@
     >
       <button
         type="button"
-        class="mb-1 inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+        class="mb-1 inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-faint transition-colors hover:bg-ink/[0.05] hover:text-ink"
         :aria-label="expandLabel"
         aria-expanded="false"
         :aria-controls="contentId"
@@ -49,13 +49,13 @@
           :size="17"
         />
       </button>
-      <div class="mb-1 h-px w-5 shrink-0 bg-zinc-100"></div>
+      <div class="mb-1 h-px w-5 shrink-0 bg-line"></div>
       <button
         v-for="(section, index) in sections"
         :key="index"
         type="button"
         data-tooltip-disabled
-        class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-600 aria-expanded:bg-studio-50 aria-expanded:text-studio-700"
+        class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-mute transition-colors hover:bg-ink/[0.05] hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-600 aria-expanded:bg-studio-50 aria-expanded:text-studio-700"
         :aria-label="section.label"
         :aria-expanded="flyoutOpen && activeIndex === index"
         :aria-controls="flyoutId"
@@ -79,7 +79,7 @@
         data-panel-flyout
         ref="floating"
         :style="floatingStyles"
-        class="z-40 flex max-h-[min(640px,calc(100dvh-24px))] w-[min(320px,calc(100vw-64px))] flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl shadow-zinc-900/10"
+        class="z-40 flex max-h-[min(640px,calc(100dvh-24px))] w-[min(320px,calc(100vw-64px))] flex-col overflow-hidden rounded-xl border border-line bg-paper shadow-float"
         role="region"
         tabindex="-1"
         :aria-label="activeSection?.label || title"
@@ -88,18 +88,18 @@
         @focusin="cancelClose"
         @focusout="scheduleClose"
       >
-        <div
-          class="flex shrink-0 items-center gap-2 border-b border-zinc-100 bg-linear-to-b from-white to-zinc-50/50 py-2 pr-2 pl-4"
-        >
+        <div class="flex h-11 shrink-0 items-center gap-2 border-b border-line pr-1.5 pl-4">
           <AppIcon
             :name="sectionIcons[activeIndex] || 'box'"
             :size="16"
-            class="text-zinc-400"
+            class="text-faint"
           />
-          <h2 class="min-w-0 flex-1 text-sm font-semibold">{{ activeSection?.label }}</h2>
+          <h2 class="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight">
+            {{ activeSection?.label }}
+          </h2>
           <button
             type="button"
-            class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+            class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-faint transition-colors hover:bg-ink/[0.05] hover:text-ink"
             :aria-label="expandLabel"
             @click="expand"
           >

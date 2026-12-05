@@ -1,10 +1,14 @@
 <template>
   <div
+    ref="root"
     class="agent-control relative"
     @keydown.esc="open = false"
   >
     <button
-      class="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50"
+      :class="[
+        'inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-paper px-2.5 text-[13px] font-medium text-graphite transition-colors hover:border-rule hover:text-ink',
+        agentConnection.status === 'connected' && 'border-studio-100 bg-studio-50 text-studio-700',
+      ]"
       :aria-label="
         agentConnection.status === 'connected'
           ? $t('ui.editor.agents.connected')
@@ -18,7 +22,7 @@
         :name="agentConnection.status === 'connected' ? 'plug' : 'unplug'"
         :size="15"
       />
-      <span class="agent-button-label max-[1100px]:hidden">
+      <span class="agent-button-label max-xl:hidden">
         {{
           agentConnection.status === 'connected'
             ? $t('ui.editor.agents.connected')
@@ -29,13 +33,13 @@
     <section
       v-if="open"
       id="agent-popover"
-      class="absolute top-full right-0 z-50 mt-3 w-72 rounded-xl border border-zinc-200 bg-white p-4 shadow-xl"
+      class="absolute top-full right-0 z-50 mt-2 w-80 rounded-xl border border-line bg-paper p-4 shadow-float"
       :aria-label="$t('ui.editor.agent.connection')"
     >
       <div class="mb-2 flex items-center justify-between">
         <strong class="text-sm">{{ $t('ui.editor.work.with.an.agent') }}</strong>
         <button
-          class="border-0 bg-transparent text-zinc-500"
+          class="border-0 bg-transparent text-mute"
           :aria-label="$t('ui.editor.close.agent.connection')"
           @click="open = false"
         >
@@ -47,7 +51,7 @@
       </div>
       <p
         v-if="localAgentAvailable"
-        class="m-0 mb-4 text-sm leading-relaxed text-zinc-500"
+        class="m-0 mb-4 text-sm leading-relaxed text-mute"
       >
         {{
           $t(
@@ -57,17 +61,17 @@
       </p>
       <p
         v-else
-        class="m-0 mb-4 text-sm leading-relaxed text-zinc-500"
+        class="m-0 mb-4 text-sm leading-relaxed text-mute"
       >
         {{ $t('ui.agent.hosted') }}
       </p>
       <template v-if="agentConnection.status === 'connected'">
-        <p class="rounded-lg bg-zinc-50 p-2 text-xs break-all text-zinc-500">
+        <p class="rounded-lg bg-sheet p-2 text-xs break-all text-mute">
           {{ $t('ui.editor.session.id', { id: agentConnection.sessionId }) }}
         </p>
         <p
           v-if="agentConnection.lastAction"
-          class="text-xs text-zinc-500"
+          class="text-xs text-mute"
         >
           {{
             $t('ui.editor.last.activity.action', {
@@ -76,7 +80,7 @@
           }}
         </p>
         <button
-          class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm"
+          class="w-full rounded-lg border border-line bg-paper px-3 py-2 text-sm"
           @click="disconnectAgent"
         >
           {{ $t('ui.editor.disconnect') }}
@@ -84,7 +88,7 @@
       </template>
       <button
         v-else-if="localAgentAvailable"
-        class="w-full rounded-lg border-0 bg-studio-600 px-3 py-2 text-sm font-medium text-white hover:bg-studio-700 disabled:opacity-50"
+        class="w-full rounded-lg border-0 bg-ink px-3 py-2 text-[13px] font-medium text-paper transition-colors hover:bg-graphite disabled:opacity-50"
         :disabled="agentConnection.status === 'connecting'"
         @click="connectAgent"
       >
@@ -97,7 +101,7 @@
       <a
         v-else
         href="/agents/"
-        class="block rounded-lg bg-studio-600 px-3 py-2 text-center text-sm font-medium text-white no-underline hover:bg-studio-700"
+        class="block rounded-lg bg-ink px-3 py-2 text-center text-[13px] font-medium text-paper no-underline transition-colors hover:bg-graphite"
       >
         {{ $t('ui.agent.guide') }}
       </a>
@@ -112,7 +116,7 @@
   </div>
 </template>
 <script setup>
-import { ref } from 'vue';
+import { onMounted, onUnmounted, ref } from 'vue';
 import AppIcon from './AppIcon.vue';
 import {
   agentConnection,
@@ -120,7 +124,13 @@ import {
   disconnectAgent,
   localAgentAvailable,
 } from '../services/agentConnection.js';
-const open = ref(false);
+const open = ref(false),
+  root = ref(null);
+function outside(event) {
+  if (open.value && !root.value?.contains(event.target)) open.value = false;
+}
+onMounted(() => document.addEventListener('pointerdown', outside, true));
+onUnmounted(() => document.removeEventListener('pointerdown', outside, true));
 const actionLabels = {
   get_project: 'ui.editor.read.project',
   search_catalog: 'ui.editor.search.catalog',
