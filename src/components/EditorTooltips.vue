@@ -63,6 +63,24 @@ function refreshLabel() {
     node.getAttribute('title') ||
     '';
 }
+const normalize = (text) => text.replace(/\s+/g, ' ').trim().toLowerCase();
+function visibleText(node) {
+  const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  let text = '';
+  while (walker.nextNode()) {
+    const parent = walker.currentNode.parentElement;
+    if (!parent || parent.closest('.sr-only')) continue;
+    const style = getComputedStyle(parent);
+    if (
+      style.display === 'none' ||
+      style.visibility === 'hidden' ||
+      !parent.getClientRects().length
+    )
+      continue;
+    text += ` ${walker.currentNode.textContent}`;
+  }
+  return text;
+}
 function show(node, delay) {
   if (reference.value === node && open.value) return;
   close();
@@ -70,6 +88,10 @@ function show(node, delay) {
   timer = setTimeout(() => {
     if (reference.value !== node || !node.isConnected) return;
     refreshLabel();
+    if (normalize(visibleText(node)) === normalize(label.value)) {
+      reference.value = null;
+      return;
+    }
     placement.value = node.dataset.tooltipPlacement || 'bottom';
     node.removeAttribute('title');
     open.value = !!label.value;

@@ -4,7 +4,11 @@
     class="office-ribbon relative z-40 col-span-full flex min-w-0 items-center gap-1 border-b border-line bg-paper px-2 sm:gap-2 sm:px-3"
   >
     <div class="flex min-w-0 flex-1 items-center gap-1">
-      <div class="flex shrink-0 items-center gap-2 pr-1 pl-1">
+      <a
+        :href="homeUrl"
+        class="flex shrink-0 items-center gap-2 rounded-lg py-1 pr-1.5 pl-1 transition-colors hover:bg-ink/[0.05]"
+        :aria-label="`Floorcery · ${$t('ui.home')}`"
+      >
         <img
           :src="logo"
           width="22"
@@ -18,7 +22,7 @@
         >
           Floorcery
         </b>
-      </div>
+      </a>
       <span
         :class="dividerClass"
         class="max-md:hidden"
@@ -197,6 +201,8 @@ import HouseSettings from './HouseSettings.vue';
 import { nextTick, onMounted, watch } from 'vue';
 import { locales, localeState, setLocale } from '../i18n/index.js';
 import { dividerClass } from './ui.js';
+
+const homeUrl = import.meta.env.VITE_FLOORCERY_HOME || 'https://floorcery.crapify.me/';
 
 function openHelp() {
   window.dispatchEvent(new CustomEvent('floorplan:help'));

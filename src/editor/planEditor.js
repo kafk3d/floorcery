@@ -2612,6 +2612,32 @@ const svgRenderer = createSvgRenderer({
     sceneController?.sync();
   },
 });
+function fitLibraryPreviews() {
+  const probe = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  probe.setAttribute(
+    'style',
+    'position:absolute;left:-9999px;top:0;width:10px;height:10px;visibility:hidden',
+  );
+  const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  probe.append(group);
+  document.body.append(probe);
+  for (const svg of $('#lib').querySelectorAll('.item-preview > svg')) {
+    group.innerHTML = svg.innerHTML;
+    let box;
+    try {
+      box = group.getBBox();
+    } catch {
+      continue;
+    }
+    if (!box.width || !box.height) continue;
+    const pad = Math.max(box.width, box.height) * 0.06;
+    svg.setAttribute(
+      'viewBox',
+      `${box.x - pad} ${box.y - pad} ${box.width + pad * 2} ${box.height + pad * 2}`,
+    );
+  }
+  probe.remove();
+}
 function renderAll() {
   svgRenderer.render();
 }
@@ -4467,7 +4493,7 @@ function buildLib() {
             const [t, n, w, d, col] = it,
               pad = Math.max(w, d) * 0.1;
             return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-0.5 rounded-lg border border-line bg-paper px-2 pt-2 pb-2.5 transition-[border-color,box-shadow] hover:border-rule hover:shadow-float focus-visible:border-studio-600 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(nm(n) + ' ' + t)}" aria-label="${esc(nm(n))}" title="${T('ui.catalog.add.hint')}">
-      <div class="item-preview relative flex h-[58px] w-full items-center justify-center p-0.5 [&>svg]:block [&>svg]:size-full [&>svg]:max-h-[52px] [&>svg]:overflow-visible">
+      <div class="item-preview relative flex h-[58px] w-full items-center justify-center p-0.5 [&>svg]:block [&>svg]:size-full [&>svg]:max-h-[52px] [&>svg]:overflow-hidden">
         <svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col)}</svg>
         <button type="button" class="preview3d-btn absolute top-0 right-0 z-10 inline-flex items-center gap-1 rounded-md border border-line bg-paper/95 px-1.5 py-1 text-xs text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" title="${T('ui.catalog.preview.tooltip')}" aria-label="${T('ui.catalog.preview.tooltip')} ${esc(window.floorplanTranslate?.(`ui.catalog.item.${ci}.${ii}`) ?? nm(n))}">
           <svg class="preview3d-icon shrink-0 text-current" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
@@ -4481,6 +4507,7 @@ function buildLib() {
           .join('')}</div></details>`,
     ).join('') +
     `<div class="hint px-4 py-3 text-xs leading-relaxed text-mute">${T(COARSE ? 'ui.catalog.instructions.touch' : 'ui.catalog.instructions.desktop')}</div>`;
+  fitLibraryPreviews();
   $('#lib').querySelector('.f5-manager-btn').onclick = () =>
     openModelManager({ onChange: buildLib });
   document.querySelectorAll('.preview3d-btn').forEach((btn) => {

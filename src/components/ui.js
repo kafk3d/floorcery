@@ -18,7 +18,7 @@ export const formClass =
 export const actionsClass =
   'actions mt-3 flex flex-wrap items-center gap-1.5 [&_.btn]:border-line [&_.btn]:bg-paper [&_.btn:hover]:border-rule';
 export const statsClass =
-  'stats mb-2 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line [&>div]:bg-paper [&>div]:p-3 [&_small]:block [&_small]:font-mono [&_small]:text-[10.5px] [&_small]:tracking-wide [&_small]:text-faint [&_small]:uppercase';
+  'stats mb-2 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line [&>div:only-child]:col-span-2 [&>div]:bg-paper [&>div]:p-3 [&_small]:block [&_small]:font-mono [&_small]:text-[10.5px] [&_small]:tracking-wide [&_small]:text-faint [&_small]:uppercase';
 export const statValueClass = 'big mt-1 block text-xl font-medium tracking-tight tabular-nums';
 export const totalClass =
   'total mt-3 flex items-center justify-between border-t border-line pt-2.5 text-[13px] [&_b]:font-mono [&_b]:font-medium [&_b]:tabular-nums';
