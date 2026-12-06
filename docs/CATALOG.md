@@ -89,7 +89,7 @@ There are 22 floor finishes, including 14 new choices: oak treatments, bamboo, s
 
 Twelve generic paint swatches complement unrestricted custom wall/ceiling colors. Project `finishes` persists both colors, participates in undo and native JSON, and is editable by `setProjectFinishes` through `apply_batch`. Colors are visual approximations and do not claim RAL, Pantone or manufacturer color matching. Paint quantities and purchase prices are not included in the estimate yet.
 
-Brand product references, such as IKEA articles with their published dimensions, are described in [PRODUCT_REFERENCES.md](PRODUCT_REFERENCES.md). They use Floorcery's generic geometry at the published size and carry `identity: "manufacturer"` with `appearance: "approximate"`.
+Brand product references, such as IKEA articles and Samsung appliances with their published dimensions, are described in [PRODUCT_REFERENCES.md](PRODUCT_REFERENCES.md). They use Floorcery's generic geometry at the published size and carry `identity: "manufacturer"` with `appearance: "approximate"`.
 
 `search_catalog` accepts `representation` (`mesh` or `procedural`), `brand`, `identity` (`generic` or `manufacturer`), exact English `category`, maximum width/depth/height in millimeters, offset and limit. Maximum-height filters exclude variants whose height is unspecified. Query matching includes tags. Placement applies the same height, elevation and drawer defaults in the editor and MCP. Catalog `clearances` records suggested front/back/left/right planning allowances separately from footprint. Verify installation requirements against the eventual product documentation; diagnostics do not certify these allowances. Height-aware collision checks avoid false overlaps between vertically separated objects.
 

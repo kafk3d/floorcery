@@ -10,17 +10,27 @@ import { prepareBatch } from '../src/editor/editorApi.js';
 import { MATS } from '../src/services/catalogIndex.js';
 
 const products = catalog.filter((item) => item.identity === 'manufacturer');
+const normalize = (value) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
+const formats = { IKEA: /^\d{3}\.\d{3}\.\d{2}$/, Samsung: /^[A-Z0-9]{8,16}(\/[A-Z0-9]{2,3})?$/ };
+const sites = { IKEA: 'https://www.ikea.com/gb/en/p/', Samsung: 'https://www.samsung.com/uk/' };
 const genericTypes = new Set(
   LIB.filter((group) => !group.brand).flatMap((group) => group.items.map((item) => item[0])),
 );
 
 test('product references carry a traceable source and plausible millimetre dimensions', () => {
-  assert.ok(references.length >= 100);
+  assert.ok(references.length >= 200);
+  assert.deepEqual([...new Set(references.map((product) => product.brand))], ['IKEA', 'Samsung']);
   for (const product of references) {
     assert.match(product.brand, /^[A-Z][A-Za-z&-]+$/);
-    assert.match(product.articleNumber, /^[sS]?\d{3}\.\d{3}\.\d{2}$/);
-    assert.match(product.url, /^https:\/\/www\.ikea\.com\/[a-z]{2}\/[a-z]{2}\/p\/[a-z0-9-]+\/$/);
-    assert.ok(product.url.includes(product.articleNumber.replace(/\D/g, '')));
+    assert.match(product.articleNumber, formats[product.brand]);
+    assert.ok(product.url.startsWith(sites[product.brand]), product.url);
+    assert.ok(
+      product.url
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '')
+        .includes(normalize(product.articleNumber)),
+      product.url,
+    );
     assert.match(product.market, /^[A-Z]{2}$/);
     assert.match(product.retrievedAt, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(genericTypes.has(product.type), product.type);
@@ -37,7 +47,7 @@ test('brand products expose manufacturer identity with approximate appearance', 
   const [first] = references;
   const item = resolveCatalogItem(
     catalog,
-    `floorcery:product:ikea-${first.articleNumber.replace(/\D/g, '')}`,
+    `floorcery:product:ikea-${normalize(first.articleNumber)}`,
   );
   assert.equal(item.fidelity, 'manufacturer');
   assert.equal(item.appearance, 'approximate');
@@ -66,6 +76,17 @@ test('search finds products by brand, series, and either article number format',
   );
   const branded = searchCatalog(catalog, { brand: 'ikea', limit: 100 });
   assert.ok(branded.length > 0 && branded.every((item) => item.product.brand === 'IKEA'));
+  const samsung = references.find((product) => product.brand === 'Samsung');
+  assert.equal(
+    searchCatalog(catalog, { query: samsung.articleNumber.split('/')[0].toLowerCase() })[0].product
+      .articleNumber,
+    samsung.articleNumber,
+  );
+  assert.ok(
+    searchCatalog(catalog, { brand: 'samsung', limit: 100 }).every(
+      (item) => item.product.brand === 'Samsung',
+    ),
+  );
   assert.ok(
     searchCatalog(catalog, { identity: 'generic', limit: 100 }).every((item) => !item.product),
   );

@@ -1269,7 +1269,7 @@ for (const brand of [...new Set(productReferences.map((product) => product.brand
     items: productReferences
       .filter((product) => product.brand === brand)
       .map((product) => {
-        const digits = product.articleNumber.replace(/\D/g, '');
+        const digits = product.articleNumber.toLowerCase().replace(/[^a-z0-9]/g, '');
         return [
           product.type,
           product.name,
