@@ -81,6 +81,7 @@ import { R, shell, entry } from '../layouts/shared.js';
 import { MATS, LIB, typeColor } from '../data/catalog.js';
 import { F, uid } from '../models/furniture.js';
 import { createEmptyGeometry } from '../layouts/EmptyLayout.js';
+import { showsCounterFixtures } from '../models/counterFixtures.js';
 import { houseBounds, resizeArchitecture } from '../models/houseGeometry.js';
 import { balconyPresets } from '../data/balconyPresets.js';
 import { completeCatalog } from '../data/completeCatalog.js';
@@ -1248,7 +1249,7 @@ function handDrawnFurnSVG(t, w, d, c, f = null) {
       );
     }
     case 'counter': {
-      if (f?.fixtures === false)
+      if (!showsCounterFixtures(f, state.furniture))
         return (
           hdRc(x, y, w, d, f?.topColor || '#f6efe6', 'rx="8"') +
           hdLn(x, y + d - 40, x + w, y + d - 40, HD_FINE)
@@ -1980,7 +1981,7 @@ function defaultFurnSVG(t, w, d, c, f = null) {
       );
     }
     case 'counter': {
-      if (f?.fixtures === false)
+      if (!showsCounterFixtures(f, state.furniture))
         return (
           rc(x, y, w, d, f?.topColor || '#f8f8f7', 'rx="8"') +
           ln(x, y + d - 40, x + w, y + d - 40, ST_FINE)

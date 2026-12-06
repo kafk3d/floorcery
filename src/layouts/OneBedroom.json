@@ -28,7 +28,7 @@
       "type": "wardrobe",
       "name": "Wardrobe",
       "cx": 6645,
-      "cy": 560,
+      "cy": 920,
       "w": 710,
       "d": 1600,
       "rot": 180,
@@ -38,7 +38,7 @@
       "id": "fmv5y7q4u53",
       "type": "desk",
       "name": "Desk",
-      "cx": 6725,
+      "cx": 6605,
       "cy": 2190,
       "w": 1200,
       "d": 550,
@@ -109,7 +109,8 @@
       "w": 420,
       "d": 820,
       "rot": 0,
-      "color": "#e9e5de"
+      "color": "#e9e5de",
+      "fixtures": false
     },
     {
       "id": "fmv5y7q4u60",

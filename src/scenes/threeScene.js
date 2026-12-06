@@ -1,3 +1,4 @@
+import { showsCounterFixtures } from '../models/counterFixtures.js';
 import { MATS } from '../data/catalog.js';
 import bundledMaterials from '../catalog/bundledMaterials.json' with { type: 'json' };
 import { buildExpandedFurniture } from '../furniture/models/expandedFurniture.js';
@@ -1975,7 +1976,7 @@ function buildFurniture(f) {
             ),
           );
         }
-        if (f.fixtures !== false && w >= 1.6) {
+        if (showsCounterFixtures(f, state.furniture) && w >= 1.6) {
           const stx = w / 2 - 0.45;
           g.add(
             rbox(
@@ -2023,7 +2024,7 @@ function buildFurniture(f) {
               cmm,
             ),
           );
-        } else if (f.fixtures !== false && w >= 0.8) {
+        } else if (showsCounterFixtures(f, state.furniture) && w >= 0.8) {
           g.add(rbox(0.36, 0.018, 0.25, woodM('#c8ab8d'), -w / 2 + 0.3, ct + 0.04, 0, 0.005));
           plantPot(g, w / 2 - 0.2, ct + 0.04, bz + 0.14, 0.9);
         }

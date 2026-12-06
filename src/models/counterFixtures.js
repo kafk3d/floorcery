@@ -1,0 +1,21 @@
+const separateFixtures = new Set(['stove', 'cooktop', 'ksink']);
+
+export function hasSeparateFixtures(counter, furniture = []) {
+  if (!Number.isFinite(counter?.cx) || !Number.isFinite(counter?.cy)) return false;
+  const angle = ((counter.rot || 0) * Math.PI) / 180,
+    cos = Math.cos(angle),
+    sin = Math.sin(angle);
+  return furniture.some((item) => {
+    if (item === counter || !separateFixtures.has(item?.type)) return false;
+    const dx = item.cx - counter.cx,
+      dy = item.cy - counter.cy;
+    return (
+      Math.abs(dx * cos + dy * sin) <= counter.w / 2 &&
+      Math.abs(dy * cos - dx * sin) <= counter.d / 2
+    );
+  });
+}
+
+export function showsCounterFixtures(counter, furniture) {
+  return counter?.fixtures !== false && !hasSeparateFixtures(counter, furniture);
+}
