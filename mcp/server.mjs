@@ -78,7 +78,7 @@ register(
 );
 register(
   'search_catalog',
-  'Find built-in furniture by English type, name or category. Use the returned catalogId when adding furniture.',
+  'Find furniture by English type, name, category, brand, series, or manufacturer article number. Brand products (identity "manufacturer") have dimensions from the maker\'s public product page and approximate appearance. Use the returned catalogId when adding furniture.',
   catalogSearchSchema.shape,
   true,
 );

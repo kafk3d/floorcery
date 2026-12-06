@@ -3154,7 +3154,7 @@ function furnPanel(f) {
       ${extraFurnFields(f)}
     </div>
     <div class="[margin-top:8px] muted text-xs leading-relaxed text-mute" >${T('ui.prop.footprint')} ${areaUnit((f.w * f.d) / 1e6)}</div>
-    ${variant ? `<p class="mt-2 text-xs leading-relaxed text-mute">${T('ui.catalog.generic.dimensions')}</p>` : ''}
+    ${variant?.product ? productNote(f, variant) : variant ? `<p class="mt-2 text-xs leading-relaxed text-mute">${T('ui.catalog.generic.dimensions')}</p>` : ''}
     ${variant?.sourceUrl ? `<a class="text-xs text-studio-700 underline" href="${esc(variant.sourceUrl)}" target="_blank" rel="noopener noreferrer">${T('ui.catalog.source')} · Poly Haven · CC0</a>` : ''}
     <div class="${actionsClass}">
       <button class="${btnClass}" id="aRot">${T('ui.prop.rotate.90')}</button><button class="${btnClass}" id="aDup">${T('ui.keyboard.copy.description')}</button>${f.type.startsWith('window') || f.type.startsWith('door') ? `<button class="${btnClass} primary" id="embedWin">${T('ui.prop.embed.wall')}</button>` : ''}
@@ -3162,6 +3162,17 @@ function furnPanel(f) {
       <button class="${btnClass} danger" id="aDel">${T('ui.keyboard.delete.description')}</button><button class="${btnClass}" id="back">${T('ui.back')}</button>
     </div></section>
   <section class="[font-size:12px] muted text-xs leading-relaxed text-mute" >${T('ui.prop.furniture.hint')}</section>`;
+}
+function productNote(f, variant) {
+  const { product } = variant,
+    matches = f.w === variant.w && f.d === variant.d && (!variant.h || f.h === variant.h);
+  return `<div class="mt-3 grid gap-1 rounded-lg border border-line bg-sheet p-3 text-xs leading-relaxed text-mute">
+      <div class="flex items-baseline justify-between gap-2"><b class="font-medium text-ink">${esc(product.brand)} · ${esc(product.series)}</b><span class="font-mono tabular-nums">${esc(product.articleNumber)}</span></div>
+      <p>${esc(product.variant)}</p>
+      <p class="${matches ? '' : 'text-red-700'}">${T(matches ? 'ui.catalog.product.matches' : 'ui.catalog.product.custom')}</p>
+      <a class="text-studio-700 underline" href="${esc(product.sourceUrl)}" target="_blank" rel="noopener noreferrer">${T('ui.catalog.product.page')} · ${esc(new URL(product.sourceUrl).hostname.replace(/^www\./, ''))}</a>
+      <p class="text-[11px] text-faint">${T('ui.catalog.product.disclaimer', { brand: product.brand })}</p>
+    </div>`;
 }
 function extraFurnFields(f) {
   return furniturePropertyFields(f, {
@@ -4540,7 +4551,8 @@ function buildLib() {
           <span>3D</span>
         </button>
       </div>
-      <b class="item-name mt-1 line-clamp-2 text-center text-[12px] leading-snug font-medium text-ink">${esc(window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n))}</b>
+      <b class="item-name mt-1 line-clamp-2 text-center text-[12px] leading-snug font-medium text-ink">${esc(it[5]?.product ? n : (window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n)))}</b>
+      ${it[5]?.product ? `<span class="font-mono text-[10px] text-mute tabular-nums">${esc(it[5].product.articleNumber)}</span>` : ''}
       ${it[5]?.modelKey ? `<span class="text-[10px] text-studio-700">${T('ui.catalog.mesh')}</span>` : ''}
       <small class="item-dim font-mono text-[10.5px] text-faint tabular-nums">${w} × ${d}</small>
     </div>`;

@@ -1,4 +1,5 @@
 import expandedCatalog from './expandedCatalog.json' with { type: 'json' };
+import productReferences from './productReferences.json' with { type: 'json' };
 import expandedMaterials from './expandedMaterials.json' with { type: 'json' };
 import bundledAssets from '../catalog/bundledAssets.json' with { type: 'json' };
 export const MATS = {
@@ -1258,6 +1259,43 @@ LIB.push({
     ];
   }),
 });
+const clearancesFor = (type) =>
+  LIB.flatMap((group) => group.items).find((item) => item[0] === type && item[5]?.clearances)?.[5]
+    .clearances || { front: 600, back: 0, left: 0, right: 0 };
+for (const brand of [...new Set(productReferences.map((product) => product.brand))])
+  LIB.push({
+    cat: brand,
+    brand,
+    items: productReferences
+      .filter((product) => product.brand === brand)
+      .map((product) => {
+        const digits = product.articleNumber.replace(/\D/g, '');
+        return [
+          product.type,
+          product.name,
+          product.w,
+          product.d,
+          product.color,
+          {
+            id: `floorcery:product:${product.brand.toLowerCase()}-${digits}`,
+            assetId: `floorcery:reference:${product.brand.toLowerCase()}-${digits}`,
+            rightsId: 'floorcery:rights:product-reference',
+            defaults: { h: product.h },
+            clearances: clearancesFor(product.type),
+            tags: [product.brand, product.series, product.articleNumber, digits, product.variant],
+            product: {
+              brand: product.brand,
+              series: product.series,
+              variant: product.variant,
+              articleNumber: product.articleNumber,
+              market: product.market,
+              sourceUrl: product.url,
+              retrievedAt: product.retrievedAt,
+            },
+          },
+        ];
+      }),
+  });
 export const typeColor = (t) => {
   for (const c of LIB) for (const i of c.items) if (i[0] === t) return i[4];
   return '#eee';

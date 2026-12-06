@@ -20,6 +20,25 @@ export const rightsRecords = Object.freeze({
       cache: true,
     },
   }),
+  'floorcery:rights:product-reference': assetRightsSchema.parse({
+    id: 'floorcery:rights:product-reference',
+    licenseId: 'MIT',
+    rightsHolder: 'Floorcery contributors (geometry); product names belong to their owners',
+    sourceUrl: 'https://github.com/kafk3d/floorcery/blob/main/docs/PRODUCT_REFERENCES.md',
+    licenseUrl: 'https://github.com/kafk3d/floorcery/blob/main/LICENSE',
+    attribution:
+      'Product names, article numbers, and dimensions identify products of their respective owners and come from their public product pages. Floorcery is not affiliated with or endorsed by them. Geometry is a generic Floorcery approximation.',
+    territories: ['*'],
+    permissions: {
+      publicDistribution: true,
+      hostedDisplay: true,
+      mcpUse: true,
+      export2D: true,
+      export3D: true,
+      modify: true,
+      cache: true,
+    },
+  }),
   'floorcery:rights:builtin-mit': assetRightsSchema.parse({
     id: 'floorcery:rights:builtin-mit',
     licenseId: 'MIT',

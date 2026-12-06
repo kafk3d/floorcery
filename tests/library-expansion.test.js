@@ -21,16 +21,17 @@ import bundledAssets from '../src/catalog/bundledAssets.json' with { type: 'json
 import bundledMaterials from '../src/catalog/bundledMaterials.json' with { type: 'json' };
 import { checkFurnitureCollision } from '../src/furniture/core/collisionEngine.js';
 import { defaultFinishes } from '../src/materials/projectFinishes.js';
-const added = catalog.filter((item) => item.defaults.h);
+const added = catalog.filter((item) => item.identity === 'generic' && item.defaults.h);
 const near = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
 test('expanded catalog has 44 new dimensioned variants, distinct renderer types and filtered discovery', () => {
   assert.equal(added.length, 44);
-  assert.equal(catalog.length, 110);
+  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 110);
   assert.equal(Object.keys(MATS).length, 22);
   assert.equal(searchCatalog(catalog, { representation: 'mesh', limit: 100 }).length, 4);
   const fits = searchCatalog(catalog, {
     query: 'freezer',
+    identity: 'generic',
     maxWidth: 650,
     maxHeight: 1000,
     limit: 100,

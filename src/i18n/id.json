@@ -1096,5 +1096,9 @@
   "ui.catalog.expansion.ph.table": "Meja Kayu Bertekstur",
   "ui.catalog.expansion.ph.chair": "Kursi Kayu Dicat",
   "ui.catalog.expansion.ph.sofa": "Sofa Dua Dudukan Bertekstur",
-  "ui.catalog.expansion.ph.shelves": "Rak Rangka Baja"
+  "ui.catalog.expansion.ph.shelves": "Rak Rangka Baja",
+  "ui.catalog.product.matches": "Dimensi sesuai dengan artikel ini. Tampilan hanya perkiraan.",
+  "ui.catalog.product.custom": "Ukuran khusus. Tidak lagi sesuai dengan artikel.",
+  "ui.catalog.product.page": "Halaman produk",
+  "ui.catalog.product.disclaimer": "Tidak berafiliasi dengan atau didukung oleh {brand}."
 }

@@ -1096,5 +1096,9 @@
   "ui.catalog.expansion.ph.table": "Teksturowany stół drewniany",
   "ui.catalog.expansion.ph.chair": "Malowane krzesło drewniane",
   "ui.catalog.expansion.ph.sofa": "Teksturowana sofa dwuosobowa",
-  "ui.catalog.expansion.ph.shelves": "Regał na stalowej ramie"
+  "ui.catalog.expansion.ph.shelves": "Regał na stalowej ramie",
+  "ui.catalog.product.matches": "Wymiary odpowiadają temu artykułowi. Wygląd jest przybliżony.",
+  "ui.catalog.product.custom": "Własny rozmiar. Nie odpowiada już artykułowi.",
+  "ui.catalog.product.page": "Strona produktu",
+  "ui.catalog.product.disclaimer": "Brak powiązania z {brand} ani jego poparcia."
 }

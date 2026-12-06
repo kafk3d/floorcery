@@ -1096,5 +1096,9 @@
   "ui.catalog.expansion.ph.table": "纹理木桌",
   "ui.catalog.expansion.ph.chair": "彩绘木椅",
   "ui.catalog.expansion.ph.sofa": "纹理双人沙发",
-  "ui.catalog.expansion.ph.shelves": "钢架置物架"
+  "ui.catalog.expansion.ph.shelves": "钢架置物架",
+  "ui.catalog.product.matches": "尺寸与此商品一致，外观为近似效果。",
+  "ui.catalog.product.custom": "自定义尺寸，已不再与该商品一致。",
+  "ui.catalog.product.page": "商品页面",
+  "ui.catalog.product.disclaimer": "与 {brand} 无关联，也未获其认可。"
 }

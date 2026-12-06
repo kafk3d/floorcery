@@ -1096,5 +1096,9 @@
   "ui.catalog.expansion.ph.table": "Текстурированный деревянный стол",
   "ui.catalog.expansion.ph.chair": "Окрашенный деревянный стул",
   "ui.catalog.expansion.ph.sofa": "Текстурированный двухместный диван",
-  "ui.catalog.expansion.ph.shelves": "Стеллаж на стальном каркасе"
+  "ui.catalog.expansion.ph.shelves": "Стеллаж на стальном каркасе",
+  "ui.catalog.product.matches": "Размеры соответствуют этому артикулу. Внешний вид приблизительный.",
+  "ui.catalog.product.custom": "Свой размер. Больше не соответствует артикулу.",
+  "ui.catalog.product.page": "Страница товара",
+  "ui.catalog.product.disclaimer": "Не связано с {brand} и не одобрено им."
 }

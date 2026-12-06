@@ -1096,5 +1096,9 @@
   "ui.catalog.expansion.ph.table": "テクスチャ付き木製テーブル",
   "ui.catalog.expansion.ph.chair": "塗装仕上げの木製チェア",
   "ui.catalog.expansion.ph.sofa": "テクスチャ付き2人掛けソファ",
-  "ui.catalog.expansion.ph.shelves": "スチールフレームシェルフ"
+  "ui.catalog.expansion.ph.shelves": "スチールフレームシェルフ",
+  "ui.catalog.product.matches": "寸法はこの商品と一致します。外観はおおよそです。",
+  "ui.catalog.product.custom": "カスタムサイズ。この商品とは一致しなくなりました。",
+  "ui.catalog.product.page": "商品ページ",
+  "ui.catalog.product.disclaimer": "{brand} とは提携しておらず、承認も受けていません。"
 }

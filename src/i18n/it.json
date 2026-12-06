@@ -1096,5 +1096,9 @@
   "ui.catalog.expansion.ph.table": "Tavolo in legno texturizzato",
   "ui.catalog.expansion.ph.chair": "Sedia in legno verniciato",
   "ui.catalog.expansion.ph.sofa": "Divano a due posti texturizzato",
-  "ui.catalog.expansion.ph.shelves": "Scaffale con struttura in acciaio"
+  "ui.catalog.expansion.ph.shelves": "Scaffale con struttura in acciaio",
+  "ui.catalog.product.matches": "Le misure corrispondono a questo articolo. L’aspetto è approssimativo.",
+  "ui.catalog.product.custom": "Misura personalizzata. Non corrisponde più all’articolo.",
+  "ui.catalog.product.page": "Pagina prodotto",
+  "ui.catalog.product.disclaimer": "Non affiliato né approvato da {brand}."
 }

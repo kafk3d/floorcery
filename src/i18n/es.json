@@ -1096,5 +1096,9 @@
   "ui.catalog.expansion.ph.table": "Mesa de madera texturizada",
   "ui.catalog.expansion.ph.chair": "Silla de madera pintada",
   "ui.catalog.expansion.ph.sofa": "Sofá de dos plazas texturizado",
-  "ui.catalog.expansion.ph.shelves": "Estantería con estructura de acero"
+  "ui.catalog.expansion.ph.shelves": "Estantería con estructura de acero",
+  "ui.catalog.product.matches": "Las medidas coinciden con este artículo. El aspecto es aproximado.",
+  "ui.catalog.product.custom": "Tamaño personalizado. Ya no coincide con el artículo.",
+  "ui.catalog.product.page": "Página del producto",
+  "ui.catalog.product.disclaimer": "Sin relación con {brand} ni respaldo de la marca."
 }

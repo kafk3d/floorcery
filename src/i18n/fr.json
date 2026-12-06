@@ -1096,5 +1096,9 @@
   "ui.catalog.expansion.ph.table": "Table en bois texturée",
   "ui.catalog.expansion.ph.chair": "Chaise en bois peinte",
   "ui.catalog.expansion.ph.sofa": "Canapé deux places texturé",
-  "ui.catalog.expansion.ph.shelves": "Étagère à structure en acier"
+  "ui.catalog.expansion.ph.shelves": "Étagère à structure en acier",
+  "ui.catalog.product.matches": "Les dimensions correspondent à cet article. L’apparence est approximative.",
+  "ui.catalog.product.custom": "Taille personnalisée. Ne correspond plus à l’article.",
+  "ui.catalog.product.page": "Page produit",
+  "ui.catalog.product.disclaimer": "Sans lien avec {brand} ni approbation de la marque."
 }

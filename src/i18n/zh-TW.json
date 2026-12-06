@@ -1096,5 +1096,9 @@
   "ui.catalog.expansion.ph.table": "紋理木桌",
   "ui.catalog.expansion.ph.chair": "彩繪木椅",
   "ui.catalog.expansion.ph.sofa": "紋理雙人沙發",
-  "ui.catalog.expansion.ph.shelves": "鋼架層架"
+  "ui.catalog.expansion.ph.shelves": "鋼架層架",
+  "ui.catalog.product.matches": "尺寸與此商品一致，外觀為近似效果。",
+  "ui.catalog.product.custom": "自訂尺寸，已不再與該商品一致。",
+  "ui.catalog.product.page": "商品頁面",
+  "ui.catalog.product.disclaimer": "與 {brand} 無關聯，也未獲其認可。"
 }

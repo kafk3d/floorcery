@@ -1096,5 +1096,9 @@
   "ui.catalog.expansion.ph.table": "Bàn gỗ có vân bề mặt",
   "ui.catalog.expansion.ph.chair": "Ghế gỗ sơn",
   "ui.catalog.expansion.ph.sofa": "Ghế sofa hai chỗ có vân bề mặt",
-  "ui.catalog.expansion.ph.shelves": "Kệ khung thép"
+  "ui.catalog.expansion.ph.shelves": "Kệ khung thép",
+  "ui.catalog.product.matches": "Kích thước khớp với sản phẩm này. Hình dáng chỉ gần đúng.",
+  "ui.catalog.product.custom": "Kích thước tùy chỉnh. Không còn khớp với sản phẩm.",
+  "ui.catalog.product.page": "Trang sản phẩm",
+  "ui.catalog.product.disclaimer": "Không liên kết hay được {brand} xác nhận."
 }

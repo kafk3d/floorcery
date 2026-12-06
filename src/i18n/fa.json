@@ -1096,5 +1096,9 @@
   "ui.catalog.expansion.ph.table": "میز چوبی بافت‌دار",
   "ui.catalog.expansion.ph.chair": "صندلی چوبی رنگ‌شده",
   "ui.catalog.expansion.ph.sofa": "مبل دونفره بافت‌دار",
-  "ui.catalog.expansion.ph.shelves": "قفسه با قاب فولادی"
+  "ui.catalog.expansion.ph.shelves": "قفسه با قاب فولادی",
+  "ui.catalog.product.matches": "ابعاد با این کالا مطابقت دارد. ظاهر تقریبی است.",
+  "ui.catalog.product.custom": "اندازه سفارشی. دیگر با کالا مطابقت ندارد.",
+  "ui.catalog.product.page": "صفحه محصول",
+  "ui.catalog.product.disclaimer": "وابسته به {brand} یا تأییدشده توسط آن نیست."
 }
