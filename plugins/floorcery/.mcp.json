@@ -2,7 +2,7 @@
   "mcpServers": {
     "floorcery": {
       "type": "http",
-      "url": "https://app.floorcery.crapify.me/mcp"
+      "url": "https://app.floorcery.app/mcp"
     }
   }
 }

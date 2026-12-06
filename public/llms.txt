@@ -1,13 +1,13 @@
 # Floorcery
 
-> Open-source 2D and 3D interior editor. Projects live in the visitor's browser. The hosted app is available at https://app.floorcery.crapify.me.
+> Open-source 2D and 3D interior editor. Projects live in the visitor's browser. The hosted app is available at https://app.floorcery.app.
 
 ## Guides
 
-- [Agent guide](https://app.floorcery.crapify.me/agents.md): Setup, supported operations, coordinates, validation, and recommended editing workflow.
-- [MCP reference](https://app.floorcery.crapify.me/docs/mcp.md): Local stdio server configuration, tools, revisions, persistence, and retry contracts.
-- [Complete agent documentation](https://app.floorcery.crapify.me/llms-full.txt): Both guides in one text resource.
-- [Human-readable setup](https://app.floorcery.crapify.me/agents/): Quick start and connection options.
+- [Agent guide](https://app.floorcery.app/agents.md): Setup, supported operations, coordinates, validation, and recommended editing workflow.
+- [MCP reference](https://app.floorcery.app/docs/mcp.md): Local stdio server configuration, tools, revisions, persistence, and retry contracts.
+- [Complete agent documentation](https://app.floorcery.app/llms-full.txt): Both guides in one text resource.
+- [Human-readable setup](https://floorcery.app/agents/): Quick start and connection options.
 
 ## Source
 

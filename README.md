@@ -4,7 +4,7 @@ An open-source interior design studio. Plan in 2D, explore in 3D, and let an age
 
 Built with Vue 3, Three.js, Tailwind CSS, and Lucide. Projects stay in your browser; no account or cloud backend is required.
 
-[Open Floorcery](https://app.floorcery.crapify.me) · [Website](https://floorcery.crapify.me) · [Agent setup](https://app.floorcery.crapify.me/agents/)
+[Open Floorcery](https://app.floorcery.app) · [Website](https://floorcery.app) · [Agent setup](https://floorcery.app/agents/)
 
 | 2D floor planning                                    | 3D interior preview                                  |
 | ---------------------------------------------------- | ---------------------------------------------------- |
@@ -45,7 +45,7 @@ Open the Local URL printed by Vite. Node 24 is selected by `.nvmrc`; Node 22.12 
 
 ### Remote MCP, nothing to install
 
-Save a plan as a cloud project at [app.floorcery.crapify.me](https://app.floorcery.crapify.me), then add `https://app.floorcery.crapify.me/mcp` as a remote MCP connector in Claude, ChatGPT, Cursor, VS Code, Gemini CLI, or any client that supports Streamable HTTP with OAuth. Step-by-step setup for each client is on the [agent guide](https://floorcery.crapify.me/agents/).
+Save a plan as a cloud project at [app.floorcery.app](https://app.floorcery.app), then add `https://app.floorcery.app/mcp` as a remote MCP connector in Claude, ChatGPT, Cursor, VS Code, Gemini CLI, or any client that supports Streamable HTTP with OAuth. Step-by-step setup for each client is on the [agent guide](https://floorcery.app/agents/).
 
 Claude Code can install it as a plugin:
 
@@ -53,7 +53,7 @@ Claude Code can install it as a plugin:
 /plugin install floorcery --marketplace kafk3d/floorcery
 ```
 
-Or add the server directly with `claude mcp add --transport http --scope user floorcery https://app.floorcery.crapify.me/mcp`, then run `/mcp` to sign in.
+Or add the server directly with `claude mcp add --transport http --scope user floorcery https://app.floorcery.app/mcp`, then run `/mcp` to sign in.
 
 ### Local MCP for a self-hosted editor
 
@@ -67,7 +67,7 @@ Reconnect MCP or open a new Codex session. Other MCP clients can launch `mcp/ser
 
 See [MCP setup and tools](docs/MCP.md) for client configuration and examples.
 
-The public app includes [agent instructions](https://app.floorcery.crapify.me/agents.md) and an [llms.txt index](https://app.floorcery.crapify.me/llms.txt). Live MCP edits require the local editor.
+The public app includes [agent instructions](https://app.floorcery.app/agents.md) and an [llms.txt index](https://app.floorcery.app/llms.txt). Live MCP edits require the local editor.
 
 ## Development
 

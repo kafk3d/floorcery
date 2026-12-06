@@ -1,6 +1,6 @@
 # Floorcery agent guide
 
-Floorcery is an open-source interior editor at https://app.floorcery.crapify.me. The hosted editor runs entirely in the browser. The live MCP connection currently requires a local checkout, a running development server, and an explicitly enabled browser tab.
+Floorcery is an open-source interior editor at https://app.floorcery.app. The hosted editor runs entirely in the browser. The live MCP connection currently requires a local checkout, a running development server, and an explicitly enabled browser tab.
 
 ## Set up the local editor
 

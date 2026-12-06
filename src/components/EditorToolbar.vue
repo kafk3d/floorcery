@@ -202,7 +202,7 @@ import { nextTick, onMounted, watch } from 'vue';
 import { locales, localeState, setLocale } from '../i18n/index.js';
 import { dividerClass } from './ui.js';
 
-const homeUrl = import.meta.env.VITE_FLOORCERY_HOME || 'https://floorcery.crapify.me/';
+const homeUrl = import.meta.env.VITE_FLOORCERY_HOME || 'https://floorcery.app/';
 
 function openHelp() {
   window.dispatchEvent(new CustomEvent('floorplan:help'));

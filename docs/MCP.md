@@ -12,7 +12,7 @@ Register an absolute path to `mcp/server.mjs` in your MCP client. Use a Node exe
 
 `list_sessions` returns each enabled tab's ID, title, and connection time. Every other tool requires an explicit `sessionId`. Disconnecting in the browser immediately revokes that tab's connection. Reloading requires enabling it again.
 
-This repository's MCP server controls local editor sessions. The hosted app's account services and remote MCP are maintained separately; see the [hosted agent guide](https://app.floorcery.crapify.me/agents/). Use [the local agent guide](AGENT_GUIDE.md) for the open-source workflow.
+This repository's MCP server controls local editor sessions. The hosted app's account services and remote MCP are maintained separately; see the [hosted agent guide](https://floorcery.app/agents/). Use [the local agent guide](AGENT_GUIDE.md) for the open-source workflow.
 
 The bridge accepts authenticated loopback traffic, validates the host and browser origin, and exposes a fixed list of editor methods. It does not expose file access, JavaScript evaluation, or arbitrary model URLs. The credential endpoint is available only through the local Vite server.
 
