@@ -15,37 +15,6 @@ try {
   await page.locator('#view3d canvas').waitFor({ timeout: 45000 });
   await page.waitForTimeout(4000);
   await page.screenshot({ timeout: 60000, path: 'docs/assets/floorcery-3d.png' });
-  await page.evaluate(() =>
-    window.dispatchEvent(
-      new CustomEvent('floorplan:set-site', {
-        detail: {
-          latitude: 50.4501,
-          longitude: 30.5234,
-          timeZone: 'Europe/Kyiv',
-          label: 'Kyiv, Ukraine',
-          north: 0,
-        },
-      }),
-    ),
-  );
-  await page.getByRole('button', { name: 'Sunlight', exact: true }).click();
-  const date = page.getByLabel('Date', { exact: true });
-  await date.fill('2024-04-20');
-  await date.dispatchEvent('change');
-  await date.blur();
-  for (const [name, minutes] of [
-    ['morning', 510],
-    ['noon', 780],
-    ['evening', 1110],
-  ]) {
-    await page.getByLabel('Time of day', { exact: true }).evaluate((input, value) => {
-      input.value = value;
-      input.dispatchEvent(new Event('input', { bubbles: true }));
-    }, minutes);
-    await page.waitForTimeout(1500);
-    await page.screenshot({ timeout: 60000, path: `docs/assets/floorcery-sun-${name}.png` });
-  }
-  await page.getByRole('button', { name: 'Close sunlight study', exact: true }).click();
   await page.locator('[data-mode="walk"]').click();
   await page.waitForTimeout(1500);
   await page.screenshot({ timeout: 60000, path: 'docs/assets/floorcery-walk.png' });
