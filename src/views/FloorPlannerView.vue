@@ -480,7 +480,7 @@
     <SunStudy />
     <div
       v-if="viewState.site"
-      class="only2d pointer-events-none absolute right-3 bottom-3 z-10 flex size-11 items-center justify-center rounded-full in-[body.m3d]:hidden!"
+      class="only2d pointer-events-none absolute top-3 left-3 z-10 flex size-11 items-center justify-center rounded-full in-[body.m3d]:hidden! max-sm:left-2"
       :class="floatingClass"
       :title="`${$t('ui.sun.north')} ${Math.round(viewState.site.north || 0)}°`"
       aria-hidden="true"

@@ -1,11 +1,11 @@
 <template>
   <aside
     v-show="!sunStudy.active"
-    class="studio-panel fixed right-[calc(var(--inspector-width,300px)+12px)] bottom-10 z-30 max-h-[calc(100dvh-200px)] w-[min(340px,calc(100vw-28px))] overflow-auto rounded-xl border border-line bg-paper/95 text-ink shadow-float backdrop-blur-md max-[1100px]:right-[56px] [&.collapsed]:w-auto"
+    class="studio-panel fixed right-[calc(var(--inspector-width,300px)+12px)] bottom-10 z-30 max-h-[calc(100dvh-200px)] w-[min(372px,calc(100vw-28px))] overflow-auto rounded-xl border border-line bg-paper/95 text-ink shadow-float backdrop-blur-md max-[1100px]:right-[56px] [&.collapsed]:w-auto"
     :class="{ collapsed: !expanded }"
   >
     <button
-      class="studio-toggle inline-flex h-9 w-full items-center justify-between gap-3 border-0 bg-transparent px-3.5 text-[13px] font-medium text-ink"
+      class="studio-toggle inline-flex h-9 w-full items-center justify-between gap-3 rounded-xl border-0 bg-transparent px-3.5 text-[13px] font-medium text-ink focus-visible:outline-offset-[-3px]"
       @click="expanded = !expanded"
       :aria-expanded="expanded"
     >
@@ -20,7 +20,7 @@
       class="studio-body grid gap-3 border-t border-line p-3.5 [&_button]:h-8 [&_button]:rounded-lg [&_button]:border [&_button]:border-line [&_button]:bg-paper [&_button]:px-3 [&_button]:text-[13px] [&_button]:transition-colors [&_button:hover]:border-rule [&_input]:h-8 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-paper [&_input]:px-2.5 [&_input]:text-[13px] [&_label]:grid [&_label]:gap-1 [&_label]:text-[12px] [&_label]:text-mute [&_select]:h-8 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-line [&_select]:bg-paper [&_select]:px-2.5 [&_select]:text-[13px] [&_select]:text-ink"
     >
       <div
-        class="studio-tabs flex gap-0.5 rounded-lg bg-ink/[0.05] p-0.5 [&_.active]:bg-paper! [&_.active]:text-ink! [&_.active]:shadow-sm [&_button]:h-7! [&_button]:flex-1 [&_button]:border-0! [&_button]:bg-transparent [&_button]:px-2! [&_button]:text-[12px]! [&_button]:text-mute"
+        class="studio-tabs flex gap-0.5 rounded-lg bg-ink/[0.05] p-0.5 [&_.active]:bg-paper! [&_.active]:text-ink! [&_.active]:shadow-sm [&_button]:h-7! [&_button]:min-w-0 [&_button]:flex-1 [&_button]:truncate [&_button]:border-0! [&_button]:bg-transparent [&_button]:px-1.5! [&_button]:text-[12px]! [&_button]:whitespace-nowrap [&_button]:text-mute"
       >
         <button
           v-for="item in ['3D / Materials', 'Plans / Versions', 'Estimate / Export']"

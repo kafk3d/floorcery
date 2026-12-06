@@ -102,11 +102,12 @@
           {{ $t('ui.export.image') }}
         </ToolButton>
         <ToolButton
-          id="exportConstruction"
-          icon="compass"
+          id="printPlan"
+          icon="printer"
           variant="row"
+          @click="openPrint"
         >
-          {{ $t('ui.file.export.construction') }}
+          {{ $t('ui.print.menu') }}
         </ToolButton>
         <ToolButton
           id="exportJson"
@@ -204,6 +205,9 @@ import { dividerClass } from './ui.js';
 
 const homeUrl = import.meta.env.VITE_FLOORCERY_HOME || 'https://floorcery.app/';
 
+function openPrint() {
+  window.dispatchEvent(new Event('floorplan:print'));
+}
 function openHelp() {
   window.dispatchEvent(new CustomEvent('floorplan:help'));
 }

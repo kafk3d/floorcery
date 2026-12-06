@@ -39,6 +39,7 @@ Open the Local URL printed by Vite. Node 24 is selected by `.nvmrc`; Node 22.12 
 - Configurable windows and sills, project-aware wall heights, detailed furniture options, radiators, pipes, and access panels.
 - Live MCP tools for furnishing, floor finishes, diagnostics, screenshots, and undo.
 - Local saves, recovery backups, design versions, and project/image exports.
+- Black-and-white plan sheets printed to exact scale (1:20 to 1:1000) on A4, A3, A2, Letter, or Tabloid, with dimensions, a room schedule, a north arrow, and a title block. Save as PDF or SVG.
 - Multilingual UI, accessible tooltips, and a quiet, canvas-focused workspace.
 
 ## Connect an agent

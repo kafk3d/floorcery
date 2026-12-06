@@ -521,3 +521,30 @@ test('quote controls persist pack prices and frozen snapshots with editor and MC
   expect(persisted.snapshot).toEqual(saved.snapshot);
   expect(errors).toEqual([]);
 });
+
+test('print preview builds a scaled black-and-white sheet from the file menu and shortcut', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('button', { name: 'Print or save PDF…', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Print plan' });
+  await expect(dialog.locator('[data-print-sheet] > svg')).toBeVisible();
+  await dialog.getByLabel('Paper').selectOption('A3');
+  await dialog.getByLabel('Scale').selectOption('50');
+  await expect(dialog.getByRole('status')).toContainText('1:50');
+  const sheet = await dialog.locator('[data-print-sheet]').innerHTML();
+  expect(sheet).toContain('width="420mm"');
+  expect(sheet).toContain('Total area');
+  expect(sheet).not.toContain('#gSel');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page.keyboard.press('ControlOrMeta+p');
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  expect(errors).toEqual([]);
+});

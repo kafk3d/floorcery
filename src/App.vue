@@ -19,6 +19,7 @@
     <DesignStudio />
     <UnderlayManager />
     <EditorTooltips />
+    <PrintPreview />
   </div>
 </template>
 
@@ -33,6 +34,7 @@ import DesignStudio from './components/DesignStudio.vue';
 import FloorPlannerView from './views/FloorPlannerView.vue';
 import UnderlayManager from './components/UnderlayManager.vue';
 import EditorTooltips from './components/EditorTooltips.vue';
+import PrintPreview from './components/PrintPreview.vue';
 import { sidebarState } from './stores/sidebarState.js';
 import { viewState } from './stores/viewState.js';
 import { editorPreferences, applyRenderStyleToDOM } from './services/editorPreferences.js';

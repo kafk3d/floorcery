@@ -1,0 +1,263 @@
+export const papers = {
+  A4: [210, 297],
+  A3: [297, 420],
+  A2: [420, 594],
+  Letter: [215.9, 279.4],
+  Tabloid: [279.4, 431.8],
+};
+export const scales = [20, 25, 50, 75, 100, 150, 200, 250, 500, 1000];
+
+const MARGIN = 10;
+const GAP = 6;
+
+const esc = (value) =>
+  String(value ?? '')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+const fixed = (value) => Number(value.toFixed(2));
+
+export function sheetSize(paper, orientation) {
+  const [short, long] = papers[paper] || papers.A4;
+  return orientation === 'portrait' ? [short, long] : [long, short];
+}
+
+export function layout(paper, orientation) {
+  const [width, height] = sheetSize(paper, orientation);
+  const inner = { x: MARGIN, y: MARGIN, width: width - MARGIN * 2, height: height - MARGIN * 2 };
+  if (orientation === 'portrait') {
+    const band = Math.min(64, inner.height * 0.24);
+    return {
+      width,
+      height,
+      inner,
+      side: 'bottom',
+      panel: { x: inner.x, y: inner.y + inner.height - band, width: inner.width, height: band },
+      drawing: {
+        x: inner.x + GAP,
+        y: inner.y + GAP,
+        width: inner.width - GAP * 2,
+        height: inner.height - band - GAP * 2,
+      },
+    };
+  }
+  const column = Math.min(86, Math.max(62, inner.width * 0.24));
+  return {
+    width,
+    height,
+    inner,
+    side: 'right',
+    panel: { x: inner.x + inner.width - column, y: inner.y, width: column, height: inner.height },
+    drawing: {
+      x: inner.x + GAP,
+      y: inner.y + GAP,
+      width: inner.width - column - GAP * 2,
+      height: inner.height - GAP * 2,
+    },
+  };
+}
+
+export function fitsAt(bounds, area, scale) {
+  return bounds.width / scale <= area.width + 0.01 && bounds.height / scale <= area.height + 0.01;
+}
+
+export function pickScale(bounds, area) {
+  return scales.find((scale) => fitsAt(bounds, area, scale)) ?? scales.at(-1);
+}
+
+export function resolveSheet(bounds, options) {
+  const orientations =
+    options.orientation === 'portrait' || options.orientation === 'landscape'
+      ? [options.orientation]
+      : bounds.width >= bounds.height
+        ? ['landscape', 'portrait']
+        : ['portrait', 'landscape'];
+  const candidates = orientations.map((orientation) => {
+    const frame = layout(options.paper, orientation);
+    const scale = options.scale === 'auto' ? pickScale(bounds, frame.drawing) : options.scale;
+    return { orientation, frame, scale, fits: fitsAt(bounds, frame.drawing, scale) };
+  });
+  return candidates.reduce((best, candidate) =>
+    (candidate.fits && !best.fits) || (candidate.fits === best.fits && candidate.scale < best.scale)
+      ? candidate
+      : best,
+  );
+}
+
+function scaleBar(x, y, maxLength, scale) {
+  const metres = [10, 5, 2, 1, 0.5].find((value) => (value * 1000) / scale <= maxLength) ?? 0.5;
+  const length = (metres * 1000) / scale,
+    parts = 4,
+    part = length / parts;
+  let markup = '';
+  for (let i = 0; i < parts; i++)
+    markup += `<rect x="${fixed(x + i * part)}" y="${y}" width="${fixed(part)}" height="1.6" fill="${i % 2 ? '#fff' : '#111'}" stroke="#111" stroke-width="0.2"/>`;
+  markup += `<text x="${x}" y="${y + 4.6}" class="t-small">0</text><text x="${fixed(x + length)}" y="${y + 4.6}" class="t-small" text-anchor="end">${metres} m</text>`;
+  return markup;
+}
+
+function northArrow(cx, cy, north) {
+  return `<g transform="translate(${fixed(cx)} ${fixed(cy)}) rotate(${fixed(north)})"><circle r="6" fill="none" stroke="#111" stroke-width="0.25"/><path d="M0 -5.2 L2.6 3.4 L0 1.8 L-2.6 3.4 Z" fill="#111"/><text y="-7.2" text-anchor="middle" class="t-label" transform="rotate(${fixed(-north)} 0 -8.4)">N</text></g>`;
+}
+
+function schedule(x, y, width, height, rows, total, labels) {
+  const rowHeight = 4.2,
+    room = Math.max(0, Math.floor((height - 12) / rowHeight));
+  const visible = rows.slice(0, room);
+  let markup = `<text x="${x}" y="${y + 3}" class="t-label">${esc(labels.schedule)}</text><line x1="${x}" y1="${y + 5}" x2="${fixed(x + width)}" y2="${y + 5}" stroke="#111" stroke-width="0.25"/>`;
+  visible.forEach(([name, area], i) => {
+    const rowY = fixed(y + 9 + i * rowHeight);
+    markup += `<text x="${x}" y="${rowY}" class="t-body">${esc(name)}</text><text x="${fixed(x + width)}" y="${rowY}" class="t-body t-num" text-anchor="end">${esc(area)}</text>`;
+  });
+  const totalY = fixed(y + 9 + visible.length * rowHeight + 1.4);
+  markup += `<line x1="${x}" y1="${fixed(totalY - 3.4)}" x2="${fixed(x + width)}" y2="${fixed(totalY - 3.4)}" stroke="#111" stroke-width="0.2"/><text x="${x}" y="${totalY}" class="t-strong">${esc(labels.area)}</text><text x="${fixed(x + width)}" y="${totalY}" class="t-strong t-num" text-anchor="end">${esc(total)}</text>`;
+  return markup;
+}
+
+function titleBlock(x, y, width, height, fields) {
+  const rows = fields.length,
+    rowHeight = height / rows;
+  let markup = `<rect x="${x}" y="${y}" width="${fixed(width)}" height="${fixed(height)}" fill="#fff" stroke="#111" stroke-width="0.35"/>`;
+  fields.forEach(([label, value, strong], i) => {
+    const top = y + i * rowHeight;
+    if (i)
+      markup += `<line x1="${x}" y1="${fixed(top)}" x2="${fixed(x + width)}" y2="${fixed(top)}" stroke="#111" stroke-width="0.2"/>`;
+    markup += `<text x="${x + 2}" y="${fixed(top + 2.9)}" class="t-label">${esc(label)}</text><text x="${x + 2}" y="${fixed(top + rowHeight - 1.6)}" class="${strong ? 't-title' : 't-body'}">${esc(value)}</text>`;
+  });
+  return markup;
+}
+
+const theme = `
+.fc-sheet text{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;fill:#111}
+.fc-sheet .t-label{font-size:2.1px;letter-spacing:.12px;text-transform:uppercase;fill:#555}
+.fc-sheet .t-small{font-size:2.2px}
+.fc-sheet .t-body{font-size:2.6px}
+.fc-sheet .t-strong{font-size:2.6px;font-weight:700}
+.fc-sheet .t-title{font-size:3.8px;font-weight:700}
+.fc-sheet .t-num{font-variant-numeric:tabular-nums}
+.fc-plan *{filter:none!important}
+.fc-plan .l-rooms polygon{fill:#fff!important;stroke:none!important}
+.fc-plan .l-rooms rect{fill:#fff!important;stroke:#111!important;stroke-width:.5px!important;vector-effect:non-scaling-stroke}
+.fc-plan .l-walls rect,.fc-plan .l-walls polygon{fill:#111!important;stroke:none!important}
+.fc-plan .l-walls [fill="#8a8378"]{fill:url(#fc-hatch)!important;stroke:#111!important;stroke-width:.6px!important;vector-effect:non-scaling-stroke}
+.fc-plan .l-walls [fill="#e9e3d8"]{fill:#fff!important;stroke:#777!important;stroke-width:.5px!important;vector-effect:non-scaling-stroke}
+.fc-plan .l-walls [fill^="rgba"]{fill:none!important;stroke:#888!important;stroke-dasharray:4 3;stroke-width:.5px!important;vector-effect:non-scaling-stroke}
+.fc-plan .l-open rect,.fc-plan .l-open polygon{fill:#fff!important;stroke:#111!important;stroke-width:.6px!important;vector-effect:non-scaling-stroke}
+.fc-plan .l-open line,.fc-plan .l-open path,.fc-plan .l-open polyline{fill:none!important;stroke:#111!important;stroke-width:.6px!important;vector-effect:non-scaling-stroke}
+.fc-plan .l-open text{fill:#111!important;stroke:none!important}
+.fc-plan .l-furn *{fill:#fff!important;stroke:#777!important;stroke-width:.4px!important;vector-effect:non-scaling-stroke}
+.fc-plan .l-furn [data-type^="door"] *,.fc-plan .l-furn [data-type^="window"] *{stroke:#111!important;stroke-width:.6px!important}
+.fc-plan .l-furn text{fill:#666!important;stroke:none!important}
+.fc-plan.no-furniture .l-furn .furn:not([data-type^="door"]):not([data-type^="window"]){display:none}
+.fc-plan .l-labels text{fill:#555!important;stroke:#fff!important;opacity:1!important}
+.fc-plan .l-labels text[font-weight]{fill:#111!important}
+.fc-plan .l-dims line,.fc-plan .l-dims path,.fc-plan .l-measure line,.fc-plan .l-measure path{stroke:#111!important;stroke-width:.5px!important;vector-effect:non-scaling-stroke}
+.fc-plan .l-dims text,.fc-plan .l-measure text{fill:#111!important;stroke:none!important}
+`;
+
+export function buildPrintSheet(source, options) {
+  const bounds = source.bounds,
+    sheet = resolveSheet(bounds, options),
+    { frame, scale } = sheet,
+    labels = options.labels;
+  const width = bounds.width / scale,
+    height = bounds.height / scale;
+  const x = frame.drawing.x + (frame.drawing.width - width) / 2,
+    y = frame.drawing.y + (frame.drawing.height - height) / 2;
+  const planClass = ['fc-plan', !options.furniture && 'no-furniture'].filter(Boolean).join(' ');
+  const layers = [
+    ['rooms', source.layers.rooms],
+    ['walls', source.layers.walls],
+    ['open', source.layers.openings],
+    ['furn', options.furniture || source.layers.furniture ? source.layers.furniture : ''],
+    ['labels', options.roomLabels ? source.layers.labels : ''],
+    ['dims', options.dimensions ? source.layers.dimensions : ''],
+    ['measure', options.dimensions ? source.layers.measures : ''],
+  ]
+    .map(([name, markup]) => `<g class="l-${name}">${markup || ''}</g>`)
+    .join('');
+  const panel = frame.panel,
+    pad = 4;
+  const fields = [
+    [labels.project, options.title || '—', true],
+    [labels.location, options.subtitle || '—'],
+    [labels.scale, `1:${scale}`],
+    [labels.sheet, `${options.paper} ${labels[sheet.orientation] || ''}`.trim()],
+    [labels.date, options.date],
+    [labels.drawn, 'floorcery.app'],
+  ];
+  let side = '';
+  if (frame.side === 'right') {
+    const blockHeight = 66;
+    side += titleBlock(
+      panel.x,
+      panel.y + panel.height - blockHeight,
+      panel.width,
+      blockHeight,
+      fields,
+    );
+    let cursor = panel.y + pad;
+    if (options.north && source.site) {
+      side += northArrow(panel.x + panel.width - 10, cursor + 8, source.site.north || 0);
+    }
+    side += `<text x="${panel.x + pad}" y="${cursor + 4}" class="t-label">${esc(labels.scale)} 1:${scale}</text>`;
+    side += scaleBar(
+      panel.x + pad,
+      cursor + 7,
+      panel.width - pad * 2 - (options.north && source.site ? 18 : 0),
+      scale,
+    );
+    cursor += 20;
+    if (options.schedule)
+      side += schedule(
+        panel.x + pad,
+        cursor,
+        panel.width - pad * 2,
+        panel.y + panel.height - blockHeight - cursor - pad,
+        source.rooms,
+        source.total,
+        labels,
+      );
+    side = `<line x1="${panel.x}" y1="${panel.y}" x2="${panel.x}" y2="${panel.y + panel.height}" stroke="#111" stroke-width="0.35"/>${side}`;
+  } else {
+    const blockWidth = Math.min(92, panel.width * 0.46);
+    side += titleBlock(
+      panel.x + panel.width - blockWidth,
+      panel.y,
+      blockWidth,
+      panel.height,
+      fields,
+    );
+    const left = panel.x + pad,
+      leftWidth = panel.width - blockWidth - pad * 2;
+    side += `<text x="${left}" y="${panel.y + 5}" class="t-label">${esc(labels.scale)} 1:${scale}</text>`;
+    side += scaleBar(left, panel.y + 8, Math.min(60, leftWidth - 18), scale);
+    if (options.north && source.site)
+      side += northArrow(left + leftWidth - 8, panel.y + 9, source.site.north || 0);
+    if (options.schedule)
+      side += schedule(
+        left,
+        panel.y + 18,
+        leftWidth,
+        panel.height - 20,
+        source.rooms,
+        source.total,
+        labels,
+      );
+    side = `<line x1="${panel.x}" y1="${panel.y}" x2="${panel.x + panel.width}" y2="${panel.y}" stroke="#111" stroke-width="0.35"/>${side}`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="fc-sheet" width="${fixed(frame.width)}mm" height="${fixed(frame.height)}mm" viewBox="0 0 ${fixed(frame.width)} ${fixed(frame.height)}"><style>${theme}</style><defs><pattern id="fc-hatch" patternUnits="userSpaceOnUse" width="90" height="90" patternTransform="rotate(45)"><rect width="90" height="90" fill="#fff"/><line x1="0" y1="0" x2="0" y2="90" stroke="#111" stroke-width="14"/></pattern></defs><rect width="${fixed(frame.width)}" height="${fixed(frame.height)}" fill="#fff"/><rect x="${frame.inner.x}" y="${frame.inner.y}" width="${fixed(frame.inner.width)}" height="${fixed(frame.inner.height)}" fill="none" stroke="#111" stroke-width="0.5"/><svg x="${fixed(frame.drawing.x)}" y="${fixed(frame.drawing.y)}" width="${fixed(frame.drawing.width)}" height="${fixed(frame.drawing.height)}" overflow="hidden"><svg x="${fixed(x - frame.drawing.x)}" y="${fixed(y - frame.drawing.y)}" width="${fixed(width)}" height="${fixed(height)}" viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}" class="${planClass}" overflow="hidden">${layers}</svg></svg>${side}</svg>`;
+  return {
+    svg,
+    scale,
+    fits: sheet.fits,
+    orientation: sheet.orientation,
+    width: frame.width,
+    height: frame.height,
+  };
+}
+
+export function printDocument(sheet, title) {
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:${fixed(sheet.width)}mm ${fixed(sheet.height)}mm;margin:0}html,body{margin:0;padding:0;background:#fff}body>svg{display:block;width:${fixed(sheet.width)}mm;height:${fixed(sheet.height)}mm}</style></head><body>${sheet.svg}</body></html>`;
+}

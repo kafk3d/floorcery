@@ -2278,7 +2278,7 @@ function renderFurn() {
       const hitArea = opening
         ? `<rect x="${-f.w / 2 - 80}" y="${-f.d / 2 - 80}" width="${f.w + 160}" height="${f.d + 160}" fill="transparent" pointer-events="all"/>`
         : '';
-      return `<g class="furn cursor-move" data-fid="${f.id}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">${sillBoardSVG(f)}${furnSVG(f.type, f.w, f.d, f.color, f)}${label}${hitArea}</g>`;
+      return `<g class="furn cursor-move" data-fid="${f.id}" data-type="${esc(f.type)}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">${sillBoardSVG(f)}${furnSVG(f.type, f.w, f.d, f.color, f)}${label}${hitArea}</g>`;
     })
     .join('');
   setSvgLayerMarkup('#gFurn', markup);
@@ -4702,8 +4702,32 @@ function exportPlanPNG(construction = false) {
 function exportPNG() {
   exportPlanPNG(false);
 }
-function exportConstructionPNG() {
-  exportPlanPNG(true);
+function printSource() {
+  const markup = (selector) => $(selector)?.innerHTML || '';
+  const [x0, y0, x1, y1] = houseBounds(ROOMS);
+  const margin = 1700;
+  const counted = ROOMS.filter((r) => r.counted !== false);
+  return {
+    bounds: {
+      x: x0 - margin,
+      y: y0 - margin,
+      width: x1 - x0 + margin * 2,
+      height: y1 - y0 + margin * 2,
+    },
+    layers: {
+      rooms: markup('#gRooms'),
+      walls: markup('#gWalls'),
+      openings: markup('#gOpen'),
+      furniture: markup('#gFurn'),
+      labels: markup('#gLabels'),
+      dimensions: markup('#gDims'),
+      measures: markup('#gMeasure'),
+    },
+    rooms: counted.map((r) => [nm(state.rooms[r.id]?.name || r.name), areaUnit(area(r.poly))]),
+    total: areaUnit(counted.reduce((sum, r) => sum + area(r.poly), 0)),
+    site: state.site || null,
+    title: T(`ui.layout.name.${state.layoutType}`),
+  };
 }
 
 let toastT;
@@ -4844,7 +4868,6 @@ document.addEventListener('pointerdown', (e) => {
 });
 drawer(null);
 $('#exportPng').onclick = exportPNG;
-$('#exportConstruction').onclick = exportConstructionPNG;
 $('#exportJson').onclick = () =>
   download(
     'floor-plan-design' + '.json',
@@ -5071,6 +5094,7 @@ function wallHeightOf(w) {
     ?.height;
 }
 export {
+  printSource,
   wallHeightOf,
   ANGLED_WALLS,
   R,
