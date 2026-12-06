@@ -14,7 +14,7 @@ import {
   buildExpandedFurniture,
   expandedTypes,
 } from '../src/furniture/models/expandedFurniture.js';
-import { expandedPlanSymbol } from '../src/furniture/models/expandedSymbols.js';
+import { expandedPlanSymbol, texturedPlanSymbol } from '../src/furniture/models/expandedSymbols.js';
 import { fitFurnitureModel } from '../src/furniture/models/fitModel.js';
 import { bundledVariant } from '../src/furniture/models/bundledModels.js';
 import bundledAssets from '../src/catalog/bundledAssets.json' with { type: 'json' };
@@ -194,5 +194,19 @@ test('paint finishes use an atomic validated operation and preserve the original
       catalog,
       MATS,
     ),
+  );
+});
+
+test('textured assets use furniture-only plan footprints without decorative groups', () => {
+  for (const item of catalog.filter((value) => value.representation === 'mesh')) {
+    const symbol = texturedPlanSymbol(item.type, item.w, item.d, item.color, {
+      catalogItemId: item.id,
+    });
+    assert.match(symbol, /<rect/);
+    assert.doesNotMatch(symbol, /circle|ellipse|NaN|undefined/);
+  }
+  assert.equal(
+    texturedPlanSymbol('table', 1000, 600, '#ffffff', { catalogItemId: 'untrusted' }),
+    null,
   );
 });

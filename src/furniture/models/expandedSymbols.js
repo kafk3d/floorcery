@@ -1,3 +1,4 @@
+import { catalog } from '../../services/catalogIndex.js';
 import { expandedTypes } from './expandedTypes.js';
 export function expandedPlanSymbol(type, w, d, color) {
   if (!expandedTypes.includes(type)) return null;
@@ -30,4 +31,49 @@ export function expandedPlanSymbol(type, w, d, color) {
       rect(x + inset, y + inset, w - inset * 2, d - inset * 2, '#eeefea') +
       `<path d="M${-w * 0.1} ${-d * 0.3}H${w * 0.1}" stroke="#59665c" stroke-width="${stroke * 2}"/>`;
   return rect(x, y, w, d) + details;
+}
+
+export function texturedPlanSymbol(type, w, d, color, f) {
+  if (
+    !f?.catalogItemId ||
+    !catalog.some(
+      (item) => item.id === f.catalogItemId && item.type === type && item.representation === 'mesh',
+    )
+  )
+    return null;
+  const line = Math.max(5, Math.min(w, d) * 0.012),
+    x = -w / 2,
+    y = -d / 2;
+  const rectangle = (rx, ry, rw, rh) =>
+    `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="12" fill="${color}" stroke="#59665c" stroke-width="${line}"/>`;
+  const footprint = rectangle(x, y, w, d);
+  if (type === 'table' || type === 'bookshelf')
+    return (
+      footprint +
+      [-1, 1]
+        .flatMap((a) =>
+          [-1, 1].map((b) =>
+            rectangle(
+              a * (w / 2 - w * 0.06) - w * 0.025,
+              b * (d / 2 - d * 0.1) - d * 0.035,
+              w * 0.05,
+              d * 0.07,
+            ),
+          ),
+        )
+        .join('')
+    );
+  if (type === 'chair')
+    return (
+      footprint +
+      rectangle(x + w * 0.05, y + d * 0.05, w * 0.9, d * 0.15) +
+      rectangle(x + w * 0.1, y + d * 0.3, w * 0.8, d * 0.6)
+    );
+  if (type === 'sofa')
+    return (
+      footprint +
+      rectangle(x + w * 0.08, y + d * 0.18, w * 0.84, d * 0.72) +
+      `<path d="M0 ${y + d * 0.18}V${y + d * 0.9}" stroke="#59665c" stroke-width="${line}"/>`
+    );
+  return footprint;
 }

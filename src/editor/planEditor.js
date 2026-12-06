@@ -1,5 +1,5 @@
 import { expandedFloorPatterns } from '../materials/floorPatterns.js';
-import { expandedPlanSymbol } from '../furniture/models/expandedSymbols.js';
+import { expandedPlanSymbol, texturedPlanSymbol } from '../furniture/models/expandedSymbols.js';
 import { registerEditorHost } from '../services/editorHost.js';
 import { validateProject } from '../services/projectValidation.js';
 import {
@@ -2193,6 +2193,8 @@ function defaultFurnSVG(t, w, d, c, f = null) {
 }
 
 function furnSVG(t, w, d, c, f = null) {
+  const textured = texturedPlanSymbol(t, w, d, c, f);
+  if (textured) return textured;
   const expanded = expandedPlanSymbol(t, w, d, c);
   if (expanded) return expanded;
   if (editorPreferences.renderStyle === 'handDrawn') {
@@ -4532,7 +4534,7 @@ function buildLib() {
               pad = Math.max(w, d) * 0.1;
             return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-0.5 rounded-lg border border-line bg-paper px-2 pt-2 pb-2.5 transition-[border-color,box-shadow] hover:border-rule hover:shadow-float focus-visible:border-studio-600 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(nm(n) + ' ' + t + ' ' + (it[5]?.tags || []).join(' '))}" aria-label="${esc(nm(n))}" title="${T('ui.catalog.add.hint')}">
       <div class="item-preview relative flex h-[58px] w-full items-center justify-center p-0.5 [&>svg]:block [&>svg]:size-full [&>svg]:max-h-[52px] [&>svg]:overflow-hidden">
-        <svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col, it[5]?.defaults)}</svg>
+        <svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col, { ...it[5]?.defaults, catalogItemId: it[5]?.id })}</svg>
         <button type="button" class="preview3d-btn absolute top-0 right-0 z-10 inline-flex items-center gap-1 rounded-md border border-line bg-paper/95 px-1.5 py-1 text-xs text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" title="${T('ui.catalog.preview.tooltip')}" aria-label="${T('ui.catalog.preview.tooltip')} ${esc(window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n))}">
           <svg class="preview3d-icon shrink-0 text-current" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
           <span>3D</span>
