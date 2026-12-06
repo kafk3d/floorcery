@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import { estimateSettingsWriteSchema, quoteReadSchema } from '../catalog/contracts.js';
+import { rightsRecords } from '../catalog/rights.js';
+import { createProjectQuote } from '../estimates/quoteEngine.js';
+import { resolveCatalogItem } from '../services/catalogIndex.js';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.js';
 import { collectPlanIssues, chooseIssueSummary } from './planDiagnostics.js';
 import { furniturePropertyFields, applyFurnitureProperties } from '../models/furnitureSpec.js';
@@ -60,6 +64,15 @@ export const batchSchema = z
       .array(
         z.discriminatedUnion('type', [
           ...geometryOperations,
+          z
+            .object({
+              type: z.literal('setEstimateSettings'),
+              settings: estimateSettingsWriteSchema,
+            })
+            .strict(),
+          z
+            .object({ type: z.literal('saveQuote'), id, label: z.string().min(1).max(120) })
+            .strict(),
           z
             .object({
               type: z.literal('addFurniture'),
@@ -141,6 +154,8 @@ const capabilities = [
   'measurements',
   'replaceProject',
   'undo',
+  'estimates',
+  'quoteSnapshots',
 ];
 export function getProjectSchema() {
   return {
@@ -168,9 +183,14 @@ export function prepareBatch(input, project, catalog, materials) {
   const next = plain(project),
     created = [];
   for (const operation of batch.operations) {
+    if (operation.type === 'saveQuote') continue;
+    if (operation.type === 'setEstimateSettings') {
+      next.estimateSettings = operation.settings;
+      continue;
+    }
     if (applyGeometryOperation(next, operation, materials, created)) continue;
     if (operation.type === 'addFurniture') {
-      const item = catalog.find((item) => item.id === operation.catalogId);
+      const item = resolveCatalogItem(catalog, operation.catalogId);
       if (!item)
         throw new EditorApiError('NOT_FOUND', `Unknown catalog item: ${operation.catalogId}`);
       const objectId = operation.id || `f-${globalThis.crypto.randomUUID()}`;
@@ -179,11 +199,15 @@ export function prepareBatch(input, project, catalog, materials) {
       next.furniture.push({
         id: objectId,
         type: item.type,
+        catalogItemId: item.id,
+        catalogVersion: item.version,
+        representationId: item.representationId,
         name: item.name,
         cx: operation.cx,
         cy: operation.cy,
         w: item.w,
         d: item.d,
+        ...(item.h ? { h: item.h } : {}),
         rot: operation.rot,
         color: operation.color || item.color,
       });
@@ -207,6 +231,26 @@ export function prepareBatch(input, project, catalog, materials) {
         }
       }
     }
+  }
+  const saves = batch.operations.filter((operation) => operation.type === 'saveQuote');
+  if (saves.length > 1)
+    throw new EditorApiError('INVALID_QUOTE', 'Save at most one quote per batch.');
+  if (saves.length) {
+    const save = saves[0];
+    if (next.quoteSnapshots?.some((snapshot) => snapshot.id === save.id))
+      throw new EditorApiError('DUPLICATE_ID', 'Quote ID already exists.');
+    const quote = createProjectQuote(next, { catalog, revision: null });
+    next.quoteSnapshots = [
+      ...(next.quoteSnapshots || []),
+      {
+        id: save.id,
+        label: save.label,
+        baseRevision: batch.expectedRevision,
+        requestId: batch.requestId,
+        quote,
+      },
+    ].slice(-10);
+    created.push(save.id);
   }
   return { batch, next: validateProject(next), created };
 }
@@ -307,6 +351,22 @@ export function createEditorApi({
         )
         .slice(0, Math.max(1, Math.min(100, Number(limit) || 30)))
         .map((item) => ({ ...item, properties: fieldsFor(item) }));
+    },
+    get_catalog_item({ id }) {
+      const item = resolveCatalogItem(getCatalog(), id);
+      if (!item) throw new EditorApiError('NOT_FOUND', `Unknown catalog item: ${id}`);
+      return plain({
+        ...item,
+        rights: rightsRecords[item.rightsId] || null,
+        properties: fieldsFor(item),
+      });
+    },
+    get_estimate(input = {}) {
+      return createProjectQuote(getState(), {
+        ...quoteReadSchema.parse(input),
+        catalog: getCatalog(),
+        revision: getRevision(),
+      });
     },
     get_project_schema: getProjectSchema,
     apply_batch(input) {

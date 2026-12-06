@@ -48,3 +48,9 @@ Use project wall heights when reviewing windows and ceilings. Window masonry inf
 - `/agents.md` and `/docs/mcp.md` provide plain Markdown.
 
 These are documentation resources, not tool endpoints. The MCP server in this repository edits local designs; hosted services are maintained separately.
+
+## Catalog rights and estimates
+
+`get_catalog_item` resolves canonical or historical IDs and returns the explicit representation and rights record. `get_estimate` reads the shared quantity/quote result without editing. Missing prices remain null, not zero; known subtotal is partial while any line is unpriced. Language never changes the quote currency. Built-in furniture is generic, not a verified manufacturer SKU.
+
+Use `setEstimateSettings` and `saveQuote` through `apply_batch` for revision-checked, undoable pricing changes. Read and preserve existing settings/rates. Quotes capture the final batch state and retain their original values after later edits. No live retailer feed is connected. See [catalog and quote contracts](https://github.com/kafk3d/floorcery/blob/main/docs/CATALOG.md) for examples, sourcing policy and expansion milestones.

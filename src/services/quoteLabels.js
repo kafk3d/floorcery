@@ -1,0 +1,10 @@
+import { LIB, MATS } from '../data/catalog.js';
+export function quoteRowName(row, translate) {
+  if (row.materialId && Object.hasOwn(MATS, row.materialId))
+    return translate(`ui.materials.floor.${row.materialId}`);
+  for (let ci = 0; ci < LIB.length; ci++) {
+    const ii = LIB[ci].items.findIndex((item) => item[1] === row.name);
+    if (ii >= 0) return translate(`ui.catalog.item.${ci}.${ii}`);
+  }
+  return row.name;
+}

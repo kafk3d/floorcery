@@ -96,3 +96,9 @@ The response reports `persistence: saved`, `unchanged`, or `failed`. A save fail
 `undo_agent_batch` requires the revision returned by the latest agent batch. It refuses to erase intervening manual edits. The normal editor undo controls remain available for the full history.
 
 Diagnostics identify possible overlaps, insufficient clearances, and narrow passages. They do not prove route connectivity or compliance with building regulations.
+
+## Catalog rights and estimates
+
+`get_catalog_item` resolves canonical or historical IDs and returns the explicit representation and rights record. `get_estimate` reads the shared quantity/quote result without editing. Missing prices remain null, not zero; known subtotal is partial while any line is unpriced. Language never changes the quote currency. Built-in furniture is generic, not a verified manufacturer SKU.
+
+Use `setEstimateSettings` and `saveQuote` through `apply_batch` for revision-checked, undoable pricing changes. Read and preserve existing settings/rates. Quotes capture the final batch state and retain their original values after later edits. No live retailer feed is connected. See [catalog and quote contracts](https://github.com/kafk3d/floorcery/blob/main/docs/CATALOG.md) for examples, sourcing policy and expansion milestones.

@@ -101,6 +101,14 @@ test('MCP edits the live editor atomically, captures both views, and persists ac
     });
     const before = await call('get_project', { sessionId });
     const catalog = await call('search_catalog', { sessionId, query: 'sofa' });
+    const detail = await call('get_catalog_item', { sessionId, id: catalog[0].id });
+    expect(detail.rights.licenseId).toBe('MIT');
+    expect(detail.fidelity).toBe('generic');
+    const quote = await call('get_estimate', { sessionId, currency: 'JPY' });
+    expect(quote.currency).toBe('JPY');
+    expect(quote.totals.totalMinor).toBeNull();
+    expect((await call('get_project', { sessionId })).revision).toBe(before.revision);
+
     const input = {
       sessionId,
       requestId: 'browser-add-sofa',
@@ -436,4 +444,80 @@ test('agent documentation is available as a readable page and plain text resourc
     expect(response.ok()).toBe(true);
     expect(await response.text()).toContain('Floorcery');
   }
+});
+
+test('quote controls persist pack prices and frozen snapshots with editor and MCP parity', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('#gFurn .furn').first()).toBeVisible();
+  await page.evaluate(async () => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    host.replace(
+      {
+        rooms: { a: { name: 'Studio', mat: 'wood' } },
+        furniture: [],
+        layoutType: 'empty',
+        architecture: {
+          version: 2,
+          walls: [],
+          windows: [],
+          doors: [],
+          slides: [],
+          rooms: [
+            {
+              id: 'a',
+              name: 'Studio',
+              mat: 'wood',
+              poly: [
+                [0, 0],
+                [4000, 0],
+                [4000, 5000],
+                [0, 5000],
+              ],
+            },
+          ],
+        },
+      },
+      'Quote test project',
+    );
+    await host.flush();
+  });
+  await page.locator('.studio-toggle').click();
+  await page.getByRole('button', { name: 'Estimate / Export', exact: true }).click();
+  const panel = page.getByTestId('estimate-panel');
+  await expect(panel).toContainText('Unpriced lines: 1 / 1');
+  await panel.getByLabel('Currency', { exact: true }).selectOption('EUR');
+  await panel.getByLabel('Market (country code)', { exact: true }).fill('DE');
+  await panel.getByLabel('Market (country code)', { exact: true }).press('Tab');
+  await panel.getByLabel('Pricing unit', { exact: true }).selectOption('pack');
+  await panel.getByLabel('Coverage (m²/pack)', { exact: true }).fill('2.2');
+  await panel.getByLabel('Manual unit price (EUR)', { exact: true }).fill('39.99');
+  await panel.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(panel.getByTestId('quote-subtotal')).toHaveText('€399.90');
+  await panel.getByRole('button', { name: 'Save quote', exact: true }).click();
+  await expect(panel).toContainText('Saved quotes (1)');
+  const saved = await page.evaluate(async () => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    const q = host.getEstimate();
+    return { q, snapshot: host.getProject().quoteSnapshots[0] };
+  });
+  expect(saved.q.totals.totalMinor).toBe(39990);
+  expect(saved.q.rows[0].purchaseQuantity).toBe(10);
+  expect(saved.snapshot.quote.totals).toEqual(saved.q.totals);
+  await panel.getByLabel('Manual unit price (EUR)', { exact: true }).fill('10');
+  await panel.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(panel.getByTestId('quote-subtotal')).toHaveText('€100.00');
+  await page.reload();
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
+  const persisted = await page.evaluate(async () => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    return { q: host.getEstimate(), snapshot: host.getProject().quoteSnapshots[0] };
+  });
+  expect(persisted.q.totals.totalMinor).toBe(10000);
+  expect(persisted.q.market).toBe('DE');
+  expect(persisted.snapshot).toEqual(saved.snapshot);
+  expect(errors).toEqual([]);
 });

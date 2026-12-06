@@ -175,25 +175,7 @@
         </button>
       </template>
       <template v-if="tab === 'Estimate / Export'">
-        <p>
-          {{ $t('ui.estimate.area.caption') }} {{ estimate.area.toFixed(2) }} m² ·
-          {{ $t('ui.estimate.area.note') }}
-        </p>
-        <label>
-          {{ $t('ui.estimate.contingency') }}
-          <select v-model.number="reserve">
-            <option :value="0">0%</option>
-            <option :value="0.1">10%</option>
-            <option :value="0.15">15%</option>
-            <option :value="0.2">20%</option>
-          </select>
-        </label>
-        <div class="studio-total font-mono text-lg font-medium tabular-nums">
-          {{ $t('ui.estimate.total.caption') }} {{ currency(estimate.total) }}
-        </div>
-        <p class="studio-hint m-0 text-xs leading-relaxed text-mute">
-          {{ $t('ui.estimate.assumptions') }}
-        </p>
+        <EstimatePanel />
         <button @click="exportEstimate">{{ $t('ui.estimate.export.csv') }}</button>
         <button @click="exportReport">{{ $t('ui.estimate.export.html') }}</button>
         <button @click="exportProject">{{ $t('ui.estimate.export.json') }}</button>
@@ -212,6 +194,8 @@
 <script setup>
 import { sunStudy } from '../stores/sunStudy.js';
 import AppIcon from './AppIcon.vue';
+import { quoteRowName } from '../services/quoteLabels.js';
+import EstimatePanel from './EstimatePanel.vue';
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
 import { authorizeExport } from '../services/exportAccess.js';
 import {
@@ -223,7 +207,7 @@ import {
   safeTitle,
 } from '../services/designStudio.js';
 import { createDesignVersions } from '../services/designVersions.js';
-import { convertFromTwd, currencyCode, currencyProfile, formatCurrency } from '../i18n/currency.js';
+import { formatCurrency } from '../i18n/currency.js';
 import { localeState, t } from '../i18n/index.js';
 let editor = null;
 const expanded = ref(false),
@@ -236,27 +220,23 @@ const expanded = ref(false),
   frameColor = ref('#c8ab8d'),
   finish = ref('wood'),
   versionName = ref('Design Plan'),
-  reserve = ref(0.1),
   baseline = ref(''),
   message = ref(''),
   revision = ref(0),
   versions = ref([]);
-const isZh = computed(() => (localeState.locale || '').startsWith('zh'));
 const tr = (text, params) => t(text, params);
 const manager = createDesignVersions();
 const current = () => (editor ? plainSnapshot(editor.state) : null);
 const estimate = computed(() => {
   revision.value;
-  return calculateEstimate(editor?.state || { rooms: {}, furniture: [] }, {
-    contingencyRate: reserve.value,
-  });
+  return calculateEstimate(editor?.state || { rooms: {}, furniture: [] });
 });
 const comparison = computed(() => {
   revision.value;
   const old = manager.get(baseline.value);
   return old ? compareDesigns(old, current()) : null;
 });
-const currency = (v) => formatCurrency(v, localeState.locale);
+const currency = (v) => formatCurrency(v, localeState.locale, estimate.value.currency);
 const update = () => {
   revision.value++;
   versions.value = manager.list();
@@ -364,13 +344,11 @@ async function file(name, blob, type) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 function exportEstimate() {
-  const locale = localeState.locale,
-    rows = estimate.value.rows.map((row) => ({
-      ...row,
-      unitPrice: convertFromTwd(row.unitPrice, locale),
-      total: convertFromTwd(row.total, locale),
-    }));
-  file('interior-estimate.csv', serializeCsv(rows, currencyCode(locale)), 'text/csv;charset=utf-8');
+  file(
+    'interior-estimate.csv',
+    serializeCsv(estimate.value.rows, estimate.value.currency),
+    'text/csv;charset=utf-8',
+  );
 }
 function exportProject() {
   file(
@@ -381,7 +359,7 @@ function exportProject() {
 }
 async function exportReport() {
   const e = estimate.value,
-    profile = currencyProfile(localeState.locale);
+    profile = { locale: localeState.locale };
   const escape = (value) =>
     String(value ?? '').replace(
       /[&<>"']/g,
@@ -397,10 +375,10 @@ async function exportReport() {
   const rows = e.rows
     .map(
       (row) =>
-        `<tr><td>${escape(row.category)}</td><td>${escape(row.name)}</td><td>${row.quantity.toFixed?.(2) ?? row.quantity}</td><td>${escape(row.unit)}</td><td>${currency(row.total)}</td></tr>`,
+        `<tr><td>${escape(tr(row.materialId ? 'ui.editor.flooring' : 'ui.furniture'))}</td><td>${escape(quoteRowName(row, tr))}</td><td>${row.quantity.toFixed?.(2) ?? row.quantity}</td><td>${escape(row.unit)}</td><td>${currency(row.total)}</td></tr>`,
     )
     .join('');
-  const html = `<!doctype html><html lang="${profile.locale}"><meta charset="utf-8"><title>Floorcery design estimate</title><style>${styles.join('\n')}</style><body class="mx-auto max-w-4xl overflow-auto bg-white p-8 text-base text-zinc-800"><h1 class="mb-4 text-2xl font-semibold">${escape(versionName.value)} · Floorcery</h1><p class="mb-6 text-zinc-500">${new Date().toLocaleDateString(profile.locale)} · ${e.area.toFixed(2)} m²</p><table class="w-full border-collapse text-left [&_td]:border-b [&_td]:border-zinc-200 [&_td]:p-2 [&_th]:p-2"><thead><tr><th>Category</th><th>Item</th><th>Quantity</th><th>Unit</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table><h2 class="mt-6 text-xl font-semibold">${currency(e.total)}</h2><p class="my-4 text-sm text-zinc-500">${escape(e.assumptions)}</p><button class="rounded-lg border border-zinc-200 px-4 py-2 print:hidden" onclick="print()">Print / Save PDF</button></body></html>`;
+  const html = `<!doctype html><html lang="${profile.locale}"><meta charset="utf-8"><title>Floorcery · ${escape(tr('ui.estimate'))}</title><style>${styles.join('\n')}</style><body class="mx-auto max-w-4xl overflow-auto bg-white p-8 text-base text-zinc-800"><h1 class="mb-4 text-2xl font-semibold">${escape(versionName.value)} · Floorcery</h1><p class="mb-6 text-zinc-500">${new Date().toLocaleDateString(profile.locale)} · ${e.area.toFixed(2)} m²</p><table class="w-full border-collapse text-left [&_td]:border-b [&_td]:border-zinc-200 [&_td]:p-2 [&_th]:p-2"><thead><tr><th>${escape(tr('ui.category'))}</th><th>${escape(tr('ui.item'))}</th><th>${escape(tr('ui.quantity'))}</th><th></th><th>${escape(tr('ui.quote.known'))}</th></tr></thead><tbody>${rows}</tbody></table><h2 class="mt-6 text-xl font-semibold">${escape(tr('ui.quote.known'))}: ${currency(e.subtotal)}</h2><p>${escape(tr('ui.quote.unpriced'))}: ${e.coverage.unpricedLines}</p><p class="my-4 text-sm text-zinc-500">${escape(tr('ui.quote.exclusions'))}</p><button class="rounded-lg border border-zinc-200 px-4 py-2 print:hidden" onclick="print()">${escape(tr('ui.print.save.pdf'))}</button></body></html>`;
   file('floorcery-estimate.html', html, 'text/html;charset=utf-8');
 }
 </script>

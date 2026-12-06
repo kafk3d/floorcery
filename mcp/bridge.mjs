@@ -13,6 +13,8 @@ export const configPath = resolve(
 const methods = new Set([
   'get_project',
   'search_catalog',
+  'get_catalog_item',
+  'get_estimate',
   'apply_batch',
   'get_project_schema',
   'set_floor_plan',

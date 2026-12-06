@@ -1,0 +1,264 @@
+import {
+  estimateSettingsSchema,
+  offerSchema,
+  minorToMajor,
+  canUseAsset,
+} from '../catalog/contracts.js';
+
+const scale = 1000000n;
+function micro(value) {
+  if (!Number.isFinite(value) || value < 0 || !Number.isSafeInteger(Math.round(value * 1e6)))
+    throw new Error('Quantity is outside supported precision.');
+  return BigInt(Math.round(value * 1e6));
+}
+function safe(value) {
+  if (value > BigInt(Number.MAX_SAFE_INTEGER) || value < 0n)
+    throw new Error('Quote amount exceeds supported precision.');
+  return Number(value);
+}
+const ceilDiv = (a, b) => (a + b - 1n) / b;
+export function polygonArea(points = []) {
+  if (points.length < 3) return 0;
+  return (
+    Math.abs(
+      points.reduce((sum, a, i) => {
+        const b = points[(i + 1) % points.length];
+        return sum + a[0] * b[1] - b[0] * a[1];
+      }, 0),
+    ) / 2000000
+  );
+}
+export function purchaseQuantity(netQuantity, { wasteRate = 0, coveragePerPack } = {}) {
+  const net = micro(netQuantity),
+    required = ceilDiv(net * (scale + micro(wasteRate)), scale);
+  if (coveragePerPack !== undefined) {
+    const coverage = micro(coveragePerPack);
+    if (coverage <= 0n) throw new Error('Pack coverage must be positive.');
+    const packs = ceilDiv(required, coverage);
+    return {
+      netQuantity: safe(net) / 1e6,
+      requiredQuantity: safe(required) / 1e6,
+      purchaseQuantity: safe(packs),
+      coverageQuantity: safe(packs * coverage) / 1e6,
+      purchaseUnit: 'pack',
+    };
+  }
+  return {
+    netQuantity: safe(net) / 1e6,
+    requiredQuantity: safe(required) / 1e6,
+    purchaseQuantity: safe(required) / 1e6,
+    coverageQuantity: safe(required) / 1e6,
+    purchaseUnit: 'm2',
+  };
+}
+export function paintLiters({ areaM2, coats, coverageM2PerLiter }) {
+  if (!Number.isInteger(coats) || coats < 1 || !(coverageM2PerLiter > 0))
+    throw new Error('Paint requires positive coverage and a whole number of coats.');
+  const coverage = micro(coverageM2PerLiter);
+  if (coverage === 0n) throw new Error('Paint coverage is below supported precision.');
+  return safe(ceilDiv(micro(areaM2) * BigInt(coats) * scale, coverage)) / 1e6;
+}
+function sameVariant(f, item) {
+  return (
+    !!f &&
+    !!item &&
+    item.fidelity === 'manufacturer' &&
+    f.catalogVersion === item.version &&
+    Math.abs(f.w - item.w) < 0.001 &&
+    Math.abs(f.d - item.d) < 0.001 &&
+    (!item.h || Math.abs(f.h - item.h) < 0.001) &&
+    (!item.color || f.color === item.color)
+  );
+}
+export function projectQuoteSettings(project, overrides = {}) {
+  const legacyCurrency =
+    !project.estimateSettings &&
+    project.furniture?.some(
+      (item) => Number.isFinite(item.estimatePrice) && item.estimatePrice >= 0,
+    )
+      ? { currency: 'TWD' }
+      : {};
+  return estimateSettingsSchema.parse({
+    ...legacyCurrency,
+    ...project.estimateSettings,
+    ...overrides,
+  });
+}
+export function createProjectQuote(
+  project,
+  {
+    catalog = [],
+    offers = [],
+    offerRights = {},
+    asOf = new Date().toISOString(),
+    revision = null,
+    ...overrides
+  } = {},
+) {
+  const settings = projectQuoteSettings(project, overrides);
+  if (!Number.isFinite(Date.parse(asOf))) throw new Error('A valid quote timestamp is required.');
+  const rows = [],
+    floors = new Map();
+  for (const room of project.architecture?.rooms || []) {
+    if (room.counted === false) continue;
+    const material = project.rooms?.[room.id]?.mat || room.mat || 'tile800';
+    if (!floors.has(material))
+      floors.set(material, {
+        id: `floor:${material}`,
+        name: material,
+        category: 'Flooring',
+        materialId: material,
+        roomIds: [],
+        netQuantity: 0,
+        quantityUnit: 'm2',
+      });
+    const row = floors.get(material);
+    row.netQuantity += polygonArea(room.poly);
+    row.roomIds.push(room.id);
+  }
+  rows.push(...floors.values());
+  for (const f of project.furniture || [])
+    rows.push({
+      id: `furniture:${f.id}`,
+      name: f.name || f.type,
+      category: 'Furniture',
+      instanceId: f.id,
+      catalogItemId: f.catalogItemId || null,
+      catalogVersion: f.catalogVersion || null,
+      netQuantity: 1,
+      quantityUnit: 'item',
+      owned: f.owned === true,
+      object: f,
+    });
+  const parsedOffers = offers.map((offer) => offerSchema.parse(offer));
+  for (const row of rows) {
+    let rate =
+      settings.rates.find((rate) => rate.targetId === row.id) ||
+      settings.rates.find((rate) => rate.targetId === row.catalogItemId);
+    if (
+      !rate &&
+      Number.isFinite(row.object?.estimatePrice) &&
+      row.object.estimatePrice >= 0 &&
+      Number.isSafeInteger(Math.round(row.object.estimatePrice * 100))
+    )
+      rate = {
+        money: { amountMinor: Math.round(row.object.estimatePrice * 100), currency: 'TWD' },
+        unit: 'item',
+        source: { kind: 'legacy', label: 'Legacy user-entered price in TWD' },
+      };
+    const item = catalog.find((item) => item.id === row.catalogItemId);
+    const candidates = parsedOffers.filter(
+      (offer) =>
+        offer.catalogItemId === row.catalogItemId && offer.catalogVersion === row.catalogVersion,
+    );
+    let reason = 'missing_price';
+    if (!rate && candidates.length) {
+      if (!settings.market) reason = 'missing_market';
+      else if (!sameVariant(row.object, item)) reason = 'customized_variant';
+      else {
+        const valid = candidates.filter(
+          (offer) =>
+            canUseAsset(offerRights[offer.rightsId], 'mcpUse', { market: settings.market, asOf }) &&
+            canUseAsset(offerRights[offer.rightsId], 'hostedDisplay', {
+              market: settings.market,
+              asOf,
+            }) &&
+            offer.market === settings.market &&
+            offer.money.currency === settings.currency &&
+            offer.availability === 'in_stock' &&
+            Date.parse(offer.observedAt) <= Date.parse(asOf) &&
+            Date.parse(offer.expiresAt) > Date.parse(asOf),
+        );
+        const offer = valid.sort(
+          (a, b) => a.money.amountMinor - b.money.amountMinor || a.id.localeCompare(b.id),
+        )[0];
+        if (offer)
+          rate = {
+            money: offer.money,
+            unit: offer.unit,
+            source: {
+              kind: 'offer',
+              label: offer.seller,
+              referenceUrl: offer.sourceUrl,
+              observedAt: offer.observedAt,
+              offerId: offer.id,
+              taxBasis: offer.taxBasis,
+              expiresAt: offer.expiresAt,
+            },
+          };
+        else reason = 'no_current_offer';
+      }
+    }
+    if (rate && rate.money.currency !== settings.currency) reason = 'currency_mismatch';
+    if (
+      rate &&
+      ((row.quantityUnit === 'item' && rate.unit !== 'item') ||
+        (row.quantityUnit === 'm2' && !['m2', 'pack'].includes(rate.unit)))
+    )
+      reason = 'unit_mismatch';
+    const priced = !!rate && !['currency_mismatch', 'unit_mismatch'].includes(reason);
+    Object.assign(
+      row,
+      row.quantityUnit === 'm2'
+        ? purchaseQuantity(row.netQuantity, {
+            wasteRate: settings.floorWasteRate,
+            coveragePerPack: priced && rate.unit === 'pack' ? rate.coveragePerPack : undefined,
+          })
+        : { requiredQuantity: 1, purchaseQuantity: 1, coverageQuantity: 1, purchaseUnit: 'item' },
+    );
+    row.status = row.owned ? 'owned' : priced ? 'priced' : 'unpriced';
+    row.source = rate?.source || null;
+    row.unitPriceMinor = priced ? rate.money.amountMinor : null;
+    row.amountMinor = row.owned
+      ? 0
+      : priced
+        ? safe((BigInt(rate.money.amountMinor) * micro(row.purchaseQuantity) + scale / 2n) / scale)
+        : null;
+    row.reason = row.status === 'unpriced' ? reason : null;
+    row.currency = settings.currency;
+    row.quantity = row.purchaseQuantity;
+    row.unit = row.purchaseUnit;
+    row.unitPrice =
+      row.unitPriceMinor === null ? null : minorToMajor(row.unitPriceMinor, settings.currency);
+    row.total = row.amountMinor === null ? null : minorToMajor(row.amountMinor, settings.currency);
+    delete row.object;
+  }
+  const knownSubtotalMinor = safe(
+    rows.reduce((sum, row) => sum + BigInt(row.amountMinor || 0), 0n),
+  );
+  const contingencyMinor = safe(
+    (BigInt(knownSubtotalMinor) * micro(settings.contingencyRate) + scale / 2n) / scale,
+  );
+  const knownTotalMinor = safe(BigInt(knownSubtotalMinor) + BigInt(contingencyMinor));
+  const unpricedCount = rows.filter((row) => row.status === 'unpriced').length;
+  return {
+    schemaVersion: 1,
+    asOf,
+    projectRevision: revision,
+    currency: settings.currency,
+    market: settings.market,
+    scope: 'modeled-products-and-flooring',
+    rows,
+    area: [...floors.values()].reduce((sum, row) => sum + row.netQuantity, 0),
+    settings,
+    totals: {
+      knownSubtotalMinor,
+      contingencyMinor,
+      knownTotalMinor,
+      totalMinor: unpricedCount ? null : knownTotalMinor,
+    },
+    coverage: {
+      totalLines: rows.length,
+      pricedLines: rows.filter((row) => row.status === 'priced').length,
+      ownedLines: rows.filter((row) => row.status === 'owned').length,
+      unpricedLines: unpricedCount,
+      complete: unpricedCount === 0,
+    },
+    subtotal: minorToMajor(knownSubtotalMinor, settings.currency),
+    contingency: minorToMajor(contingencyMinor, settings.currency),
+    total: unpricedCount ? null : minorToMajor(knownTotalMinor, settings.currency),
+    exclusions: ['labor', 'delivery', 'tax_adjustments', 'unmodeled_work'],
+    assumptions:
+      'Prices retain their original currency. Unpriced items are excluded from the known subtotal. Labor, delivery, tax adjustments and unmodeled work are excluded.',
+  };
+}

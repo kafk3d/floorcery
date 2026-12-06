@@ -7,7 +7,7 @@ import {
   compareDesigns,
   serializeCsv,
 } from '../src/services/designStudio.js';
-import { convertFromTwd, currencyCode } from '../src/i18n/currency.js';
+import { formatCurrency } from '../src/i18n/currency.js';
 import { createDesignVersions } from '../src/services/designVersions.js';
 const project = {
   rooms: { r: { name: 'Living Room', mat: 'wood' } },
@@ -31,14 +31,15 @@ test('area in square meters and materials estimate', () => {
   const e = calculateEstimate(project);
   assert.equal(e.area, 6);
   assert.equal(e.rows.length, 2);
-  assert.equal(e.subtotal, 6 * 1800 + 3000);
-  assert.equal(e.total, 15180);
+  assert.equal(e.subtotal, 0);
+  assert.equal(e.total, null);
+  assert.equal(e.coverage.unpricedLines, 2);
 });
 test('different plans compare consistently', () => {
   const next = plainSnapshot(project);
   next.furniture.push({ id: '2', type: 'table', name: 'Table' });
   assert.equal(compareDesigns(project, next).furnitureB, 2);
-  assert.equal(compareDesigns(project, next).delta, 3300);
+  assert.equal(compareDesigns(project, next).delta, null);
 });
 test('CSV quotes and Unicode BOM for Excel', () => {
   const csv = serializeCsv([
@@ -54,12 +55,10 @@ test('CSV quotes and Unicode BOM for Excel', () => {
   assert.ok(csv.startsWith('\uFEFF'));
   assert.ok(csv.includes('Test,\u0022\u0022Object\u0022\u0022'));
 });
-test('locale currencies use fixed TWD conversion rates', () => {
-  assert.equal(currencyCode('zh-TW'), 'TWD');
-  assert.equal(currencyCode('en'), 'USD');
-  assert.equal(currencyCode('ja'), 'JPY');
-  assert.equal(convertFromTwd(1000, 'en'), 31);
-  assert.equal(convertFromTwd(1000, 'ja'), 4800);
+test('language changes only formatting, never the currency or amount', () => {
+  assert.equal(formatCurrency(1000, 'en', 'USD'), '$1,000.00');
+  assert.ok(formatCurrency(1000, 'ja', 'USD').includes('1,000.00'));
+  assert.equal(formatCurrency(null, 'en', 'USD'), '—');
 });
 test('versions save immutable project and restore', () => {
   const data = new Map(),

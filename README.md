@@ -93,3 +93,5 @@ This public repository contains the open-source editor and local MCP. The hosted
 ## Attribution
 
 Floorcery is a fork of [ecy88214/FloorPlan-3D-OpenSource](https://github.com/ecy88214/FloorPlan-3D-OpenSource), originally inspired by [wy51ai/floorplan-3d](https://github.com/wy51ai/floorplan-3d). The original [MIT license](LICENSE) and copyright notice are preserved. Third-party assets retain their own licenses.
+
+Catalog identities, asset rights and purchase estimates: [catalog and quote guide](docs/CATALOG.md).

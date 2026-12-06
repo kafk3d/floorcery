@@ -3,6 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { batchSchema, replaceProjectSchema, setFloorPlanSchema } from '../src/editor/editorApi.js';
+import { quoteReadSchema } from '../src/catalog/contracts.js';
 import { configPath } from './bridge.mjs';
 
 async function bridgeRequest(path, body) {
@@ -78,6 +79,18 @@ register(
   'search_catalog',
   'Find built-in furniture by English type, name or category. Use the returned catalogId when adding furniture.',
   { query: z.string().max(120).default(''), limit: z.number().int().min(1).max(100).default(30) },
+  true,
+);
+register(
+  'get_catalog_item',
+  'Read a catalog variant, immutable identity, representation and explicit usage rights.',
+  { id: z.string().min(1).max(160) },
+  true,
+);
+register(
+  'get_estimate',
+  'Read quantities, original-currency prices, provenance, missing prices and exclusions. Does not change the project. Set prices with setEstimateSettings and freeze a quote with saveQuote through apply_batch.',
+  quoteReadSchema.shape,
   true,
 );
 register(

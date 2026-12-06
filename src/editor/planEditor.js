@@ -3,6 +3,7 @@ import { validateProject } from '../services/projectValidation.js';
 import { catalog } from '../services/catalogIndex.js';
 import { sourceEnglish, localeState } from '../i18n/index.js';
 import { authorizeExport } from '../services/exportAccess.js';
+import { createProjectQuote, projectQuoteSettings } from '../estimates/quoteEngine.js';
 import { formatCurrency } from '../i18n/currency.js';
 import { createProjectStore } from '../stores/projectStore.js';
 import { createSelectionManager } from './selectionManager.js';
@@ -121,7 +122,7 @@ let LANG = (() => {
 })();
 const tr = (text, params) => window.floorplanTranslate?.(text, params) ?? text;
 const T = (key, params) => window.floorplanTranslate?.(key, params) ?? key;
-const money = (value) => formatCurrency(value, LANG);
+const money = (value) => formatCurrency(value, LANG, projectQuoteSettings(state).currency);
 const nm = (value) => {
   const source = sourceEnglish(String(value ?? ''));
   return window.floorplanTranslate?.(source) ?? source;
@@ -2727,15 +2728,17 @@ function overviewPanel() {
     .join('');
   const tot = ROOMS.filter((r) => r.counted !== false).reduce((a, r) => a + area(r.poly), 0);
   const byMat = {};
-  ROOMS.forEach((r) => {
+  ROOMS.filter((r) => r.counted !== false).forEach((r) => {
     const m = state.rooms[r.id].mat;
     byMat[m] = (byMat[m] || 0) + area(r.poly);
   });
-  let cost = 0;
+  const floorQuote = createProjectQuote(state).rows.filter((row) => row.materialId);
+  const cost = floorQuote.some((row) => row.amountMinor === null)
+    ? null
+    : floorQuote.reduce((sum, row) => sum + row.total, 0);
   const matRows = Object.entries(byMat)
     .map(([m, a]) => {
-      const c = a * MATS[m].price * 1.05;
-      cost += c;
+      const c = floorQuote.find((row) => row.materialId === m)?.total ?? null;
       return `<tr><td><span class="sw mr-1.5 inline-block size-3 rounded-sm border border-black/10 align-middle" style="background:${MATS[m].sw}"></span>${T({ 'Oak Flooring': 'ui.room.flooring.oak', 'Walnut Flooring': 'ui.room.flooring.walnut', '300 Anti-slip Tile': 'ui.room.flooring.antislip', '800 Tile': 'ui.room.flooring.tile800', '600 Tile': 'ui.room.flooring.tile600', Marble: 'ui.materials.floor.marble', Terrazzo: 'ui.materials.floor.terrazzo', 'Wall-to-wall Carpet': 'ui.materials.floor.carpet' }[MATS[m].name] || MATS[m].name)}</td><td class="r text-right">${fmt(a, 1)} m²</td><td class="r text-right">${money(c)}</td></tr>`;
     })
     .join('');
@@ -2890,7 +2893,7 @@ function roomPanel(r) {
   const mats = Object.entries(MATS)
     .map(
       ([k, m]) =>
-        `<button class="mat ${k === st.mat ? 'on' : ''} flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-paper p-2 text-left text-xs hover:bg-sheet [&.on]:border-studio-600 [&.on]:ring-1 [&.on]:ring-studio-100 [&_i]:size-7 [&_i]:shrink-0 [&_i]:rounded-md [&_i]:border [&_i]:border-black/10 [&_small]:block [&_small]:text-mute" data-mat="${k}"><i style="background:${m.sw}"></i><span>${nm(m.name)}<small>${money(m.price)}/m²</small></span></button>`,
+        `<button class="mat ${k === st.mat ? 'on' : ''} flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-paper p-2 text-left text-xs hover:bg-sheet [&.on]:border-studio-600 [&.on]:ring-1 [&.on]:ring-studio-100 [&_i]:size-7 [&_i]:shrink-0 [&_i]:rounded-md [&_i]:border [&_i]:border-black/10 [&_small]:block [&_small]:text-mute" data-mat="${k}"><i style="background:${m.sw}"></i><span>${nm(m.name)}</span></button>`,
     )
     .join('');
   return `<section><h3>${tr('ui.rooms.2')}</h3>
@@ -2902,7 +2905,7 @@ function roomPanel(r) {
       <div><small>${tr('ui.prop.depth')}</small><span class="${statValueClass}">${y1 - y0}</span> mm</div></div>
     <div class="muted text-xs leading-relaxed text-mute">${tr('ui.property.wall.area', { height: fmt(projectCeilingHeight(state.architecture, state.demolished) / 1000, 2), area: fmt((perim(r.poly) * projectCeilingHeight(state.architecture, state.demolished)) / 1000, 1) })}</div></section>
   <section><h3>${tr('ui.editor.flooring')}</h3><div class="mats grid grid-cols-2 gap-2">${mats}</div>
-    <div class="${totalClass}"><span>${tr('ui.editor.estimated.cost')}</span><b>${money(a * MATS[st.mat].price * 1.05)}</b></div></section>
+    <div class="${totalClass}"><span>${tr('ui.editor.estimated.cost')}</span><b>${money(createProjectQuote({ ...state, architecture: { ...state.architecture, rooms: [r] } }).rows.find((row) => row.materialId)?.total ?? null)}</b></div></section>
   <section><h3>${tr('ui.editor.furniture.in.room')} <small>${tr('ui.editor.value1.items', { value1: inside.length })}</small></h3>
     <table>${inside.map((f) => `<tr class="click cursor-pointer hover:bg-sheet" data-fid="${f.id}"><td>${esc(nm(f.name))}</td><td class="r muted text-right text-xs leading-relaxed text-mute">${f.w}×${f.d}</td></tr>`).join('') || `<tr><td class="muted text-xs leading-relaxed text-mute">${tr('ui.editor.none')}</td></tr>`}</table>
     <div class="${actionsClass}">${r.zone ? `<button class="${btnClass} danger" id="removeZone">${tr('ui.editor.delete.this.space.and.its.preset.furniture')}</button>` : ''}<button class="${btnClass}" id="back">${tr('ui.editor.back.to.overview')}</button></div></section>`;
@@ -3414,6 +3417,12 @@ function addItem(it, x, y) {
   const [type, name, w, d, color, modelAssetId] = it,
     f = F(type, name, Math.round(x / 10) * 10, Math.round(y / 10) * 10, w, d, 0, color);
   if (type === 'customglb') f.modelAssetId = modelAssetId;
+  else if (modelAssetId?.id)
+    Object.assign(f, {
+      catalogItemId: modelAssetId.id,
+      catalogVersion: 1,
+      representationId: `${modelAssetId.id}:procedural-v1`,
+    });
   if (balconyPresets[type]) {
     const preset = balconyPresets[type],
       id = uid(),
@@ -5152,32 +5161,33 @@ window.addEventListener('floorplan:storage-error', (event) => {
   toast(event.detail?.message || tr('ui.editor.save.failed.please.export.a.backup'));
 });
 
-registerEditorApi(
-  createEditorApi({
-    getState: () => state,
-    getRevision: () => projectStore.revision,
-    getCatalog: () => catalog,
-    materials: MATS,
-    transact: (next, label) =>
-      mutate(() => {
-        replaceProject(next);
-        restoreArchitecture(state.architecture);
-        validateSel();
-      }, label),
-    undo,
-    isBusy: () =>
-      !!drag || !!libDrag || switching || isManualInteraction() || !!sceneController?.editing(),
-    flush: flushProjectBackups,
-    capture: async () => {
-      if (is3D()) return sceneController.capture();
-      const { capturePlan } = await import('../services/capturePlan.js');
-      return capturePlan(svg);
-    },
-    setView,
-  }),
-);
+const editorApi = createEditorApi({
+  getState: () => state,
+  getRevision: () => projectStore.revision,
+  getCatalog: () => catalog,
+  materials: MATS,
+  transact: (next, label) =>
+    mutate(() => {
+      replaceProject(next);
+      restoreArchitecture(state.architecture);
+      validateSel();
+    }, label),
+  undo,
+  isBusy: () =>
+    !!drag || !!libDrag || switching || isManualInteraction() || !!sceneController?.editing(),
+  flush: flushProjectBackups,
+  capture: async () => {
+    if (is3D()) return sceneController.capture();
+    const { capturePlan } = await import('../services/capturePlan.js');
+    return capturePlan(svg);
+  },
+  setView,
+});
+registerEditorApi(editorApi);
 
 registerEditorHost({
+  applyBatch: (input) => editorApi.apply_batch(input),
+  getEstimate: (input) => editorApi.get_estimate(input),
   getProject: () => JSON.parse(JSON.stringify(state)),
   getRevision: () => projectStore.revision,
   isBusy: () => !!drag || !!libDrag || switching || !!sceneController?.editing(),

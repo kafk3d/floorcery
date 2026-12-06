@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { createProjectQuote } from '../estimates/quoteEngine.js';
+import { estimateSettingsSchema, savedQuoteSchema, identifier } from '../catalog/contracts.js';
 import {
   coordinate,
   point,
@@ -57,6 +59,9 @@ const furniture = z
     w: z.number().finite().positive().max(100000),
     d: z.number().finite().positive().max(100000),
     rot: finite.optional(),
+    catalogItemId: identifier.optional(),
+    catalogVersion: z.number().int().positive().optional(),
+    representationId: identifier.optional(),
   })
   .passthrough();
 export const siteSchema = z
@@ -93,6 +98,8 @@ export const projectSchema = z
       .max(2000)
       .optional(),
     site: siteSchema.optional(),
+    estimateSettings: estimateSettingsSchema.optional(),
+    quoteSnapshots: z.array(savedQuoteSchema).max(10).optional(),
   })
   .passthrough();
 export function validateProject(input) {
@@ -120,5 +127,6 @@ export function validateProject(input) {
   const rooms = value.architecture?.rooms || [];
   if (new Set(rooms.map((r) => r.id)).size !== rooms.length)
     throw new Error('Room IDs must be unique.');
+  if (value.estimateSettings) createProjectQuote(value);
   return value;
 }
