@@ -3076,6 +3076,7 @@ function clearGroup(g) {
       wallMat,
       capMat,
       frameMat,
+      sunBlockMat,
       edgeMat,
       skirtMat,
       hdEdgeMat,
@@ -3101,6 +3102,23 @@ function clearGroup(g) {
     }
   });
   g.clear();
+}
+const sunPassingDoors = new Set(['doorglass']);
+let sunBlockMat;
+function sunBlockerMesh(width, height, depth) {
+  sunBlockMat ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), sunBlockMat);
+  mesh.userData.sunBlocker = mesh.userData.skipEdge = true;
+  mesh.castShadow = !!study;
+  mesh.raycast = () => {};
+  return mesh;
+}
+function sunBlocker([x0, y0, x1, y1], top) {
+  const height = Math.min(2.1, top);
+  if (height <= 0.001) return;
+  const mesh = sunBlockerMesh(M(Math.abs(x1 - x0)), height, M(Math.abs(y1 - y0)));
+  mesh.position.set(wx((x0 + x1) / 2), height / 2, wz((y0 + y1) / 2));
+  archUp.add(mesh);
 }
 function wallBox([x0, y0, x1, y1], yb, yt, m) {
   if (yt - yb <= 0.001) return;
@@ -3513,6 +3531,11 @@ function buildArch() {
       const mid = M((start + end) / 2),
         width = M(end - start);
       if (isDoor) {
+        if (!sunPassingDoors.has(f.type)) {
+          const blocker = sunBlockerMesh(width, Math.min(2.1, height), thick);
+          blocker.position.set(mid, Math.min(2.1, height) / 2, 0);
+          group.add(blocker);
+        }
         if (f.type === 'dooropen' || f.type === 'doorentry') {
           addSwingDoor(f, group, mid, 0, 0, width);
         } else {
@@ -3631,6 +3654,8 @@ function buildArch() {
 
       if (top > head && f.type !== 'windowproject')
         wallBox(horiz ? [a, w[1], b, w[3]] : [w[0], a, w[2], b], head, top);
+      if (isDoor && !sunPassingDoors.has(f.type))
+        sunBlocker(horiz ? [a, w[1], b, w[3]] : [w[0], a, w[2], b], top);
       isDoor ? addUserDoor(f, horiz) : addUserWindow(f, horiz, w, top);
       cursor = Math.max(cursor, b);
     });
@@ -3676,6 +3701,7 @@ function buildArch() {
     )
     .forEach((f) => addBayWindow(f, Math.abs((f.rot || 0) % 180) !== 90));
 
+  DOORS.forEach((d) => sunBlocker(d.rect, top));
   [...DOORS.map((d) => [d.rect, 2.1]), ...SLIDES.map((s) => [s.rect, s.v ? 2.4 : 2.1])].forEach(
     ([r, h]) => {
       if (top > h) wallBox(r, h, top);
@@ -3985,7 +4011,7 @@ const qualityShadowSize = () =>
   studio.quality === 'high' ? 4096 : studio.quality === 'medium' ? 2048 : 1024;
 function refreshStudyShadows() {
   archUp?.traverse((o) => {
-    if (o.userData.ceiling) o.castShadow = !!study;
+    if (o.userData.ceiling || o.userData.sunBlocker) o.castShadow = !!study;
   });
   scene?.traverse((o) => {
     if (o.isMesh && o.material === glassMat) o.castShadow = false;
