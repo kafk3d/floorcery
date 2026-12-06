@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.kafk3d/floorcery",
+  "title": "Floorcery",
+  "description": "Draw, furnish, and edit floor plans in 2D and 3D. Remote MCP for Floorcery cloud projects.",
+  "websiteUrl": "https://floorcery.app/agents/",
+  "repository": {
+    "url": "https://github.com/kafk3d/floorcery",
+    "source": "github"
+  },
+  "version": "1.1.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://app.floorcery.app/mcp"
+    }
+  ]
+}
