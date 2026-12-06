@@ -735,6 +735,22 @@ test('expanded furniture, textured models, materials and paint work through live
     expect(
       restored.furniture.filter((item) => item.representationId?.endsWith(':mesh-v1')),
     ).toHaveLength(4);
+
+    await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('de');
+    await page
+      .getByRole('searchbox', {
+        name: JSON.parse(readFileSync('src/i18n/de.json', 'utf8'))[
+          'ui.editor.search.furniture.hbn0yi'
+        ],
+        exact: true,
+      })
+      .fill('freezer');
+    const localizedName = JSON.parse(readFileSync('src/i18n/de.json', 'utf8'))[
+      'ui.catalog.expansion.undercounter.freezer'
+    ];
+    await expect(
+      page.locator('#lib').getByRole('button', { name: localizedName, exact: true }),
+    ).toBeVisible();
     expect(errors).toEqual([]);
   } finally {
     await client.close();
