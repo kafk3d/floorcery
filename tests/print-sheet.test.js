@@ -122,3 +122,19 @@ test('the print document sets the exact page size with no margins', () => {
   const sheet = buildPrintSheet(source, options({ paper: 'A4', orientation: 'portrait' }));
   assert.match(printDocument(sheet, 'Plan'), /@page\{size:210mm 297mm;margin:0\}/);
 });
+
+test('the entry marker is drawn above furniture', () => {
+  const { svg } = buildPrintSheet(
+    {
+      ...source,
+      layers: {
+        ...source.layers,
+        openings: '<rect/><g class="entry-mark"><text>Entry</text></g>',
+        furniture: '<g class="furn"></g>',
+      },
+    },
+    options(),
+  );
+  assert.ok(svg.indexOf('class="l-marks"><g class="entry-mark">') > svg.indexOf('class="l-furn"'));
+  assert.match(svg, /<g class="l-open"><rect\/><\/g>/);
+});

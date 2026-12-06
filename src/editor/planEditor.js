@@ -2377,8 +2377,8 @@ function renderOpenings() {
     const [x0, y0, x1, y1] = entryDoor.rect;
     const cx = (x0 + x1) / 2,
       baseY = Math.max(y0, y1);
-    s += `<path d="M${cx} ${baseY + 470}V${baseY + 150}M${cx - 120} ${baseY + 280}L${cx} ${baseY + 150}L${cx + 120} ${baseY + 280}" fill="none" stroke="#476657" stroke-width="2" vector-effect="non-scaling-stroke"/>
-          <text x="${cx + 170}" y="${baseY + 380}" font-size="170" text-anchor="start" fill="#476657">${tr('ui.entry')}</text>`;
+    s += `<g class="entry-mark"><path d="M${cx} ${baseY + 470}V${baseY + 150}M${cx - 120} ${baseY + 280}L${cx} ${baseY + 150}L${cx + 120} ${baseY + 280}" fill="none" stroke="#476657" stroke-width="2" vector-effect="non-scaling-stroke"/>
+          <text x="${cx + 170}" y="${baseY + 380}" font-size="170" text-anchor="start" fill="#476657">${tr('ui.entry')}</text></g>`;
   }
 
   WINS.forEach((r, i) => {

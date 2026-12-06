@@ -152,6 +152,8 @@ const theme = `
 .fc-plan.no-furniture .l-furn .furn:not([data-type^="door"]):not([data-type^="window"]){display:none}
 .fc-plan .l-labels text{fill:#555!important;stroke:#fff!important;opacity:1!important}
 .fc-plan .l-labels text[font-weight]{fill:#111!important}
+.fc-plan .l-marks path{stroke:#111!important;stroke-width:.6px!important}
+.fc-plan .l-marks text{fill:#111!important;stroke:#fff;stroke-width:45px;paint-order:stroke;stroke-linejoin:round}
 .fc-plan .l-dims line,.fc-plan .l-dims path,.fc-plan .l-measure line,.fc-plan .l-measure path{stroke:#111!important;stroke-width:.5px!important;vector-effect:non-scaling-stroke}
 .fc-plan .l-dims text,.fc-plan .l-measure text{fill:#111!important;stroke:none!important}
 `;
@@ -166,12 +168,18 @@ export function buildPrintSheet(source, options) {
   const x = frame.drawing.x + (frame.drawing.width - width) / 2,
     y = frame.drawing.y + (frame.drawing.height - height) / 2;
   const planClass = ['fc-plan', !options.furniture && 'no-furniture'].filter(Boolean).join(' ');
+  const marks = (source.layers.openings || '').match(/<g class="entry-mark">[\s\S]*?<\/g>/g) || [];
+  const openings = marks.reduce(
+    (markup, mark) => markup.replace(mark, ''),
+    source.layers.openings || '',
+  );
   const layers = [
     ['rooms', source.layers.rooms],
     ['walls', source.layers.walls],
-    ['open', source.layers.openings],
+    ['open', openings],
     ['furn', options.furniture || source.layers.furniture ? source.layers.furniture : ''],
     ['labels', options.roomLabels ? source.layers.labels : ''],
+    ['marks', marks.join('')],
     ['dims', options.dimensions ? source.layers.dimensions : ''],
     ['measure', options.dimensions ? source.layers.measures : ''],
   ]
