@@ -1,0 +1,938 @@
+[
+  {
+    "category": 0,
+    "type": "bed",
+    "name": "King Bed",
+    "w": 2000,
+    "d": 2100,
+    "color": "#e7ded2",
+    "metadata": {
+      "id": "floorcery:variant:00101",
+      "assetId": "floorcery:expanded:king-bed",
+      "labelKey": "ui.catalog.expansion.king.bed",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1050
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["king", "bed"]
+    }
+  },
+  {
+    "category": 0,
+    "type": "desk",
+    "name": "Dressing Table",
+    "w": 1000,
+    "d": 450,
+    "color": "#d8bea2",
+    "metadata": {
+      "id": "floorcery:variant:00102",
+      "assetId": "floorcery:expanded:dressing-table",
+      "labelKey": "ui.catalog.expansion.dressing.table",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 750
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["dressing", "table"]
+    }
+  },
+  {
+    "category": 0,
+    "type": "ottoman",
+    "name": "Upholstered Bedroom Bench",
+    "w": 1200,
+    "d": 450,
+    "color": "#b7b3a5",
+    "metadata": {
+      "id": "floorcery:variant:00103",
+      "assetId": "floorcery:expanded:bedroom-bench",
+      "labelKey": "ui.catalog.expansion.bedroom.bench",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 450
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["bedroom", "bench"]
+    }
+  },
+  {
+    "category": 1,
+    "type": "sofa",
+    "name": "Four-seat Sofa",
+    "w": 2800,
+    "d": 950,
+    "color": "#b5beb2",
+    "metadata": {
+      "id": "floorcery:variant:00104",
+      "assetId": "floorcery:expanded:four-seat-sofa",
+      "labelKey": "ui.catalog.expansion.four.seat.sofa",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 850
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["four", "seat", "sofa"]
+    }
+  },
+  {
+    "category": 1,
+    "type": "cornersofa",
+    "name": "Large Sectional Sofa",
+    "w": 3000,
+    "d": 2100,
+    "color": "#d2c8b9",
+    "metadata": {
+      "id": "floorcery:variant:00105",
+      "assetId": "floorcery:expanded:large-sectional",
+      "labelKey": "ui.catalog.expansion.large.sectional",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 850
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["large", "sectional"]
+    }
+  },
+  {
+    "category": 1,
+    "type": "ottoman",
+    "name": "Storage Ottoman",
+    "w": 800,
+    "d": 600,
+    "color": "#acb8a8",
+    "metadata": {
+      "id": "floorcery:variant:00106",
+      "assetId": "floorcery:expanded:storage-ottoman",
+      "labelKey": "ui.catalog.expansion.storage.ottoman",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 430
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["storage", "ottoman"]
+    }
+  },
+  {
+    "category": 1,
+    "type": "console",
+    "name": "Console Table",
+    "w": 1200,
+    "d": 350,
+    "color": "#a58465",
+    "metadata": {
+      "id": "floorcery:variant:00107",
+      "assetId": "floorcery:expanded:console-table",
+      "labelKey": "ui.catalog.expansion.console.table",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 800
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["console", "table"]
+    }
+  },
+  {
+    "category": 1,
+    "type": "shelfunit",
+    "name": "Open Shelving",
+    "w": 900,
+    "d": 350,
+    "color": "#bda188",
+    "metadata": {
+      "id": "floorcery:variant:00108",
+      "assetId": "floorcery:expanded:open-shelving",
+      "labelKey": "ui.catalog.expansion.open.shelving",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 2000
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["open", "shelving"]
+    }
+  },
+  {
+    "category": 2,
+    "type": "basecabinet",
+    "name": "Base Cabinet 400",
+    "w": 400,
+    "d": 600,
+    "color": "#e8e4dc",
+    "metadata": {
+      "id": "floorcery:variant:00109",
+      "assetId": "floorcery:expanded:base-400",
+      "labelKey": "ui.catalog.expansion.base.400",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 860
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["base", "400"]
+    }
+  },
+  {
+    "category": 2,
+    "type": "basecabinet",
+    "name": "Base Cabinet 600",
+    "w": 600,
+    "d": 600,
+    "color": "#e8e4dc",
+    "metadata": {
+      "id": "floorcery:variant:00110",
+      "assetId": "floorcery:expanded:base-600",
+      "labelKey": "ui.catalog.expansion.base.600",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 860
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["base", "600"]
+    }
+  },
+  {
+    "category": 2,
+    "type": "basecabinet",
+    "name": "Base Cabinet 800",
+    "w": 800,
+    "d": 600,
+    "color": "#e8e4dc",
+    "metadata": {
+      "id": "floorcery:variant:00111",
+      "assetId": "floorcery:expanded:base-800",
+      "labelKey": "ui.catalog.expansion.base.800",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 860
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["base", "800"]
+    }
+  },
+  {
+    "category": 2,
+    "type": "basecabinet",
+    "name": "Drawer Unit 600",
+    "w": 600,
+    "d": 600,
+    "color": "#a5b1a0",
+    "metadata": {
+      "id": "floorcery:variant:00112",
+      "assetId": "floorcery:expanded:drawer-600",
+      "labelKey": "ui.catalog.expansion.drawer.600",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 860,
+        "drawers": true
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["drawer", "600"]
+    }
+  },
+  {
+    "category": 2,
+    "type": "uppercabinet",
+    "name": "Wall Cabinet 400",
+    "w": 400,
+    "d": 350,
+    "color": "#e8e4dc",
+    "metadata": {
+      "id": "floorcery:variant:00113",
+      "assetId": "floorcery:expanded:upper-400",
+      "labelKey": "ui.catalog.expansion.upper.400",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 720,
+        "elev": 1400
+      },
+      "clearances": {},
+      "tags": ["upper", "400"]
+    }
+  },
+  {
+    "category": 2,
+    "type": "uppercabinet",
+    "name": "Wall Cabinet 600",
+    "w": 600,
+    "d": 350,
+    "color": "#e8e4dc",
+    "metadata": {
+      "id": "floorcery:variant:00114",
+      "assetId": "floorcery:expanded:upper-600",
+      "labelKey": "ui.catalog.expansion.upper.600",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 720,
+        "elev": 1400
+      },
+      "clearances": {},
+      "tags": ["upper", "600"]
+    }
+  },
+  {
+    "category": 2,
+    "type": "uppercabinet",
+    "name": "Wall Cabinet 800",
+    "w": 800,
+    "d": 350,
+    "color": "#e8e4dc",
+    "metadata": {
+      "id": "floorcery:variant:00115",
+      "assetId": "floorcery:expanded:upper-800",
+      "labelKey": "ui.catalog.expansion.upper.800",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 720,
+        "elev": 1400
+      },
+      "clearances": {},
+      "tags": ["upper", "800"]
+    }
+  },
+  {
+    "category": 2,
+    "type": "tallcabinet",
+    "name": "Pantry Cabinet 600",
+    "w": 600,
+    "d": 600,
+    "color": "#b8c2ad",
+    "metadata": {
+      "id": "floorcery:variant:00116",
+      "assetId": "floorcery:expanded:pantry-600",
+      "labelKey": "ui.catalog.expansion.pantry.600",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 2200
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["pantry", "600"]
+    }
+  },
+  {
+    "category": 2,
+    "type": "tallcabinet",
+    "name": "Pantry Cabinet 800",
+    "w": 800,
+    "d": 600,
+    "color": "#b8c2ad",
+    "metadata": {
+      "id": "floorcery:variant:00117",
+      "assetId": "floorcery:expanded:pantry-800",
+      "labelKey": "ui.catalog.expansion.pantry.800",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 2200
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["pantry", "800"]
+    }
+  },
+  {
+    "category": 2,
+    "type": "cooktop",
+    "name": "Induction Cooktop 600",
+    "w": 600,
+    "d": 520,
+    "color": "#282b2a",
+    "metadata": {
+      "id": "floorcery:variant:00118",
+      "assetId": "floorcery:expanded:induction-600",
+      "labelKey": "ui.catalog.expansion.induction.600",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 50,
+        "elev": 860
+      },
+      "clearances": {},
+      "tags": ["induction", "600"]
+    }
+  },
+  {
+    "category": 2,
+    "type": "cooktop",
+    "name": "Induction Cooktop 900",
+    "w": 900,
+    "d": 520,
+    "color": "#282b2a",
+    "metadata": {
+      "id": "floorcery:variant:00119",
+      "assetId": "floorcery:expanded:induction-900",
+      "labelKey": "ui.catalog.expansion.induction.900",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 50,
+        "elev": 860
+      },
+      "clearances": {},
+      "tags": ["induction", "900"]
+    }
+  },
+  {
+    "category": 2,
+    "type": "extractor",
+    "name": "Wall Extractor Hood",
+    "w": 600,
+    "d": 500,
+    "color": "#d0d3d1",
+    "metadata": {
+      "id": "floorcery:variant:00120",
+      "assetId": "floorcery:expanded:extractor-600",
+      "labelKey": "ui.catalog.expansion.extractor.600",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 700,
+        "elev": 1400
+      },
+      "clearances": {},
+      "tags": ["extractor", "600"]
+    }
+  },
+  {
+    "category": 3,
+    "type": "showertray",
+    "name": "Walk-in Shower Tray",
+    "w": 1200,
+    "d": 900,
+    "color": "#f3f1ec",
+    "metadata": {
+      "id": "floorcery:variant:00121",
+      "assetId": "floorcery:expanded:walk-in-tray",
+      "labelKey": "ui.catalog.expansion.walk.in.tray",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 60
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["walk", "in", "tray"]
+    }
+  },
+  {
+    "category": 3,
+    "type": "bathscreen",
+    "name": "Walk-in Shower Screen",
+    "w": 1000,
+    "d": 25,
+    "color": "#bdd5d4",
+    "metadata": {
+      "id": "floorcery:variant:00122",
+      "assetId": "floorcery:expanded:shower-screen",
+      "labelKey": "ui.catalog.expansion.shower.screen",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 2000
+      },
+      "clearances": {},
+      "tags": ["shower", "screen"]
+    }
+  },
+  {
+    "category": 3,
+    "type": "vanity",
+    "name": "Compact Vanity",
+    "w": 450,
+    "d": 400,
+    "color": "#d9c4a9",
+    "metadata": {
+      "id": "floorcery:variant:00123",
+      "assetId": "floorcery:expanded:compact-vanity",
+      "labelKey": "ui.catalog.expansion.compact.vanity",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 850
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["compact", "vanity"]
+    }
+  },
+  {
+    "category": 4,
+    "type": "freezer",
+    "name": "Upright Freezer",
+    "w": 600,
+    "d": 650,
+    "color": "#dedfdb",
+    "metadata": {
+      "id": "floorcery:variant:00124",
+      "assetId": "floorcery:expanded:upright-freezer",
+      "labelKey": "ui.catalog.expansion.upright.freezer",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1860
+      },
+      "clearances": {
+        "front": 1000,
+        "back": 50,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["upright", "freezer"]
+    }
+  },
+  {
+    "category": 4,
+    "type": "freezer",
+    "name": "Under-counter Freezer",
+    "w": 600,
+    "d": 600,
+    "color": "#f0efea",
+    "metadata": {
+      "id": "floorcery:variant:00125",
+      "assetId": "floorcery:expanded:undercounter-freezer",
+      "labelKey": "ui.catalog.expansion.undercounter.freezer",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 850
+      },
+      "clearances": {
+        "front": 1000,
+        "back": 50,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["undercounter", "freezer"]
+    }
+  },
+  {
+    "category": 4,
+    "type": "chestfreezer",
+    "name": "Compact Chest Freezer",
+    "w": 900,
+    "d": 650,
+    "color": "#f0efea",
+    "metadata": {
+      "id": "floorcery:variant:00126",
+      "assetId": "floorcery:expanded:chest-freezer-compact",
+      "labelKey": "ui.catalog.expansion.chest.freezer.compact",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 850
+      },
+      "clearances": {
+        "front": 1000,
+        "back": 50,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["chest", "freezer", "compact"]
+    }
+  },
+  {
+    "category": 4,
+    "type": "chestfreezer",
+    "name": "Large Chest Freezer",
+    "w": 1400,
+    "d": 750,
+    "color": "#f0efea",
+    "metadata": {
+      "id": "floorcery:variant:00127",
+      "assetId": "floorcery:expanded:chest-freezer-large",
+      "labelKey": "ui.catalog.expansion.chest.freezer.large",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 850
+      },
+      "clearances": {
+        "front": 1000,
+        "back": 50,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["chest", "freezer", "large"]
+    }
+  },
+  {
+    "category": 4,
+    "type": "microwave",
+    "name": "Compact Microwave",
+    "w": 460,
+    "d": 350,
+    "color": "#555b59",
+    "metadata": {
+      "id": "floorcery:variant:00128",
+      "assetId": "floorcery:expanded:microwave-compact",
+      "labelKey": "ui.catalog.expansion.microwave.compact",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 280,
+        "elev": 900
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["microwave", "compact"]
+    }
+  },
+  {
+    "category": 4,
+    "type": "microwave",
+    "name": "Built-in Microwave",
+    "w": 600,
+    "d": 450,
+    "color": "#303634",
+    "metadata": {
+      "id": "floorcery:variant:00129",
+      "assetId": "floorcery:expanded:microwave-built-in",
+      "labelKey": "ui.catalog.expansion.microwave.built.in",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 380,
+        "elev": 1200
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["microwave", "built", "in"]
+    }
+  },
+  {
+    "category": 4,
+    "type": "oven",
+    "name": "Built-in Oven",
+    "w": 600,
+    "d": 550,
+    "color": "#444a48",
+    "metadata": {
+      "id": "floorcery:variant:00130",
+      "assetId": "floorcery:expanded:built-in-oven",
+      "labelKey": "ui.catalog.expansion.built.in.oven",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 600,
+        "elev": 100
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["built", "in", "oven"]
+    }
+  },
+  {
+    "category": 4,
+    "type": "oven",
+    "name": "Compact Oven",
+    "w": 600,
+    "d": 550,
+    "color": "#444a48",
+    "metadata": {
+      "id": "floorcery:variant:00131",
+      "assetId": "floorcery:expanded:compact-oven",
+      "labelKey": "ui.catalog.expansion.compact.oven",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 450,
+        "elev": 1000
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["compact", "oven"]
+    }
+  },
+  {
+    "category": 4,
+    "type": "laundrytower",
+    "name": "Washer and Dryer Tower",
+    "w": 600,
+    "d": 650,
+    "color": "#edece8",
+    "metadata": {
+      "id": "floorcery:variant:00132",
+      "assetId": "floorcery:expanded:laundry-tower",
+      "labelKey": "ui.catalog.expansion.laundry.tower",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1700
+      },
+      "clearances": {
+        "front": 1000,
+        "back": 50,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["laundry", "tower"]
+    }
+  },
+  {
+    "category": 4,
+    "type": "fridge",
+    "name": "Compact Refrigerator",
+    "w": 550,
+    "d": 600,
+    "color": "#d9dcd8",
+    "metadata": {
+      "id": "floorcery:variant:00133",
+      "assetId": "floorcery:expanded:compact-fridge",
+      "labelKey": "ui.catalog.expansion.compact.fridge",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1250
+      },
+      "clearances": {
+        "front": 1000,
+        "back": 50,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["compact", "fridge"]
+    }
+  },
+  {
+    "category": 4,
+    "type": "dishwasher",
+    "name": "Slim Dishwasher",
+    "w": 450,
+    "d": 600,
+    "color": "#d5d9d5",
+    "metadata": {
+      "id": "floorcery:variant:00134",
+      "assetId": "floorcery:expanded:slim-dishwasher",
+      "labelKey": "ui.catalog.expansion.slim.dishwasher",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 850
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["slim", "dishwasher"]
+    }
+  },
+  {
+    "category": 4,
+    "type": "washer",
+    "name": "Slim-depth Washer",
+    "w": 600,
+    "d": 450,
+    "color": "#edece8",
+    "metadata": {
+      "id": "floorcery:variant:00135",
+      "assetId": "floorcery:expanded:slim-washer",
+      "labelKey": "ui.catalog.expansion.slim.washer",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 850
+      },
+      "clearances": {
+        "front": 1000,
+        "back": 50,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["slim", "washer"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "shelfunit",
+    "name": "Steel Utility Shelving",
+    "w": 1200,
+    "d": 450,
+    "color": "#68746c",
+    "metadata": {
+      "id": "floorcery:variant:00136",
+      "assetId": "floorcery:expanded:steel-shelving",
+      "labelKey": "ui.catalog.expansion.steel.shelving",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1800
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["steel", "shelving"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "console",
+    "name": "Compact Console",
+    "w": 800,
+    "d": 300,
+    "color": "#d0b395",
+    "metadata": {
+      "id": "floorcery:variant:00137",
+      "assetId": "floorcery:expanded:compact-console",
+      "labelKey": "ui.catalog.expansion.compact.console",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 800
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["compact", "console"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "desk",
+    "name": "Compact Desk",
+    "w": 1000,
+    "d": 500,
+    "color": "#d8bea2",
+    "metadata": {
+      "id": "floorcery:variant:00138",
+      "assetId": "floorcery:expanded:compact-desk",
+      "labelKey": "ui.catalog.expansion.compact.desk",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 745
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["compact", "desk"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "shelfunit",
+    "name": "Low Open Shelving",
+    "w": 1200,
+    "d": 350,
+    "color": "#d8bea2",
+    "metadata": {
+      "id": "floorcery:variant:00139",
+      "assetId": "floorcery:expanded:low-shelving",
+      "labelKey": "ui.catalog.expansion.low.shelving",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 850
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["low", "shelving"]
+    }
+  },
+  {
+    "category": 9,
+    "type": "bench",
+    "name": "Garden Bench",
+    "w": 1600,
+    "d": 500,
+    "color": "#a38b6c",
+    "metadata": {
+      "id": "floorcery:variant:00140",
+      "assetId": "floorcery:expanded:garden-bench",
+      "labelKey": "ui.catalog.expansion.garden.bench",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 850
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["garden", "bench"]
+    }
+  }
+]

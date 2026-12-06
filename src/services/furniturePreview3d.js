@@ -1,3 +1,6 @@
+import { describeCatalogItem, placementProperties } from './catalogIndex.js';
+import { loadBundledFurniture, releaseBundledInstance } from '../furniture/models/bundledModels.js';
+import { quoteRowName } from './quoteLabels.js';
 import { loadCustomFurniture } from '../furniture/models/modelLoader.js';
 import { t, localeState } from '../i18n/index.js';
 import * as THREE from 'three';
@@ -18,6 +21,7 @@ function onEscape(e) {
 }
 function cleanupModel() {
   if (!model) return;
+  model.traverse(releaseBundledInstance);
   scene.remove(model);
 
   model = null;
@@ -46,9 +50,18 @@ export async function showFurniturePreview(item) {
     'furniture-preview-overlay fixed inset-0 z-[9999] grid place-items-center bg-zinc-950/45 p-4';
   overlay.innerHTML = `<section class="furniture-preview-dialog flex max-h-[94dvh] w-[min(580px,96vw)] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl [&_header]:flex [&_header]:items-center [&_header]:justify-between [&_header]:gap-3 [&_header]:border-b [&_header]:border-zinc-200 [&_header]:p-4 [&_header>div]:flex [&_header>div]:flex-col [&_footer]:border-t [&_footer]:border-zinc-200 [&_footer]:p-3 [&_footer]:text-center [&_footer]:text-xs [&_footer]:text-zinc-500" role="dialog" aria-modal="true" aria-label="${tr('ui.editor.furniture.3d.preview')}"><header><div><strong class="furniture-preview-name text-base font-semibold"></strong><small class="furniture-preview-size mt-1 text-xs text-zinc-500"></small></div><button type="button" class="furniture-preview-close flex size-8 items-center justify-center rounded-lg border-0 bg-zinc-100 text-xl text-zinc-600" aria-label="${tr('ui.editor.close.preview')}">×</button></header><div class="furniture-preview-canvas h-[min(440px,59vh)] min-h-[220px] w-full touch-none bg-linear-to-b from-zinc-100 to-zinc-50 [&_canvas]:block [&_canvas]:size-full"></div><footer>${tr('ui.editor.left.drag.orbits.scroll.zooms.right.drag.pans')}</footer></section>`;
   document.body.appendChild(overlay);
-  overlay.querySelector('.furniture-preview-name').textContent =
-    window.floorplanTranslate?.(item[1]) || item[1];
-  overlay.querySelector('.furniture-preview-size').textContent = `${item[2]} × ${item[3]} mm`;
+  overlay.querySelector('.furniture-preview-name').textContent = quoteRowName({ name: item[1] }, t);
+  if (item[5]?.sourceUrl) {
+    const source = document.createElement('a');
+    source.href = item[5].sourceUrl;
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+    source.className = 'ml-2 text-studio-700 underline';
+    source.textContent = 'Poly Haven · CC0';
+    overlay.querySelector('footer').append(source);
+  }
+  overlay.querySelector('.furniture-preview-size').textContent =
+    `${item[2]} × ${item[3]}${item[5]?.defaults?.h ? ' × ' + item[5].defaults.h : ''} mm`;
   const host = overlay.querySelector('.furniture-preview-canvas');
   overlay.querySelector('.furniture-preview-close').onclick = closeFurniturePreview;
   overlay.addEventListener('pointerdown', (e) => {
@@ -76,8 +89,15 @@ export async function showFurniturePreview(item) {
   try {
     const { createFurniturePreviewModel } = await import('../scenes/threeScene.js');
     if (!renderer || !overlay || requestId !== previewSequence) return;
-    const loaded =
-      item[0] === 'customglb'
+    const loaded = item[5]?.modelKey
+      ? await loadBundledFurniture({
+          ...placementProperties(describeCatalogItem(item, '')),
+          type: item[0],
+          w: item[2],
+          d: item[3],
+          color: item[4],
+        })
+      : item[0] === 'customglb'
         ? await loadCustomFurniture({
             type: 'customglb',
             w: item[2],

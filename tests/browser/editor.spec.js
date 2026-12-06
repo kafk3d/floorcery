@@ -200,7 +200,7 @@ test('compact side rails keep category placement, live property edits and undo w
   await library.getByRole('button', { name: 'Bedroom', exact: true }).hover();
   const bedroom = page.getByRole('region', { name: 'Bedroom', exact: true });
   await expect(bedroom).toBeVisible();
-  await expect(bedroom.locator('.item:visible')).toHaveCount(12);
+  await expect(bedroom.locator('.item:visible')).toHaveCount(15);
   await library.getByRole('button', { name: 'Bedroom', exact: true }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(bedroom.locator('.item').first()).toBeFocused();
@@ -547,4 +547,196 @@ test('print preview builds a scaled black-and-white sheet from the file menu and
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   expect(errors).toEqual([]);
+});
+
+test('expanded furniture, textured models, materials and paint work through live MCP and survive reload', async ({
+  page,
+}) => {
+  const errors = [],
+    assetRequests = [],
+    assetResponses = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/catalog/')) assetRequests.push(request.url());
+  });
+  page.on('response', (response) => {
+    if (new URL(response.url()).pathname.startsWith('/catalog/'))
+      assetResponses.push({ url: response.url(), status: response.status() });
+  });
+  await page.goto('/');
+  await expect(page.locator('#gFurn .furn').first()).toBeVisible();
+  expect(assetRequests).toEqual([]);
+  await page.getByRole('button', { name: 'Connect agents', exact: true }).click();
+  await page.getByRole('button', { name: 'Enable for this tab' }).click();
+  await expect(page.getByRole('button', { name: 'Agents connected', exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#agent-popover')).toHaveCount(0);
+  const client = new Client({ name: 'expanded-library-test', version: '1.0.0' });
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [resolve('mcp/server.mjs')],
+      env: { FLOORCERY_BRIDGE_CONFIG: resolve('.floorcery/test-bridge.json') },
+    }),
+  );
+  const call = async (name, args) => {
+    const response = await client.callTool({ name, arguments: args });
+    if (response.isError) throw Error(JSON.stringify(response));
+    return JSON.parse(response.content[0].text);
+  };
+  try {
+    const { sessions } = await call('list_sessions', {}),
+      sessionId = sessions.at(-1).id;
+    const before = await call('get_project', { sessionId });
+    const floorPlan = {
+      ceilingHeight: 2500,
+      walls: [
+        {
+          id: 'north',
+          start: { x: 0, y: 0 },
+          end: { x: 10000, y: 0 },
+          thickness: 180,
+          height: 2500,
+        },
+        {
+          id: 'east',
+          start: { x: 10000, y: 0 },
+          end: { x: 10000, y: 8000 },
+          thickness: 180,
+          height: 2500,
+        },
+        {
+          id: 'south',
+          start: { x: 10000, y: 8000 },
+          end: { x: 0, y: 8000 },
+          thickness: 180,
+          height: 2500,
+        },
+        { id: 'west', start: { x: 0, y: 8000 }, end: { x: 0, y: 0 }, thickness: 180, height: 2500 },
+      ],
+      rooms: [
+        {
+          id: 'studio',
+          name: 'Material studio',
+          mat: 'phwood',
+          poly: [
+            [0, 0],
+            [10000, 0],
+            [10000, 8000],
+            [0, 8000],
+          ],
+          at: [5000, 7000],
+        },
+      ],
+    };
+    const plan = await call('set_floor_plan', {
+      sessionId,
+      requestId: 'expanded-plan',
+      expectedRevision: before.revision,
+      floorPlan,
+      preserveFurniture: false,
+    });
+    const meshItems = await call('search_catalog', {
+      sessionId,
+      representation: 'mesh',
+      limit: 100,
+    });
+    expect(meshItems).toHaveLength(4);
+    const [freezer] = await call('search_catalog', {
+      sessionId,
+      query: 'freezer',
+      maxWidth: 650,
+      maxHeight: 1000,
+    });
+    expect(freezer.name).toBe('Under-counter Freezer');
+    const [upper] = await call('search_catalog', { sessionId, query: 'Wall Cabinet 600' });
+    const [base] = await call('search_catalog', { sessionId, query: 'Base Cabinet 600' });
+    const [tower] = await call('search_catalog', { sessionId, query: 'Washer and Dryer Tower' });
+    const positions = [
+      [1500, 1500],
+      [1500, 3000],
+      [5000, 3000],
+      [5000, 1000],
+    ];
+    const operations = meshItems.map((item, index) => ({
+      type: 'addFurniture',
+      catalogId: item.id,
+      id: `textured-${index}`,
+      cx: positions[index][0],
+      cy: positions[index][1],
+    }));
+    operations.push(
+      { type: 'addFurniture', catalogId: freezer.id, id: 'expanded-freezer', cx: 8000, cy: 1000 },
+      { type: 'addFurniture', catalogId: tower.id, id: 'expanded-laundry', cx: 8000, cy: 3000 },
+      { type: 'addFurniture', catalogId: upper.id, id: 'expanded-upper', cx: 8000, cy: 5500 },
+      { type: 'addFurniture', catalogId: base.id, id: 'expanded-base', cx: 8000, cy: 5500 },
+      { type: 'setProjectFinishes', finishes: { wallColor: '#b5c1ac', ceilingColor: '#f4f1eb' } },
+    );
+    await call('apply_batch', {
+      sessionId,
+      requestId: 'expanded-furniture',
+      expectedRevision: plan.revision,
+      operations,
+    });
+    const stored = await call('get_project', { sessionId });
+    expect(stored.project.furniture.find((item) => item.id === 'expanded-upper').elev).toBe(1400);
+    expect(
+      (await call('get_catalog_item', { sessionId, id: meshItems[0].id })).rights.licenseId,
+    ).toBe('CC0-1.0');
+    expect(assetRequests).toEqual([]);
+    await page.getByRole('searchbox', { name: 'Search furniture', exact: true }).fill('polyhaven');
+    await call('set_view', { sessionId, mode: '3d' });
+    await expect
+      .poll(() => assetResponses.filter((item) => item.url.endsWith('.glb')).length)
+      .toBe(4);
+    await expect
+      .poll(async () =>
+        page.evaluate(async () => {
+          const { bundledModelCacheStats } = await import('/src/furniture/models/bundledModels.js');
+          return bundledModelCacheStats();
+        }),
+      )
+      .toEqual({ entries: 4, pending: 0 });
+    expect(assetResponses.every((item) => item.status === 200)).toBe(true);
+    expect(assetRequests.filter((url) => url.includes('/materials/')).length).toBe(3);
+    await page.screenshot({ path: 'test-results/floorcery-expanded-library.png' });
+    const capture = await client.callTool({ name: 'capture_view', arguments: { sessionId } });
+    expect(capture.content[0].type).toBe('image');
+    await call('set_view', { sessionId, mode: '2d' });
+    await page
+      .getByRole('searchbox', { name: 'Search furniture', exact: true })
+      .fill('Textured Wooden Table');
+    await page.locator('#lib .item:visible .preview3d-btn').click();
+    await expect(page.getByRole('dialog', { name: 'Furniture 3D Preview' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Poly Haven · CC0' })).toHaveAttribute(
+      'href',
+      'https://polyhaven.com/a/wooden_table_02',
+    );
+    await page.getByRole('button', { name: 'Close preview', exact: true }).click();
+    await page.locator('.studio-toggle').click();
+    await page.getByText('Paint palette', { exact: true }).click();
+    await page.getByRole('button', { name: 'Muted Rose', exact: true }).click();
+    await expect
+      .poll(async () =>
+        page.evaluate(async () => {
+          const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+          return host.getProject().finishes.wallColor;
+        }),
+      )
+      .toBe('#d4b8af');
+    await page.reload();
+    await expect(page.locator('[data-fid="expanded-freezer"]')).toBeVisible();
+    const restored = await page.evaluate(async () => {
+      const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+      return host.getProject();
+    });
+    expect(restored.finishes).toEqual({ wallColor: '#d4b8af', ceilingColor: '#f4f1eb' });
+    expect(restored.rooms.studio.mat).toBe('phwood');
+    expect(
+      restored.furniture.filter((item) => item.representationId?.endsWith(':mesh-v1')),
+    ).toHaveLength(4);
+    expect(errors).toEqual([]);
+  } finally {
+    await client.close();
+  }
 });

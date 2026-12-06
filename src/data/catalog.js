@@ -1,3 +1,6 @@
+import expandedCatalog from './expandedCatalog.json' with { type: 'json' };
+import expandedMaterials from './expandedMaterials.json' with { type: 'json' };
+import bundledAssets from '../catalog/bundledAssets.json' with { type: 'json' };
 export const MATS = {
   wood: { name: 'Oak Flooring', sw: '#eedecb' },
   walnut: { name: 'Walnut Flooring', sw: '#bda188' },
@@ -1212,6 +1215,48 @@ LIB.push({
       },
     ],
   ],
+});
+Object.assign(MATS, expandedMaterials);
+for (const entry of expandedCatalog)
+  LIB[entry.category].items.push([
+    entry.type,
+    entry.name,
+    entry.w,
+    entry.d,
+    entry.color,
+    entry.metadata,
+  ]);
+const collectionDefinitions = [
+  ['wooden_table_02', 'table', 'ph-table', 'Textured Wooden Table'],
+  ['painted_wooden_chair_01', 'chair', 'ph-chair', 'Painted Wooden Chair'],
+  ['sofa_02', 'sofa', 'ph-sofa', 'Textured Two-seat Sofa'],
+  ['steel_frame_shelves_03', 'bookshelf', 'ph-shelves', 'Steel-frame Shelving'],
+];
+LIB.push({
+  cat: 'Studio collection',
+  labelKey: 'ui.catalog.collection',
+  items: collectionDefinitions.map(([key, type, slug, name], index) => {
+    const asset = bundledAssets[key],
+      [w, d, h] = asset.dimensionsMm;
+    return [
+      type,
+      name,
+      w,
+      d,
+      '#ffffff',
+      {
+        id: `floorcery:variant:0020${index + 1}`,
+        assetId: `floorcery:polyhaven:${key}`,
+        rightsId: 'floorcery:rights:polyhaven-cc0',
+        modelKey: key,
+        sourceUrl: asset.sourceUrl,
+        labelKey: `ui.catalog.expansion.${slug.replaceAll('-', '.')}`,
+        defaults: { h },
+        tags: ['textured', 'cc0', 'polyhaven'],
+        clearances: { front: 600, back: 0, left: 0, right: 0 },
+      },
+    ];
+  }),
 });
 export const typeColor = (t) => {
   for (const c of LIB) for (const i of c.items) if (i[0] === t) return i[4];

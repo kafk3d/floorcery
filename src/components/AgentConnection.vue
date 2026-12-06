@@ -75,7 +75,7 @@
         >
           {{
             $t('ui.editor.last.activity.action', {
-              action: $t(actionLabels[agentConnection.lastAction]),
+              action: $t(actionLabels[agentConnection.lastAction] || 'ui.editor.read.project'),
             })
           }}
         </p>
@@ -129,10 +129,24 @@ const open = ref(false),
 function outside(event) {
   if (open.value && !root.value?.contains(event.target)) open.value = false;
 }
-onMounted(() => document.addEventListener('pointerdown', outside, true));
-onUnmounted(() => document.removeEventListener('pointerdown', outside, true));
+function keyDown(event) {
+  if (event.key === 'Escape') open.value = false;
+}
+onMounted(() => {
+  document.addEventListener('pointerdown', outside, true);
+  document.addEventListener('keydown', keyDown);
+});
+onUnmounted(() => {
+  document.removeEventListener('pointerdown', outside, true);
+  document.removeEventListener('keydown', keyDown);
+});
 const actionLabels = {
   get_project: 'ui.editor.read.project',
+  get_project_schema: 'ui.editor.read.project',
+  get_catalog_item: 'ui.catalog.source',
+  get_estimate: 'ui.estimate',
+  set_floor_plan: 'ui.editor.apply.edits',
+  replace_project: 'ui.editor.apply.edits',
   search_catalog: 'ui.editor.search.catalog',
   apply_batch: 'ui.editor.apply.edits',
   diagnostics: 'ui.editor.check.layout',

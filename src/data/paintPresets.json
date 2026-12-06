@@ -1,0 +1,62 @@
+[
+  {
+    "id": "chalk",
+    "labelKey": "ui.paint.chalk",
+    "color": "#f4f1eb"
+  },
+  {
+    "id": "linen",
+    "labelKey": "ui.paint.linen",
+    "color": "#e3d9c8"
+  },
+  {
+    "id": "stone",
+    "labelKey": "ui.paint.stone",
+    "color": "#c7bfb1"
+  },
+  {
+    "id": "clay",
+    "labelKey": "ui.paint.clay",
+    "color": "#c4a18c"
+  },
+  {
+    "id": "sage",
+    "labelKey": "ui.paint.sage",
+    "color": "#b5c1ac"
+  },
+  {
+    "id": "olive",
+    "labelKey": "ui.paint.olive",
+    "color": "#8b987b"
+  },
+  {
+    "id": "forest",
+    "labelKey": "ui.paint.forest",
+    "color": "#465a4d"
+  },
+  {
+    "id": "mist",
+    "labelKey": "ui.paint.mist",
+    "color": "#bac8ca"
+  },
+  {
+    "id": "slate",
+    "labelKey": "ui.paint.slate",
+    "color": "#75868b"
+  },
+  {
+    "id": "graphite",
+    "labelKey": "ui.paint.graphite",
+    "color": "#505652"
+  },
+  {
+    "id": "charcoal",
+    "labelKey": "ui.paint.charcoal",
+    "color": "#303631"
+  },
+  {
+    "id": "blush",
+    "labelKey": "ui.paint.blush",
+    "color": "#d4b8af"
+  }
+]

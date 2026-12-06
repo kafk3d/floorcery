@@ -1,0 +1,17 @@
+export const expandedTypes = Object.freeze([
+  'freezer',
+  'chestfreezer',
+  'microwave',
+  'oven',
+  'cooktop',
+  'extractor',
+  'laundrytower',
+  'basecabinet',
+  'uppercabinet',
+  'tallcabinet',
+  'ottoman',
+  'console',
+  'shelfunit',
+  'showertray',
+  'bathscreen',
+]);

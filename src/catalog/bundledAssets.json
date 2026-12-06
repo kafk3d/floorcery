@@ -1,0 +1,272 @@
+{
+  "wooden_table_02": {
+    "file": "catalog/models/wooden_table_02.glb",
+    "sha256": "a53f778c5485ab30598d30ece9a2a213ee08157e7ab40b9505bde261fc54db0c",
+    "bytes": 484392,
+    "sourceUrl": "https://polyhaven.com/a/wooden_table_02",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "author": "Serhii Khromov",
+    "dimensionsMm": [1134, 706, 800],
+    "triangles": 196,
+    "sourceGltf": {
+      "include": {
+        "textures/wooden_table_02_diff_1k.jpg": {
+          "size": 178379,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_table_02/wooden_table_02_diff_1k.jpg",
+          "md5": "07075a87918208594260c86c727e4396"
+        },
+        "textures/wooden_table_02_nor_gl_1k.jpg": {
+          "size": 122129,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_table_02/wooden_table_02_nor_gl_1k.jpg",
+          "md5": "63ac7819b624149e77ae9459472ded6d"
+        },
+        "wooden_table_02.bin": {
+          "size": 7576,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/wooden_table_02/wooden_table_02.bin",
+          "md5": "a17c24e5366a0f7ad5522b88a4a9ea85"
+        },
+        "textures/wooden_table_02_arm_1k.jpg": {
+          "size": 174545,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_table_02/wooden_table_02_arm_1k.jpg",
+          "md5": "8ee06c71a226e7f53b2ba53da79a55be"
+        }
+      },
+      "size": 2687,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_table_02/wooden_table_02_1k.gltf",
+      "md5": "957c5d94784eed976cb4c6f0256a85e7"
+    },
+    "resources": {
+      "textures/wooden_table_02_diff_1k.jpg": {
+        "size": 178379,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_table_02/wooden_table_02_diff_1k.jpg",
+        "md5": "07075a87918208594260c86c727e4396"
+      },
+      "textures/wooden_table_02_nor_gl_1k.jpg": {
+        "size": 122129,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_table_02/wooden_table_02_nor_gl_1k.jpg",
+        "md5": "63ac7819b624149e77ae9459472ded6d"
+      },
+      "wooden_table_02.bin": {
+        "size": 7576,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/wooden_table_02/wooden_table_02.bin",
+        "md5": "a17c24e5366a0f7ad5522b88a4a9ea85"
+      },
+      "textures/wooden_table_02_arm_1k.jpg": {
+        "size": 174545,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_table_02/wooden_table_02_arm_1k.jpg",
+        "md5": "8ee06c71a226e7f53b2ba53da79a55be"
+      }
+    }
+  },
+  "painted_wooden_chair_01": {
+    "file": "catalog/models/painted_wooden_chair_01.glb",
+    "sha256": "97e9cbd6a619b5cfcd5dd6fce7f9bd5b642260b5ceae7b4b3b78990bb66c8ae5",
+    "bytes": 491592,
+    "sourceUrl": "https://polyhaven.com/a/painted_wooden_chair_01",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "author": "Kuutti Siitonen",
+    "dimensionsMm": [432, 540, 956],
+    "triangles": 724,
+    "sourceGltf": {
+      "include": {
+        "textures/painted_wooden_chair_01_diff_1k.jpg": {
+          "size": 168040,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_chair_01/painted_wooden_chair_01_diff_1k.jpg",
+          "md5": "94c34f4a211eec5bd30017564e09be4c"
+        },
+        "textures/painted_wooden_chair_01_nor_gl_1k.jpg": {
+          "size": 140110,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_chair_01/painted_wooden_chair_01_nor_gl_1k.jpg",
+          "md5": "5150e3034d2f69b0d7f0576955e51e3e"
+        },
+        "painted_wooden_chair_01.bin": {
+          "size": 37112,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/painted_wooden_chair_01/painted_wooden_chair_01.bin",
+          "md5": "7fd011acaef4730770108a7932191768"
+        },
+        "textures/painted_wooden_chair_01_arm_1k.jpg": {
+          "size": 144503,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_chair_01/painted_wooden_chair_01_arm_1k.jpg",
+          "md5": "2ee02ed8f2dda4303428eaf6443f928a"
+        }
+      },
+      "size": 2785,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/painted_wooden_chair_01/painted_wooden_chair_01_1k.gltf",
+      "md5": "28e739db9799cdadf820ead2b486d463"
+    },
+    "resources": {
+      "textures/painted_wooden_chair_01_diff_1k.jpg": {
+        "size": 168040,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_chair_01/painted_wooden_chair_01_diff_1k.jpg",
+        "md5": "94c34f4a211eec5bd30017564e09be4c"
+      },
+      "textures/painted_wooden_chair_01_nor_gl_1k.jpg": {
+        "size": 140110,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_chair_01/painted_wooden_chair_01_nor_gl_1k.jpg",
+        "md5": "5150e3034d2f69b0d7f0576955e51e3e"
+      },
+      "painted_wooden_chair_01.bin": {
+        "size": 37112,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/painted_wooden_chair_01/painted_wooden_chair_01.bin",
+        "md5": "7fd011acaef4730770108a7932191768"
+      },
+      "textures/painted_wooden_chair_01_arm_1k.jpg": {
+        "size": 144503,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/painted_wooden_chair_01/painted_wooden_chair_01_arm_1k.jpg",
+        "md5": "2ee02ed8f2dda4303428eaf6443f928a"
+      }
+    }
+  },
+  "sofa_02": {
+    "file": "catalog/models/sofa_02.glb",
+    "sha256": "8f0c56d6d1336832d4d9cac0421888ceee17febf37ddeaae684de1a416f97d94",
+    "bytes": 425632,
+    "sourceUrl": "https://polyhaven.com/a/sofa_02",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "author": "Kirill Sannikov",
+    "dimensionsMm": [1807, 818, 709],
+    "triangles": 2728,
+    "sourceGltf": {
+      "include": {
+        "textures/sofa_02_diff_1k.jpg": {
+          "size": 86514,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_diff_1k.jpg",
+          "md5": "0452c7d8dd3ef414d5ed3055085028a1"
+        },
+        "textures/sofa_02_arm_1k.jpg": {
+          "size": 121752,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_arm_1k.jpg",
+          "md5": "78799d978a1117ba83dbffed9af0fa33"
+        },
+        "textures/sofa_02_nor_gl_1k.jpg": {
+          "size": 139858,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_nor_gl_1k.jpg",
+          "md5": "968528a369bced172d34275dba5aebf1"
+        },
+        "sofa_02.bin": {
+          "size": 74864,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/sofa_02/sofa_02.bin",
+          "md5": "024d6f57a7c2ee7915430cd6e1c2651e"
+        }
+      },
+      "size": 4183,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/sofa_02/sofa_02_1k.gltf",
+      "md5": "ec2590dc8433a523d0fe9e507766c16f"
+    },
+    "resources": {
+      "textures/sofa_02_diff_1k.jpg": {
+        "size": 86514,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_diff_1k.jpg",
+        "md5": "0452c7d8dd3ef414d5ed3055085028a1"
+      },
+      "textures/sofa_02_arm_1k.jpg": {
+        "size": 121752,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_arm_1k.jpg",
+        "md5": "78799d978a1117ba83dbffed9af0fa33"
+      },
+      "textures/sofa_02_nor_gl_1k.jpg": {
+        "size": 139858,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/sofa_02/sofa_02_nor_gl_1k.jpg",
+        "md5": "968528a369bced172d34275dba5aebf1"
+      },
+      "sofa_02.bin": {
+        "size": 74864,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/sofa_02/sofa_02.bin",
+        "md5": "024d6f57a7c2ee7915430cd6e1c2651e"
+      }
+    }
+  },
+  "steel_frame_shelves_03": {
+    "file": "catalog/models/steel_frame_shelves_03.glb",
+    "sha256": "6ecb5a6aa4aa64df5649a5fa062f1cf31751b6806f27d94b93b09640837d9578",
+    "bytes": 3559528,
+    "sourceUrl": "https://polyhaven.com/a/steel_frame_shelves_03",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "author": "Ulan Cabanilla",
+    "dimensionsMm": [2351, 721, 2312],
+    "triangles": 8396,
+    "sourceGltf": {
+      "include": {
+        "textures/steel_frame_shelves_03_drawers_arm_1k.jpg": {
+          "size": 543122,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_03/steel_frame_shelves_03_drawers_arm_1k.jpg",
+          "md5": "7316de210ab4f9b762e0aced9fe6ba20"
+        },
+        "textures/steel_frame_shelves_03_diff_1k.jpg": {
+          "size": 375274,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_03/steel_frame_shelves_03_diff_1k.jpg",
+          "md5": "b3618cb3cb90a8c1539604b45941f2cb"
+        },
+        "steel_frame_shelves_03.bin": {
+          "size": 259368,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/steel_frame_shelves_03/steel_frame_shelves_03.bin",
+          "md5": "2e253fa77e783e48fe1b09fb0e371a8f"
+        },
+        "textures/steel_frame_shelves_03_drawers_nor_gl_1k.jpg": {
+          "size": 487786,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_03/steel_frame_shelves_03_drawers_nor_gl_1k.jpg",
+          "md5": "912c158eb332ed3d59c2727c083978d1"
+        },
+        "textures/steel_frame_shelves_03_arm_1k.jpg": {
+          "size": 719712,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_03/steel_frame_shelves_03_arm_1k.jpg",
+          "md5": "960ad4572f3f43ed5a8783c06a70164f"
+        },
+        "textures/steel_frame_shelves_03_drawers_diff_1k.jpg": {
+          "size": 663476,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_03/steel_frame_shelves_03_drawers_diff_1k.jpg",
+          "md5": "0e132ec1c91856326b0e286d4c5b307d"
+        },
+        "textures/steel_frame_shelves_03_nor_gl_1k.jpg": {
+          "size": 504726,
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_03/steel_frame_shelves_03_nor_gl_1k.jpg",
+          "md5": "e1f11e6173107c6d2046f233b94da2e0"
+        }
+      },
+      "size": 9767,
+      "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/steel_frame_shelves_03/steel_frame_shelves_03_1k.gltf",
+      "md5": "e389462d732290668ee1e33475afcd8d"
+    },
+    "resources": {
+      "textures/steel_frame_shelves_03_drawers_arm_1k.jpg": {
+        "size": 543122,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_03/steel_frame_shelves_03_drawers_arm_1k.jpg",
+        "md5": "7316de210ab4f9b762e0aced9fe6ba20"
+      },
+      "textures/steel_frame_shelves_03_diff_1k.jpg": {
+        "size": 375274,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_03/steel_frame_shelves_03_diff_1k.jpg",
+        "md5": "b3618cb3cb90a8c1539604b45941f2cb"
+      },
+      "steel_frame_shelves_03.bin": {
+        "size": 259368,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/steel_frame_shelves_03/steel_frame_shelves_03.bin",
+        "md5": "2e253fa77e783e48fe1b09fb0e371a8f"
+      },
+      "textures/steel_frame_shelves_03_drawers_nor_gl_1k.jpg": {
+        "size": 487786,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_03/steel_frame_shelves_03_drawers_nor_gl_1k.jpg",
+        "md5": "912c158eb332ed3d59c2727c083978d1"
+      },
+      "textures/steel_frame_shelves_03_arm_1k.jpg": {
+        "size": 719712,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_03/steel_frame_shelves_03_arm_1k.jpg",
+        "md5": "960ad4572f3f43ed5a8783c06a70164f"
+      },
+      "textures/steel_frame_shelves_03_drawers_diff_1k.jpg": {
+        "size": 663476,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_03/steel_frame_shelves_03_drawers_diff_1k.jpg",
+        "md5": "0e132ec1c91856326b0e286d4c5b307d"
+      },
+      "textures/steel_frame_shelves_03_nor_gl_1k.jpg": {
+        "size": 504726,
+        "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/steel_frame_shelves_03/steel_frame_shelves_03_nor_gl_1k.jpg",
+        "md5": "e1f11e6173107c6d2046f233b94da2e0"
+      }
+    }
+  }
+}

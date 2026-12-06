@@ -86,7 +86,24 @@
           <input
             type="color"
             v-model="wallColor"
-            @input="emit3d"
+            @change="applyProjectFinishes({ wallColor })"
+          />
+        </label>
+        <details>
+          <summary class="cursor-pointer text-xs text-mute">
+            {{ $t('ui.materials.paint.palette') }}
+          </summary>
+          <PaintPalette
+            :model-value="wallColor"
+            @update:model-value="(value) => applyProjectFinishes({ wallColor: value })"
+          />
+        </details>
+        <label>
+          {{ $t('ui.studio.ceiling.color') }}
+          <input
+            type="color"
+            v-model="ceilingColor"
+            @change="applyProjectFinishes({ ceilingColor })"
           />
         </label>
         <label>
@@ -194,6 +211,9 @@
 <script setup>
 import { sunStudy } from '../stores/sunStudy.js';
 import AppIcon from './AppIcon.vue';
+import PaintPalette from './PaintPalette.vue';
+import { defaultFinishes } from '../materials/projectFinishes.js';
+import { getEditorHost } from '../services/editorHost.js';
 import { quoteRowName } from '../services/quoteLabels.js';
 import EstimatePanel from './EstimatePanel.vue';
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
@@ -215,7 +235,8 @@ const expanded = ref(false),
   tool = ref('translate'),
   quality = ref('medium'),
   lighting = ref('day'),
-  wallColor = ref('#f4f1eb'),
+  wallColor = ref(defaultFinishes.wallColor),
+  ceilingColor = ref(defaultFinishes.ceilingColor),
   furnitureColor = ref('#b8c3ab'),
   frameColor = ref('#c8ab8d'),
   finish = ref('wood'),
@@ -240,6 +261,8 @@ const currency = (v) => formatCurrency(v, localeState.locale, estimate.value.cur
 const update = () => {
   revision.value++;
   versions.value = manager.list();
+  wallColor.value = editor?.state.finishes?.wallColor || defaultFinishes.wallColor;
+  ceilingColor.value = editor?.state.finishes?.ceilingColor || defaultFinishes.ceilingColor;
 };
 onMounted(async () => {
   await nextTick();
@@ -259,6 +282,24 @@ function emit3d() {
       },
     }),
   );
+}
+async function applyProjectFinishes(patch) {
+  try {
+    const host = await getEditorHost();
+    await host.applyBatch({
+      requestId: crypto.randomUUID(),
+      expectedRevision: host.getRevision(),
+      label: 'Update paint finishes',
+      operations: [
+        {
+          type: 'setProjectFinishes',
+          finishes: { ...defaultFinishes, ...host.getProject().finishes, ...patch },
+        },
+      ],
+    });
+  } catch {
+    message.value = tr('ui.quote.error');
+  }
 }
 function applyFinish() {
   const id = editor?.ui.sel?.kind === 'room' ? editor.ui.sel.id : null;

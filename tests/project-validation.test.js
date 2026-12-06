@@ -34,5 +34,8 @@ test('browser and hosted commands prepare the same atomic batch without mutating
 });
 test('catalog exposes stable unique asset identities alongside compatible local IDs', () => {
   assert.equal(new Set(catalog.map((item) => item.assetId)).size, catalog.length);
-  assert.ok(catalog.every((item) => item.version === 1 && item.license === 'MIT'));
+  assert.ok(
+    catalog.every((item) => item.version === 1 && ['MIT', 'CC0-1.0'].includes(item.license)),
+  );
+  assert.equal(catalog.filter((item) => item.license === 'CC0-1.0').length, 4);
 });

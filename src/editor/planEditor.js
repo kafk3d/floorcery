@@ -1,6 +1,13 @@
+import { expandedFloorPatterns } from '../materials/floorPatterns.js';
+import { expandedPlanSymbol } from '../furniture/models/expandedSymbols.js';
 import { registerEditorHost } from '../services/editorHost.js';
 import { validateProject } from '../services/projectValidation.js';
-import { catalog } from '../services/catalogIndex.js';
+import {
+  catalog,
+  describeCatalogItem,
+  placementProperties,
+  catalogLabelKey,
+} from '../services/catalogIndex.js';
 import { sourceEnglish, localeState } from '../i18n/index.js';
 import { authorizeExport } from '../services/exportAccess.js';
 import { createProjectQuote, projectQuoteSettings } from '../estimates/quoteEngine.js';
@@ -611,6 +618,7 @@ function buildDefs() {
   ) => `<pattern id="m-${id}" patternUnits="userSpaceOnUse" width="${size}" height="${size}">
       <rect width="${size}" height="${size}" fill="${base}"/><path d="M0 0H${size}M0 0V${size}" stroke="${line}" stroke-width="8"/></pattern>`;
   $('#defs').innerHTML =
+    expandedFloorPatterns() +
     plank('wood', isHand ? '#f2e5d5' : '#eedecb', isHand ? '#ddcbb6' : '#d8c2aa') +
     plank('walnut', isHand ? '#c7b29c' : '#bda188', isHand ? '#a8947e' : '#9d8169') +
     tile('tile800', 800, isHand ? '#f7f4ed' : '#f6f3ed', isHand ? '#e3dcd1' : '#e5dfd5') +
@@ -2185,6 +2193,8 @@ function defaultFurnSVG(t, w, d, c, f = null) {
 }
 
 function furnSVG(t, w, d, c, f = null) {
+  const expanded = expandedPlanSymbol(t, w, d, c);
+  if (expanded) return expanded;
   if (editorPreferences.renderStyle === 'handDrawn') {
     return handDrawnFurnSVG(t, w, d, c, f);
   }
@@ -2757,7 +2767,7 @@ function overviewPanel() {
   const matRows = Object.entries(byMat)
     .map(([m, a]) => {
       const c = floorQuote.find((row) => row.materialId === m)?.total ?? null;
-      return `<tr><td><span class="sw mr-1.5 inline-block size-3 rounded-sm border border-black/10 align-middle" style="background:${MATS[m].sw}"></span>${T({ 'Oak Flooring': 'ui.room.flooring.oak', 'Walnut Flooring': 'ui.room.flooring.walnut', '300 Anti-slip Tile': 'ui.room.flooring.antislip', '800 Tile': 'ui.room.flooring.tile800', '600 Tile': 'ui.room.flooring.tile600', Marble: 'ui.materials.floor.marble', Terrazzo: 'ui.materials.floor.terrazzo', 'Wall-to-wall Carpet': 'ui.materials.floor.carpet' }[MATS[m].name] || MATS[m].name)}</td><td class="r text-right">${fmt(a, 1)} m²</td><td class="r text-right">${money(c)}</td></tr>`;
+      return `<tr><td><span class="sw mr-1.5 inline-block size-3 rounded-sm border border-black/10 align-middle" style="background:${MATS[m].sw}"></span>${T({ 'Oak Flooring': 'ui.room.flooring.oak', 'Walnut Flooring': 'ui.room.flooring.walnut', '300 Anti-slip Tile': 'ui.room.flooring.antislip', '800 Tile': 'ui.room.flooring.tile800', '600 Tile': 'ui.room.flooring.tile600', Marble: 'ui.materials.floor.marble', Terrazzo: 'ui.materials.floor.terrazzo', 'Wall-to-wall Carpet': 'ui.materials.floor.carpet' }[MATS[m].name] || `ui.materials.floor.${m}`)}</td><td class="r text-right">${fmt(a, 1)} m²</td><td class="r text-right">${money(c)}</td></tr>`;
     })
     .join('');
   const dem = state.demolished.map((id) => WALLS[+id.slice(1)]);
@@ -2911,7 +2921,7 @@ function roomPanel(r) {
   const mats = Object.entries(MATS)
     .map(
       ([k, m]) =>
-        `<button class="mat ${k === st.mat ? 'on' : ''} flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-paper p-2 text-left text-xs hover:bg-sheet [&.on]:border-studio-600 [&.on]:ring-1 [&.on]:ring-studio-100 [&_i]:size-7 [&_i]:shrink-0 [&_i]:rounded-md [&_i]:border [&_i]:border-black/10 [&_small]:block [&_small]:text-mute" data-mat="${k}"><i style="background:${m.sw}"></i><span>${nm(m.name)}</span></button>`,
+        `<button class="mat ${k === st.mat ? 'on' : ''} flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-paper p-2 text-left text-xs hover:bg-sheet [&.on]:border-studio-600 [&.on]:ring-1 [&.on]:ring-studio-100 [&_i]:size-7 [&_i]:shrink-0 [&_i]:rounded-md [&_i]:border [&_i]:border-black/10 [&_small]:block [&_small]:text-mute" data-mat="${k}"><i style="background:${m.sw}"></i><span>${Object.hasOwn(m, 'pattern') ? T(`ui.materials.floor.${k}`) : nm(m.name)}</span></button>`,
     )
     .join('');
   return `<section><h3>${tr('ui.rooms.2')}</h3>
@@ -3126,6 +3136,10 @@ function bindWallPanel(index) {
 }
 
 function furnPanel(f) {
+  const variant = catalog.find(
+    (item) =>
+      item.id === f.catalogItemId && item.type === f.type && item.version === f.catalogVersion,
+  );
   return `<section><h3>${T('ui.furniture.properties')}</h3>
     <div class="${formClass}">
       <label class="full col-span-full">${T('ui.prop.name')}<input id="fName" value="${esc(nm(f.name))}"></label>
@@ -3138,6 +3152,8 @@ function furnPanel(f) {
       ${extraFurnFields(f)}
     </div>
     <div class="[margin-top:8px] muted text-xs leading-relaxed text-mute" >${T('ui.prop.footprint')} ${areaUnit((f.w * f.d) / 1e6)}</div>
+    ${variant ? `<p class="mt-2 text-xs leading-relaxed text-mute">${T('ui.catalog.generic.dimensions')}</p>` : ''}
+    ${variant?.sourceUrl ? `<a class="text-xs text-studio-700 underline" href="${esc(variant.sourceUrl)}" target="_blank" rel="noopener noreferrer">${T('ui.catalog.source')} · Poly Haven · CC0</a>` : ''}
     <div class="${actionsClass}">
       <button class="${btnClass}" id="aRot">${T('ui.prop.rotate.90')}</button><button class="${btnClass}" id="aDup">${T('ui.keyboard.copy.description')}</button>${f.type.startsWith('window') || f.type.startsWith('door') ? `<button class="${btnClass} primary" id="embedWin">${T('ui.prop.embed.wall')}</button>` : ''}
       <button class="${btnClass}" id="aTop">${T('ui.prop.bring.to.front')}</button><button class="${btnClass}" id="aBot">${T('ui.prop.send.to.back')}</button>
@@ -3435,12 +3451,7 @@ function addItem(it, x, y) {
   const [type, name, w, d, color, modelAssetId] = it,
     f = F(type, name, Math.round(x / 10) * 10, Math.round(y / 10) * 10, w, d, 0, color);
   if (type === 'customglb') f.modelAssetId = modelAssetId;
-  else if (modelAssetId?.id)
-    Object.assign(f, {
-      catalogItemId: modelAssetId.id,
-      catalogVersion: 1,
-      representationId: `${modelAssetId.id}:procedural-v1`,
-    });
+  else if (modelAssetId?.id) Object.assign(f, placementProperties(describeCatalogItem(it, '')));
   if (balconyPresets[type]) {
     const preset = balconyPresets[type],
       id = uid(),
@@ -4515,19 +4526,20 @@ function buildLib() {
     glbBtn +
     LIB.map(
       (c, ci) =>
-        `<details class="lib-accordion group/section border-b border-line" data-group="${ci}" ${hasPreviousGroups ? (previouslyOpen.includes(ci) ? 'open' : '') : ci === 0 ? 'open' : ''}><summary class="lib-accordion-header flex h-10 list-none cursor-pointer items-center gap-2.5 bg-paper px-4 text-[13px] font-medium text-ink transition-colors hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="lib-accordion-arrow inline-block size-1.5 -rotate-45 border-r border-b border-faint transition-transform group-open/section:rotate-45 motion-reduce:transition-none" aria-hidden="true"></span><span class="lib-accordion-title min-w-0 flex-1">${esc(nm(c.cat))}</span><span class="lib-accordion-count font-mono text-[11px] text-faint tabular-nums">${c.items.length}</span></summary><div class="lib-grid grid grid-cols-2 gap-1.5 px-3 pt-0.5 pb-3 max-[1100px]:grid-cols-3">${c.items
+        `<details class="lib-accordion group/section border-b border-line" data-group="${ci}" ${hasPreviousGroups ? (previouslyOpen.includes(ci) ? 'open' : '') : ci === 0 ? 'open' : ''}><summary class="lib-accordion-header flex h-10 list-none cursor-pointer items-center gap-2.5 bg-paper px-4 text-[13px] font-medium text-ink transition-colors hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="lib-accordion-arrow inline-block size-1.5 -rotate-45 border-r border-b border-faint transition-transform group-open/section:rotate-45 motion-reduce:transition-none" aria-hidden="true"></span><span class="lib-accordion-title min-w-0 flex-1">${esc(c.labelKey ? T(c.labelKey) : nm(c.cat))}</span><span class="lib-accordion-count font-mono text-[11px] text-faint tabular-nums">${c.items.length}</span></summary><div class="lib-grid grid grid-cols-2 gap-1.5 px-3 pt-0.5 pb-3 max-[1100px]:grid-cols-3">${c.items
           .map((it, ii) => {
             const [t, n, w, d, col] = it,
               pad = Math.max(w, d) * 0.1;
-            return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-0.5 rounded-lg border border-line bg-paper px-2 pt-2 pb-2.5 transition-[border-color,box-shadow] hover:border-rule hover:shadow-float focus-visible:border-studio-600 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(nm(n) + ' ' + t)}" aria-label="${esc(nm(n))}" title="${T('ui.catalog.add.hint')}">
+            return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-0.5 rounded-lg border border-line bg-paper px-2 pt-2 pb-2.5 transition-[border-color,box-shadow] hover:border-rule hover:shadow-float focus-visible:border-studio-600 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(nm(n) + ' ' + t + ' ' + (it[5]?.tags || []).join(' '))}" aria-label="${esc(nm(n))}" title="${T('ui.catalog.add.hint')}">
       <div class="item-preview relative flex h-[58px] w-full items-center justify-center p-0.5 [&>svg]:block [&>svg]:size-full [&>svg]:max-h-[52px] [&>svg]:overflow-hidden">
-        <svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col)}</svg>
-        <button type="button" class="preview3d-btn absolute top-0 right-0 z-10 inline-flex items-center gap-1 rounded-md border border-line bg-paper/95 px-1.5 py-1 text-xs text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" title="${T('ui.catalog.preview.tooltip')}" aria-label="${T('ui.catalog.preview.tooltip')} ${esc(window.floorplanTranslate?.(`ui.catalog.item.${ci}.${ii}`) ?? nm(n))}">
+        <svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col, it[5]?.defaults)}</svg>
+        <button type="button" class="preview3d-btn absolute top-0 right-0 z-10 inline-flex items-center gap-1 rounded-md border border-line bg-paper/95 px-1.5 py-1 text-xs text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" title="${T('ui.catalog.preview.tooltip')}" aria-label="${T('ui.catalog.preview.tooltip')} ${esc(window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n))}">
           <svg class="preview3d-icon shrink-0 text-current" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
           <span>3D</span>
         </button>
       </div>
-      <b class="item-name mt-1 line-clamp-2 text-center text-[12px] leading-snug font-medium text-ink">${esc(window.floorplanTranslate?.(`ui.catalog.item.${ci}.${ii}`) ?? nm(n))}</b>
+      <b class="item-name mt-1 line-clamp-2 text-center text-[12px] leading-snug font-medium text-ink">${esc(window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n))}</b>
+      ${it[5]?.modelKey ? `<span class="text-[10px] text-studio-700">${T('ui.catalog.mesh')}</span>` : ''}
       <small class="item-dim font-mono text-[10.5px] text-faint tabular-nums">${w} × ${d}</small>
     </div>`;
           })

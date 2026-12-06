@@ -2,7 +2,12 @@ import { z } from 'zod';
 import { estimateSettingsWriteSchema, quoteReadSchema } from '../catalog/contracts.js';
 import { rightsRecords } from '../catalog/rights.js';
 import { createProjectQuote } from '../estimates/quoteEngine.js';
-import { resolveCatalogItem } from '../services/catalogIndex.js';
+import { projectFinishesSchema } from '../materials/projectFinishes.js';
+import {
+  resolveCatalogItem,
+  placementProperties,
+  searchCatalog,
+} from '../services/catalogIndex.js';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.js';
 import { collectPlanIssues, chooseIssueSummary } from './planDiagnostics.js';
 import { furniturePropertyFields, applyFurnitureProperties } from '../models/furnitureSpec.js';
@@ -53,6 +58,7 @@ const furniturePatch = z
     fixtures: z.boolean().optional(),
     handles: z.boolean().optional(),
     topColor: color.optional(),
+    drawers: z.boolean().optional(),
   })
   .strict();
 export const batchSchema = z
@@ -64,6 +70,9 @@ export const batchSchema = z
       .array(
         z.discriminatedUnion('type', [
           ...geometryOperations,
+          z
+            .object({ type: z.literal('setProjectFinishes'), finishes: projectFinishesSchema })
+            .strict(),
           z
             .object({
               type: z.literal('setEstimateSettings'),
@@ -156,6 +165,7 @@ const capabilities = [
   'undo',
   'estimates',
   'quoteSnapshots',
+  'projectFinishes',
 ];
 export function getProjectSchema() {
   return {
@@ -183,6 +193,10 @@ export function prepareBatch(input, project, catalog, materials) {
   const next = plain(project),
     created = [];
   for (const operation of batch.operations) {
+    if (operation.type === 'setProjectFinishes') {
+      next.finishes = operation.finishes;
+      continue;
+    }
     if (operation.type === 'saveQuote') continue;
     if (operation.type === 'setEstimateSettings') {
       next.estimateSettings = operation.settings;
@@ -199,9 +213,7 @@ export function prepareBatch(input, project, catalog, materials) {
       next.furniture.push({
         id: objectId,
         type: item.type,
-        catalogItemId: item.id,
-        catalogVersion: item.version,
-        representationId: item.representationId,
+        ...placementProperties(item),
         name: item.name,
         cx: operation.cx,
         cy: operation.cy,
@@ -343,14 +355,11 @@ export function createEditorApi({
         materials: plain(materials),
       };
     },
-    search_catalog({ query = '', limit = 30 } = {}) {
-      const filter = String(query).toLowerCase();
-      return getCatalog()
-        .filter((item) =>
-          `${item.name} ${item.type} ${item.category}`.toLowerCase().includes(filter),
-        )
-        .slice(0, Math.max(1, Math.min(100, Number(limit) || 30)))
-        .map((item) => ({ ...item, properties: fieldsFor(item) }));
+    search_catalog(input = {}) {
+      return searchCatalog(getCatalog(), input).map((item) => ({
+        ...item,
+        properties: fieldsFor({ ...item, ...item.defaults }),
+      }));
     },
     get_catalog_item({ id }) {
       const item = resolveCatalogItem(getCatalog(), id);
@@ -358,7 +367,7 @@ export function createEditorApi({
       return plain({
         ...item,
         rights: rightsRecords[item.rightsId] || null,
-        properties: fieldsFor(item),
+        properties: fieldsFor({ ...item, ...item.defaults }),
       });
     },
     get_estimate(input = {}) {

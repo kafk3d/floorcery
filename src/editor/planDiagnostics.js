@@ -1,5 +1,7 @@
 import {
   checkFurnitureCollision,
+  furnitureSharesHeight,
+  furnitureVerticalRange,
   excludedFurniture,
   polygonForFurniture,
   polygonForWall,
@@ -57,7 +59,13 @@ export function collectPlanIssues(
       const a = objects[i],
         b = objects[j],
         key = `f:${[String(a.id), String(b.id)].sort().join('|')}`;
-      if (seen.has(key)) continue;
+      if (
+        seen.has(key) ||
+        !furnitureSharesHeight(a, b) ||
+        furnitureVerticalRange(a)[0] >= 1200 ||
+        furnitureVerticalRange(b)[0] >= 1200
+      )
+        continue;
       const dx = Math.abs(a.cx - b.cx),
         dy = Math.abs(a.cy - b.cy);
       const horizontalFacing = dy < (a.d + b.d) / 2 && dx >= (a.w + b.w) / 2;

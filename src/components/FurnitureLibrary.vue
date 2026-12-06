@@ -16,6 +16,7 @@
       'door',
       'fence',
       'house',
+      'sofa',
       'box',
     ]"
     flyout-class="[&_.lib-accordion:not([data-panel-active])]:hidden [&_.lib-accordion>summary]:hidden [&_.lib-grid]:grid-cols-2 [&_.f5-manager-btn]:hidden [&_.hint]:hidden"

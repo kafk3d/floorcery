@@ -1,6 +1,31 @@
 import { isWindow, isStandardWindow, windowSpec } from '../architecture/core/windowSpec.js';
 
 export const heightDefaults = {
+  chair: 900,
+  bookshelf: 1800,
+  bed: 1050,
+  sofa: 850,
+  cornersofa: 850,
+  vanity: 850,
+  washer: 850,
+  dryer: 850,
+  dishwasher: 850,
+  bench: 850,
+  freezer: 1860,
+  chestfreezer: 850,
+  microwave: 280,
+  oven: 600,
+  cooktop: 50,
+  extractor: 700,
+  laundrytower: 1700,
+  basecabinet: 860,
+  uppercabinet: 720,
+  tallcabinet: 2200,
+  ottoman: 450,
+  console: 800,
+  shelfunit: 1800,
+  showertray: 60,
+  bathscreen: 2000,
   desk: 745,
   table: 750,
   roundtable: 750,
@@ -69,13 +94,38 @@ export function furniturePropertyFields(f, { ceilingHeight = 2800 } = {}) {
         'height',
       ),
     );
-  if (['pipe', 'radiator', 'accesspanel'].includes(f.type))
+  if (
+    [
+      'pipe',
+      'radiator',
+      'accesspanel',
+      'uppercabinet',
+      'microwave',
+      'oven',
+      'cooktop',
+      'extractor',
+      'bathscreen',
+    ].includes(f.type)
+  )
     fields.push(
       field(
         'elev',
         0,
         6000,
-        f.elev ?? (f.type === 'radiator' ? 150 : f.type === 'accesspanel' ? 300 : 200),
+        f.elev ??
+          (f.type === 'radiator'
+            ? 150
+            : f.type === 'accesspanel'
+              ? 300
+              : ['uppercabinet', 'extractor'].includes(f.type)
+                ? 1400
+                : ['microwave', 'cooktop'].includes(f.type)
+                  ? 860
+                  : f.type === 'oven'
+                    ? 100
+                    : f.type === 'bathscreen'
+                      ? 0
+                      : 200),
       ),
     );
   if (f.type === 'pipe')
@@ -83,6 +133,7 @@ export function furniturePropertyFields(f, { ceilingHeight = 2800 } = {}) {
       field('count', 1, 8, f.count ?? 2, 'count', 1),
       toggle('vertical', f.vertical !== false),
     );
+  if (f.type === 'basecabinet') fields.push(toggle('drawers', f.drawers === true));
   if (f.type === 'fridge') fields.push(toggle('integrated', f.integrated === true));
   if (f.type === 'shower') fields.push(toggle('enclosure', f.enclosure !== false));
   if (f.type === 'stove') fields.push(toggle('hood', f.hood !== false));

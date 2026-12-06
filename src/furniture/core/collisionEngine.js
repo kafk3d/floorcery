@@ -1,3 +1,4 @@
+import { heightDefaults, furnitureHeight } from '../../models/furnitureSpec.js';
 const EPS = 1e-7;
 export const excludedFurniture = (f) =>
   /^(window|door|wall)/.test(f.type || '') ||
@@ -74,13 +75,23 @@ export function polygonDistance(a, b) {
         best = Math.min(best, pointSegmentDistance(pt, q[i], q[(i + 1) % q.length]));
   return best;
 }
+export function furnitureVerticalRange(f) {
+  const bottom = Number.isFinite(f.elev) ? f.elev : 0;
+  const known = Number.isFinite(f.h) || Object.hasOwn(heightDefaults, f.type);
+  return [bottom, known ? bottom + furnitureHeight(f) : Infinity];
+}
+export function furnitureSharesHeight(a, b) {
+  const [a0, a1] = furnitureVerticalRange(a),
+    [b0, b1] = furnitureVerticalRange(b);
+  return Math.min(a1, b1) - Math.max(a0, b0) > EPS;
+}
 export function checkFurnitureCollision(f, furniture = [], walls = [], options = {}) {
   if (!f || excludedFurniture(f)) return [];
   const gap = Math.max(0, Number(options.clearance ?? f.smart?.clearance ?? 600));
   const footprint = polygonForFurniture(f),
     result = [];
   for (const other of furniture) {
-    if (other.id === f.id || excludedFurniture(other)) continue;
+    if (other.id === f.id || excludedFurniture(other) || !furnitureSharesHeight(f, other)) continue;
     const target = polygonForFurniture(other),
       overlap = overlapSAT(footprint, target);
     const distance = overlap ? 0 : polygonDistance(footprint, target);

@@ -3,6 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { batchSchema, replaceProjectSchema, setFloorPlanSchema } from '../src/editor/editorApi.js';
+import { catalogSearchSchema } from '../src/services/catalogIndex.js';
 import { quoteReadSchema } from '../src/catalog/contracts.js';
 import { configPath } from './bridge.mjs';
 
@@ -78,7 +79,7 @@ register(
 register(
   'search_catalog',
   'Find built-in furniture by English type, name or category. Use the returned catalogId when adding furniture.',
-  { query: z.string().max(120).default(''), limit: z.number().int().min(1).max(100).default(30) },
+  catalogSearchSchema.shape,
   true,
 );
 register(

@@ -1,0 +1,158 @@
+{
+  "oakwhite": {
+    "id": "floorcery:material:oakwhite",
+    "version": 1,
+    "name": "Whitewashed Oak",
+    "sw": "#e7e1d5",
+    "pattern": "wood",
+    "sx": 1.8,
+    "sy": 0.36,
+    "rough": 0.65,
+    "rightsId": "floorcery:rights:builtin-mit"
+  },
+  "oakhoney": {
+    "id": "floorcery:material:oakhoney",
+    "version": 1,
+    "name": "Honey Oak",
+    "sw": "#cbaa76",
+    "pattern": "wood",
+    "sx": 1.8,
+    "sy": 0.36,
+    "rough": 0.55,
+    "rightsId": "floorcery:rights:builtin-mit"
+  },
+  "oaksmoked": {
+    "id": "floorcery:material:oaksmoked",
+    "version": 1,
+    "name": "Smoked Oak",
+    "sw": "#76634f",
+    "pattern": "wood",
+    "sx": 1.8,
+    "sy": 0.36,
+    "rough": 0.55,
+    "rightsId": "floorcery:rights:builtin-mit"
+  },
+  "bamboo": {
+    "id": "floorcery:material:bamboo",
+    "version": 1,
+    "name": "Natural Bamboo",
+    "sw": "#d8c99e",
+    "pattern": "wood",
+    "sx": 1.2,
+    "sy": 0.24,
+    "rough": 0.55,
+    "rightsId": "floorcery:rights:builtin-mit"
+  },
+  "slate": {
+    "id": "floorcery:material:slate",
+    "version": 1,
+    "name": "Charcoal Slate",
+    "sw": "#5b625e",
+    "pattern": "tile600",
+    "sx": 0.6,
+    "sy": 0.6,
+    "rough": 0.85,
+    "rightsId": "floorcery:rights:builtin-mit"
+  },
+  "sandstone": {
+    "id": "floorcery:material:sandstone",
+    "version": 1,
+    "name": "Sandstone Tile",
+    "sw": "#d4c3a3",
+    "pattern": "tile600",
+    "sx": 0.6,
+    "sy": 0.6,
+    "rough": 0.8,
+    "rightsId": "floorcery:rights:builtin-mit"
+  },
+  "terracotta": {
+    "id": "floorcery:material:terracotta",
+    "version": 1,
+    "name": "Terracotta Tile",
+    "sw": "#be8266",
+    "pattern": "tile600",
+    "sx": 0.3,
+    "sy": 0.3,
+    "rough": 0.85,
+    "rightsId": "floorcery:rights:builtin-mit"
+  },
+  "concrete": {
+    "id": "floorcery:material:concrete",
+    "version": 1,
+    "name": "Soft Gray Concrete",
+    "sw": "#b1b2ac",
+    "pattern": "concrete",
+    "sx": 1,
+    "sy": 1,
+    "rough": 0.95,
+    "rightsId": "floorcery:rights:builtin-mit"
+  },
+  "microcement": {
+    "id": "floorcery:material:microcement",
+    "version": 1,
+    "name": "Warm Microcement",
+    "sw": "#cbc3b7",
+    "pattern": "concrete",
+    "sx": 1,
+    "sy": 1,
+    "rough": 0.9,
+    "rightsId": "floorcery:rights:builtin-mit"
+  },
+  "carpetgray": {
+    "id": "floorcery:material:carpetgray",
+    "version": 1,
+    "name": "Gray Carpet",
+    "sw": "#9b9e99",
+    "pattern": "carpet",
+    "sx": 0.3,
+    "sy": 0.3,
+    "rough": 1,
+    "rightsId": "floorcery:rights:builtin-mit"
+  },
+  "carpetsage": {
+    "id": "floorcery:material:carpetsage",
+    "version": 1,
+    "name": "Sage Carpet",
+    "sw": "#a7b3a0",
+    "pattern": "carpet",
+    "sx": 0.3,
+    "sy": 0.3,
+    "rough": 1,
+    "rightsId": "floorcery:rights:builtin-mit"
+  },
+  "tilecharcoal": {
+    "id": "floorcery:material:tilecharcoal",
+    "version": 1,
+    "name": "Charcoal Porcelain",
+    "sw": "#555d58",
+    "pattern": "tile600",
+    "sx": 0.6,
+    "sy": 0.6,
+    "rough": 0.4,
+    "rightsId": "floorcery:rights:builtin-mit"
+  },
+  "phwood": {
+    "id": "floorcery:material:phwood",
+    "version": 1,
+    "name": "Scanned Wood Floor",
+    "sw": "#a38462",
+    "pattern": "wood",
+    "sx": 2,
+    "sy": 2,
+    "rough": 0.75,
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "assetKey": "wood_floor"
+  },
+  "phconcrete": {
+    "id": "floorcery:material:phconcrete",
+    "version": 1,
+    "name": "Scanned Concrete Floor",
+    "sw": "#b2afa7",
+    "pattern": "concrete",
+    "sx": 2,
+    "sy": 2,
+    "rough": 1,
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "assetKey": "concrete_floor_01"
+  }
+}

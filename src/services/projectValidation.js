@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { projectFinishesSchema } from '../materials/projectFinishes.js';
 import { createProjectQuote } from '../estimates/quoteEngine.js';
 import { estimateSettingsSchema, savedQuoteSchema, identifier } from '../catalog/contracts.js';
 import {
@@ -98,6 +99,7 @@ export const projectSchema = z
       .max(2000)
       .optional(),
     site: siteSchema.optional(),
+    finishes: projectFinishesSchema.optional(),
     estimateSettings: estimateSettingsSchema.optional(),
     quoteSnapshots: z.array(savedQuoteSchema).max(10).optional(),
   })

@@ -96,3 +96,7 @@ This public repository contains the open-source editor and local MCP. The hosted
 Floorcery is a fork of [ecy88214/FloorPlan-3D-OpenSource](https://github.com/ecy88214/FloorPlan-3D-OpenSource), originally inspired by [wy51ai/floorplan-3d](https://github.com/wy51ai/floorplan-3d). The original [MIT license](LICENSE) and copyright notice are preserved. Third-party assets retain their own licenses.
 
 Catalog identities, asset rights and purchase estimates: [catalog and quote guide](docs/CATALOG.md).
+
+The starter library includes **110 furniture variants**, including four textured CC0 models from Poly Haven, plus **22 floor finishes** and a paint palette. Search by dimensions through MCP, place kitchen and appliance modules with height/elevation defaults, and keep model references and finishes in the project. [Asset credits](public/catalog/ATTRIBUTION.md).
+
+![Expanded library with textured models and scanned flooring](docs/assets/floorcery-library.png)
