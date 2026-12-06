@@ -30,22 +30,24 @@
         class="-mr-1 text-faint max-lg:hidden"
       />
     </button>
-    <div
-      v-show="open"
-      :id="panelId"
-      ref="panel"
-      role="group"
-      :aria-label="label"
-      :style="floatingStyles"
-      :class="[
-        floatingClass,
-        'z-50 flex max-h-[calc(100dvh-80px)] flex-col overflow-y-auto p-1.5',
-        panelClass,
-      ]"
-      @click="selected"
-    >
-      <slot />
-    </div>
+    <Teleport to="body">
+      <div
+        v-show="open"
+        :id="panelId"
+        ref="panel"
+        role="group"
+        :aria-label="label"
+        :style="floatingStyles"
+        :class="[
+          floatingClass,
+          'z-50 flex max-h-[calc(100dvh-80px)] flex-col overflow-y-auto p-1.5',
+          panelClass,
+        ]"
+        @click="selected"
+      >
+        <slot />
+      </div>
+    </Teleport>
   </div>
 </template>
 <script setup>
@@ -82,7 +84,8 @@ function selected(event) {
   if (props.closeOnSelect && event.target.closest('.btn:not(:disabled)')) open.value = false;
 }
 function outside(event) {
-  if (open.value && !root.value?.contains(event.target)) open.value = false;
+  if (open.value && !root.value?.contains(event.target) && !panel.value?.contains(event.target))
+    open.value = false;
 }
 function keydown(event) {
   if (event.key !== 'Escape' || !open.value) return;

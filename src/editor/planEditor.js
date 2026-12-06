@@ -2231,6 +2231,7 @@ const NOLABEL = [
   'chair',
   'stove',
   'ksink',
+  'rug',
 ];
 function renderRooms() {
   let s = '';
@@ -2245,6 +2246,26 @@ function renderRooms() {
   setSvgLayerMarkup('#gRooms', s);
 }
 
+function furnitureLabel(f) {
+  const text = String(nm(f.name) || '').trim();
+  if (!text) return '';
+  const turned = Math.abs(((((f.rot || 0) % 180) + 180) % 180) - 90) < 45;
+  const across = (turned ? f.d : f.w) * 0.86,
+    tall = turned ? f.w : f.d;
+  const em = (value) =>
+    [...value].reduce((sum, char) => sum + (/[\u2e80-\uffff]/.test(char) ? 1 : 0.56), 0);
+  let size = Math.min(170, Math.max(80, Math.min(f.w, f.d) * 0.2), tall * 0.42);
+  if (em(text) * size > across) size = Math.max(70, across / em(text));
+  let label = text;
+  if (em(label) * size > across) {
+    while (label.length > 1 && em(label + '…') * size > across) label = label.slice(0, -1);
+    label = label.trimEnd() + '…';
+    if (em(label) < 4) return '';
+  }
+  if (size < 60) return '';
+  return `<text transform="rotate(${-f.rot})" font-size="${Math.round(size)}" text-anchor="middle" dominant-baseline="central" fill="#4a443c" opacity=".8" pointer-events="none">${esc(label)}</text>`;
+}
+
 function renderFurn() {
   const g = $('#gFurn');
   g.setAttribute('display', ui.layers.furn ? 'inline' : 'none');
@@ -2252,11 +2273,8 @@ function renderFurn() {
   const markup = state.furniture
     .map((f) => {
       const opening = f.type.startsWith('window') || f.type.startsWith('door');
-      const fs = Math.max(80, Math.min(170, Math.min(f.w, f.d) * 0.2));
       const label =
-        !opening && Math.min(f.w, f.d) >= 380 && !NOLABEL.includes(f.type)
-          ? `<text transform="rotate(${-f.rot})" font-size="${fs}" text-anchor="middle" dominant-baseline="central" fill="#4a443c" opacity=".8" pointer-events="none">${esc(nm(f.name))}</text>`
-          : '';
+        !opening && Math.min(f.w, f.d) >= 380 && !NOLABEL.includes(f.type) ? furnitureLabel(f) : '';
       const hitArea = opening
         ? `<rect x="${-f.w / 2 - 80}" y="${-f.d / 2 - 80}" width="${f.w + 160}" height="${f.d + 160}" fill="transparent" pointer-events="all"/>`
         : '';
@@ -2347,8 +2365,8 @@ function renderOpenings() {
     const [x0, y0, x1, y1] = entryDoor.rect;
     const cx = (x0 + x1) / 2,
       baseY = Math.max(y0, y1);
-    s += `<path d="M${cx} ${baseY + 720}V${baseY + 170}M${cx - 150} ${baseY + 330}L${cx} ${baseY + 170}L${cx + 150} ${baseY + 330}" fill="none" stroke="#476657" stroke-width="2" vector-effect="non-scaling-stroke"/>
-          <text x="${cx}" y="${baseY + 930}" font-size="200" text-anchor="middle" fill="#476657">${tr('ui.entry')}</text>`;
+    s += `<path d="M${cx} ${baseY + 470}V${baseY + 150}M${cx - 120} ${baseY + 280}L${cx} ${baseY + 150}L${cx + 120} ${baseY + 280}" fill="none" stroke="#476657" stroke-width="2" vector-effect="non-scaling-stroke"/>
+          <text x="${cx + 170}" y="${baseY + 380}" font-size="170" text-anchor="start" fill="#476657">${tr('ui.entry')}</text>`;
   }
 
   WINS.forEach((r, i) => {
