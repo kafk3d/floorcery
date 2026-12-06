@@ -208,7 +208,8 @@
       "w": 2770,
       "d": 600,
       "rot": 270,
-      "color": "#e9e5de"
+      "color": "#e9e5de",
+      "fixtures": false
     },
     {
       "id": "fmv5ym6x268",
@@ -219,7 +220,8 @@
       "w": 1580,
       "d": 600,
       "rot": 180,
-      "color": "#e9e5de"
+      "color": "#e9e5de",
+      "fixtures": false
     },
     {
       "id": "fmv5ym6x269",

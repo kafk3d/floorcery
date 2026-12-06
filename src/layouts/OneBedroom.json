@@ -274,7 +274,8 @@
       "w": 2500,
       "d": 620,
       "rot": 90,
-      "color": "#e9e5de"
+      "color": "#e9e5de",
+      "fixtures": false
     },
     {
       "id": "fmv5y7q4u75",

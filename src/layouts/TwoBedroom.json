@@ -21,7 +21,8 @@
       "w": 2200,
       "d": 600,
       "rot": 0,
-      "color": "#e9e5de"
+      "color": "#e9e5de",
+      "fixtures": false
     },
     {
       "id": "fmv5ylmkg33",
