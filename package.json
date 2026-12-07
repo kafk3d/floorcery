@@ -38,7 +38,7 @@
     "@playwright/test": "^1.65.2",
     "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.5",
-    "@vitejs/plugin-vue": "^5.2.0",
+    "@vitejs/plugin-vue": "^6.1.1",
     "@vue/compiler-sfc": "^3.5.47",
     "gltf-validator": "^2.0.0-dev.3.10",
     "oxfmt": "^0.81.0",
