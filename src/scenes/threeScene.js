@@ -626,7 +626,7 @@ function applyRenderStyle3D(style = editorPreferences.renderStyle) {
     sync(true);
   }
   if (scene && camera) {
-    renderer.render(scene, camera);
+    drawScene();
     labelRenderer?.render(scene, camera);
   }
 }
@@ -3976,12 +3976,27 @@ function buildArch() {
   applyGrow();
 }
 
+function layerFurniture(object, rank) {
+  const units = 2 + (rank % 8) * 2;
+  object.traverse((o) => {
+    if (!o.isMesh) return;
+    o.onBeforeRender = (r, s, c, g, material) => {
+      material.polygonOffset = true;
+      material.polygonOffsetFactor = 1;
+      material.polygonOffsetUnits = units;
+    };
+    o.onAfterRender = (r, s, c, g, material) => {
+      material.polygonOffset = false;
+    };
+  });
+}
+
 function buildFurn() {
   transform?.detach();
   clearGroup(furnG);
   state.furniture
     .filter((f) => !f.type.startsWith('window') && !f.type.startsWith('door'))
-    .forEach((f) => {
+    .forEach((f, rank) => {
       if (f.type === 'customglb' || bundledVariant(f)) {
         const holder = new THREE.Group();
         holder.userData.fid = f.id;
@@ -3993,6 +4008,7 @@ function buildFurn() {
           .then((model) => {
             if (holder.parent !== sourceGroup) return;
             holder.userData.sharedModel = true;
+            layerFurniture(model, rank);
             holder.add(model);
             renderDirty = true;
             model.traverse((o) => {
@@ -4016,7 +4032,11 @@ function buildFurn() {
           })
           .finally(() => pendingFurnitureAssets.delete(assetReady));
         pendingFurnitureAssets.add(assetReady);
-      } else furnG.add(buildFurniture(f));
+      } else {
+        const group = buildFurniture(f);
+        layerFurniture(group, rank);
+        furnG.add(group);
+      }
     });
 
   state.furniture
@@ -4112,8 +4132,8 @@ function showLabels(v) {
 }
 function applyGrow() {
   if (!inited) return;
-  archUp.scale.y = Math.max(grow, 0.001);
-  furnG.scale.y = Math.max(furnGrow, 0.001);
+  archUp.scale.y = Math.max(grow, 0.01);
+  furnG.scale.y = Math.max(furnGrow, 0.01);
   lampG.visible = grow > 0.99;
 }
 
@@ -4495,7 +4515,7 @@ async function enter() {
   setPose(A);
   stage.classList.add('animating');
   startLoop();
-  renderer.render(scene, camera);
+  drawScene();
   stage.classList.add('is3d');
   await wait(420);
   await animate(1700, (t) => {
@@ -4913,6 +4933,24 @@ function startLoop() {
   }
 }
 let lastRender = 0;
+function fitDepthRange() {
+  const centre = sun.target.position,
+    radius = Math.hypot(sun.shadow.camera.right * 1.15, opt.cut + 1),
+    reach = camera.position.distanceTo(centre),
+    focus = opt.mode === 'walk' ? 0 : camera.position.distanceTo(orbit.target) * 0.04,
+    near = THREE.MathUtils.clamp(Math.max(reach - radius, focus), 0.05, 60),
+    far = reach + radius + 10;
+  if (Math.abs(camera.near - near) < 1e-3 && Math.abs(camera.far - far) < 1e-2) return;
+  camera.near = near;
+  camera.far = far;
+  camera.updateProjectionMatrix();
+}
+
+function drawScene() {
+  if (sun) fitDepthRange();
+  renderer.render(scene, camera);
+}
+
 function loop(timestamp = 0) {
   raf = requestAnimationFrame(loop);
 
@@ -4950,7 +4988,7 @@ function loop(timestamp = 0) {
   updateSel();
   if (!renderDirty && !moving && !doorsMoving) return;
   renderDirty = false;
-  renderer.render(scene, camera);
+  drawScene();
   labelRenderer.render(scene, camera);
 }
 
@@ -4968,13 +5006,13 @@ async function shotHD() {
   if (!(await authorizeExport('3D PNG HD'))) return;
   const curPR = renderer.getPixelRatio();
   renderer.setPixelRatio(Math.min(4, Math.max(2.5, (window.devicePixelRatio || 1) * 2)));
-  renderer.render(scene, camera);
+  drawScene();
   const a = document.createElement('a');
   a.download = 'floor-plan-design-HD' + '.png';
   a.href = renderer.domElement.toDataURL('image/png');
   a.click();
   renderer.setPixelRatio(curPR);
-  renderer.render(scene, camera);
+  drawScene();
 }
 
 function relang() {
@@ -4993,7 +5031,7 @@ registerScene({
   groundAt,
   capture: async () => {
     await waitForSceneAssets();
-    renderer.render(scene, camera);
+    drawScene();
     return renderer.domElement.toDataURL('image/png');
   },
   editing: () => !!transformBefore,
