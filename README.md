@@ -66,7 +66,9 @@ npm run mcp:setup
 
 Reconnect MCP or open a new Codex session. Other MCP clients can launch `mcp/server.mjs` directly using its absolute path and a supported Node executable. Live agent access requires the local dev server.
 
-See [MCP setup and tools](docs/MCP.md) for client configuration and examples. Floorcery is also listed on [Glama](https://glama.ai/mcp/connectors/io.github.kafk3d/floorcery), where you can browse its tools.
+See [MCP setup and tools](docs/MCP.md) for client configuration and examples. Floorcery is listed on Glama as a [local server](https://glama.ai/mcp/servers/kafk3d/floorcery) and a [hosted connector](https://glama.ai/mcp/connectors/io.github.kafk3d/floorcery), where you can browse its tools, check its quality score, and try it in the [MCP Inspector](https://glama.ai/mcp/inspector).
+
+[![kafk3d/floorcery MCP server](https://glama.ai/mcp/servers/kafk3d/floorcery/badges/card.svg)](https://glama.ai/mcp/servers/kafk3d/floorcery)
 
 The public app includes [agent instructions](https://app.floorcery.app/agents.md) and an [llms.txt index](https://app.floorcery.app/llms.txt). Live MCP edits require the local editor.
 
