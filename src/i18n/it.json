@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "Rosa antico",
   "ui.catalog.collection": "Collezione dello studio",
   "ui.catalog.mesh": "Modello texturizzato",
-  "ui.catalog.source": "Fonte della risorsa",
+  "ui.catalog.source": "Marca / fonte",
   "ui.catalog.generic.dimensions": "Dimensioni indicative per la progettazione; verificare il prodotto scelto prima dell'installazione.",
   "ui.studio.ceiling.color": "Colore del soffitto",
   "ui.materials.paint.palette": "Tavolozza di pitture",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "Tavolo da biliardo",
   "ui.catalog.item.tabletennis": "Tavolo da ping-pong",
   "ui.catalog.item.foosball": "Calciobalilla",
-  "ui.catalog.item.arcade": "Cabinato arcade"
+  "ui.catalog.item.arcade": "Cabinato arcade",
+  "ui.catalog.favorites": "Preferiti",
+  "ui.catalog.recent": "Recenti",
+  "ui.catalog.favorite.add": "Aggiungi ai preferiti",
+  "ui.catalog.favorite.remove": "Rimuovi dai preferiti",
+  "ui.catalog.fit": "Entra in",
+  "ui.catalog.fit.width": "Larghezza max. (mm)",
+  "ui.catalog.fit.depth": "Profondità max. (mm)",
+  "ui.catalog.source.all": "Tutte le fonti",
+  "ui.catalog.source.generic": "Modelli generici",
+  "ui.catalog.filters.empty": "Nessun mobile corrisponde a questi filtri."
 }

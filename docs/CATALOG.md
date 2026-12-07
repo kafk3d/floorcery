@@ -8,7 +8,24 @@ The editor builds category shells and a text index from `LIB`. Only open categor
 
 `CollapsiblePanel` dispatches the bubbling `floorplan:panel-section-activated` event on the active section after opening it. The library fills the section synchronously so flyout keyboard navigation can focus its first card before the native details toggle event arrives.
 
-`FurnitureLibrary` sends `floorplan:library-search` on window with `detail.query`. The editor searches names, types, tags, translated labels and product brand, series and article numbers, including their digits-only form. Search renders all matches directly, hides empty categories and opens matching categories. This intentionally allows broad searches to create more than one page. Clearing the query discards search cards, restores the preceding open states and resumes normal paging. `floorplan:library-search-result` supplies the normalized query and total match count for the empty-result status. `floorplan:catalog-change` still fires once after each library rebuild, including model-manager and render-style changes.
+`FurnitureLibrary` sends `floorplan:library-search` on window with `detail.query`, optional `maxWidth`/`maxDepth` in millimeters, and a `brand` or generic `identity` filter. The compact source selector derives its brands from `LIB`. The Fits within button reveals two independent maximum-length inputs; closing it keeps the limits active and highlights the button. The existing units preference controls area only, so these length inputs use mm throughout the interface.
+
+The pure `src/services/librarySearch.js` module supplies both library filtering and MCP `searchCatalog`. It searches names, types, categories, tags, translated library labels and product brand, series and article numbers, including digits-only and space/hyphen-separated numeric queries. Fit accepts either width/depth orientation, including when only one limit is supplied. Height remains vertical and requires a specified item height. Search and filters combine, update each category's count, hide empty categories and open matching categories. Filtering renders all matches directly, intentionally allowing broad searches to create more than one page. Clearing all criteria discards filtered cards, restores the preceding open states and resumes normal paging. `floorplan:library-search-result` supplies the normalized query, an `active` flag and the unique catalog match count for the empty-result status. `floorplan:catalog-change` still fires once after each library rebuild, including model-manager and render-style changes.
+
+Favorites and Recent appear before the normal categories only when they contain known stable catalog IDs. They use the same accordions, 48-card paging, delegated placement and preview controls, and collapsed-panel flyouts; their rail icons are a star and clock. Favorite buttons are native keyboard-accessible toggles with `aria-pressed`, visible on hover/focus or while selected. Personal groups do not inflate catalog result counts. The browser stores favorites under `floorplan:library-favorites:v1` and the twelve most recently placed unique IDs under `floorplan:library-recent:v1`, newest first. Click, Enter/Space placement and successful drag-drop update Recent. Invalid storage data and unknown IDs are ignored; unavailable storage leaves the controls usable in memory. These preferences stay outside project JSON, revisions and undo history.
+
+### Search benchmark gate
+
+Run `npm run benchmark:catalog` after selecting the repository's Node version. The script constructs 50,000 explicitly synthetic variants in memory and writes no assets or catalog data. It measures the same search function used by the library and the schema-validated MCP catalog path. Library entries precompute lowercase haystacks when building category shells; MCP caches equivalent indexes in a WeakMap keyed by catalog record, preserving original result objects and avoiding repeat string construction.
+
+The fixed eight-query set covers an empty query, sofa text, series plus brand, a separated article number, rotation-aware fit, text plus generic identity plus fit, no matches, and brand plus width/depth/height. Each path receives three warmup rounds and thirty measured rounds (240 timing samples). The script prints p50/p95 and returns a failing exit status if either p95 exceeds 500 ms. These are computation timings, excluding browser card rendering and 3D loading.
+
+Measured December 7, 2026 on an Apple M1, Darwin 24.5.0 arm64, Node v24.23.0: synthetic construction and library indexing took 80.15 ms.
+
+| Path        | First search | p50      | p95      | Gate   |
+| ----------- | ------------ | -------- | -------- | ------ |
+| Library     | 3.30 ms      | 5.88 ms  | 7.76 ms  | Passed |
+| MCP catalog | 52.23 ms     | 17.70 ms | 21.97 ms | Passed |
 
 ## Identity and provenance
 

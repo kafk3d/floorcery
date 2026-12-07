@@ -103,6 +103,8 @@ import {
   ChevronRight,
   Navigation2,
   LoaderCircle,
+  Star,
+  Clock,
 } from '@lucide/vue';
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 18 } });
 const icons = {
@@ -199,5 +201,7 @@ const icons = {
   'chevron-right': ChevronRight,
   north: Navigation2,
   loader: LoaderCircle,
+  star: Star,
+  clock: Clock,
 };
 </script>

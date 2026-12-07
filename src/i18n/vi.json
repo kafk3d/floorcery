@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "Hồng trầm",
   "ui.catalog.collection": "Bộ sưu tập của xưởng thiết kế",
   "ui.catalog.mesh": "Mô hình có vân bề mặt",
-  "ui.catalog.source": "Nguồn tài nguyên",
+  "ui.catalog.source": "Thương hiệu / nguồn",
   "ui.catalog.generic.dimensions": "Kích thước để lập kế hoạch; hãy kiểm tra sản phẩm đã chọn trước khi lắp đặt.",
   "ui.studio.ceiling.color": "Màu trần",
   "ui.materials.paint.palette": "Bảng màu sơn",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "Bàn bi-a",
   "ui.catalog.item.tabletennis": "Bàn bóng bàn",
   "ui.catalog.item.foosball": "Bàn bi lắc",
-  "ui.catalog.item.arcade": "Máy trò chơi thùng"
+  "ui.catalog.item.arcade": "Máy trò chơi thùng",
+  "ui.catalog.favorites": "Yêu thích",
+  "ui.catalog.recent": "Dùng gần đây",
+  "ui.catalog.favorite.add": "Thêm vào yêu thích",
+  "ui.catalog.favorite.remove": "Xóa khỏi yêu thích",
+  "ui.catalog.fit": "Vừa trong phạm vi",
+  "ui.catalog.fit.width": "Rộng tối đa (mm)",
+  "ui.catalog.fit.depth": "Sâu tối đa (mm)",
+  "ui.catalog.source.all": "Tất cả nguồn",
+  "ui.catalog.source.generic": "Mẫu phổ thông",
+  "ui.catalog.filters.empty": "Không có nội thất phù hợp với các bộ lọc này."
 }

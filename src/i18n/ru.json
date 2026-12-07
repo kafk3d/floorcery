@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "Приглушённая роза",
   "ui.catalog.collection": "Студийная коллекция",
   "ui.catalog.mesh": "Текстурированная модель",
-  "ui.catalog.source": "Источник ресурса",
+  "ui.catalog.source": "Бренд / источник",
   "ui.catalog.generic.dimensions": "Размеры для планирования; перед установкой проверьте выбранное изделие.",
   "ui.studio.ceiling.color": "Цвет потолка",
   "ui.materials.paint.palette": "Палитра красок",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "Бильярдный стол",
   "ui.catalog.item.tabletennis": "Стол для настольного тенниса",
   "ui.catalog.item.foosball": "Настольный футбол",
-  "ui.catalog.item.arcade": "Игровой автомат"
+  "ui.catalog.item.arcade": "Игровой автомат",
+  "ui.catalog.favorites": "Избранное",
+  "ui.catalog.recent": "Недавние",
+  "ui.catalog.favorite.add": "Добавить в избранное",
+  "ui.catalog.favorite.remove": "Удалить из избранного",
+  "ui.catalog.fit": "Вписать в размер",
+  "ui.catalog.fit.width": "Макс. ширина (мм)",
+  "ui.catalog.fit.depth": "Макс. глубина (мм)",
+  "ui.catalog.source.all": "Все источники",
+  "ui.catalog.source.generic": "Типовые модели",
+  "ui.catalog.filters.empty": "Нет мебели, соответствующей этим фильтрам."
 }

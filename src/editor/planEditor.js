@@ -1,3 +1,6 @@
+import { h, render } from 'vue';
+import AppIcon from '../components/AppIcon.vue';
+import { indexLibraryItem, searchLibrary } from '../services/librarySearch.js';
 import { brandLogos } from '../data/brandLogos.js';
 import { expandedFloorPatterns } from '../materials/floorPatterns.js';
 import { expandedPlanSymbol, texturedPlanSymbol } from '../furniture/models/expandedSymbols.js';
@@ -4514,15 +4517,127 @@ document.addEventListener('keydown', (e) => {
 const libraryPageSize = 48;
 let libraryGroups = new Map(),
   libraryObserver = null,
-  libraryQuery = '';
+  libraryQuery = '',
+  libraryFilters = {},
+  libraryEntries = new Map();
 const libraryPreviousGroups = new Map();
+
+const favoriteStorageKey = 'floorplan:library-favorites:v1',
+  recentStorageKey = 'floorplan:library-recent:v1';
+function readLibraryIds(key) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(value) ? [...new Set(value.filter((id) => typeof id === 'string'))] : [];
+  } catch {
+    return [];
+  }
+}
+let libraryFavorites = readLibraryIds(favoriteStorageKey),
+  libraryRecent = readLibraryIds(recentStorageKey).slice(0, 12);
+const libraryStarIcon = (() => {
+  const host = document.createElement('span');
+  render(h(AppIcon, { name: 'star', size: 12 }), host);
+  const markup = host.innerHTML;
+  render(null, host);
+  return markup;
+})();
+function saveLibraryIds(key, ids) {
+  try {
+    localStorage.setItem(key, JSON.stringify(ids));
+  } catch {}
+}
+function libraryFiltering() {
+  return !!(
+    libraryQuery ||
+    libraryFilters.maxWidth ||
+    libraryFilters.maxDepth ||
+    libraryFilters.brand ||
+    libraryFilters.identity
+  );
+}
+function recordLibraryRecent(item) {
+  const id = item[5]?.id;
+  if (!id) return;
+  libraryRecent = [id, ...libraryRecent.filter((value) => value !== id)].slice(0, 12);
+  saveLibraryIds(recentStorageKey, libraryRecent);
+  syncPersonalLibraryGroups();
+}
+function syncPersonalLibraryGroups(previouslyOpen) {
+  const focused = document.activeElement,
+    focusedGroup = focused?.closest('#lib .lib-accordion'),
+    focusedKey = focused?.closest('.item')?.dataset.key;
+  for (const [ci, ids, labelKey, icon] of [
+    [-2, libraryRecent, 'ui.catalog.recent', 'clock'],
+    [-1, libraryFavorites, 'ui.catalog.favorites', 'star'],
+  ]) {
+    const items = ids.map((id) => libraryEntries.get(id)).filter(Boolean);
+    let group = libraryGroups.get(ci);
+    if (!items.length) {
+      group?.element.remove();
+      libraryGroups.delete(ci);
+      if (group && focusedGroup === group.element) {
+        const target = isPanelCollapsed('left')
+          ? $('aside.lib [role="toolbar"] > button')
+          : $('#lib .lib-accordion:not([hidden]) > summary');
+        target?.focus();
+      }
+      continue;
+    }
+    if (!group) {
+      const template = document.createElement('template');
+      template.innerHTML = libraryGroupMarkup(
+        { labelKey, items, icon },
+        ci,
+        previouslyOpen ? previouslyOpen.includes(ci) : true,
+      );
+      const element = template.content.firstElementChild,
+        firstCategory = [...$('#lib').querySelectorAll('.lib-accordion')].find(
+          (element) => ci === -1 || Number(element.dataset.group) >= 0,
+        );
+      if (firstCategory) firstCategory.before(element);
+      else $('#lib').append(element);
+      group = createLibraryGroup(element, items);
+      libraryGroups.set(ci, group);
+    }
+    if (
+      group.items.length === items.length &&
+      group.rendered > 0 &&
+      items.every((item, index) => item === group.items[index])
+    )
+      continue;
+    group.items = items;
+    renderLibraryGroup(ci, group);
+    if (focusedGroup === group.element && !focused.isConnected) {
+      const replacement =
+        [...group.grid.querySelectorAll('.item')].find((item) => item.dataset.key === focusedKey) ||
+        group.grid.querySelector('.item');
+      (focused.matches('.favorite-btn')
+        ? replacement?.querySelector('.favorite-btn')
+        : replacement || group.element.querySelector('summary')
+      )?.focus();
+    }
+  }
+  librarySearchResult();
+}
+function updateLibraryFavoriteButtons() {
+  for (const button of $('#lib').querySelectorAll('.favorite-btn')) {
+    const active = libraryFavorites.includes(itemOf(button.closest('.item'))[5]?.id),
+      label = T(active ? 'ui.catalog.favorite.remove' : 'ui.catalog.favorite.add');
+    button.setAttribute('aria-pressed', String(active));
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  }
+}
 
 function libraryCard(it, ci, ii) {
   const [t, n, w, d, col] = it,
+    favorite = libraryFavorites.includes(it[5]?.id),
+    favoriteLabel = T(favorite ? 'ui.catalog.favorite.remove' : 'ui.catalog.favorite.add'),
     pad = Math.max(w, d) * 0.1;
   return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-0.5 rounded-lg border border-line bg-paper px-2 pt-2 pb-2.5 transition-[border-color,box-shadow] hover:border-rule hover:shadow-float focus-visible:border-studio-600 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(nm(n) + ' ' + t + ' ' + (it[5]?.tags || []).join(' '))}" aria-label="${esc(nm(n))}" title="${T('ui.catalog.add.hint')}">
       <div class="item-preview relative flex h-[58px] w-full items-center justify-center p-0.5 [&>svg]:block [&>svg]:size-full [&>svg]:max-h-[52px] [&>svg]:overflow-hidden">
         <svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col, { ...it[5]?.defaults, catalogItemId: it[5]?.id })}</svg>
+        ${it[5]?.id ? `<button type="button" class="favorite-btn absolute top-0 left-0 z-10 inline-flex items-center justify-center rounded-md border border-line bg-paper/95 p-1 text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 aria-pressed:opacity-100 aria-pressed:text-studio-700 aria-pressed:[&_.app-icon]:fill-current" title="${favoriteLabel}" aria-label="${favoriteLabel}" aria-pressed="${favorite}">${libraryStarIcon}</button>` : ''}
         <button type="button" class="preview3d-btn absolute top-0 right-0 z-10 inline-flex items-center gap-1 rounded-md border border-line bg-paper/95 px-1.5 py-1 text-xs text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" title="${T('ui.catalog.preview.tooltip')}" aria-label="${T('ui.catalog.preview.tooltip')} ${esc(window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n))}">
           <svg class="preview3d-icon shrink-0 text-current" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
           <span>3D</span>
@@ -4543,13 +4658,16 @@ function appendLibraryPage(ci) {
     group.sentinel.remove();
     group.sentinel = null;
   }
-  const end = libraryQuery
+  const end = libraryFiltering()
     ? group.indices.length
     : Math.min(group.rendered + libraryPageSize, group.indices.length);
   const cards = document.createElement('template');
   cards.innerHTML = group.indices
     .slice(group.rendered, end)
-    .map((ii) => libraryCard(LIB[ci].items[ii], ci, ii))
+    .map((index) => {
+      const { ci: categoryIndex, ii } = group.items[index];
+      return libraryCard(LIB[categoryIndex].items[ii], categoryIndex, ii);
+    })
     .join('');
   fitLibraryPreviews(cards.content);
   group.grid.append(cards.content);
@@ -4565,42 +4683,52 @@ function appendLibraryPage(ci) {
 }
 
 function librarySearchResult() {
-  const count = [...libraryGroups.values()].reduce((sum, group) => sum + group.indices.length, 0);
+  const count = [...libraryGroups]
+    .filter(([ci]) => ci >= 0)
+    .reduce((sum, [, group]) => sum + group.indices.length, 0);
   window.dispatchEvent(
-    new CustomEvent('floorplan:library-search-result', { detail: { query: libraryQuery, count } }),
+    new CustomEvent('floorplan:library-search-result', {
+      detail: { query: libraryQuery, active: libraryFiltering(), count },
+    }),
   );
 }
-
+function renderLibraryGroup(ci, group) {
+  if (group.sentinel) libraryObserver.unobserve(group.sentinel);
+  group.grid.replaceChildren();
+  group.sentinel = null;
+  group.rendered = 0;
+  const matches = new Set(searchLibrary(group.items, { ...libraryFilters, query: libraryQuery }));
+  group.indices = group.items.flatMap((item, index) => (matches.has(item) ? [index] : []));
+  group.element.querySelector('.lib-accordion-count').textContent = group.indices.length;
+  group.element.hidden = group.indices.length === 0;
+  if (libraryFiltering()) group.element.open = group.indices.length > 0;
+  else if (libraryPreviousGroups.has(ci)) group.element.open = libraryPreviousGroups.get(ci);
+  if (group.element.open || group.element.hasAttribute('data-panel-active')) appendLibraryPage(ci);
+}
 function renderLibraryGroups() {
-  for (const [ci, group] of libraryGroups) {
-    if (group.sentinel) libraryObserver.unobserve(group.sentinel);
-    group.grid.replaceChildren();
-    group.sentinel = null;
-    group.rendered = 0;
-    group.indices = group.items
-      .filter((item) => !libraryQuery || item.search.includes(libraryQuery))
-      .map((item) => item.index);
-    group.element.hidden = group.indices.length === 0;
-    if (libraryQuery) group.element.open = group.indices.length > 0;
-    else if (libraryPreviousGroups.has(ci)) group.element.open = libraryPreviousGroups.get(ci);
-    if (group.element.open || group.element.hasAttribute('data-panel-active'))
-      appendLibraryPage(ci);
-  }
-  if (!libraryQuery) libraryPreviousGroups.clear();
+  for (const [ci, group] of libraryGroups) renderLibraryGroup(ci, group);
+  if (!libraryFiltering()) libraryPreviousGroups.clear();
   librarySearchResult();
 }
-
 window.addEventListener('floorplan:library-search', (event) => {
-  const query = String(event.detail?.query || '')
-    .trim()
-    .toLowerCase();
-  if (query === libraryQuery) {
+  const detail = event.detail || {},
+    query = String(detail.query || '')
+      .trim()
+      .toLowerCase(),
+    filters = {
+      maxWidth: Number(detail.maxWidth) > 0 ? Number(detail.maxWidth) : undefined,
+      maxDepth: Number(detail.maxDepth) > 0 ? Number(detail.maxDepth) : undefined,
+      brand: detail.brand || undefined,
+      identity: detail.identity || undefined,
+    };
+  if (query === libraryQuery && JSON.stringify(filters) === JSON.stringify(libraryFilters)) {
     librarySearchResult();
     return;
   }
-  if (query && !libraryQuery)
+  if (!libraryFiltering() && (query || Object.values(filters).some(Boolean)))
     for (const [ci, group] of libraryGroups) libraryPreviousGroups.set(ci, group.element.open);
   libraryQuery = query;
+  libraryFilters = filters;
   renderLibraryGroups();
 });
 $('#lib').addEventListener(
@@ -4624,7 +4752,7 @@ $('#lib').addEventListener('keydown', (event) => {
   placeLibraryItem(itemOf(el));
 });
 $('#lib').addEventListener('pointerdown', (event) => {
-  if (event.target.closest('.preview3d-btn')) {
+  if (event.target.closest('.preview3d-btn,.favorite-btn')) {
     event.stopPropagation();
     return;
   }
@@ -4640,6 +4768,19 @@ $('#lib').addEventListener('pointerdown', (event) => {
   };
 });
 $('#lib').addEventListener('click', (event) => {
+  const favorite = event.target.closest('.favorite-btn');
+  if (favorite) {
+    event.preventDefault();
+    event.stopPropagation();
+    const id = itemOf(favorite.closest('.item'))[5]?.id;
+    libraryFavorites = libraryFavorites.includes(id)
+      ? libraryFavorites.filter((value) => value !== id)
+      : [...libraryFavorites, id];
+    saveLibraryIds(favoriteStorageKey, libraryFavorites);
+    syncPersonalLibraryGroups();
+    updateLibraryFavoriteButtons();
+    return;
+  }
   if (event.target.closest('.f5-manager-btn')) openModelManager({ onChange: buildLib });
   const button = event.target.closest('.preview3d-btn');
   if (!button) return;
@@ -4648,8 +4789,22 @@ $('#lib').addEventListener('click', (event) => {
   showFurniturePreview(itemOf(button.closest('.item')));
 });
 
+function libraryGroupMarkup(c, ci, open) {
+  return `<details class="lib-accordion group/section border-b border-line" data-group="${ci}" data-section-index="${ci}" ${c.icon ? `data-icon="${c.icon}"` : ''} ${c.brand ? `data-brand="${esc(c.brand)}"` : ''} ${open ? 'open' : ''}><summary class="lib-accordion-header flex h-10 list-none cursor-pointer items-center gap-2.5 bg-paper px-4 text-[13px] font-medium text-ink transition-colors hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="lib-accordion-arrow inline-block size-1.5 -rotate-45 border-r border-b border-faint transition-transform group-open/section:rotate-45 motion-reduce:transition-none" aria-hidden="true"></span>${brandLogos[c.brand] ? `<svg class="h-4 w-14 shrink-0 text-ink" viewBox="${brandLogos[c.brand].viewBox}" preserveAspectRatio="xMinYMid meet" fill="currentColor" aria-hidden="true"><path d="${brandLogos[c.brand].path}"/></svg><span class="flex-1"></span>` : ''}<span class="lib-accordion-title min-w-0 ${brandLogos[c.brand] ? 'sr-only' : 'flex-1'}">${esc(c.labelKey ? T(c.labelKey) : nm(c.cat))}</span><span class="lib-accordion-count font-mono text-[11px] text-faint tabular-nums">${c.items.length}</span></summary><div class="lib-grid grid grid-cols-2 gap-1.5 px-3 pt-0.5 pb-3 max-[1100px]:grid-cols-3"></div></details>`;
+}
+function createLibraryGroup(element, items) {
+  return {
+    element,
+    grid: element.querySelector('.lib-grid'),
+    items,
+    indices: [],
+    rendered: 0,
+    sentinel: null,
+  };
+}
+
 function buildLib() {
-  const previouslyOpen = libraryQuery
+  const previouslyOpen = libraryFiltering()
     ? [...libraryPreviousGroups].filter(([, open]) => open).map(([ci]) => ci)
     : [...$('#lib').querySelectorAll('.lib-accordion[open]')].map((el) => Number(el.dataset.group));
   libraryObserver?.disconnect();
@@ -4689,46 +4844,26 @@ function buildLib() {
   $('#lib').innerHTML =
     heroBadge +
     glbBtn +
-    LIB.map(
-      (c, ci) =>
-        `<details class="lib-accordion group/section border-b border-line" data-group="${ci}" ${c.brand ? `data-brand="${esc(c.brand)}"` : ''} ${hasPreviousGroups ? (previouslyOpen.includes(ci) ? 'open' : '') : ci === 0 ? 'open' : ''}><summary class="lib-accordion-header flex h-10 list-none cursor-pointer items-center gap-2.5 bg-paper px-4 text-[13px] font-medium text-ink transition-colors hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="lib-accordion-arrow inline-block size-1.5 -rotate-45 border-r border-b border-faint transition-transform group-open/section:rotate-45 motion-reduce:transition-none" aria-hidden="true"></span>${brandLogos[c.brand] ? `<svg class="h-4 w-14 shrink-0 text-ink" viewBox="${brandLogos[c.brand].viewBox}" preserveAspectRatio="xMinYMid meet" fill="currentColor" aria-hidden="true"><path d="${brandLogos[c.brand].path}"/></svg><span class="flex-1"></span>` : ''}<span class="lib-accordion-title min-w-0 ${brandLogos[c.brand] ? 'sr-only' : 'flex-1'}">${esc(c.labelKey ? T(c.labelKey) : nm(c.cat))}</span><span class="lib-accordion-count font-mono text-[11px] text-faint tabular-nums">${c.items.length}</span></summary><div class="lib-grid grid grid-cols-2 gap-1.5 px-3 pt-0.5 pb-3 max-[1100px]:grid-cols-3"></div></details>`,
+    LIB.map((c, ci) =>
+      libraryGroupMarkup(c, ci, hasPreviousGroups ? previouslyOpen.includes(ci) : ci === 0),
     ).join('') +
     `<div class="hint px-4 py-3 text-xs leading-relaxed text-mute">${T(COARSE ? 'ui.catalog.instructions.touch' : 'ui.catalog.instructions.desktop')}</div>`;
+  libraryEntries = new Map();
   libraryGroups = new Map(
     [...$('#lib').querySelectorAll('.lib-accordion')].map((element) => {
-      const ci = Number(element.dataset.group);
-      return [
-        ci,
-        {
-          element,
-          grid: element.querySelector('.lib-grid'),
-          items: LIB[ci].items.map((it, ii) => {
-            const product = it[5]?.product;
-            return {
-              index: ii,
-              search: [
-                nm(it[1]),
-                it[0],
-                ...(it[5]?.tags || []),
-                window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)),
-                product ? it[1] : '',
-                product?.brand,
-                product?.series,
-                product?.articleNumber,
-                product?.articleNumber?.replace(/\D/g, ''),
-              ]
-                .filter(Boolean)
-                .join(' ')
-                .toLowerCase(),
-            };
-          }),
-          indices: [],
-          rendered: 0,
-          sentinel: null,
-        },
-      ];
+      const ci = Number(element.dataset.group),
+        items = LIB[ci].items.map((it, ii) => {
+          const entry = indexLibraryItem({ ...describeCatalogItem(it, LIB[ci].cat), ci, ii }, [
+            nm(it[1]),
+            window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)),
+          ]);
+          if (it[5]?.id) libraryEntries.set(it[5].id, entry);
+          return entry;
+        });
+      return [ci, createLibraryGroup(element, items)];
     }),
   );
+  syncPersonalLibraryGroups(hasPreviousGroups ? previouslyOpen : undefined);
   renderLibraryGroups();
   window.dispatchEvent(new CustomEvent('floorplan:catalog-change'));
 }
@@ -4792,8 +4927,10 @@ function endLibDrag(e, ok) {
     d.ghost.remove();
     if (!ok) return;
     const p = dropPoint(e.clientX, e.clientY);
-    if (p) addItem(d.it, p.x, p.y);
-    else if (is3D() && e.clientX > $('#stage').getBoundingClientRect().left)
+    if (p) {
+      addItem(d.it, p.x, p.y);
+      recordLibraryRecent(d.it);
+    } else if (is3D() && e.clientX > $('#stage').getBoundingClientRect().left)
       toast(tr('ui.editor.drop.it.on.the.floor'));
     return;
   }
@@ -4812,6 +4949,7 @@ function placeLibraryItem(item) {
   if (!p)
     p = { x: view.x0 + svg.clientWidth / 2 / view.s, y: view.y0 + svg.clientHeight / 2 / view.s };
   addItem(item, p.x, p.y);
+  recordLibraryRecent(item);
   closeDrawers();
 }
 addEventListener('pointerup', (e) => endLibDrag(e, true));

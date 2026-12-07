@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "وردي هادئ",
   "ui.catalog.collection": "مجموعة الاستوديو",
   "ui.catalog.mesh": "نموذج بخامات",
-  "ui.catalog.source": "مصدر الأصل",
+  "ui.catalog.source": "العلامة التجارية / المصدر",
   "ui.catalog.generic.dimensions": "أبعاد تخطيطية؛ تحقق من المنتج المحدد قبل التركيب.",
   "ui.studio.ceiling.color": "لون السقف",
   "ui.materials.paint.palette": "لوحة ألوان الطلاء",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "طاولة بلياردو",
   "ui.catalog.item.tabletennis": "طاولة تنس طاولة",
   "ui.catalog.item.foosball": "طاولة كرة قدم",
-  "ui.catalog.item.arcade": "خزانة ألعاب أركيد"
+  "ui.catalog.item.arcade": "خزانة ألعاب أركيد",
+  "ui.catalog.favorites": "المفضلة",
+  "ui.catalog.recent": "المستخدمة مؤخرًا",
+  "ui.catalog.favorite.add": "إضافة إلى المفضلة",
+  "ui.catalog.favorite.remove": "إزالة من المفضلة",
+  "ui.catalog.fit": "يناسب المساحة",
+  "ui.catalog.fit.width": "أقصى عرض (مم)",
+  "ui.catalog.fit.depth": "أقصى عمق (مم)",
+  "ui.catalog.source.all": "جميع المصادر",
+  "ui.catalog.source.generic": "نماذج عامة",
+  "ui.catalog.filters.empty": "لا يوجد أثاث يطابق عوامل التصفية هذه."
 }

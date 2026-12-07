@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "Przygaszony róż",
   "ui.catalog.collection": "Kolekcja studia",
   "ui.catalog.mesh": "Model z teksturą",
-  "ui.catalog.source": "Źródło zasobu",
+  "ui.catalog.source": "Marka / źródło",
   "ui.catalog.generic.dimensions": "Wymiary orientacyjne do planowania; przed montażem sprawdź wybrany produkt.",
   "ui.studio.ceiling.color": "Kolor sufitu",
   "ui.materials.paint.palette": "Paleta farb",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "Stół bilardowy",
   "ui.catalog.item.tabletennis": "Stół do tenisa stołowego",
   "ui.catalog.item.foosball": "Stół do piłkarzyków",
-  "ui.catalog.item.arcade": "Automat do gier"
+  "ui.catalog.item.arcade": "Automat do gier",
+  "ui.catalog.favorites": "Ulubione",
+  "ui.catalog.recent": "Ostatnio używane",
+  "ui.catalog.favorite.add": "Dodaj do ulubionych",
+  "ui.catalog.favorite.remove": "Usuń z ulubionych",
+  "ui.catalog.fit": "Mieści się w",
+  "ui.catalog.fit.width": "Maks. szerokość (mm)",
+  "ui.catalog.fit.depth": "Maks. głębokość (mm)",
+  "ui.catalog.source.all": "Wszystkie źródła",
+  "ui.catalog.source.generic": "Modele ogólne",
+  "ui.catalog.filters.empty": "Żadne meble nie pasują do tych filtrów."
 }

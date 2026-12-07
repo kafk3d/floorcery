@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "Rosa queimado",
   "ui.catalog.collection": "Coleção do estúdio",
   "ui.catalog.mesh": "Modelo texturizado",
-  "ui.catalog.source": "Origem do recurso",
+  "ui.catalog.source": "Marca / origem",
   "ui.catalog.generic.dimensions": "Dimensões de planejamento; verifique o produto selecionado antes da instalação.",
   "ui.studio.ceiling.color": "Cor do teto",
   "ui.materials.paint.palette": "Paleta de tintas",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "Mesa de sinuca",
   "ui.catalog.item.tabletennis": "Mesa de tênis de mesa",
   "ui.catalog.item.foosball": "Mesa de pebolim",
-  "ui.catalog.item.arcade": "Máquina de fliperama"
+  "ui.catalog.item.arcade": "Máquina de fliperama",
+  "ui.catalog.favorites": "Favoritos",
+  "ui.catalog.recent": "Recentes",
+  "ui.catalog.favorite.add": "Adicionar aos favoritos",
+  "ui.catalog.favorite.remove": "Remover dos favoritos",
+  "ui.catalog.fit": "Cabe em",
+  "ui.catalog.fit.width": "Largura máx. (mm)",
+  "ui.catalog.fit.depth": "Profundidade máx. (mm)",
+  "ui.catalog.source.all": "Todas as origens",
+  "ui.catalog.source.generic": "Modelos genéricos",
+  "ui.catalog.filters.empty": "Nenhum móvel corresponde a estes filtros."
 }

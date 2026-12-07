@@ -73,7 +73,7 @@
         />
         <AppIcon
           v-else
-          :name="sectionIcons[index] || 'box'"
+          :name="section.icon"
           :size="19"
         />
       </button>
@@ -102,7 +102,7 @@
           />
           <AppIcon
             v-else
-            :name="sectionIcons[activeIndex] || 'box'"
+            :name="activeSection?.icon || 'box'"
             :size="16"
             class="text-faint"
           />
@@ -242,27 +242,44 @@ async function collapse() {
   aside.value?.querySelector('[role="toolbar"] > button')?.focus();
 }
 function refreshSections() {
-  const found = [...content.value.querySelectorAll(props.sectionSelector)].map((element) => {
-    const heading = element.querySelector(props.labelSelector)?.cloneNode(true);
-    heading?.querySelectorAll('small').forEach((node) => node.remove());
-    return {
-      element,
-      brand: brandLogos[element.dataset.brand] ? element.dataset.brand : null,
-      label: heading?.textContent.replace(/\s+/g, ' ').trim() || props.title,
-    };
-  });
+  const previousActive = activeSection.value;
+  const activeElement = previousActive?.element;
+  const found = [...content.value.querySelectorAll(props.sectionSelector)]
+    .filter((element) => !element.hidden)
+    .map((element, index) => {
+      const heading = element.querySelector(props.labelSelector)?.cloneNode(true);
+      heading?.querySelectorAll('small').forEach((node) => node.remove());
+      return {
+        element,
+        icon:
+          element.dataset.icon ||
+          props.sectionIcons[element.dataset.sectionIndex ?? index] ||
+          'box',
+        brand: brandLogos[element.dataset.brand] ? element.dataset.brand : null,
+        label: heading?.textContent.replace(/\s+/g, ' ').trim() || props.title,
+      };
+    });
   if (
     found.length === sections.value.length &&
     found.every(
       (section, index) =>
         section.element === sections.value[index].element &&
         section.label === sections.value[index].label &&
-        section.brand === sections.value[index].brand,
+        section.brand === sections.value[index].brand &&
+        section.icon === sections.value[index].icon,
     )
   )
     return;
   sections.value = found;
-  if (activeIndex.value !== null && !found[activeIndex.value]) close();
+  if (activeElement) {
+    const index = found.findIndex(
+      (section) =>
+        section.element === activeElement ||
+        (!activeElement.isConnected && section.label === previousActive.label),
+    );
+    if (index < 0) close();
+    else activeIndex.value = index;
+  }
 }
 function focusSection() {
   for (const { element } of sections.value) {

@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "Rosa apagado",
   "ui.catalog.collection": "Colección del estudio",
   "ui.catalog.mesh": "Modelo con textura",
-  "ui.catalog.source": "Origen del recurso",
+  "ui.catalog.source": "Marca / origen",
   "ui.catalog.generic.dimensions": "Dimensiones de planificación; verifique el producto seleccionado antes de la instalación.",
   "ui.studio.ceiling.color": "Color del techo",
   "ui.materials.paint.palette": "Paleta de pintura",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "Mesa de billar",
   "ui.catalog.item.tabletennis": "Mesa de tenis de mesa",
   "ui.catalog.item.foosball": "Mesa de futbolín",
-  "ui.catalog.item.arcade": "Máquina recreativa"
+  "ui.catalog.item.arcade": "Máquina recreativa",
+  "ui.catalog.favorites": "Favoritos",
+  "ui.catalog.recent": "Recientes",
+  "ui.catalog.favorite.add": "Añadir a favoritos",
+  "ui.catalog.favorite.remove": "Quitar de favoritos",
+  "ui.catalog.fit": "Cabe en",
+  "ui.catalog.fit.width": "Ancho máx. (mm)",
+  "ui.catalog.fit.depth": "Fondo máx. (mm)",
+  "ui.catalog.source.all": "Todos los orígenes",
+  "ui.catalog.source.generic": "Modelos genéricos",
+  "ui.catalog.filters.empty": "Ningún mueble coincide con estos filtros."
 }

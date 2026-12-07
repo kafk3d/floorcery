@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "صورتی کدر",
   "ui.catalog.collection": "مجموعه استودیو",
   "ui.catalog.mesh": "مدل بافت‌دار",
-  "ui.catalog.source": "منبع دارایی",
+  "ui.catalog.source": "برند / منبع",
   "ui.catalog.generic.dimensions": "ابعاد برنامه‌ریزی؛ پیش از نصب، محصول انتخاب‌شده را بررسی کنید.",
   "ui.studio.ceiling.color": "رنگ سقف",
   "ui.materials.paint.palette": "پالت رنگ",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "میز بیلیارد",
   "ui.catalog.item.tabletennis": "میز تنیس روی میز",
   "ui.catalog.item.foosball": "میز فوتبال‌دستی",
-  "ui.catalog.item.arcade": "دستگاه بازی آرکید"
+  "ui.catalog.item.arcade": "دستگاه بازی آرکید",
+  "ui.catalog.favorites": "علاقه‌مندی‌ها",
+  "ui.catalog.recent": "اخیراً استفاده‌شده",
+  "ui.catalog.favorite.add": "افزودن به علاقه‌مندی‌ها",
+  "ui.catalog.favorite.remove": "حذف از علاقه‌مندی‌ها",
+  "ui.catalog.fit": "جاگیری در فضا",
+  "ui.catalog.fit.width": "حداکثر عرض (میلی‌متر)",
+  "ui.catalog.fit.depth": "حداکثر عمق (میلی‌متر)",
+  "ui.catalog.source.all": "همهٔ منابع",
+  "ui.catalog.source.generic": "مدل‌های عمومی",
+  "ui.catalog.filters.empty": "هیچ مبلمانی با این فیلترها مطابقت ندارد."
 }

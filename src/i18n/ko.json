@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "차분한 로즈",
   "ui.catalog.collection": "스튜디오 컬렉션",
   "ui.catalog.mesh": "텍스처 모델",
-  "ui.catalog.source": "에셋 출처",
+  "ui.catalog.source": "브랜드 / 출처",
   "ui.catalog.generic.dimensions": "계획용 치수입니다. 설치 전에 선택한 제품을 확인하세요.",
   "ui.studio.ceiling.color": "천장 색상",
   "ui.materials.paint.palette": "페인트 팔레트",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "당구대",
   "ui.catalog.item.tabletennis": "탁구대",
   "ui.catalog.item.foosball": "테이블 축구대",
-  "ui.catalog.item.arcade": "아케이드 게임기"
+  "ui.catalog.item.arcade": "아케이드 게임기",
+  "ui.catalog.favorites": "즐겨찾기",
+  "ui.catalog.recent": "최근 사용",
+  "ui.catalog.favorite.add": "즐겨찾기에 추가",
+  "ui.catalog.favorite.remove": "즐겨찾기에서 제거",
+  "ui.catalog.fit": "배치 가능 크기",
+  "ui.catalog.fit.width": "최대 너비(mm)",
+  "ui.catalog.fit.depth": "최대 깊이(mm)",
+  "ui.catalog.source.all": "모든 출처",
+  "ui.catalog.source.generic": "일반 모델",
+  "ui.catalog.filters.empty": "이 필터에 맞는 가구가 없습니다."
 }

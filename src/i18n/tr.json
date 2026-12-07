@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "Soluk Gül",
   "ui.catalog.collection": "Stüdyo koleksiyonu",
   "ui.catalog.mesh": "Dokulu model",
-  "ui.catalog.source": "Varlık kaynağı",
+  "ui.catalog.source": "Marka / kaynak",
   "ui.catalog.generic.dimensions": "Planlama ölçüleridir; montajdan önce seçilen ürünü doğrulayın.",
   "ui.studio.ceiling.color": "Tavan rengi",
   "ui.materials.paint.palette": "Boya paleti",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "Bilardo masası",
   "ui.catalog.item.tabletennis": "Masa tenisi masası",
   "ui.catalog.item.foosball": "Langırt masası",
-  "ui.catalog.item.arcade": "Atari makinesi"
+  "ui.catalog.item.arcade": "Atari makinesi",
+  "ui.catalog.favorites": "Favoriler",
+  "ui.catalog.recent": "Son kullanılanlar",
+  "ui.catalog.favorite.add": "Favorilere ekle",
+  "ui.catalog.favorite.remove": "Favorilerden çıkar",
+  "ui.catalog.fit": "Sığacağı alan",
+  "ui.catalog.fit.width": "En fazla genişlik (mm)",
+  "ui.catalog.fit.depth": "En fazla derinlik (mm)",
+  "ui.catalog.source.all": "Tüm kaynaklar",
+  "ui.catalog.source.generic": "Genel modeller",
+  "ui.catalog.filters.empty": "Bu filtrelere uyan mobilya yok."
 }

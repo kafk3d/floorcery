@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "Rose poudré",
   "ui.catalog.collection": "Collection du studio",
   "ui.catalog.mesh": "Modèle texturé",
-  "ui.catalog.source": "Source de la ressource",
+  "ui.catalog.source": "Marque / source",
   "ui.catalog.generic.dimensions": "Dimensions indicatives pour la planification ; vérifiez le produit choisi avant l'installation.",
   "ui.studio.ceiling.color": "Couleur du plafond",
   "ui.materials.paint.palette": "Palette de peintures",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "Table de billard",
   "ui.catalog.item.tabletennis": "Table de ping-pong",
   "ui.catalog.item.foosball": "Table de baby-foot",
-  "ui.catalog.item.arcade": "Borne d’arcade"
+  "ui.catalog.item.arcade": "Borne d’arcade",
+  "ui.catalog.favorites": "Favoris",
+  "ui.catalog.recent": "Récents",
+  "ui.catalog.favorite.add": "Ajouter aux favoris",
+  "ui.catalog.favorite.remove": "Retirer des favoris",
+  "ui.catalog.fit": "Tient dans",
+  "ui.catalog.fit.width": "Largeur max. (mm)",
+  "ui.catalog.fit.depth": "Profondeur max. (mm)",
+  "ui.catalog.source.all": "Toutes les sources",
+  "ui.catalog.source.generic": "Modèles génériques",
+  "ui.catalog.filters.empty": "Aucun meuble ne correspond à ces filtres."
 }

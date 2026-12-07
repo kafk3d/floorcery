@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "くすみローズ",
   "ui.catalog.collection": "スタジオコレクション",
   "ui.catalog.mesh": "テクスチャ付きモデル",
-  "ui.catalog.source": "アセットの出典",
+  "ui.catalog.source": "ブランド／提供元",
   "ui.catalog.generic.dimensions": "計画用の寸法です。設置前に選択した製品を確認してください。",
   "ui.studio.ceiling.color": "天井の色",
   "ui.materials.paint.palette": "塗装カラーパレット",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "ビリヤード台",
   "ui.catalog.item.tabletennis": "卓球台",
   "ui.catalog.item.foosball": "テーブルサッカー台",
-  "ui.catalog.item.arcade": "アーケード筐体"
+  "ui.catalog.item.arcade": "アーケード筐体",
+  "ui.catalog.favorites": "お気に入り",
+  "ui.catalog.recent": "最近使用",
+  "ui.catalog.favorite.add": "お気に入りに追加",
+  "ui.catalog.favorite.remove": "お気に入りから削除",
+  "ui.catalog.fit": "収まるサイズ",
+  "ui.catalog.fit.width": "最大幅（mm）",
+  "ui.catalog.fit.depth": "最大奥行き（mm）",
+  "ui.catalog.source.all": "すべての提供元",
+  "ui.catalog.source.generic": "汎用モデル",
+  "ui.catalog.filters.empty": "この条件に一致する家具はありません。"
 }

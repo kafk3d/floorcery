@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "Muted Rose",
   "ui.catalog.collection": "Studio collection",
   "ui.catalog.mesh": "Textured model",
-  "ui.catalog.source": "Asset source",
+  "ui.catalog.source": "Brand / source",
   "ui.catalog.generic.dimensions": "Planning dimensions; verify the selected product before installation.",
   "ui.studio.ceiling.color": "Ceiling color",
   "ui.materials.paint.palette": "Paint palette",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "Pool Table",
   "ui.catalog.item.tabletennis": "Table Tennis Table",
   "ui.catalog.item.foosball": "Foosball Table",
-  "ui.catalog.item.arcade": "Arcade Cabinet"
+  "ui.catalog.item.arcade": "Arcade Cabinet",
+  "ui.catalog.favorites": "Favorites",
+  "ui.catalog.recent": "Recent",
+  "ui.catalog.favorite.add": "Add to favorites",
+  "ui.catalog.favorite.remove": "Remove from favorites",
+  "ui.catalog.fit": "Fits within",
+  "ui.catalog.fit.width": "Max width (mm)",
+  "ui.catalog.fit.depth": "Max depth (mm)",
+  "ui.catalog.source.all": "All sources",
+  "ui.catalog.source.generic": "Generic",
+  "ui.catalog.filters.empty": "No furniture matches these filters."
 }

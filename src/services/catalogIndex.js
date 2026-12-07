@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { searchLibrary } from './librarySearch.js';
 import { LIB, MATS } from '../data/catalog.js';
 export { MATS };
 export const catalogSearchSchema = z
@@ -73,26 +74,8 @@ export function placementProperties(item) {
   };
 }
 export function searchCatalog(items, input = {}) {
-  const options = catalogSearchSchema.parse(input),
-    query = options.query.trim().toLowerCase(),
-    digits = /^[\d.\s-]{6,}$/.test(query) ? query.replace(/\D/g, '') : '';
-  return items
-    .filter(
-      (item) =>
-        (!query ||
-          `${item.name} ${item.type} ${item.category} ${(item.tags || []).join(' ')}`
-            .toLowerCase()
-            .includes(query) ||
-          (digits && item.product?.articleNumber.replace(/\D/g, '') === digits)) &&
-        (!options.category || item.category.toLowerCase() === options.category.toLowerCase()) &&
-        (!options.brand || item.product?.brand.toLowerCase() === options.brand.toLowerCase()) &&
-        (!options.identity || item.identity === options.identity) &&
-        (!options.representation || item.representation === options.representation) &&
-        (!options.maxWidth || item.w <= options.maxWidth) &&
-        (!options.maxDepth || item.d <= options.maxDepth) &&
-        (!options.maxHeight || (Number.isFinite(item.h) && item.h <= options.maxHeight)),
-    )
-    .slice(options.offset, options.offset + options.limit);
+  const options = catalogSearchSchema.parse(input);
+  return searchLibrary(items, options).slice(options.offset, options.offset + options.limit);
 }
 export function catalogLabelKey(item, ci, ii) {
   return item[5]?.labelKey || `ui.catalog.item.${ci}.${ii}`;

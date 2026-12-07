@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "ชมพูกุหลาบหม่น",
   "ui.catalog.collection": "คอลเลกชันสตูดิโอ",
   "ui.catalog.mesh": "โมเดลพร้อมพื้นผิว",
-  "ui.catalog.source": "แหล่งที่มาของแอสเซ็ต",
+  "ui.catalog.source": "แบรนด์ / แหล่งที่มา",
   "ui.catalog.generic.dimensions": "ขนาดสำหรับการวางแผน โปรดตรวจสอบผลิตภัณฑ์ที่เลือกก่อนติดตั้ง",
   "ui.studio.ceiling.color": "สีเพดาน",
   "ui.materials.paint.palette": "ชุดสีทา",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "โต๊ะพูล",
   "ui.catalog.item.tabletennis": "โต๊ะปิงปอง",
   "ui.catalog.item.foosball": "โต๊ะฟุตบอล",
-  "ui.catalog.item.arcade": "ตู้เกมอาร์เคด"
+  "ui.catalog.item.arcade": "ตู้เกมอาร์เคด",
+  "ui.catalog.favorites": "รายการโปรด",
+  "ui.catalog.recent": "ใช้ล่าสุด",
+  "ui.catalog.favorite.add": "เพิ่มในรายการโปรด",
+  "ui.catalog.favorite.remove": "นำออกจากรายการโปรด",
+  "ui.catalog.fit": "ขนาดที่วางได้",
+  "ui.catalog.fit.width": "กว้างสูงสุด (มม.)",
+  "ui.catalog.fit.depth": "ลึกสูงสุด (มม.)",
+  "ui.catalog.source.all": "ทุกแหล่งที่มา",
+  "ui.catalog.source.generic": "แบบทั่วไป",
+  "ui.catalog.filters.empty": "ไม่มีเฟอร์นิเจอร์ที่ตรงกับตัวกรองเหล่านี้"
 }

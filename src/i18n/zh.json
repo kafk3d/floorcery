@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "柔雾玫瑰",
   "ui.catalog.collection": "工作室系列",
   "ui.catalog.mesh": "带纹理模型",
-  "ui.catalog.source": "素材来源",
+  "ui.catalog.source": "品牌／来源",
   "ui.catalog.generic.dimensions": "规划尺寸；安装前请核实所选产品。",
   "ui.studio.ceiling.color": "天花板颜色",
   "ui.materials.paint.palette": "涂料色板",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "台球桌",
   "ui.catalog.item.tabletennis": "乒乓球桌",
   "ui.catalog.item.foosball": "桌上足球台",
-  "ui.catalog.item.arcade": "街机游戏柜"
+  "ui.catalog.item.arcade": "街机游戏柜",
+  "ui.catalog.favorites": "收藏",
+  "ui.catalog.recent": "最近使用",
+  "ui.catalog.favorite.add": "添加到收藏",
+  "ui.catalog.favorite.remove": "取消收藏",
+  "ui.catalog.fit": "尺寸范围",
+  "ui.catalog.fit.width": "最大宽度（mm）",
+  "ui.catalog.fit.depth": "最大深度（mm）",
+  "ui.catalog.source.all": "全部来源",
+  "ui.catalog.source.generic": "通用模型",
+  "ui.catalog.filters.empty": "没有符合这些筛选条件的家具。"
 }

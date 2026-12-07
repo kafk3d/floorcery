@@ -19,7 +19,8 @@
     "format:check": "oxfmt --check .",
     "check:source": "node scripts/check-source.mjs",
     "mcp:setup": "node scripts/setup-mcp.mjs",
-    "brand:icons": "node scripts/build-icons.mjs"
+    "brand:icons": "node scripts/build-icons.mjs",
+    "benchmark:catalog": "node scripts/benchmark-catalog.mjs"
   },
   "dependencies": {
     "@floating-ui/vue": "^2.0.1",

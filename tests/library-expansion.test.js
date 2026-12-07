@@ -38,8 +38,10 @@ test('expanded catalog has 59 dimensioned expansion variants, distinct renderer 
     maxHeight: 1000,
     limit: 100,
   });
-  assert.equal(fits.length, 1);
-  assert.equal(fits[0].name, 'Under-counter Freezer');
+  assert.deepEqual(
+    fits.map((item) => item.name),
+    ['Under-counter Freezer', 'Compact Chest Freezer'],
+  );
   assert.deepEqual(
     searchCatalog(catalog, { offset: 3, limit: 2 }).map((item) => item.id),
     catalog.slice(3, 5).map((item) => item.id),

@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "Gedecktes Rosé",
   "ui.catalog.collection": "Studio-Kollektion",
   "ui.catalog.mesh": "Texturiertes Modell",
-  "ui.catalog.source": "Herkunft der Ressource",
+  "ui.catalog.source": "Marke / Quelle",
   "ui.catalog.generic.dimensions": "Planungsmaße; prüfen Sie das gewählte Produkt vor der Montage.",
   "ui.studio.ceiling.color": "Deckenfarbe",
   "ui.materials.paint.palette": "Farbpalette",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "Billardtisch",
   "ui.catalog.item.tabletennis": "Tischtennisplatte",
   "ui.catalog.item.foosball": "Tischkicker",
-  "ui.catalog.item.arcade": "Spielautomat"
+  "ui.catalog.item.arcade": "Spielautomat",
+  "ui.catalog.favorites": "Favoriten",
+  "ui.catalog.recent": "Zuletzt verwendet",
+  "ui.catalog.favorite.add": "Zu Favoriten hinzufügen",
+  "ui.catalog.favorite.remove": "Aus Favoriten entfernen",
+  "ui.catalog.fit": "Passt in",
+  "ui.catalog.fit.width": "Max. Breite (mm)",
+  "ui.catalog.fit.depth": "Max. Tiefe (mm)",
+  "ui.catalog.source.all": "Alle Quellen",
+  "ui.catalog.source.generic": "Allgemeine Modelle",
+  "ui.catalog.filters.empty": "Keine Möbel entsprechen diesen Filtern."
 }

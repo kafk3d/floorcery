@@ -1087,7 +1087,7 @@
   "ui.paint.blush": "Σβησμένο ροζ",
   "ui.catalog.collection": "Συλλογή στούντιο",
   "ui.catalog.mesh": "Μοντέλο με υφή",
-  "ui.catalog.source": "Πηγή πόρου",
+  "ui.catalog.source": "Μάρκα / πηγή",
   "ui.catalog.generic.dimensions": "Διαστάσεις σχεδιασμού· επαληθεύστε το επιλεγμένο προϊόν πριν από την εγκατάσταση.",
   "ui.studio.ceiling.color": "Χρώμα οροφής",
   "ui.materials.paint.palette": "Παλέτα χρωμάτων",
@@ -1115,5 +1115,15 @@
   "ui.catalog.item.pooltable": "Τραπέζι μπιλιάρδου",
   "ui.catalog.item.tabletennis": "Τραπέζι επιτραπέζιας αντισφαίρισης",
   "ui.catalog.item.foosball": "Επιτραπέζιο ποδοσφαιράκι",
-  "ui.catalog.item.arcade": "Καμπίνα ηλεκτρονικών παιχνιδιών"
+  "ui.catalog.item.arcade": "Καμπίνα ηλεκτρονικών παιχνιδιών",
+  "ui.catalog.favorites": "Αγαπημένα",
+  "ui.catalog.recent": "Πρόσφατα",
+  "ui.catalog.favorite.add": "Προσθήκη στα αγαπημένα",
+  "ui.catalog.favorite.remove": "Αφαίρεση από τα αγαπημένα",
+  "ui.catalog.fit": "Χωράει σε",
+  "ui.catalog.fit.width": "Μέγ. πλάτος (mm)",
+  "ui.catalog.fit.depth": "Μέγ. βάθος (mm)",
+  "ui.catalog.source.all": "Όλες οι πηγές",
+  "ui.catalog.source.generic": "Γενικά μοντέλα",
+  "ui.catalog.filters.empty": "Κανένα έπιπλο δεν ταιριάζει με αυτά τα φίλτρα."
 }
