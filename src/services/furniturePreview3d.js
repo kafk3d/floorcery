@@ -35,6 +35,7 @@ export function closeFurniturePreview() {
   cleanupModel();
   controls?.dispose();
   controls = null;
+  renderer?.forceContextLoss();
   renderer?.dispose();
   renderer?.domElement.remove();
   renderer = null;

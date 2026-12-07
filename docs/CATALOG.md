@@ -106,7 +106,7 @@ The public repository owns open catalog contracts, generic assets, the quantity 
 
 ## Expanded starter library
 
-The open catalog now has 125 placeable generic furniture variants: 66 original variants, 40 expansion presets, four textured CC0 models and 15 music and leisure presets. Architecture tools remain separate. New presets cover kitchen base/drawer/upper/pantry modules, induction hobs, extractors, ovens, microwaves, upright and chest freezers, compact laundry appliances, washer/dryer towers, open shelving, consoles, ottomans and walk-in shower elements. These are adjustable planning presets with explicit height/elevation; their dimensions are not verified manufacturer specifications.
+The open catalog now has 154 placeable generic furniture variants: 66 original variants, 40 expansion presets, four textured CC0 models, 15 music and leisure presets and 29 everyday presets. Architecture tools remain separate. New presets cover kitchen base/drawer/upper/pantry modules, induction hobs, extractors, ovens, microwaves, upright and chest freezers, compact laundry appliances, washer/dryer towers, open shelving, consoles, ottomans and walk-in shower elements. These are adjustable planning presets with explicit height/elevation; their dimensions are not verified manufacturer specifications.
 
 The Studio collection contains a wooden table, painted chair, two-seat sofa and steel-frame shelving from Poly Haven. Each model retains its contributing artist, source, CC0 rights, original geometry dimensions and hashes. They are community digital assets, not branded products or purchasable SKUs. The four self-contained GLBs total about 5 MB, use 1K textures and stay below 10,000 source triangles each. They load only when needed in 3D or preview; repeated placements reuse cached source geometry and textures. Instance material changes preserve the cache, and removing instances releases their materials. Model loading is restricted to the approved built-in manifest; projects cannot supply arbitrary model URLs.
 
@@ -141,3 +141,41 @@ Fifteen generic procedural presets extend Study & Leisure, using permanent varia
 | Table Tennis Table             | 2740 × 1525 × 913           |
 | Foosball Table                 | 1400 × 1200 × 900           |
 | Arcade Cabinet                 | 700 × 850 × 1750            |
+
+## Outdoor, nursery, fitness, pets and utility presets
+
+Twenty-nine generic procedural presets use permanent IDs `00220`–`00248`; `00300` and later remain reserved. Outdoor & Balcony, Kids & Nursery, Fitness and Pets have localized library groups and collapsed-rail icons. Office items join Study & Leisure; laundry accessories join Balcony Styles. The existing Garden Bench (`00140`) joins Outdoor & Balcony without adding a duplicate or changing its identity.
+
+Each preset has a dedicated silhouette in both plan styles, primitive-based 3D geometry, dimensions in millimetres, localized labels in all 20 languages, searchable tags and planning clearances separate from its footprint. Dimensions cover the complete object: the patio set includes four chairs, the parasol includes its canopy, the hammock includes its stand, and exercise equipment includes handles and weights. The drying rack is open and the standing desk is raised. The yoga mat is 8 mm thick and permits height edits down to 5 mm. Models share the existing fitting boundary for centered footprints, floor contact and editable dimensions. These are generic planning allowances, not installation or safety specifications for a specific product.
+
+| Preset              | Width × depth × height (mm) |
+| ------------------- | --------------------------- |
+| Patio Dining Set    | 2400 × 2200 × 900           |
+| Sun Lounger         | 750 × 2000 × 850            |
+| Parasol             | 2500 × 2500 × 2500          |
+| Barbecue Grill      | 1200 × 600 × 1150           |
+| Large Planter       | 650 × 650 × 1100            |
+| Hammock with Stand  | 3200 × 1200 × 1200          |
+| Outdoor Sofa        | 2000 × 850 × 800            |
+| Bunk Bed            | 1050 × 2100 × 1800          |
+| Toddler Bed         | 800 × 1600 × 600            |
+| Changing Table      | 900 × 750 × 1000            |
+| High Chair          | 600 × 650 × 1000            |
+| Toy Storage Unit    | 1000 × 400 × 750            |
+| Play Tent           | 1200 × 1200 × 1500          |
+| Exercise Bike       | 600 × 1100 × 1250           |
+| Rowing Machine      | 600 × 2400 × 1000           |
+| Power Rack          | 1500 × 1400 × 2200          |
+| Weight Bench        | 650 × 1400 × 450            |
+| Dumbbell Rack       | 1200 × 550 × 850            |
+| Yoga Mat            | 650 × 1850 × 8              |
+| Dog Bed             | 900 × 700 × 200             |
+| Dog Crate           | 650 × 950 × 750             |
+| Cat Tree            | 650 × 650 × 1500            |
+| Aquarium on Stand   | 1000 × 450 × 1300           |
+| Standing Desk       | 1400 × 700 × 1100           |
+| Filing Cabinet      | 460 × 620 × 1300            |
+| Printer Cabinet     | 600 × 550 × 950             |
+| Ironing Board       | 1300 × 400 × 900            |
+| Laundry Drying Rack | 1800 × 600 × 1050           |
+| Clothes Rack        | 1000 × 500 × 1700           |

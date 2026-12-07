@@ -1217,6 +1217,12 @@ LIB.push({
     ],
   ],
 });
+LIB.push(
+  { cat: 'Outdoor & Balcony', labelKey: 'ui.catalog.group.outdoor', items: [] },
+  { cat: 'Kids & Nursery', labelKey: 'ui.catalog.group.nursery', items: [] },
+  { cat: 'Fitness', labelKey: 'ui.catalog.group.fitness', items: [] },
+  { cat: 'Pets', labelKey: 'ui.catalog.group.pets', items: [] },
+);
 Object.assign(MATS, expandedMaterials);
 for (const entry of expandedCatalog)
   LIB[entry.category].items.push([

@@ -1,3 +1,4 @@
+import { buildEverydayFurniture } from './everydayFurniture.js';
 import { buildLeisureFurniture } from './leisureFurniture.js';
 import * as THREE from 'three';
 import { expandedTypes } from './expandedTypes.js';
@@ -5,6 +6,8 @@ import { fitFurnitureModel } from './fitModel.js';
 export { expandedTypes } from './expandedTypes.js';
 export function buildExpandedFurniture(f) {
   if (!expandedTypes.includes(f.type)) return null;
+  const everyday = buildEverydayFurniture(f);
+  if (everyday) return everyday;
   const leisure = buildLeisureFurniture(f);
   if (leisure) return leisure;
   const g = new THREE.Group(),

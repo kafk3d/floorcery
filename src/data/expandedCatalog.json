@@ -912,7 +912,7 @@
     }
   },
   {
-    "category": 9,
+    "category": 11,
     "type": "bench",
     "name": "Garden Bench",
     "w": 1600,
@@ -1293,6 +1293,702 @@
         "right": 0
       },
       "tags": ["leisure", "games", "arcade", "cabinet"]
+    }
+  },
+  {
+    "category": 11,
+    "type": "patiodiningset",
+    "name": "Patio Dining Set",
+    "w": 2400,
+    "d": 2200,
+    "color": "#a88e70",
+    "metadata": {
+      "id": "floorcery:variant:00220",
+      "assetId": "floorcery:expanded:patiodiningset",
+      "labelKey": "ui.catalog.item.patiodiningset",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 900
+      },
+      "clearances": {
+        "front": 800,
+        "back": 400,
+        "left": 400,
+        "right": 400
+      },
+      "tags": ["outdoor", "dining", "chairs", "table"]
+    }
+  },
+  {
+    "category": 11,
+    "type": "sunlounger",
+    "name": "Sun Lounger",
+    "w": 750,
+    "d": 2000,
+    "color": "#b4ac8d",
+    "metadata": {
+      "id": "floorcery:variant:00221",
+      "assetId": "floorcery:expanded:sunlounger",
+      "labelKey": "ui.catalog.item.sunlounger",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 850
+      },
+      "clearances": {
+        "front": 600,
+        "back": 300,
+        "left": 300,
+        "right": 300
+      },
+      "tags": ["outdoor", "reclining", "sun", "lounger"]
+    }
+  },
+  {
+    "category": 11,
+    "type": "parasol",
+    "name": "Parasol",
+    "w": 2500,
+    "d": 2500,
+    "color": "#d7c9a9",
+    "metadata": {
+      "id": "floorcery:variant:00222",
+      "assetId": "floorcery:expanded:parasol",
+      "labelKey": "ui.catalog.item.parasol",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 2500
+      },
+      "clearances": {
+        "front": 300,
+        "back": 300,
+        "left": 300,
+        "right": 300
+      },
+      "tags": ["outdoor", "umbrella", "shade", "canopy"]
+    }
+  },
+  {
+    "category": 11,
+    "type": "barbecue",
+    "name": "Barbecue Grill",
+    "w": 1200,
+    "d": 600,
+    "color": "#59645e",
+    "metadata": {
+      "id": "floorcery:variant:00223",
+      "assetId": "floorcery:expanded:barbecue",
+      "labelKey": "ui.catalog.item.barbecue",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1150
+      },
+      "clearances": {
+        "front": 1200,
+        "back": 600,
+        "left": 600,
+        "right": 600
+      },
+      "tags": ["outdoor", "barbecue", "grill", "cooking"]
+    }
+  },
+  {
+    "category": 11,
+    "type": "largeplanter",
+    "name": "Large Planter",
+    "w": 650,
+    "d": 650,
+    "color": "#a4937d",
+    "metadata": {
+      "id": "floorcery:variant:00224",
+      "assetId": "floorcery:expanded:largeplanter",
+      "labelKey": "ui.catalog.item.largeplanter",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1100
+      },
+      "clearances": {
+        "front": 300,
+        "back": 100,
+        "left": 100,
+        "right": 100
+      },
+      "tags": ["outdoor", "garden", "planter", "foliage", "pot"]
+    }
+  },
+  {
+    "category": 11,
+    "type": "hammock",
+    "name": "Hammock with Stand",
+    "w": 3200,
+    "d": 1200,
+    "color": "#b4b69c",
+    "metadata": {
+      "id": "floorcery:variant:00225",
+      "assetId": "floorcery:expanded:hammock",
+      "labelKey": "ui.catalog.item.hammock",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1200
+      },
+      "clearances": {
+        "front": 800,
+        "back": 500,
+        "left": 500,
+        "right": 500
+      },
+      "tags": ["outdoor", "hammock", "stand", "relaxation"]
+    }
+  },
+  {
+    "category": 11,
+    "type": "outdoorsofa",
+    "name": "Outdoor Sofa",
+    "w": 2000,
+    "d": 850,
+    "color": "#8e9b86",
+    "metadata": {
+      "id": "floorcery:variant:00226",
+      "assetId": "floorcery:expanded:outdoorsofa",
+      "labelKey": "ui.catalog.item.outdoorsofa",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 800
+      },
+      "clearances": {
+        "front": 700,
+        "back": 100,
+        "left": 100,
+        "right": 100
+      },
+      "tags": ["outdoor", "patio", "sofa", "cushions"]
+    }
+  },
+  {
+    "category": 12,
+    "type": "bunkbed",
+    "name": "Bunk Bed",
+    "w": 1050,
+    "d": 2100,
+    "color": "#b69a77",
+    "metadata": {
+      "id": "floorcery:variant:00227",
+      "assetId": "floorcery:expanded:bunkbed",
+      "labelKey": "ui.catalog.item.bunkbed",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1800
+      },
+      "clearances": {
+        "front": 900,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["kids", "nursery", "bunk", "bed", "ladder"]
+    }
+  },
+  {
+    "category": 12,
+    "type": "toddlerbed",
+    "name": "Toddler Bed",
+    "w": 800,
+    "d": 1600,
+    "color": "#bca482",
+    "metadata": {
+      "id": "floorcery:variant:00228",
+      "assetId": "floorcery:expanded:toddlerbed",
+      "labelKey": "ui.catalog.item.toddlerbed",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 600
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["kids", "nursery", "toddler", "bed", "guard", "rail"]
+    }
+  },
+  {
+    "category": 12,
+    "type": "changingtable",
+    "name": "Changing Table",
+    "w": 900,
+    "d": 750,
+    "color": "#baa486",
+    "metadata": {
+      "id": "floorcery:variant:00229",
+      "assetId": "floorcery:expanded:changingtable",
+      "labelKey": "ui.catalog.item.changingtable",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1000
+      },
+      "clearances": {
+        "front": 800,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["kids", "nursery", "baby", "changing", "table", "drawers"]
+    }
+  },
+  {
+    "category": 12,
+    "type": "highchair",
+    "name": "High Chair",
+    "w": 600,
+    "d": 650,
+    "color": "#aeb598",
+    "metadata": {
+      "id": "floorcery:variant:00230",
+      "assetId": "floorcery:expanded:highchair",
+      "labelKey": "ui.catalog.item.highchair",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1000
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["kids", "nursery", "baby", "high", "chair", "tray"]
+    }
+  },
+  {
+    "category": 12,
+    "type": "toystorage",
+    "name": "Toy Storage Unit",
+    "w": 1000,
+    "d": 400,
+    "color": "#bba181",
+    "metadata": {
+      "id": "floorcery:variant:00231",
+      "assetId": "floorcery:expanded:toystorage",
+      "labelKey": "ui.catalog.item.toystorage",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 750
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["kids", "nursery", "toy", "storage", "bins"]
+    }
+  },
+  {
+    "category": 12,
+    "type": "playtent",
+    "name": "Play Tent",
+    "w": 1200,
+    "d": 1200,
+    "color": "#c7b898",
+    "metadata": {
+      "id": "floorcery:variant:00232",
+      "assetId": "floorcery:expanded:playtent",
+      "labelKey": "ui.catalog.item.playtent",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1500
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["kids", "nursery", "play", "tent", "teepee"]
+    }
+  },
+  {
+    "category": 13,
+    "type": "exercisebike",
+    "name": "Exercise Bike",
+    "w": 600,
+    "d": 1100,
+    "color": "#707e73",
+    "metadata": {
+      "id": "floorcery:variant:00233",
+      "assetId": "floorcery:expanded:exercisebike",
+      "labelKey": "ui.catalog.item.exercisebike",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1250
+      },
+      "clearances": {
+        "front": 600,
+        "back": 300,
+        "left": 300,
+        "right": 300
+      },
+      "tags": ["fitness", "exercise", "stationary", "bike", "pedals"]
+    }
+  },
+  {
+    "category": 13,
+    "type": "rowingmachine",
+    "name": "Rowing Machine",
+    "w": 600,
+    "d": 2400,
+    "color": "#707e73",
+    "metadata": {
+      "id": "floorcery:variant:00234",
+      "assetId": "floorcery:expanded:rowingmachine",
+      "labelKey": "ui.catalog.item.rowingmachine",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1000
+      },
+      "clearances": {
+        "front": 600,
+        "back": 300,
+        "left": 300,
+        "right": 300
+      },
+      "tags": ["fitness", "rowing", "machine", "ergometer"]
+    }
+  },
+  {
+    "category": 13,
+    "type": "powerrack",
+    "name": "Power Rack",
+    "w": 1500,
+    "d": 1400,
+    "color": "#59675e",
+    "metadata": {
+      "id": "floorcery:variant:00235",
+      "assetId": "floorcery:expanded:powerrack",
+      "labelKey": "ui.catalog.item.powerrack",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 2200
+      },
+      "clearances": {
+        "front": 1200,
+        "back": 300,
+        "left": 300,
+        "right": 300
+      },
+      "tags": ["fitness", "power", "squat", "rack", "barbell"]
+    }
+  },
+  {
+    "category": 13,
+    "type": "weightbench",
+    "name": "Weight Bench",
+    "w": 650,
+    "d": 1400,
+    "color": "#69796b",
+    "metadata": {
+      "id": "floorcery:variant:00236",
+      "assetId": "floorcery:expanded:weightbench",
+      "labelKey": "ui.catalog.item.weightbench",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 450
+      },
+      "clearances": {
+        "front": 900,
+        "back": 300,
+        "left": 300,
+        "right": 300
+      },
+      "tags": ["fitness", "weight", "bench", "lifting"]
+    }
+  },
+  {
+    "category": 13,
+    "type": "dumbbellrack",
+    "name": "Dumbbell Rack",
+    "w": 1200,
+    "d": 550,
+    "color": "#66746a",
+    "metadata": {
+      "id": "floorcery:variant:00237",
+      "assetId": "floorcery:expanded:dumbbellrack",
+      "labelKey": "ui.catalog.item.dumbbellrack",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 850
+      },
+      "clearances": {
+        "front": 900,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["fitness", "dumbbell", "weights", "rack"]
+    }
+  },
+  {
+    "category": 13,
+    "type": "yogamat",
+    "name": "Yoga Mat",
+    "w": 650,
+    "d": 1850,
+    "color": "#9aa98e",
+    "metadata": {
+      "id": "floorcery:variant:00238",
+      "assetId": "floorcery:expanded:yogamat",
+      "labelKey": "ui.catalog.item.yogamat",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 8
+      },
+      "clearances": {
+        "front": 500,
+        "back": 500,
+        "left": 500,
+        "right": 500
+      },
+      "tags": ["fitness", "yoga", "exercise", "mat"]
+    }
+  },
+  {
+    "category": 14,
+    "type": "dogbed",
+    "name": "Dog Bed",
+    "w": 900,
+    "d": 700,
+    "color": "#9caa93",
+    "metadata": {
+      "id": "floorcery:variant:00239",
+      "assetId": "floorcery:expanded:dogbed",
+      "labelKey": "ui.catalog.item.dogbed",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 200
+      },
+      "clearances": {
+        "front": 500,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["pets", "dog", "bed", "cushion"]
+    }
+  },
+  {
+    "category": 14,
+    "type": "dogcrate",
+    "name": "Dog Crate",
+    "w": 650,
+    "d": 950,
+    "color": "#69766c",
+    "metadata": {
+      "id": "floorcery:variant:00240",
+      "assetId": "floorcery:expanded:dogcrate",
+      "labelKey": "ui.catalog.item.dogcrate",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 750
+      },
+      "clearances": {
+        "front": 800,
+        "back": 50,
+        "left": 50,
+        "right": 50
+      },
+      "tags": ["pets", "dog", "crate", "kennel", "wire", "cage"]
+    }
+  },
+  {
+    "category": 14,
+    "type": "cattree",
+    "name": "Cat Tree",
+    "w": 650,
+    "d": 650,
+    "color": "#b2a488",
+    "metadata": {
+      "id": "floorcery:variant:00241",
+      "assetId": "floorcery:expanded:cattree",
+      "labelKey": "ui.catalog.item.cattree",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1500
+      },
+      "clearances": {
+        "front": 400,
+        "back": 100,
+        "left": 100,
+        "right": 100
+      },
+      "tags": ["pets", "cat", "tree", "scratching", "post", "platforms"]
+    }
+  },
+  {
+    "category": 14,
+    "type": "aquarium",
+    "name": "Aquarium on Stand",
+    "w": 1000,
+    "d": 450,
+    "color": "#71867b",
+    "metadata": {
+      "id": "floorcery:variant:00242",
+      "assetId": "floorcery:expanded:aquarium",
+      "labelKey": "ui.catalog.item.aquarium",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1300
+      },
+      "clearances": {
+        "front": 700,
+        "back": 100,
+        "left": 100,
+        "right": 100
+      },
+      "tags": ["pets", "fish", "aquarium", "tank", "stand"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "standingdesk",
+    "name": "Standing Desk",
+    "w": 1400,
+    "d": 700,
+    "color": "#b49a7a",
+    "metadata": {
+      "id": "floorcery:variant:00243",
+      "assetId": "floorcery:expanded:standingdesk",
+      "labelKey": "ui.catalog.item.standingdesk",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1100
+      },
+      "clearances": {
+        "front": 900,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["office", "standing", "desk", "adjustable", "sit", "stand"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "filingcabinet",
+    "name": "Filing Cabinet",
+    "w": 460,
+    "d": 620,
+    "color": "#849081",
+    "metadata": {
+      "id": "floorcery:variant:00244",
+      "assetId": "floorcery:expanded:filingcabinet",
+      "labelKey": "ui.catalog.item.filingcabinet",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1300
+      },
+      "clearances": {
+        "front": 700,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["office", "filing", "cabinet", "drawers", "documents"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "printercabinet",
+    "name": "Printer Cabinet",
+    "w": 600,
+    "d": 550,
+    "color": "#9aa58f",
+    "metadata": {
+      "id": "floorcery:variant:00245",
+      "assetId": "floorcery:expanded:printercabinet",
+      "labelKey": "ui.catalog.item.printercabinet",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 950
+      },
+      "clearances": {
+        "front": 700,
+        "back": 50,
+        "left": 50,
+        "right": 50
+      },
+      "tags": ["office", "printer", "cabinet", "paper", "storage"]
+    }
+  },
+  {
+    "category": 9,
+    "type": "ironingboard",
+    "name": "Ironing Board",
+    "w": 1300,
+    "d": 400,
+    "color": "#b4bba4",
+    "metadata": {
+      "id": "floorcery:variant:00246",
+      "assetId": "floorcery:expanded:ironingboard",
+      "labelKey": "ui.catalog.item.ironingboard",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 900
+      },
+      "clearances": {
+        "front": 700,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["utility", "laundry", "ironing", "board", "folding"]
+    }
+  },
+  {
+    "category": 9,
+    "type": "dryingrack",
+    "name": "Laundry Drying Rack",
+    "w": 1800,
+    "d": 600,
+    "color": "#a4afa2",
+    "metadata": {
+      "id": "floorcery:variant:00247",
+      "assetId": "floorcery:expanded:dryingrack",
+      "labelKey": "ui.catalog.item.dryingrack",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1050
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["utility", "laundry", "drying", "rack", "folding", "clothes"]
+    }
+  },
+  {
+    "category": 9,
+    "type": "clothesrack",
+    "name": "Clothes Rack",
+    "w": 1000,
+    "d": 500,
+    "color": "#77867b",
+    "metadata": {
+      "id": "floorcery:variant:00248",
+      "assetId": "floorcery:expanded:clothesrack",
+      "labelKey": "ui.catalog.item.clothesrack",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1700
+      },
+      "clearances": {
+        "front": 600,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["utility", "clothes", "garment", "rack", "hangers"]
     }
   }
 ]
