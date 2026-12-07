@@ -37,5 +37,5 @@ test('catalog exposes stable unique asset identities alongside compatible local 
   assert.ok(
     catalog.every((item) => item.version === 1 && ['MIT', 'CC0-1.0'].includes(item.license)),
   );
-  assert.equal(catalog.filter((item) => item.license === 'CC0-1.0').length, 4);
+  assert.equal(catalog.filter((item) => item.license === 'CC0-1.0').length, 22);
 });

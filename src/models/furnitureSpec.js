@@ -112,11 +112,12 @@ const field = (key, min, max, value, label = key, step = 10) => ({
 const toggle = (key, value) => ({ key, value, label: `ui.property.${key}`, type: 'boolean' });
 
 export function furnitureHeight(f, fallback = heightDefaults[f.type] ?? 800) {
-  const min = minimumHeights[f.type] ?? 50;
+  const min = f.representationId?.endsWith(':mesh-v1') ? 50 : (minimumHeights[f.type] ?? 50);
   return Number.isFinite(f.h) && f.h >= min ? Math.min(6000, f.h) : fallback;
 }
 export function furniturePropertyFields(f, { ceilingHeight = 2800 } = {}) {
   const fields = [];
+  const bundledMesh = f.representationId?.endsWith(':mesh-v1');
   if (isWindow(f)) {
     const spec = windowSpec(f);
     fields.push(
@@ -131,17 +132,18 @@ export function furniturePropertyFields(f, { ceilingHeight = 2800 } = {}) {
         field('sillExtend', 0, 500, f.sillExtend ?? 0),
       );
   }
-  if (Object.hasOwn(heightDefaults, f.type))
+  if (bundledMesh || Object.hasOwn(heightDefaults, f.type))
     fields.push(
       field(
         'h',
-        minimumHeights[f.type] ?? 50,
+        bundledMesh ? 50 : (minimumHeights[f.type] ?? 50),
         6000,
         furnitureHeight(f, f.type === 'pipe' ? ceilingHeight : undefined),
         'height',
       ),
     );
   if (
+    bundledMesh ||
     [
       'pipe',
       'radiator',
@@ -160,19 +162,21 @@ export function furniturePropertyFields(f, { ceilingHeight = 2800 } = {}) {
         0,
         6000,
         f.elev ??
-          (f.type === 'radiator'
-            ? 150
-            : f.type === 'accesspanel'
-              ? 300
-              : ['uppercabinet', 'extractor'].includes(f.type)
-                ? 1400
-                : ['microwave', 'cooktop'].includes(f.type)
-                  ? 860
-                  : f.type === 'oven'
-                    ? 100
-                    : f.type === 'bathscreen'
-                      ? 0
-                      : 200),
+          (bundledMesh
+            ? 0
+            : f.type === 'radiator'
+              ? 150
+              : f.type === 'accesspanel'
+                ? 300
+                : ['uppercabinet', 'extractor'].includes(f.type)
+                  ? 1400
+                  : ['microwave', 'cooktop'].includes(f.type)
+                    ? 860
+                    : f.type === 'oven'
+                      ? 100
+                      : f.type === 'bathscreen'
+                        ? 0
+                        : 200),
       ),
     );
   if (f.type === 'pipe')

@@ -40,20 +40,38 @@ export function expandedPlanSymbol(type, w, d, color, handDrawn = false) {
 }
 
 export function texturedPlanSymbol(type, w, d, color, f) {
-  if (
-    !f?.catalogItemId ||
-    !catalog.some(
+  const variant =
+    f?.catalogItemId &&
+    catalog.find(
       (item) => item.id === f.catalogItemId && item.type === type && item.representation === 'mesh',
-    )
-  )
-    return null;
+    );
+  if (!variant) return null;
   const line = Math.max(5, Math.min(w, d) * 0.012),
     x = -w / 2,
     y = -d / 2;
   const rectangle = (rx, ry, rw, rh) =>
     `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="12" fill="${color}" stroke="#59665c" stroke-width="${line}"/>`;
+  const ellipse = (rx, ry, rw, rh) =>
+    `<ellipse cx="${rx}" cy="${ry}" rx="${rw}" ry="${rh}" fill="${color}" stroke="#59665c" stroke-width="${line}"/>`;
   const footprint = rectangle(x, y, w, d);
-  if (type === 'table' || type === 'bookshelf')
+  if (type === 'roundtable') return ellipse(0, 0, w / 2, d / 2);
+  if (type === 'barstool' || variant.modelKey === 'planter_box_01')
+    return footprint + rectangle(x + w * 0.08, y + d * 0.08, w * 0.84, d * 0.84);
+  if (type === 'plant')
+    return (
+      ellipse(0, 0, w * 0.3, d * 0.3) +
+      `<path d="M0 ${y}Q${w * 0.4} 0 0 ${d / 2}Q${-w * 0.4} 0 0 ${y}M${x} 0Q0 ${-d * 0.4} ${w / 2} 0Q0 ${d * 0.4} ${x} 0" fill="${color}" stroke="#59665c" stroke-width="${line}"/>`
+    );
+  if (type === 'floorlamp') return ellipse(0, 0, w / 2, d / 2) + ellipse(0, 0, w * 0.14, d * 0.14);
+  if (
+    ['cabinet', 'nightstand', 'bookshelf'].includes(type) &&
+    variant.modelKey !== 'steel_frame_shelves_03'
+  )
+    return (
+      footprint +
+      `<path d="M${x + w * 0.08} ${d * 0.38}H${w * 0.42}M0 ${d * 0.3}V${d / 2}" fill="none" stroke="#59665c" stroke-width="${line}"/>`
+    );
+  if (['table', 'sidetable', 'desk', 'bookshelf'].includes(type))
     return (
       footprint +
       [-1, 1]
@@ -69,11 +87,15 @@ export function texturedPlanSymbol(type, w, d, color, f) {
         )
         .join('')
     );
-  if (type === 'chair')
+  if (type === 'chair' || type === 'armchair')
     return (
       footprint +
       rectangle(x + w * 0.05, y + d * 0.05, w * 0.9, d * 0.15) +
-      rectangle(x + w * 0.1, y + d * 0.3, w * 0.8, d * 0.6)
+      rectangle(x + w * 0.1, y + d * 0.3, w * 0.8, d * 0.6) +
+      (type === 'armchair'
+        ? rectangle(x, y + d * 0.2, w * 0.12, d * 0.7) +
+          rectangle(w * 0.38, y + d * 0.2, w * 0.12, d * 0.7)
+        : '')
     );
   if (type === 'sofa')
     return (

@@ -1,0 +1,274 @@
+[
+  {
+    "modelKey": "ArmChair_01",
+    "type": "armchair",
+    "name": "Carved Armchair",
+    "id": "floorcery:variant:00300",
+    "labelKey": "ui.catalog.pack.carved.armchair",
+    "tags": ["living", "dining", "seating", "carved", "vintage"],
+    "clearances": {
+      "front": 600,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "mid_century_lounge_chair",
+    "type": "armchair",
+    "name": "Leather Lounge Chair",
+    "id": "floorcery:variant:00301",
+    "labelKey": "ui.catalog.pack.lounge.chair",
+    "tags": ["living", "lounge", "seating", "leather", "swivel"],
+    "clearances": {
+      "front": 600,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "coffee_table_round_01",
+    "type": "roundtable",
+    "name": "Marble Coffee Table",
+    "id": "floorcery:variant:00302",
+    "labelKey": "ui.catalog.pack.marble.table",
+    "tags": ["living", "coffee", "round", "marble", "metal"],
+    "clearances": {
+      "front": 450,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "side_table_01",
+    "type": "sidetable",
+    "name": "Oak Side Table",
+    "id": "floorcery:variant:00303",
+    "labelKey": "ui.catalog.pack.oak.side.table",
+    "tags": ["living", "bedroom", "side", "table", "oak", "shelf"],
+    "clearances": {
+      "front": 300,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "ClassicNightstand_01",
+    "type": "nightstand",
+    "name": "Carved Nightstand",
+    "id": "floorcery:variant:00304",
+    "labelKey": "ui.catalog.pack.carved.nightstand",
+    "tags": ["bedroom", "storage", "nightstand", "carved", "vintage"],
+    "clearances": {
+      "front": 400,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "painted_wooden_cabinet",
+    "type": "cabinet",
+    "name": "Rustic Double-door Cabinet",
+    "id": "floorcery:variant:00305",
+    "labelKey": "ui.catalog.pack.rustic.cabinet",
+    "tags": ["bedroom", "dining", "storage", "cabinet", "rustic"],
+    "clearances": {
+      "front": 700,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "painted_wooden_cabinet_02",
+    "type": "bookshelf",
+    "name": "Blue Display Cabinet",
+    "id": "floorcery:variant:00306",
+    "labelKey": "ui.catalog.pack.blue.cabinet",
+    "tags": ["bedroom", "living", "storage", "cabinet", "shelves", "blue"],
+    "clearances": {
+      "front": 700,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "vintage_day_bed",
+    "type": "sofa",
+    "name": "Vintage Daybed",
+    "id": "floorcery:variant:00307",
+    "labelKey": "ui.catalog.pack.vintage.daybed",
+    "tags": ["bedroom", "living", "daybed", "seating", "vintage"],
+    "clearances": {
+      "front": 600,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "metal_office_desk",
+    "type": "desk",
+    "name": "Metal Office Desk",
+    "id": "floorcery:variant:00308",
+    "labelKey": "ui.catalog.pack.metal.desk",
+    "tags": ["office", "study", "desk", "metal", "drawers"],
+    "clearances": {
+      "front": 900,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "industrial_pipe_lamp",
+    "type": "floorlamp",
+    "name": "Industrial Table Lamp",
+    "id": "floorcery:variant:00309",
+    "labelKey": "ui.catalog.pack.pipe.lamp",
+    "tags": ["office", "lighting", "decor", "table", "lamp", "industrial"],
+    "clearances": {
+      "front": 0,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "vintage_oil_lamp",
+    "type": "floorlamp",
+    "name": "Decorative Oil Lamp",
+    "id": "floorcery:variant:00310",
+    "labelKey": "ui.catalog.pack.oil.lamp",
+    "tags": ["living", "lighting", "decor", "oil", "lamp", "vintage"],
+    "clearances": {
+      "front": 0,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "potted_plant_04",
+    "type": "plant",
+    "name": "Potted Succulent",
+    "id": "floorcery:variant:00311",
+    "labelKey": "ui.catalog.pack.succulent",
+    "tags": ["living", "office", "decor", "plant", "succulent", "pot"],
+    "clearances": {
+      "front": 0,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "painted_wooden_bench",
+    "type": "sofa",
+    "name": "Painted Garden Bench",
+    "id": "floorcery:variant:00312",
+    "labelKey": "ui.catalog.pack.garden.bench",
+    "tags": ["outdoor", "garden", "bench", "seating", "painted"],
+    "clearances": {
+      "front": 600,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "folding_wooden_stool",
+    "type": "barstool",
+    "name": "Folding Wooden Stool",
+    "id": "floorcery:variant:00313",
+    "labelKey": "ui.catalog.pack.folding.stool",
+    "tags": ["outdoor", "garden", "stool", "folding", "seating"],
+    "clearances": {
+      "front": 400,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "planter_box_01",
+    "type": "cabinet",
+    "name": "Wooden Planter Box",
+    "id": "floorcery:variant:00314",
+    "labelKey": "ui.catalog.pack.planter.box",
+    "tags": ["outdoor", "garden", "planter", "wood", "container"],
+    "clearances": {
+      "front": 300,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "plastic_monobloc_chair_01",
+    "type": "chair",
+    "name": "Outdoor Stacking Chair",
+    "id": "floorcery:variant:00315",
+    "labelKey": "ui.catalog.pack.outdoor.chair",
+    "tags": ["outdoor", "garden", "chair", "seating", "plastic", "stacking"],
+    "clearances": {
+      "front": 600,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "chinese_stool",
+    "type": "barstool",
+    "name": "Carved Wooden Stool",
+    "id": "floorcery:variant:00316",
+    "labelKey": "ui.catalog.pack.carved.stool",
+    "tags": ["dining", "living", "stool", "seating", "wood", "carved"],
+    "clearances": {
+      "front": 400,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {}
+  },
+  {
+    "modelKey": "modern_ceiling_lamp_01",
+    "type": "floorlamp",
+    "name": "Globe Pendant Lamp",
+    "id": "floorcery:variant:00317",
+    "labelKey": "ui.catalog.pack.globe.pendant",
+    "tags": ["living", "dining", "office", "lighting", "decor", "pendant", "ceiling"],
+    "clearances": {
+      "front": 0,
+      "back": 0,
+      "left": 0,
+      "right": 0
+    },
+    "defaults": {
+      "elev": 1500
+    }
+  }
+]

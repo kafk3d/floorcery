@@ -2,6 +2,7 @@ import expandedCatalog from './expandedCatalog.json' with { type: 'json' };
 import productReferences from './productReferences.json' with { type: 'json' };
 import expandedMaterials from './expandedMaterials.json' with { type: 'json' };
 import bundledAssets from '../catalog/bundledAssets.json' with { type: 'json' };
+import openPackModels from './openPackModels.json' with { type: 'json' };
 export const MATS = {
   wood: { name: 'Oak Flooring', sw: '#eedecb' },
   walnut: { name: 'Walnut Flooring', sw: '#bda188' },
@@ -1265,6 +1266,28 @@ LIB.push({
     ];
   }),
 });
+for (const entry of openPackModels) {
+  const asset = bundledAssets[entry.modelKey],
+    [w, d, h] = asset.dimensionsMm;
+  LIB.find((group) => group.cat === 'Studio collection').items.push([
+    entry.type,
+    entry.name,
+    w,
+    d,
+    '#ffffff',
+    {
+      id: entry.id,
+      assetId: `floorcery:polyhaven:${entry.modelKey}`,
+      rightsId: asset.rightsId,
+      modelKey: entry.modelKey,
+      sourceUrl: asset.sourceUrl,
+      labelKey: entry.labelKey,
+      defaults: { h, ...entry.defaults },
+      tags: ['textured', 'cc0', 'polyhaven', 'openpack', ...entry.tags],
+      clearances: entry.clearances,
+    },
+  ]);
+}
 const clearancesFor = (type) =>
   LIB.flatMap((group) => group.items).find((item) => item[0] === type && item[5]?.clearances)?.[5]
     .clearances || { front: 600, back: 0, left: 0, right: 0 };
