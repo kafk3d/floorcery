@@ -106,10 +106,28 @@ export const offerSchema = z
   );
 export const quoteReadSchema = z
   .object({
-    currency: currencySchema.optional(),
-    market: marketSchema.optional(),
-    floorWasteRate: z.number().min(0).max(1).optional(),
-    contingencyRate: z.number().min(0).max(1).optional(),
+    currency: currencySchema
+      .optional()
+      .describe(
+        'ISO 4217 currency for totals. Prices in other currencies stay unpriced; nothing is converted.',
+      ),
+    market: marketSchema
+      .optional()
+      .describe(
+        'Two-letter country code of the purchase market. Offers for other markets are ignored.',
+      ),
+    floorWasteRate: z
+      .number()
+      .min(0)
+      .max(1)
+      .optional()
+      .describe('Extra flooring for cutting waste as a fraction, for example 0.1 for 10%.'),
+    contingencyRate: z
+      .number()
+      .min(0)
+      .max(1)
+      .optional()
+      .describe('Contingency added to the priced subtotal as a fraction, for example 0.05 for 5%.'),
   })
   .strict();
 export function canUseAsset(

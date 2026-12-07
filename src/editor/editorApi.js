@@ -63,9 +63,22 @@ const furniturePatch = z
   .strict();
 export const batchSchema = z
   .object({
-    requestId: id,
-    expectedRevision: z.number().int().nonnegative(),
-    label: z.string().min(1).max(120).default('Agent edit'),
+    requestId: id.describe(
+      'Unique ID for this edit. Retrying with the same requestId and payload returns the original result instead of applying it twice.',
+    ),
+    expectedRevision: z
+      .number()
+      .int()
+      .nonnegative()
+      .describe(
+        'Current project revision from get_project. The edit is rejected if the project has changed since.',
+      ),
+    label: z
+      .string()
+      .min(1)
+      .max(120)
+      .default('Agent edit')
+      .describe('Short name for this edit in the undo history.'),
     operations: z
       .array(
         z.discriminatedUnion('type', [
@@ -112,24 +125,60 @@ export const batchSchema = z
         ]),
       )
       .min(1)
-      .max(100),
+      .max(100)
+      .describe(
+        'Between 1 and 100 operations applied in order as one undo step. Read get_project_schema for every operation type.',
+      ),
   })
   .strict();
 export const replaceProjectSchema = z
   .object({
-    requestId: id,
-    expectedRevision: z.number().int().nonnegative(),
-    label: z.string().min(1).max(120).default('Replace project'),
-    project: projectSchema,
+    requestId: id.describe(
+      'Unique ID for this edit. Retrying with the same requestId and payload returns the original result instead of applying it twice.',
+    ),
+    expectedRevision: z
+      .number()
+      .int()
+      .nonnegative()
+      .describe(
+        'Current project revision from get_project. The edit is rejected if the project has changed since.',
+      ),
+    label: z
+      .string()
+      .min(1)
+      .max(120)
+      .default('Replace project')
+      .describe('Short name for this edit in the undo history.'),
+    project: projectSchema.describe(
+      'Complete native project snapshot in the shape returned by get_project_schema.',
+    ),
   })
   .strict();
 export const setFloorPlanSchema = z
   .object({
-    requestId: id,
-    expectedRevision: z.number().int().nonnegative(),
-    label: z.string().min(1).max(120).default('Set floor plan'),
-    floorPlan: floorPlanSchema,
-    preserveFurniture: z.boolean().default(true),
+    requestId: id.describe(
+      'Unique ID for this edit. Retrying with the same requestId and payload returns the original result instead of applying it twice.',
+    ),
+    expectedRevision: z
+      .number()
+      .int()
+      .nonnegative()
+      .describe(
+        'Current project revision from get_project. The edit is rejected if the project has changed since.',
+      ),
+    label: z
+      .string()
+      .min(1)
+      .max(120)
+      .default('Set floor plan')
+      .describe('Short name for this edit in the undo history.'),
+    floorPlan: floorPlanSchema.describe(
+      'Walls, room polygons, doors, windows and ceiling height in millimetres, as defined by get_project_schema.',
+    ),
+    preserveFurniture: z
+      .boolean()
+      .default(true)
+      .describe('Keep existing furniture. Set false to start the design from an empty plan.'),
   })
   .strict();
 export function prepareProjectReplacement(input, materials) {

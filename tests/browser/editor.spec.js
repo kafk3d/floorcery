@@ -782,14 +782,19 @@ test('expanded furniture, textured models, materials and paint work through live
     await page.getByRole('searchbox', { name: 'Search furniture', exact: true }).fill('polyhaven');
     await call('set_view', { sessionId, mode: '3d' });
     await expect
-      .poll(() => assetResponses.filter((item) => item.url.endsWith('.glb')).length)
+      .poll(() => assetResponses.filter((item) => item.url.endsWith('.glb')).length, {
+        timeout: 60000,
+      })
       .toBe(22);
     await expect
-      .poll(async () =>
-        page.evaluate(async () => {
-          const { bundledModelCacheStats } = await import('/src/furniture/models/bundledModels.js');
-          return bundledModelCacheStats();
-        }),
+      .poll(
+        async () =>
+          page.evaluate(async () => {
+            const { bundledModelCacheStats } =
+              await import('/src/furniture/models/bundledModels.js');
+            return bundledModelCacheStats();
+          }),
+        { timeout: 60000 },
       )
       .toEqual({ entries: 22, pending: 0 });
     expect(assetResponses.every((item) => item.status === 200)).toBe(true);

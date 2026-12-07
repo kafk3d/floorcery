@@ -4,16 +4,53 @@ import { LIB, MATS } from '../data/catalog.js';
 export { MATS };
 export const catalogSearchSchema = z
   .object({
-    query: z.string().max(120).default(''),
-    category: z.string().max(80).optional(),
-    brand: z.string().max(80).optional(),
-    identity: z.enum(['generic', 'manufacturer']).optional(),
-    representation: z.enum(['procedural', 'mesh']).optional(),
-    maxWidth: z.number().positive().max(100000).optional(),
-    maxDepth: z.number().positive().max(100000).optional(),
-    maxHeight: z.number().positive().max(100000).optional(),
-    offset: z.number().int().min(0).max(10000).default(0),
-    limit: z.number().int().min(1).max(100).default(30),
+    query: z
+      .string()
+      .max(120)
+      .default('')
+      .describe(
+        'Words matched against type, name, tags, series and article number, with or without dots. Empty lists everything.',
+      ),
+    category: z
+      .string()
+      .max(80)
+      .optional()
+      .describe('Library category, for example Bedroom or IKEA.'),
+    brand: z
+      .string()
+      .max(80)
+      .optional()
+      .describe('Manufacturer name, for example IKEA or Samsung.'),
+    identity: z
+      .enum(['generic', 'manufacturer'])
+      .optional()
+      .describe(
+        'generic for planning presets, manufacturer for real products with article numbers.',
+      ),
+    representation: z
+      .enum(['procedural', 'mesh'])
+      .optional()
+      .describe('procedural for generated geometry, mesh for textured 3D models.'),
+    maxWidth: z
+      .number()
+      .positive()
+      .max(100000)
+      .optional()
+      .describe('Maximum width in millimetres.'),
+    maxDepth: z
+      .number()
+      .positive()
+      .max(100000)
+      .optional()
+      .describe('Maximum depth in millimetres.'),
+    maxHeight: z
+      .number()
+      .positive()
+      .max(100000)
+      .optional()
+      .describe('Maximum height in millimetres.'),
+    offset: z.number().int().min(0).max(10000).default(0).describe('Results to skip, for paging.'),
+    limit: z.number().int().min(1).max(100).default(30).describe('Results to return, up to 100.'),
   })
   .strict();
 export function describeCatalogItem(item, category) {

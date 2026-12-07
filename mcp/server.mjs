@@ -101,7 +101,7 @@ register(
 register(
   'get_catalog_item',
   'Read catalog item',
-  'Read one catalog variant by ID: dimensions, immutable identity, representation, clearances, product reference and explicit usage rights.',
+  'Read the full record for one catalog variant found with search_catalog, before placing it or quoting it. Returns its dimensions in millimetres, whether it is a generic preset or a real product (with brand, article number and source page), whether it is drawn as generated geometry or a textured model, its planning clearances, and the license that governs its use.',
   { id: z.string().min(1).max(160).describe('Catalog variant ID returned by search_catalog.') },
   readOnly,
 );
@@ -143,7 +143,7 @@ register(
 register(
   'diagnostics',
   'Check layout issues',
-  'Inspect advisory collision, clearance and walkway findings for the current project, with the object IDs involved. Findings are suggestions, not building-code checks.',
+  'Check the current layout after placing or moving furniture. Returns the project revision, a summary, and a list of findings, each with a kind (collision, clearance or walkway), a severity and the furniture ID involved. Findings are suggestions, not building-code checks, and the tool changes nothing.',
   {},
   readOnly,
 );
@@ -163,7 +163,7 @@ register(
 register(
   'set_view',
   'Switch 2D or 3D view',
-  'Switch the open editor between its 2D plan and 3D scene. Does not change the project.',
+  'Switch what the open editor shows between the 2D plan and the 3D scene, usually before capture_view. It only changes the display, never the project, and can be switched back at any time.',
   { mode: z.enum(['2d', '3d']).describe('View to show: 2d plan or 3d scene.') },
   edit(false),
 );
