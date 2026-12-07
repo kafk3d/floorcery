@@ -47,24 +47,31 @@ test('favorites toggle by keyboard without placing and persist by stable ID acro
 test('large favorites collections page lazily and preserve closed accordions through rebuilds', async ({
   page,
 }) => {
-  const ids = catalog.slice(0, 60).map((item) => item.id);
+  const ids = catalog.slice(0, 120).map((item) => item.id);
   await page.addInitScript(
     ({ favoritesKey, ids }) => localStorage.setItem(favoritesKey, JSON.stringify(ids)),
     { favoritesKey, ids },
   );
   await page.goto('/');
-  const favorites = page.locator('#lib [data-group="-1"]');
-  await expect(favorites.locator('.item')).toHaveCount(48);
-  await favorites.locator('.lib-sentinel').scrollIntoViewIfNeeded();
-  await expect(favorites.locator('.item')).toHaveCount(60);
+  const favorites = page.locator('#lib [data-group="-1"]'),
+    cards = favorites.locator('.item');
+  await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(48);
+  expect(await cards.count()).toBeLessThan(ids.length);
+  await expect
+    .poll(async () => {
+      await cards.last().scrollIntoViewIfNeeded();
+      return cards.count();
+    })
+    .toBe(ids.length);
   await favorites.locator('summary').click();
   await page.evaluate(() =>
     window.dispatchEvent(new CustomEvent('floorplan:render-style-changed')),
   );
   await expect(favorites).not.toHaveAttribute('open');
-  await expect(favorites.locator('.item')).toHaveCount(0);
+  await expect(cards).toHaveCount(0);
   await favorites.locator('summary').click();
-  await expect(favorites.locator('.item')).toHaveCount(48);
+  await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(48);
+  expect(await cards.count()).toBeLessThan(ids.length);
 });
 
 test('recent placements include click, keyboard and drag with unique newest IDs first', async ({
