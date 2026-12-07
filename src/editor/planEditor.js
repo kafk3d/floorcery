@@ -4562,7 +4562,7 @@ function recordLibraryRecent(item) {
   saveLibraryIds(recentStorageKey, libraryRecent);
   syncPersonalLibraryGroups();
 }
-function syncPersonalLibraryGroups(previouslyOpen) {
+function syncPersonalLibraryGroups(previouslyOpen, initial = false) {
   const focused = document.activeElement,
     focusedGroup = focused?.closest('#lib .lib-accordion'),
     focusedKey = focused?.closest('.item')?.dataset.key;
@@ -4588,7 +4588,7 @@ function syncPersonalLibraryGroups(previouslyOpen) {
       template.innerHTML = libraryGroupMarkup(
         { labelKey, items, icon },
         ci,
-        previouslyOpen ? previouslyOpen.includes(ci) : true,
+        previouslyOpen ? previouslyOpen.includes(ci) : initial || !$('#lib .lib-accordion[open]'),
       );
       const element = template.content.firstElementChild,
         firstCategory = [...$('#lib').querySelectorAll('.lib-accordion')].find(
@@ -4617,6 +4617,7 @@ function syncPersonalLibraryGroups(previouslyOpen) {
       )?.focus();
     }
   }
+  syncLibraryExclusivity();
   librarySearchResult();
 }
 function updateLibraryFavoriteButtons() {
@@ -4705,9 +4706,21 @@ function renderLibraryGroup(ci, group) {
   else if (libraryPreviousGroups.has(ci)) group.element.open = libraryPreviousGroups.get(ci);
   if (group.element.open || group.element.hasAttribute('data-panel-active')) appendLibraryPage(ci);
 }
+function syncLibraryExclusivity() {
+  const groups = [...$('#lib').querySelectorAll('.lib-accordion')];
+  if (libraryFiltering()) {
+    for (const group of groups) group.removeAttribute('name');
+    return;
+  }
+  for (const group of groups.filter((group) => group.open).slice(1)) group.open = false;
+  for (const group of groups) group.setAttribute('name', 'library');
+}
 function renderLibraryGroups() {
+  if (libraryFiltering())
+    for (const group of $('#lib').querySelectorAll('.lib-accordion')) group.removeAttribute('name');
   for (const [ci, group] of libraryGroups) renderLibraryGroup(ci, group);
   if (!libraryFiltering()) libraryPreviousGroups.clear();
+  syncLibraryExclusivity();
   librarySearchResult();
 }
 window.addEventListener('floorplan:library-search', (event) => {
@@ -4863,7 +4876,7 @@ function buildLib() {
       return [ci, createLibraryGroup(element, items)];
     }),
   );
-  syncPersonalLibraryGroups(hasPreviousGroups ? previouslyOpen : undefined);
+  syncPersonalLibraryGroups(hasPreviousGroups ? previouslyOpen : undefined, !hasPreviousGroups);
   renderLibraryGroups();
   window.dispatchEvent(new CustomEvent('floorplan:catalog-change'));
 }

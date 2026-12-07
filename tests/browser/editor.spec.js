@@ -54,6 +54,7 @@ test('library renders open groups in pages and searches unrendered product artic
   await expect(ikea.locator('.item')).toHaveCount(0);
   await ikea.locator('summary').click();
   await expect(ikea.locator('.item')).toHaveCount(48);
+  await expect(page.locator('#lib .lib-accordion[open]')).toHaveCount(1);
   await ikea.locator('.lib-sentinel').scrollIntoViewIfNeeded();
   await expect(ikea.locator('.item')).toHaveCount(96);
   await ikea.locator('summary').click();
@@ -71,7 +72,7 @@ test('library renders open groups in pages and searches unrendered product artic
   await search.clear();
   await expect(ikea).not.toHaveAttribute('open');
   await expect(ikea.locator('.item')).toHaveCount(0);
-  await expect(page.locator('#lib .item:visible')).toHaveCount(15);
+  await expect(page.locator('#lib .lib-accordion[open]')).toHaveCount(0);
   await ikea.locator('summary').click();
   await expect(ikea.locator('.item')).toHaveCount(48);
 });
@@ -103,7 +104,7 @@ test('library rebuilds preserve search results and the preceding open groups', a
   await search.clear();
   await expect(ikea).toHaveAttribute('open');
   await expect(ikea.locator('.item')).toHaveCount(48);
-  await expect(page.locator('#lib .lib-accordion[open]')).toHaveCount(2);
+  await expect(page.locator('#lib .lib-accordion[open]')).toHaveCount(1);
 });
 
 test('MCP edits the live editor atomically, captures both views, and persists across reload', async ({
