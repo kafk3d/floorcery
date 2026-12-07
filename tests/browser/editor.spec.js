@@ -833,7 +833,7 @@ test('leisure symbols render and brand marks identify summaries, rails and flyou
   await page.goto('/');
   const leisure = page.locator('#lib > details[data-group="5"]');
   await leisure.locator('summary').click();
-  await expect(leisure.locator('.item')).toHaveCount(25);
+  await expect(leisure.locator('.item')).toHaveCount(28);
   await expect(leisure.locator('.item').filter({ hasText: 'Grand Piano' })).toHaveCount(1);
   await expect(leisure.locator('.item').filter({ hasText: 'Arcade Cabinet' })).toHaveCount(1);
   for (const brand of ['IKEA', 'Samsung']) {
@@ -855,5 +855,65 @@ test('leisure symbols render and brand marks identify summaries, rails and flyou
     await expect(flyout.locator('h2')).toHaveText(brand);
     await page.keyboard.press('Escape');
   }
+  expect(errors).toEqual([]);
+});
+
+test('everyday groups expose dedicated rail icons, keyboard flyouts and localized furniture previews', async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('#lib .item').first()).toBeVisible();
+  const library = page.locator('aside.lib');
+  await library.locator('.panel-heading button').click();
+  for (const [name, icon, count] of [
+    ['Outdoor & Balcony', 'sun', 8],
+    ['Kids & Nursery', 'baby', 6],
+    ['Fitness', 'dumbbell', 6],
+    ['Pets', 'paw-print', 4],
+  ]) {
+    const button = library.getByRole('button', { name, exact: true });
+    await expect(button.locator('svg')).toHaveClass(new RegExp(`lucide-${icon}`));
+    await button.focus();
+    await page.keyboard.press('ArrowRight');
+    const flyout = page.getByRole('region', { name, exact: true });
+    await expect(flyout).toBeVisible();
+    const cards = flyout.locator('.lib-accordion[data-panel-active] .item');
+    await expect(cards).toHaveCount(count);
+    await expect(cards.first()).toBeFocused();
+    await page.keyboard.press('Escape');
+  }
+  await library.getByRole('button', { name: 'Show library ( [ )', exact: true }).click();
+  const search = page.getByRole('searchbox', { name: 'Search furniture', exact: true });
+  await page.getByRole('button', { name: '3D scene', exact: true }).click();
+  await expect(page.locator('#view3d canvas')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('body')).not.toHaveClass(/busy/);
+  await page.getByRole('button', { name: '2D plan', exact: true }).click();
+  await expect(page.locator('body')).not.toHaveClass(/m3d|busy/);
+  for (const entry of JSON.parse(readFileSync('src/data/expandedCatalog.json', 'utf8')).filter(
+    (item) =>
+      item.metadata.id >= 'floorcery:variant:00220' &&
+      item.metadata.id <= 'floorcery:variant:00248',
+  )) {
+    await search.fill(entry.type);
+    await page.locator('#lib .item:visible .preview3d-btn').click();
+    await expect(page.locator('.furniture-preview-canvas canvas')).toBeVisible();
+    await page.getByRole('button', { name: 'Close preview', exact: true }).click();
+  }
+  expect(
+    await page
+      .locator('#view3d canvas')
+      .evaluate((canvas) => canvas.getContext('webgl2').isContextLost()),
+  ).toBe(false);
+  await search.fill('Bunk Bed');
+  await expect(page.locator('#lib .item:visible')).toHaveCount(1);
+  await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('pl');
+  await expect(page.locator('#lib .item:visible .item-name')).toHaveText('Łóżko piętrowe');
+  await expect(page.locator('#lib .item:visible')).toHaveAttribute('aria-label', 'Łóżko piętrowe');
+  await page.locator('#lib .item:visible .preview3d-btn').click();
+  await expect(page.locator('.furniture-preview-name')).toHaveText('Łóżko piętrowe');
+  await expect(page.locator('.furniture-preview-canvas canvas')).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -16,6 +16,10 @@
       'door',
       'fence',
       'house',
+      'sun',
+      'baby',
+      'dumbbell',
+      'paw',
       'sofa',
       'box',
     ]"

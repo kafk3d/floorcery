@@ -1,5 +1,5 @@
 import { brandLogos } from '../src/data/brandLogos.js';
-import { leisureTypes } from '../src/furniture/models/expandedTypes.js';
+import { everydayTypes, leisureTypes } from '../src/furniture/models/expandedTypes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -26,9 +26,9 @@ import { defaultFinishes } from '../src/materials/projectFinishes.js';
 const added = catalog.filter((item) => item.identity === 'generic' && item.defaults.h);
 const near = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
-test('expanded catalog has 59 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
-  assert.equal(added.length, 59);
-  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 125);
+test('expanded catalog has 88 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
+  assert.equal(added.length, 88);
+  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 154);
   assert.equal(Object.keys(MATS).length, 22);
   assert.equal(searchCatalog(catalog, { representation: 'mesh', limit: 100 }).length, 4);
   const fits = searchCatalog(catalog, {
@@ -53,7 +53,7 @@ test('expanded catalog has 59 dimensioned expansion variants, distinct renderer 
   }
 });
 test('all expanded procedural types render nonempty geometry and plan symbols at their declared dimensions', () => {
-  assert.equal(expandedTypes.length, 30);
+  assert.equal(expandedTypes.length, 59);
   for (const type of expandedTypes) {
     const item = added.find((item) => item.type === type),
       f = { ...item, ...placementProperties(item) };
@@ -275,4 +275,97 @@ test('brand logos contain the pinned Simple Icons paths and omit unknown brands'
     assert.match(logo.viewBox, /^0 [\d.]+ 24 [\d.]+$/);
   }
   assert.equal(brandLogos.Unknown, undefined);
+});
+
+test('everyday variants keep reserved identities, translated labels, separate clearances and saved placement properties', () => {
+  const symbols = new Set();
+  const items = everydayTypes.map((type, index) => {
+    const matches = catalog.filter((item) => item.type === type);
+    assert.equal(matches.length, 1);
+    const item = matches[0];
+    assert.equal(item.id, `floorcery:variant:${String(220 + index).padStart(5, '0')}`);
+    assert.equal(item.identity, 'generic');
+    assert.equal(item.dimensionSource, 'planning_preset');
+    assert.equal(item.representation, 'procedural');
+    assert.equal(item.rightsId, 'floorcery:rights:builtin-mit');
+    assert.ok(item.tags.length >= 3);
+    assert.deepEqual(Object.keys(item.clearances).sort(), ['back', 'front', 'left', 'right']);
+    assert.ok(item.clearances.front >= 300);
+    for (const locale of JSON.parse(readFileSync('src/i18n/locales.json'))) {
+      const dictionary = JSON.parse(readFileSync(`src/i18n/${locale.code}.json`));
+      assert.ok(dictionary[item.labelKey], `${locale.code}: ${item.labelKey}`);
+      for (const group of ['outdoor', 'nursery', 'fitness', 'pets'])
+        assert.ok(dictionary[`ui.catalog.group.${group}`]);
+    }
+    for (const handDrawn of [false, true]) {
+      const symbol = expandedPlanSymbol(type, item.w, item.d, item.color, handDrawn);
+      assert.doesNotMatch(symbol, /NaN|undefined/);
+      assert.match(symbol, handDrawn ? /#665b4e/ : /#59665c/);
+      symbols.add(symbol);
+    }
+    return item;
+  });
+  assert.equal(items.length, 29);
+  assert.equal(symbols.size, items.length * 2);
+  assert.equal(catalog.filter((item) => item.name === 'Garden Bench').length, 1);
+  const project = { rooms: {}, furniture: [] };
+  const { next } = prepareBatch(
+    {
+      requestId: 'place-everyday',
+      expectedRevision: 0,
+      operations: items.map((item, index) => ({
+        type: 'addFurniture',
+        catalogId: item.id,
+        id: `everyday-${index}`,
+        cx: index * 4000,
+        cy: 1000,
+        rot: 90,
+      })),
+    },
+    project,
+    catalog,
+    MATS,
+  );
+  for (const [index, f] of JSON.parse(JSON.stringify(next)).furniture.entries()) {
+    assert.equal(f.h, items[index].h);
+    assert.equal(f.w, items[index].w);
+    assert.equal(f.d, items[index].d);
+    assert.equal(f.catalogItemId, items[index].id);
+    assert.equal(f.representationId, items[index].representationId);
+    const model = buildExpandedFurniture(f);
+    model.rotation.y = Math.PI / 2;
+    const bounds = new THREE.Box3().setFromObject(model),
+      size = bounds.getSize(new THREE.Vector3()),
+      center = bounds.getCenter(new THREE.Vector3());
+    near(size.x, f.d / 1000);
+    near(size.z, f.w / 1000);
+    near(bounds.min.y, 0);
+    near(center.x, 0);
+    near(center.z, 0);
+    model.traverse((node) => {
+      node.geometry?.dispose();
+      for (const material of [node.material].flat()) material?.dispose();
+    });
+  }
+  assert.equal(project.furniture.length, 0);
+  assert.equal(searchCatalog(catalog, { query: 'yoga', maxHeight: 10 })[0].h, 8);
+});
+
+test('thin yoga mats keep editable realistic heights through the command boundary', () => {
+  const item = catalog.find((item) => item.type === 'yogamat');
+  const { next } = prepareBatch(
+    {
+      requestId: 'thin-yoga-mat',
+      expectedRevision: 0,
+      operations: [
+        { type: 'addFurniture', catalogId: item.id, id: 'yoga-mat', cx: 0, cy: 0 },
+        { type: 'updateFurniture', id: 'yoga-mat', patch: { h: 5 } },
+      ],
+    },
+    { rooms: {}, furniture: [] },
+    catalog,
+    MATS,
+  );
+  assert.equal(next.furniture[0].h, 5);
+  assert.throws(() => validateFurnitureProperties({ type: 'standingdesk' }, { h: 5 }));
 });

@@ -10,6 +10,9 @@
 </template>
 <script setup>
 import {
+  Baby,
+  Dumbbell,
+  PawPrint,
   ArrowRight,
   ArrowUpRight,
   Globe,
@@ -106,6 +109,9 @@ import {
 } from '@lucide/vue';
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 18 } });
 const icons = {
+  baby: Baby,
+  dumbbell: Dumbbell,
+  paw: PawPrint,
   'arrow-right': ArrowRight,
   'arrow-up-right': ArrowUpRight,
   globe: Globe,

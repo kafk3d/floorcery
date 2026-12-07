@@ -41,7 +41,7 @@ const furniturePatch = z
     rot: z.number().finite().min(-36000).max(36000).optional(),
     color: color.optional(),
     frameColor: color.optional(),
-    h: dimension.optional(),
+    h: z.number().finite().min(5).max(100000).optional(),
     elev: z.number().int().min(0).max(6000).optional(),
     sillHeight: z.number().int().min(0).max(5000).optional(),
     windowHeight: z.number().int().min(100).max(6000).optional(),
