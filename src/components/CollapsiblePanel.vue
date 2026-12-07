@@ -253,6 +253,9 @@ function focusSection() {
     if (element === activeSection.value?.element) {
       element.hidden = false;
       if (element instanceof HTMLDetailsElement) element.open = true;
+      element.dispatchEvent(
+        new CustomEvent('floorplan:panel-section-activated', { bubbles: true }),
+      );
     }
   }
   if (content.value) content.value.scrollTop = 0;

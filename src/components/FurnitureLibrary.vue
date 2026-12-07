@@ -70,29 +70,14 @@ import AppIcon from './AppIcon.vue';
 import CollapsiblePanel from './CollapsiblePanel.vue';
 import { isPanelCollapsed } from '../stores/sidebarState.js';
 const query = ref(''),
-  noResults = ref(false),
-  previousGroups = new Map();
+  noResults = ref(false);
 function filter() {
-  const search = query.value.trim().toLowerCase();
-  let count = 0;
-  for (const group of document.querySelectorAll('#lib .lib-accordion')) {
-    if (search && !previousGroups.has(group.dataset.group))
-      previousGroups.set(group.dataset.group, group.open);
-    let matches = 0;
-    for (const item of group.querySelectorAll('.item')) {
-      const show =
-        !search || `${item.dataset.search} ${item.textContent}`.toLowerCase().includes(search);
-      item.hidden = !show;
-      if (show) matches++;
-    }
-    group.hidden = matches === 0;
-    if (search && matches) group.open = true;
-    else if (!search && previousGroups.has(group.dataset.group))
-      group.open = previousGroups.get(group.dataset.group);
-    count += matches;
-  }
-  if (!search) previousGroups.clear();
-  noResults.value = !!search && !count;
+  window.dispatchEvent(
+    new CustomEvent('floorplan:library-search', { detail: { query: query.value } }),
+  );
+}
+function searchResult(event) {
+  noResults.value = !!event.detail.query && event.detail.count === 0;
 }
 watch(query, filter);
 watch(
@@ -101,6 +86,12 @@ watch(
     query.value = '';
   },
 );
-onMounted(() => window.addEventListener('floorplan:catalog-change', filter));
-onUnmounted(() => window.removeEventListener('floorplan:catalog-change', filter));
+onMounted(() => {
+  window.addEventListener('floorplan:catalog-change', filter);
+  window.addEventListener('floorplan:library-search-result', searchResult);
+});
+onUnmounted(() => {
+  window.removeEventListener('floorplan:catalog-change', filter);
+  window.removeEventListener('floorplan:library-search-result', searchResult);
+});
 </script>

@@ -38,6 +38,74 @@ test('editor boots, filters furniture, resizes panels and switches locales witho
   expect(errors).toEqual([]);
   await page.screenshot({ path: 'test-results/floorcery-desktop.png' });
 });
+test('library renders open groups in pages and searches unrendered product articles', async ({
+  page,
+}) => {
+  const product = JSON.parse(readFileSync('src/data/productReferences.json', 'utf8'))
+    .filter((item) => item.brand === 'IKEA')
+    .at(-1);
+  await page.goto('/');
+  await expect(page.locator('#lib .item').first()).toBeVisible();
+  expect(await page.locator('#lib .item').count()).toBeLessThan(120);
+  const ikea = page
+    .locator('#lib .lib-accordion')
+    .filter({ has: page.locator('summary', { hasText: 'IKEA' }) });
+  await expect(ikea).not.toHaveAttribute('open');
+  await expect(ikea.locator('.item')).toHaveCount(0);
+  await ikea.locator('summary').click();
+  await expect(ikea.locator('.item')).toHaveCount(48);
+  await ikea.locator('.lib-sentinel').scrollIntoViewIfNeeded();
+  await expect(ikea.locator('.item')).toHaveCount(96);
+  await ikea.locator('summary').click();
+  await expect(ikea).not.toHaveAttribute('open');
+  const search = page.getByRole('searchbox', { name: 'Search furniture', exact: true });
+  await search.fill(product.articleNumber.replace(/\D/g, ''));
+  await expect(page.locator('#lib .item')).toHaveCount(1);
+  await expect(ikea.locator('.item')).toContainText(product.articleNumber);
+  await expect(ikea).toHaveAttribute('open');
+  await search.fill('no-matching-furniture-article');
+  await expect(page.locator('#lib .item')).toHaveCount(0);
+  await expect(
+    page.getByRole('status').filter({ hasText: 'no-matching-furniture-article' }),
+  ).toBeVisible();
+  await search.clear();
+  await expect(ikea).not.toHaveAttribute('open');
+  await expect(ikea.locator('.item')).toHaveCount(0);
+  await expect(page.locator('#lib .item:visible')).toHaveCount(15);
+  await ikea.locator('summary').click();
+  await expect(ikea.locator('.item')).toHaveCount(48);
+});
+
+test('library rebuilds preserve search results and the preceding open groups', async ({ page }) => {
+  const product = JSON.parse(readFileSync('src/data/productReferences.json', 'utf8'))
+    .filter((item) => item.brand === 'IKEA')
+    .at(-1);
+  await page.goto('/');
+  await expect(page.locator('#lib .item').first()).toBeVisible();
+  const ikea = page
+    .locator('#lib .lib-accordion')
+    .filter({ has: page.locator('summary', { hasText: 'IKEA' }) });
+  await ikea.locator('summary').click();
+  await expect(ikea.locator('.item')).toHaveCount(48);
+  await page.evaluate(() =>
+    window.dispatchEvent(new CustomEvent('floorplan:render-style-changed')),
+  );
+  await expect(ikea).toHaveAttribute('open');
+  await expect(ikea.locator('.item')).toHaveCount(48);
+  const search = page.getByRole('searchbox', { name: 'Search furniture', exact: true });
+  await search.fill(product.articleNumber);
+  await expect(page.locator('#lib .item')).toHaveCount(1);
+  await page.evaluate(() =>
+    window.dispatchEvent(new CustomEvent('floorplan:render-style-changed')),
+  );
+  await expect(page.locator('#lib .item')).toHaveCount(1);
+  await expect(ikea.locator('.item')).toContainText(product.articleNumber);
+  await search.clear();
+  await expect(ikea).toHaveAttribute('open');
+  await expect(ikea.locator('.item')).toHaveCount(48);
+  await expect(page.locator('#lib .lib-accordion[open]')).toHaveCount(2);
+});
+
 test('MCP edits the live editor atomically, captures both views, and persists across reload', async ({
   page,
 }) => {

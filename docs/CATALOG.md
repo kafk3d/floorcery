@@ -2,6 +2,14 @@
 
 Floorcery distinguishes generic planning objects from manufacturer products. The bundled procedural library and CC0 study models are generic; its names and dimensions do not certify a branded SKU. No manufacturer meshes, retailer feeds, licensed color systems or invented market prices are bundled.
 
+## Library rendering
+
+The editor builds category shells and a text index from `LIB`. Only open categories create cards, in pages of 48. A shared IntersectionObserver watches each unfinished grid's sentinel with a 400 px root margin and the viewport as its root, so observation follows the content when it moves into a collapsed-panel flyout. Rebuilds disconnect the old observer and retain category open states. Preview fitting receives only the new page's fragment; placement, dragging and 3D preview use delegated listeners on `#lib`.
+
+`CollapsiblePanel` dispatches the bubbling `floorplan:panel-section-activated` event on the active section after opening it. The library fills the section synchronously so flyout keyboard navigation can focus its first card before the native details toggle event arrives.
+
+`FurnitureLibrary` sends `floorplan:library-search` on window with `detail.query`. The editor searches names, types, tags, translated labels and product brand, series and article numbers, including their digits-only form. Search renders all matches directly, hides empty categories and opens matching categories. This intentionally allows broad searches to create more than one page. Clearing the query discards search cards, restores the preceding open states and resumes normal paging. `floorplan:library-search-result` supplies the normalized query and total match count for the empty-result status. `floorplan:catalog-change` still fires once after each library rebuild, including model-manager and render-style changes.
+
 ## Identity and provenance
 
 Every built-in variant has an explicit, permanent `floorcery:variant:*` ID. It is stored with its version and representation ID on new furniture placements. IDs never depend on display names or current category order. Old `builtin:*` IDs and the former name-based asset IDs resolve as aliases. Existing projects without catalog references remain editable and can receive manual prices.

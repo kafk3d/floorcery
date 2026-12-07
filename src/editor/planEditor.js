@@ -2644,7 +2644,7 @@ const svgRenderer = createSvgRenderer({
     sceneController?.sync();
   },
 });
-function fitLibraryPreviews() {
+function fitLibraryPreviews(root) {
   const probe = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   probe.setAttribute(
     'style',
@@ -2653,7 +2653,7 @@ function fitLibraryPreviews() {
   const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
   probe.append(group);
   document.body.append(probe);
-  for (const svg of $('#lib').querySelectorAll('.item-preview > svg')) {
+  for (const svg of root.querySelectorAll('.item-preview > svg')) {
     group.innerHTML = svg.innerHTML;
     let box;
     try {
@@ -4510,9 +4510,159 @@ document.addEventListener('keydown', (e) => {
   else if (k === '-') zoomCenter(0.8);
 });
 
+const libraryPageSize = 48;
+let libraryGroups = new Map(),
+  libraryObserver = null,
+  libraryQuery = '';
+const libraryPreviousGroups = new Map();
+
+function libraryCard(it, ci, ii) {
+  const [t, n, w, d, col] = it,
+    pad = Math.max(w, d) * 0.1;
+  return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-0.5 rounded-lg border border-line bg-paper px-2 pt-2 pb-2.5 transition-[border-color,box-shadow] hover:border-rule hover:shadow-float focus-visible:border-studio-600 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(nm(n) + ' ' + t + ' ' + (it[5]?.tags || []).join(' '))}" aria-label="${esc(nm(n))}" title="${T('ui.catalog.add.hint')}">
+      <div class="item-preview relative flex h-[58px] w-full items-center justify-center p-0.5 [&>svg]:block [&>svg]:size-full [&>svg]:max-h-[52px] [&>svg]:overflow-hidden">
+        <svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col, { ...it[5]?.defaults, catalogItemId: it[5]?.id })}</svg>
+        <button type="button" class="preview3d-btn absolute top-0 right-0 z-10 inline-flex items-center gap-1 rounded-md border border-line bg-paper/95 px-1.5 py-1 text-xs text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" title="${T('ui.catalog.preview.tooltip')}" aria-label="${T('ui.catalog.preview.tooltip')} ${esc(window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n))}">
+          <svg class="preview3d-icon shrink-0 text-current" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+          <span>3D</span>
+        </button>
+      </div>
+      <b class="item-name mt-1 line-clamp-2 text-center text-[12px] leading-snug font-medium text-ink">${esc(it[5]?.product ? n : (window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n)))}</b>
+      ${it[5]?.product ? `<span class="font-mono text-[10px] text-mute tabular-nums">${esc(it[5].product.articleNumber)}</span>` : ''}
+      ${it[5]?.modelKey ? `<span class="text-[10px] text-studio-700">${T('ui.catalog.mesh')}</span>` : ''}
+      <small class="item-dim font-mono text-[10.5px] text-faint tabular-nums">${w} × ${d}</small>
+    </div>`;
+}
+
+function appendLibraryPage(ci) {
+  const group = libraryGroups.get(ci);
+  if (!group || group.rendered >= group.indices.length) return;
+  if (group.sentinel) {
+    libraryObserver.unobserve(group.sentinel);
+    group.sentinel.remove();
+    group.sentinel = null;
+  }
+  const end = libraryQuery
+    ? group.indices.length
+    : Math.min(group.rendered + libraryPageSize, group.indices.length);
+  const cards = document.createElement('template');
+  cards.innerHTML = group.indices
+    .slice(group.rendered, end)
+    .map((ii) => libraryCard(LIB[ci].items[ii], ci, ii))
+    .join('');
+  fitLibraryPreviews(cards.content);
+  group.grid.append(cards.content);
+  group.rendered = end;
+  if (end < group.indices.length) {
+    group.sentinel = document.createElement('div');
+    group.sentinel.className = 'lib-sentinel col-span-full h-px';
+    group.sentinel.dataset.group = String(ci);
+    group.sentinel.setAttribute('aria-hidden', 'true');
+    group.grid.append(group.sentinel);
+    libraryObserver.observe(group.sentinel);
+  }
+}
+
+function librarySearchResult() {
+  const count = [...libraryGroups.values()].reduce((sum, group) => sum + group.indices.length, 0);
+  window.dispatchEvent(
+    new CustomEvent('floorplan:library-search-result', { detail: { query: libraryQuery, count } }),
+  );
+}
+
+function renderLibraryGroups() {
+  for (const [ci, group] of libraryGroups) {
+    if (group.sentinel) libraryObserver.unobserve(group.sentinel);
+    group.grid.replaceChildren();
+    group.sentinel = null;
+    group.rendered = 0;
+    group.indices = group.items
+      .filter((item) => !libraryQuery || item.search.includes(libraryQuery))
+      .map((item) => item.index);
+    group.element.hidden = group.indices.length === 0;
+    if (libraryQuery) group.element.open = group.indices.length > 0;
+    else if (libraryPreviousGroups.has(ci)) group.element.open = libraryPreviousGroups.get(ci);
+    if (group.element.open || group.element.hasAttribute('data-panel-active'))
+      appendLibraryPage(ci);
+  }
+  if (!libraryQuery) libraryPreviousGroups.clear();
+  librarySearchResult();
+}
+
+window.addEventListener('floorplan:library-search', (event) => {
+  const query = String(event.detail?.query || '')
+    .trim()
+    .toLowerCase();
+  if (query === libraryQuery) {
+    librarySearchResult();
+    return;
+  }
+  if (query && !libraryQuery)
+    for (const [ci, group] of libraryGroups) libraryPreviousGroups.set(ci, group.element.open);
+  libraryQuery = query;
+  renderLibraryGroups();
+});
+$('#lib').addEventListener(
+  'toggle',
+  (event) => {
+    if (event.target.matches('.lib-accordion[open]')) appendLibraryPageIfEmpty(event.target);
+  },
+  true,
+);
+$('#lib').addEventListener('floorplan:panel-section-activated', (event) => {
+  appendLibraryPageIfEmpty(event.target);
+});
+function appendLibraryPageIfEmpty(element) {
+  const ci = Number(element.dataset.group);
+  if (libraryGroups.get(ci)?.rendered === 0) appendLibraryPage(ci);
+}
+$('#lib').addEventListener('keydown', (event) => {
+  const el = event.target.closest('.item');
+  if (!el || event.target !== el || !['Enter', ' '].includes(event.key)) return;
+  event.preventDefault();
+  placeLibraryItem(itemOf(el));
+});
+$('#lib').addEventListener('pointerdown', (event) => {
+  if (event.target.closest('.preview3d-btn')) {
+    event.stopPropagation();
+    return;
+  }
+  const el = event.target.closest('.item');
+  if (!el || event.button) return;
+  libDrag = {
+    el,
+    id: event.pointerId,
+    sx: event.clientX,
+    sy: event.clientY,
+    it: itemOf(el),
+    ghost: null,
+  };
+});
+$('#lib').addEventListener('click', (event) => {
+  if (event.target.closest('.f5-manager-btn')) openModelManager({ onChange: buildLib });
+  const button = event.target.closest('.preview3d-btn');
+  if (!button) return;
+  event.preventDefault();
+  event.stopPropagation();
+  showFurniturePreview(itemOf(button.closest('.item')));
+});
+
 function buildLib() {
-  const previouslyOpen = [...$('#lib').querySelectorAll('.lib-accordion[open]')].map((el) =>
-    Number(el.dataset.group),
+  const previouslyOpen = libraryQuery
+    ? [...libraryPreviousGroups].filter(([, open]) => open).map(([ci]) => ci)
+    : [...$('#lib').querySelectorAll('.lib-accordion[open]')].map((el) => Number(el.dataset.group));
+  libraryObserver?.disconnect();
+  libraryObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const ci = Number(entry.target.dataset.group);
+        const group = libraryGroups.get(ci);
+        if (group?.sentinel === entry.target && group.element.open && !group.element.hidden)
+          appendLibraryPage(ci);
+      }
+    },
+    { root: null, rootMargin: '400px' },
   );
   const hasPreviousGroups = $('#lib').querySelector('.lib-accordion') !== null;
   const isHandDrawn = editorPreferences.renderStyle === 'handDrawn';
@@ -4540,52 +4690,46 @@ function buildLib() {
     glbBtn +
     LIB.map(
       (c, ci) =>
-        `<details class="lib-accordion group/section border-b border-line" data-group="${ci}" ${hasPreviousGroups ? (previouslyOpen.includes(ci) ? 'open' : '') : ci === 0 ? 'open' : ''}><summary class="lib-accordion-header flex h-10 list-none cursor-pointer items-center gap-2.5 bg-paper px-4 text-[13px] font-medium text-ink transition-colors hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="lib-accordion-arrow inline-block size-1.5 -rotate-45 border-r border-b border-faint transition-transform group-open/section:rotate-45 motion-reduce:transition-none" aria-hidden="true"></span><span class="lib-accordion-title min-w-0 flex-1">${esc(c.labelKey ? T(c.labelKey) : nm(c.cat))}</span><span class="lib-accordion-count font-mono text-[11px] text-faint tabular-nums">${c.items.length}</span></summary><div class="lib-grid grid grid-cols-2 gap-1.5 px-3 pt-0.5 pb-3 max-[1100px]:grid-cols-3">${c.items
-          .map((it, ii) => {
-            const [t, n, w, d, col] = it,
-              pad = Math.max(w, d) * 0.1;
-            return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-0.5 rounded-lg border border-line bg-paper px-2 pt-2 pb-2.5 transition-[border-color,box-shadow] hover:border-rule hover:shadow-float focus-visible:border-studio-600 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(nm(n) + ' ' + t + ' ' + (it[5]?.tags || []).join(' '))}" aria-label="${esc(nm(n))}" title="${T('ui.catalog.add.hint')}">
-      <div class="item-preview relative flex h-[58px] w-full items-center justify-center p-0.5 [&>svg]:block [&>svg]:size-full [&>svg]:max-h-[52px] [&>svg]:overflow-hidden">
-        <svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col, { ...it[5]?.defaults, catalogItemId: it[5]?.id })}</svg>
-        <button type="button" class="preview3d-btn absolute top-0 right-0 z-10 inline-flex items-center gap-1 rounded-md border border-line bg-paper/95 px-1.5 py-1 text-xs text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" title="${T('ui.catalog.preview.tooltip')}" aria-label="${T('ui.catalog.preview.tooltip')} ${esc(window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n))}">
-          <svg class="preview3d-icon shrink-0 text-current" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-          <span>3D</span>
-        </button>
-      </div>
-      <b class="item-name mt-1 line-clamp-2 text-center text-[12px] leading-snug font-medium text-ink">${esc(it[5]?.product ? n : (window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n)))}</b>
-      ${it[5]?.product ? `<span class="font-mono text-[10px] text-mute tabular-nums">${esc(it[5].product.articleNumber)}</span>` : ''}
-      ${it[5]?.modelKey ? `<span class="text-[10px] text-studio-700">${T('ui.catalog.mesh')}</span>` : ''}
-      <small class="item-dim font-mono text-[10.5px] text-faint tabular-nums">${w} × ${d}</small>
-    </div>`;
-          })
-          .join('')}</div></details>`,
+        `<details class="lib-accordion group/section border-b border-line" data-group="${ci}" ${hasPreviousGroups ? (previouslyOpen.includes(ci) ? 'open' : '') : ci === 0 ? 'open' : ''}><summary class="lib-accordion-header flex h-10 list-none cursor-pointer items-center gap-2.5 bg-paper px-4 text-[13px] font-medium text-ink transition-colors hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="lib-accordion-arrow inline-block size-1.5 -rotate-45 border-r border-b border-faint transition-transform group-open/section:rotate-45 motion-reduce:transition-none" aria-hidden="true"></span><span class="lib-accordion-title min-w-0 flex-1">${esc(c.labelKey ? T(c.labelKey) : nm(c.cat))}</span><span class="lib-accordion-count font-mono text-[11px] text-faint tabular-nums">${c.items.length}</span></summary><div class="lib-grid grid grid-cols-2 gap-1.5 px-3 pt-0.5 pb-3 max-[1100px]:grid-cols-3"></div></details>`,
     ).join('') +
     `<div class="hint px-4 py-3 text-xs leading-relaxed text-mute">${T(COARSE ? 'ui.catalog.instructions.touch' : 'ui.catalog.instructions.desktop')}</div>`;
-  fitLibraryPreviews();
-  $('#lib').querySelector('.f5-manager-btn').onclick = () =>
-    openModelManager({ onChange: buildLib });
-  document.querySelectorAll('.preview3d-btn').forEach((btn) => {
-    btn.addEventListener('pointerdown', (e) => e.stopPropagation());
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      showFurniturePreview(itemOf(btn.closest('.item')));
-    });
-  });
-  document.querySelectorAll('.item').forEach((el) =>
-    el.addEventListener('keydown', (e) => {
-      if (e.target !== el || !['Enter', ' '].includes(e.key)) return;
-      e.preventDefault();
-      placeLibraryItem(itemOf(el));
+  libraryGroups = new Map(
+    [...$('#lib').querySelectorAll('.lib-accordion')].map((element) => {
+      const ci = Number(element.dataset.group);
+      return [
+        ci,
+        {
+          element,
+          grid: element.querySelector('.lib-grid'),
+          items: LIB[ci].items.map((it, ii) => {
+            const product = it[5]?.product;
+            return {
+              index: ii,
+              search: [
+                nm(it[1]),
+                it[0],
+                ...(it[5]?.tags || []),
+                window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)),
+                product ? it[1] : '',
+                product?.brand,
+                product?.series,
+                product?.articleNumber,
+                product?.articleNumber?.replace(/\D/g, ''),
+              ]
+                .filter(Boolean)
+                .join(' ')
+                .toLowerCase(),
+            };
+          }),
+          indices: [],
+          rendered: 0,
+          sentinel: null,
+        },
+      ];
     }),
   );
+  renderLibraryGroups();
   window.dispatchEvent(new CustomEvent('floorplan:catalog-change'));
-  document.querySelectorAll('.item').forEach((el) =>
-    el.addEventListener('pointerdown', (e) => {
-      if (e.button || e.target.closest('.preview3d-btn')) return;
-      libDrag = { el, id: e.pointerId, sx: e.clientX, sy: e.clientY, it: itemOf(el), ghost: null };
-    }),
-  );
 }
 window.addEventListener('floorplan:render-style-changed', () => {
   buildDefs();
