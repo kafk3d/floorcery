@@ -34,7 +34,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@babel/parser": "^7.29.17",
+    "@babel/parser": "^8.1.5",
     "@playwright/test": "^1.65.2",
     "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.5",
