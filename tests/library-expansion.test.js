@@ -1,4 +1,4 @@
-import { brandLogos } from '../src/data/brandLogos.js';
+import { brandLogoMarkup, brandLogos } from '../src/data/brandLogos.js';
 import { leisureTypes } from '../src/furniture/models/expandedTypes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -275,4 +275,10 @@ test('brand logos contain the pinned Simple Icons paths and omit unknown brands'
     assert.match(logo.viewBox, /^0 [\d.]+ 24 [\d.]+$/);
   }
   assert.equal(brandLogos.Unknown, undefined);
+  assert.match(
+    brandLogoMarkup('IKEA', 'logo'),
+    /<rect [^>]*fill="#ffdb00"\/><path [^>]*fill="#0058a3"/,
+  );
+  assert.match(brandLogoMarkup('Samsung', 'logo'), /fill="#1428a0"/);
+  assert.equal(brandLogoMarkup('Unknown', 'logo'), '');
 });

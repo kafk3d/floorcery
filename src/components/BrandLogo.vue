@@ -1,18 +1,13 @@
 <template>
-  <svg
-    v-if="logo"
-    :viewBox="logo.viewBox"
-    preserveAspectRatio="xMidYMid meet"
-    fill="currentColor"
-    aria-hidden="true"
-    class="shrink-0"
-  >
-    <path :d="logo.path" />
-  </svg>
+  <span
+    v-if="markup"
+    class="inline-flex shrink-0 items-center"
+    v-html="markup"
+  ></span>
 </template>
 <script setup>
 import { computed } from 'vue';
-import { brandLogos } from '../data/brandLogos.js';
+import { brandLogoMarkup } from '../data/brandLogos.js';
 const props = defineProps({ brand: { type: String, required: true } });
-const logo = computed(() => brandLogos[props.brand]);
+const markup = computed(() => brandLogoMarkup(props.brand, 'block h-full w-full', 'xMidYMid'));
 </script>
