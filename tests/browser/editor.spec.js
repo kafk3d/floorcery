@@ -847,7 +847,7 @@ test('leisure symbols render and brand marks identify summaries, rails and flyou
   await library.locator('.panel-heading button').click();
   for (const brand of ['IKEA', 'Samsung']) {
     const button = library.getByRole('button', { name: brand, exact: true });
-    await expect(button.locator('svg')).toHaveAttribute('fill', 'currentColor');
+    await expect(button.locator('svg path')).toHaveAttribute('fill', /^#[0-9a-f]{6}$/);
     await button.focus();
     await page.keyboard.press('ArrowRight');
     const flyout = page.getByRole('region', { name: brand, exact: true });
