@@ -34,12 +34,26 @@ const server = new McpServer(
 );
 const sessionId = z.string().min(1).describe('The editor session ID returned by list_sessions.');
 const textResult = (value) => ({ content: [{ type: 'text', text: JSON.stringify(value) }] });
+const readOnly = {
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false,
+};
+const edit = (destructive) => ({
+  readOnlyHint: false,
+  destructiveHint: destructive,
+  idempotentHint: true,
+  openWorldHint: false,
+});
 server.registerTool(
   'list_sessions',
   {
-    description: 'List open Floorcery tabs that have explicitly enabled agent access.',
+    title: 'List editor sessions',
+    description:
+      'List open Floorcery tabs that have explicitly enabled agent access, with the session ID each tool needs. Call this first and pick the session the user means.',
     inputSchema: {},
-    annotations: { readOnlyHint: true },
+    annotations: readOnly,
   },
   async () => {
     try {
@@ -49,10 +63,10 @@ server.registerTool(
     }
   },
 );
-function register(name, description, schema, readOnly = false) {
+function register(name, title, description, schema, annotations) {
   server.registerTool(
     name,
-    { description, inputSchema: { sessionId, ...schema }, annotations: { readOnlyHint: readOnly } },
+    { title, description, inputSchema: { sessionId, ...schema }, annotations },
     async ({ sessionId, ...args }) => {
       try {
         const response = await bridgeRequest('/rpc', { sessionId, method: name, args });
@@ -72,62 +86,92 @@ function register(name, description, schema, readOnly = false) {
 }
 register(
   'get_project',
-  'Read the current project, revision, rooms, stable object IDs, coordinate conventions and available floor materials.',
+  'Read project',
+  'Read the current project, revision, rooms, stable object IDs, coordinate conventions and available floor materials. Use the returned revision as expectedRevision for edits.',
   {},
-  true,
+  readOnly,
 );
 register(
   'search_catalog',
-  'Find furniture by English type, name, category, brand, series, or manufacturer article number. Brand products (identity "manufacturer") have dimensions from the maker\'s public product page and approximate appearance. Use the returned catalogId when adding furniture.',
+  'Search furniture catalog',
+  'Find furniture by English type, name, category, brand, series, or manufacturer article number, optionally limited by maximum dimensions. Brand products (identity "manufacturer") have dimensions from the maker\'s public product page and approximate appearance. Use the returned catalogId when adding furniture.',
   catalogSearchSchema.shape,
-  true,
+  readOnly,
 );
 register(
   'get_catalog_item',
-  'Read a catalog variant, immutable identity, representation and explicit usage rights.',
-  { id: z.string().min(1).max(160) },
-  true,
+  'Read catalog item',
+  'Read one catalog variant by ID: dimensions, immutable identity, representation, clearances, product reference and explicit usage rights.',
+  { id: z.string().min(1).max(160).describe('Catalog variant ID returned by search_catalog.') },
+  readOnly,
 );
 register(
   'get_estimate',
+  'Read cost estimate',
   'Read quantities, original-currency prices, provenance, missing prices and exclusions. Does not change the project. Set prices with setEstimateSettings and freeze a quote with saveQuote through apply_batch.',
   quoteReadSchema.shape,
-  true,
+  readOnly,
 );
 register(
   'apply_batch',
-  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected.',
+  'Apply edit batch',
+  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected, and repeating a requestId returns the original result.',
   batchSchema.shape,
+  edit(true),
 );
 register(
   'get_project_schema',
+  'Read project schemas',
   'Discover full project, floor-plan and batch JSON schemas. Read this before creating architecture or importing a project.',
   {},
-  true,
+  readOnly,
 );
 register(
   'set_floor_plan',
+  'Set floor plan',
   'Build or replace the entire floor plan: walls, room polygons, doors, windows and ceiling height. Furniture is preserved by default; set preserveFurniture=false for a fresh design. One undoable revision.',
   setFloorPlanSchema.shape,
+  edit(true),
 );
 register(
   'replace_project',
+  'Replace project',
   'Import or replace the entire native project snapshot, including all architecture, furniture, room settings and measurements. Read get_project_schema first. Requires the current revision and a unique requestId. One undo step.',
   replaceProjectSchema.shape,
+  edit(true),
 );
-register('diagnostics', 'Inspect advisory collision, clearance and walkway checks.', {}, true);
+register(
+  'diagnostics',
+  'Check layout issues',
+  'Inspect advisory collision, clearance and walkway findings for the current project, with the object IDs involved. Findings are suggestions, not building-code checks.',
+  {},
+  readOnly,
+);
 register(
   'undo_agent_batch',
-  'Undo the latest agent batch only if no subsequent project edit has occurred.',
-  { expectedRevision: z.number().int().nonnegative() },
+  'Undo agent batch',
+  'Undo the latest agent batch only if no subsequent project edit has occurred. Pass the revision that batch produced.',
+  {
+    expectedRevision: z
+      .number()
+      .int()
+      .nonnegative()
+      .describe('Project revision returned by the batch being undone.'),
+  },
+  { ...edit(false), idempotentHint: false },
 );
-register('set_view', 'Switch the open editor between its 2D plan and 3D scene.', {
-  mode: z.enum(['2d', '3d']),
-});
+register(
+  'set_view',
+  'Switch 2D or 3D view',
+  'Switch the open editor between its 2D plan and 3D scene. Does not change the project.',
+  { mode: z.enum(['2d', '3d']).describe('View to show: 2d plan or 3d scene.') },
+  edit(false),
+);
 register(
   'capture_view',
-  'Capture the current editor canvas as a PNG for visual inspection.',
+  'Capture editor view',
+  'Capture the current editor canvas as a PNG image for visual inspection. Call set_view first to choose 2D or 3D.',
   {},
-  true,
+  readOnly,
 );
 await server.connect(new StdioServerTransport());
