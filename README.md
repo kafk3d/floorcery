@@ -66,7 +66,7 @@ npm run mcp:setup
 
 Reconnect MCP or open a new Codex session. Other MCP clients can launch `mcp/server.mjs` directly using its absolute path and a supported Node executable. Live agent access requires the local dev server.
 
-See [MCP setup and tools](docs/MCP.md) for client configuration and examples.
+See [MCP setup and tools](docs/MCP.md) for client configuration and examples. Floorcery is also listed on [Glama](https://glama.ai/mcp/connectors/io.github.kafk3d/floorcery), where you can browse its tools.
 
 The public app includes [agent instructions](https://app.floorcery.app/agents.md) and an [llms.txt index](https://app.floorcery.app/llms.txt). Live MCP edits require the local editor.
 
@@ -97,6 +97,6 @@ Floorcery is a fork of [ecy88214/FloorPlan-3D-OpenSource](https://github.com/ecy
 
 Catalog identities, asset rights and purchase estimates: [catalog and quote guide](docs/CATALOG.md).
 
-The starter library includes **110 furniture variants**, including four textured CC0 models from Poly Haven, plus **22 floor finishes** and a paint palette. Search by dimensions through MCP, place kitchen and appliance modules with height/elevation defaults, and keep model references and finishes in the project. [Asset credits](public/catalog/ATTRIBUTION.md).
+The library includes **172 generic furniture variants**, including 22 textured CC0 models from Poly Haven, **278 real IKEA and Samsung products** listed by article number with their published sizes, **36 floor and wall finishes** and a paint palette. Search by dimensions through MCP, place kitchen and appliance modules with height/elevation defaults, and keep model references and finishes in the project. [Asset credits](public/catalog/ATTRIBUTION.md).
 
 ![Expanded library with textured models and scanned flooring](docs/assets/floorcery-library.png)
