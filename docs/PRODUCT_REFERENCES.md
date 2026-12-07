@@ -25,7 +25,7 @@ Catalog search returns these entries with `identity: "manufacturer"`, `appearanc
 - Dimensions are the outer dimensions published on the product page on `retrievedAt`. Makers change products; check the page before buying.
 - Beds use the frame's outer width and length, not the mattress size. Round items use their diameter. Extendable tables use their closed size.
 - Appliances use the maker's net dimensions. Fridge depth includes the door handle where the maker publishes it, because that is what has to clear a kitchen run.
-- METOD and PAX entries are the cabinet and wardrobe frames in every standard size, so kitchens and wardrobes can be laid out from real modules. Doors, fronts, and interior fittings are not included yet.
+- METOD and PAX entries cover the bare cabinet and wardrobe frames in every standard size, plus finished METOD cabinets with doors or drawer fronts in the common UK fronts and PAX wardrobes with hinged or sliding doors. A finished entry uses the overall size including its fronts. Interior fittings are not listed separately.
 - The 2D symbol and 3D model are Floorcery's own generic geometry at the published size. They do not reproduce the product's design, and no manufacturer images or 3D models are included.
 - Resizing a placed product turns it into a custom size. The properties panel says so, and it no longer matches the article for pricing.
 - Clearances are generic planning suggestions for the product type.
