@@ -190,6 +190,10 @@ test('MCP edits the live editor atomically, captures both views, and persists ac
     await expect(page.locator('[data-fid="agent-sofa"]')).toBeVisible();
     expect(await call('apply_batch', input)).toEqual(added);
     const capture = await client.callTool({ name: 'capture_view', arguments: { sessionId } });
+    expect(
+      capture.isError,
+      capture.content[0].type === 'text' ? capture.content[0].text : '',
+    ).not.toBe(true);
     expect(capture.content[0].type).toBe('image');
     expect(capture.content[0].data.length).toBeGreaterThan(1000);
     await call('set_view', { sessionId, mode: '3d' });
@@ -304,8 +308,10 @@ test('compact side rails keep category placement, live property edits and undo w
 
 test('touch users can open category flyouts and expand panels within the mobile viewport', async ({
   browser,
+  baseURL,
 }) => {
   const context = await browser.newContext({
+    baseURL,
     viewport: { width: 390, height: 844 },
     isMobile: true,
     hasTouch: true,
@@ -316,7 +322,7 @@ test('touch users can open category flyouts and expand panels within the mobile 
       localStorage.setItem('floorplan:guide-enabled:v1', '0');
       localStorage.setItem('floorplan:guide-seen:v1', '1');
     });
-    await page.goto('http://localhost:5274');
+    await page.goto('/');
     await expect(page.locator('#gFurn .furn').first()).toBeVisible();
     const library = page.locator('aside.lib');
     expect((await library.boundingBox()).width).toBe(44);
@@ -656,6 +662,9 @@ test('expanded furniture, textured models, materials and paint work through live
     const { sessions } = await call('list_sessions', {}),
       sessionId = sessions.at(-1).id;
     const before = await call('get_project', { sessionId });
+    const packSurfaces = Object.entries(
+      JSON.parse(readFileSync('src/data/expandedMaterials.json', 'utf8')),
+    ).filter(([key, material]) => material.assetKey && !['phwood', 'phconcrete'].includes(key));
     const floorPlan = {
       ceilingHeight: 2500,
       walls: [
@@ -695,6 +704,22 @@ test('expanded furniture, textured models, materials and paint work through live
           ],
           at: [5000, 7000],
         },
+        ...packSurfaces.map(([mat, material], index) => {
+          const x = (index % 5) * 4000,
+            y = 8000 + Math.floor(index / 5) * 3000;
+          return {
+            id: `surface-${mat}`,
+            name: material.name,
+            mat,
+            poly: [
+              [x, y],
+              [x + 4000, y],
+              [x + 4000, y + 3000],
+              [x, y + 3000],
+            ],
+            at: [x + 2000, y + 2500],
+          };
+        }),
       ],
     };
     const plan = await call('set_floor_plan', {
@@ -709,7 +734,7 @@ test('expanded furniture, textured models, materials and paint work through live
       representation: 'mesh',
       limit: 100,
     });
-    expect(meshItems).toHaveLength(4);
+    expect(meshItems).toHaveLength(22);
     const [freezer] = await call('search_catalog', {
       sessionId,
       query: 'freezer',
@@ -730,8 +755,9 @@ test('expanded furniture, textured models, materials and paint work through live
       type: 'addFurniture',
       catalogId: item.id,
       id: `textured-${index}`,
-      cx: positions[index][0],
-      cy: positions[index][1],
+      cx: index < positions.length ? positions[index][0] : 1500 + ((index - 4) % 5) * 4000,
+      cy:
+        index < positions.length ? positions[index][1] : 8500 + Math.floor((index - 4) / 5) * 3000,
     }));
     operations.push(
       { type: 'addFurniture', catalogId: freezer.id, id: 'expanded-freezer', cx: 8000, cy: 1000 },
@@ -756,7 +782,7 @@ test('expanded furniture, textured models, materials and paint work through live
     await call('set_view', { sessionId, mode: '3d' });
     await expect
       .poll(() => assetResponses.filter((item) => item.url.endsWith('.glb')).length)
-      .toBe(4);
+      .toBe(22);
     await expect
       .poll(async () =>
         page.evaluate(async () => {
@@ -764,11 +790,15 @@ test('expanded furniture, textured models, materials and paint work through live
           return bundledModelCacheStats();
         }),
       )
-      .toEqual({ entries: 4, pending: 0 });
+      .toEqual({ entries: 22, pending: 0 });
     expect(assetResponses.every((item) => item.status === 200)).toBe(true);
-    expect(assetRequests.filter((url) => url.includes('/materials/')).length).toBe(3);
+    expect(assetRequests.filter((url) => url.includes('/materials/')).length).toBe(45);
     await page.screenshot({ path: 'test-results/floorcery-expanded-library.png' });
     const capture = await client.callTool({ name: 'capture_view', arguments: { sessionId } });
+    expect(
+      capture.isError,
+      capture.content[0].type === 'text' ? capture.content[0].text : '',
+    ).not.toBe(true);
     expect(capture.content[0].type).toBe('image');
     await call('set_view', { sessionId, mode: '2d' });
     await page
@@ -800,9 +830,10 @@ test('expanded furniture, textured models, materials and paint work through live
     });
     expect(restored.finishes).toEqual({ wallColor: '#d4b8af', ceilingColor: '#f4f1eb' });
     expect(restored.rooms.studio.mat).toBe('phwood');
+    for (const [mat] of packSurfaces) expect(restored.rooms[`surface-${mat}`].mat).toBe(mat);
     expect(
       restored.furniture.filter((item) => item.representationId?.endsWith(':mesh-v1')),
-    ).toHaveLength(4);
+    ).toHaveLength(22);
 
     await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('de');
     await page

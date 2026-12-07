@@ -26,11 +26,11 @@ import { defaultFinishes } from '../src/materials/projectFinishes.js';
 const added = catalog.filter((item) => item.identity === 'generic' && item.defaults.h);
 const near = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
-test('expanded catalog has 59 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
-  assert.equal(added.length, 59);
-  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 125);
-  assert.equal(Object.keys(MATS).length, 22);
-  assert.equal(searchCatalog(catalog, { representation: 'mesh', limit: 100 }).length, 4);
+test('expanded catalog has 77 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
+  assert.equal(added.length, 77);
+  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 143);
+  assert.equal(Object.keys(MATS).length, 36);
+  assert.equal(searchCatalog(catalog, { representation: 'mesh', limit: 100 }).length, 22);
   const fits = searchCatalog(catalog, {
     query: 'freezer',
     identity: 'generic',
@@ -46,7 +46,7 @@ test('expanded catalog has 59 dimensioned expansion variants, distinct renderer 
   );
   assert.equal(new Set(catalog.map((item) => item.id)).size, catalog.length);
   for (const item of added) {
-    validateFurnitureProperties({ type: item.type }, item.defaults);
+    validateFurnitureProperties({ ...item, ...placementProperties(item) }, item.defaults);
     assert.ok(
       furniturePropertyFields({ ...item, ...item.defaults }).some((field) => field.key === 'h'),
     );
@@ -206,7 +206,7 @@ test('textured assets use furniture-only plan footprints without decorative grou
       catalogItemId: item.id,
     });
     assert.match(symbol, /<(rect|path|ellipse)/);
-    assert.doesNotMatch(symbol, /circle|ellipse|NaN|undefined/);
+    assert.doesNotMatch(symbol, /<g[ >]|NaN|undefined/);
   }
   assert.equal(
     texturedPlanSymbol('table', 1000, 600, '#ffffff', { catalogItemId: 'untrusted' }),

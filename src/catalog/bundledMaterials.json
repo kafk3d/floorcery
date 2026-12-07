@@ -72,5 +72,719 @@
         }
       }
     }
+  },
+  "plank_flooring_02": {
+    "sourceId": "plank_flooring_02",
+    "sourceUrl": "https://polyhaven.com/a/plank_flooring_02",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "retrievedAt": "2026-12-07",
+    "repeatSizeMm": [1980, 1980],
+    "colorSpaces": {
+      "diff": "srgb",
+      "nor_gl": "linear",
+      "arm": "linear"
+    },
+    "imageProcessing": "jpeg82-444-pillow12",
+    "maps": {
+      "diff": {
+        "file": "catalog/materials/plank_flooring_02_diff.jpg",
+        "sha256": "ec87c03d3639f52caecf064703c429390703286b2c685e419d7627710a33d57e",
+        "bytes": 197252,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plank_flooring_02/plank_flooring_02_diff_1k.jpg",
+          "size": 667517,
+          "md5": "caa0fb52ef5820cf7fe124716c77910b",
+          "sha256": "5337067d6ed23987659cf5d8be151660b3170a7b0bf5ab5f599fff8c3879d8a6"
+        }
+      },
+      "nor_gl": {
+        "file": "catalog/materials/plank_flooring_02_nor_gl.jpg",
+        "sha256": "f08f4a34374a612dfab0f5930d884087da5ce06db788a9511c74b24a21c4a9b7",
+        "bytes": 59482,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plank_flooring_02/plank_flooring_02_nor_gl_1k.jpg",
+          "size": 527201,
+          "md5": "f606a0aaed93f1397d2bee44193c0f72",
+          "sha256": "41b52dbbad1afaaa85b5284e426246bf5ac9c8e98f78cf23c121f3378fc6e1f7"
+        }
+      },
+      "arm": {
+        "file": "catalog/materials/plank_flooring_02_arm.jpg",
+        "sha256": "bd6618415a0a37101eb16b8a498ac29699979ad1a94b4bb1701df25c8b4e7051",
+        "bytes": 77257,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/plank_flooring_02/plank_flooring_02_arm_1k.jpg",
+          "size": 430310,
+          "md5": "82d14d973f60af138a54cd7c03fe6967",
+          "sha256": "f21ebe50e65293dba024efd506c277aaeb9c483ec0662cee8c50ad87069a0df6"
+        }
+      }
+    }
+  },
+  "wood_floor_deck": {
+    "sourceId": "wood_floor_deck",
+    "sourceUrl": "https://polyhaven.com/a/wood_floor_deck",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "author": "Dimitrios Savva",
+    "retrievedAt": "2026-12-07",
+    "repeatSizeMm": [1800, 1800],
+    "colorSpaces": {
+      "diff": "srgb",
+      "nor_gl": "linear",
+      "arm": "linear"
+    },
+    "imageProcessing": "jpeg82-444-pillow12",
+    "maps": {
+      "diff": {
+        "file": "catalog/materials/wood_floor_deck_diff.jpg",
+        "sha256": "6b71aaf3d21bee8f2a053f90ef0ae1e320488ffee77207e61d901b5803e5c6dc",
+        "bytes": 279585,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_diff_1k.jpg",
+          "size": 925789,
+          "md5": "186a695239216a4b9dc970a87d6dbb15",
+          "sha256": "1f2c623e87b0ee905f6f4ec8664dd19b4b135207c96e86198ff2919770b47166"
+        }
+      },
+      "nor_gl": {
+        "file": "catalog/materials/wood_floor_deck_nor_gl.jpg",
+        "sha256": "ea9ce398931fa2988ee34d37e1d46cef6d4fd6ee09ce1dd235a661da78154b5f",
+        "bytes": 135579,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_nor_gl_1k.jpg",
+          "size": 665094,
+          "md5": "dddabd549ede92e370d5268b0d895179",
+          "sha256": "2fa427b9196099c0ff72d1a1ab472e2a79ca2a76906a5c46d134f8a86e086d23"
+        }
+      },
+      "arm": {
+        "file": "catalog/materials/wood_floor_deck_arm.jpg",
+        "sha256": "699de5ad46311501d3fa4e3bc707d8138f0e859bb5fc8c320c20fc399964e9d3",
+        "bytes": 177463,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_floor_deck/wood_floor_deck_arm_1k.jpg",
+          "size": 719383,
+          "md5": "03ad8cabd71e499b06781ccb17c14d41",
+          "sha256": "80a66dacfc5a3fa92b1e0f1ac1af2067bdccf46099a0de7ee2c5a32c4daa1756"
+        }
+      }
+    }
+  },
+  "laminate_floor": {
+    "sourceId": "laminate_floor",
+    "sourceUrl": "https://polyhaven.com/a/laminate_floor",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "retrievedAt": "2026-12-07",
+    "repeatSizeMm": [2000, 2000],
+    "colorSpaces": {
+      "diff": "srgb",
+      "nor_gl": "linear",
+      "arm": "linear"
+    },
+    "imageProcessing": "jpeg82-444-pillow12",
+    "maps": {
+      "diff": {
+        "file": "catalog/materials/laminate_floor_diff.jpg",
+        "sha256": "f212b7429b37afc4f55958c0cd3eef94f55f44f68ad8b994c80ee3bcbcbd6651",
+        "bytes": 120700,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/laminate_floor/laminate_floor_diff_1k.jpg",
+          "size": 525944,
+          "md5": "ba4f15850733919b98d24b4256724046",
+          "sha256": "c3dcfb3ead57674031fbbe9a351fd9737d200afa72ab04047ed7658f0696ec29"
+        }
+      },
+      "nor_gl": {
+        "file": "catalog/materials/laminate_floor_nor_gl.jpg",
+        "sha256": "61026020f7c0ac3f8e419fe502505fbfa982f3cca7315da87e1a570ed4123407",
+        "bytes": 43419,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/laminate_floor/laminate_floor_nor_gl_1k.jpg",
+          "size": 365334,
+          "md5": "81a7d2838f42706fc9daaa0ff215228b",
+          "sha256": "d5d365ad26b7019129748e4281fdcd7fd70194f4c044f4e8c49800c96f788a07"
+        }
+      },
+      "arm": {
+        "file": "catalog/materials/laminate_floor_arm.jpg",
+        "sha256": "7a06f4a32c99cb1b1c91a90182f124c13ee8947c15400e19bfc974952dcc2acf",
+        "bytes": 102030,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/laminate_floor/laminate_floor_arm_1k.jpg",
+          "size": 454932,
+          "md5": "4ceddabcc09029921352a3e2231ba293",
+          "sha256": "09377b5ec8b7e3dd6aa51eb600265afeb59470fa6a1485d87d194bc2d833c1c8"
+        }
+      }
+    }
+  },
+  "laminate_floor_02": {
+    "sourceId": "laminate_floor_02",
+    "sourceUrl": "https://polyhaven.com/a/laminate_floor_02",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "author": "Dario Barresi, Charlotte Baglioni",
+    "retrievedAt": "2026-12-07",
+    "repeatSizeMm": [1700, 1700],
+    "colorSpaces": {
+      "diff": "srgb",
+      "nor_gl": "linear",
+      "arm": "linear"
+    },
+    "imageProcessing": "jpeg82-444-pillow12",
+    "maps": {
+      "diff": {
+        "file": "catalog/materials/laminate_floor_02_diff.jpg",
+        "sha256": "28fe13dad7c3519cbd94897d965b869e82f3b6a3771902b2b8fa9e9d7b32584c",
+        "bytes": 181861,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/laminate_floor_02/laminate_floor_02_diff_1k.jpg",
+          "size": 721641,
+          "md5": "34ab81c5882c1083028ffa71d40fe44d",
+          "sha256": "c112a8fb107d8600a2974af2f9fa9b595c491a33a59982e22706e9650990bf8f"
+        }
+      },
+      "nor_gl": {
+        "file": "catalog/materials/laminate_floor_02_nor_gl.jpg",
+        "sha256": "a8561751ae5ce2f92724adcdba565f2a8b469502fb41b267b13aa00d768e535c",
+        "bytes": 80407,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/laminate_floor_02/laminate_floor_02_nor_gl_1k.jpg",
+          "size": 515725,
+          "md5": "40f4b1e4a5cafbd3bd1b02e8367cf3b1",
+          "sha256": "ec501e1c76269cabc1648ab0e3f38db1b062ffef7ff4ce037fdc369383afd005"
+        }
+      },
+      "arm": {
+        "file": "catalog/materials/laminate_floor_02_arm.jpg",
+        "sha256": "016103114889471946183eb7e1f7fd75d7497412a0a8d73cb4c8835584e4d75e",
+        "bytes": 109001,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/laminate_floor_02/laminate_floor_02_arm_1k.jpg",
+          "size": 595827,
+          "md5": "9db91bd64004a9e0e3c8fedd641352ba",
+          "sha256": "92b006e3cb98766cb904b5b373d1264290e1cd10fe4ab7a85425db33f0313a75"
+        }
+      }
+    }
+  },
+  "marble_01": {
+    "sourceId": "marble_01",
+    "sourceUrl": "https://polyhaven.com/a/marble_01",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "author": "Rob Tuytel",
+    "retrievedAt": "2026-12-07",
+    "repeatSizeMm": [1500, 1500],
+    "colorSpaces": {
+      "diff": "srgb",
+      "nor_gl": "linear",
+      "arm": "linear"
+    },
+    "imageProcessing": "jpeg82-444-pillow12",
+    "maps": {
+      "diff": {
+        "file": "catalog/materials/marble_01_diff.jpg",
+        "sha256": "e3474128befa19767f8b573a6a53884ba781c1e0ff5e82727509e44c26351048",
+        "bytes": 118680,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_diff_1k.jpg",
+          "size": 305029,
+          "md5": "04325ced5018eb8a2e598a4ef69cb176",
+          "sha256": "b10dabea976d68baa976a0d4e8dac58789df8d26a1b50697f320106f1b00a229"
+        }
+      },
+      "nor_gl": {
+        "file": "catalog/materials/marble_01_nor_gl.jpg",
+        "sha256": "dc6b97d02b4733c5e96fb5fbdbaa290015e3df2cf8e6c425fcfda6ab1420f77b",
+        "bytes": 28186,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_nor_gl_1k.jpg",
+          "size": 110230,
+          "md5": "fa073d722cde733c1bd6cc6e8897c8e3",
+          "sha256": "77c2a9b549a6a408659f8197be91945aeb0abc33e697f1dd2ce24ee8dc7c2bc0"
+        }
+      },
+      "arm": {
+        "file": "catalog/materials/marble_01_arm.jpg",
+        "sha256": "13409d72a9ce61afb7376d9be3232c773887fd4b6c5e06c44c99cd1aba50aacc",
+        "bytes": 58390,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_01/marble_01_arm_1k.jpg",
+          "size": 54740,
+          "md5": "51017a4e4f320c3b58763c66727d89c1",
+          "sha256": "84b1516c27b4393230e77e0aa525186b4a8a415169661a4385f02dcb10c14104"
+        }
+      }
+    }
+  },
+  "slate_floor_02": {
+    "sourceId": "slate_floor_02",
+    "sourceUrl": "https://polyhaven.com/a/slate_floor_02",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "author": "Dimitrios Savva",
+    "retrievedAt": "2026-12-07",
+    "repeatSizeMm": [2000, 2000],
+    "colorSpaces": {
+      "diff": "srgb",
+      "nor_gl": "linear",
+      "arm": "linear"
+    },
+    "imageProcessing": "jpeg82-444-pillow12",
+    "maps": {
+      "diff": {
+        "file": "catalog/materials/slate_floor_02_diff.jpg",
+        "sha256": "129a8c236cc0a01a0c8f11e05b5edceeb8a4ff9fec8280ed037b1fa764859a12",
+        "bytes": 140799,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/slate_floor_02/slate_floor_02_diff_1k.jpg",
+          "size": 607643,
+          "md5": "5a59972c473632672d9761f5c998654a",
+          "sha256": "c531c542b7c312051e27e896ca5beb2623d0f15457d81b8fb32a521d4183a670"
+        }
+      },
+      "nor_gl": {
+        "file": "catalog/materials/slate_floor_02_nor_gl.jpg",
+        "sha256": "50af4b14ab3b6c81b49a32808800307061d43f9c7c400a155982b624f77e3761",
+        "bytes": 57348,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/slate_floor_02/slate_floor_02_nor_gl_1k.jpg",
+          "size": 341130,
+          "md5": "ad1f38146dece8d8dba321eb4273ae46",
+          "sha256": "8b04e186bd0e5bcf935929ad98afbd399190a5b21cf53413ebca641d86bc521e"
+        }
+      },
+      "arm": {
+        "file": "catalog/materials/slate_floor_02_arm.jpg",
+        "sha256": "dc8aa1b70b911ff23d59167160361025b56e8a5fc7227a6f725a6cf76a4f904a",
+        "bytes": 156207,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/slate_floor_02/slate_floor_02_arm_1k.jpg",
+          "size": 647688,
+          "md5": "15815aae72c8527c3d0a7b9eaaee6000",
+          "sha256": "d510044cb535e193aab4bf9bc11c6069f91009195bc90c96677027020ddac43d"
+        }
+      }
+    }
+  },
+  "terracotta_floor_tiles": {
+    "sourceId": "terracotta_floor_tiles",
+    "sourceUrl": "https://polyhaven.com/a/terracotta_floor_tiles",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "author": "Dimitrios Savva",
+    "retrievedAt": "2026-12-07",
+    "repeatSizeMm": [2080, 2080],
+    "colorSpaces": {
+      "diff": "srgb",
+      "nor_gl": "linear",
+      "arm": "linear"
+    },
+    "imageProcessing": "jpeg82-444-pillow12",
+    "maps": {
+      "diff": {
+        "file": "catalog/materials/terracotta_floor_tiles_diff.jpg",
+        "sha256": "79e5bd638012df9d326c9947aefdaaa3c2a5ff3704a8d8a32b1f99aa19c3775b",
+        "bytes": 137865,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terracotta_floor_tiles/terracotta_floor_tiles_diff_1k.jpg",
+          "size": 649304,
+          "md5": "06cc0f29e2a61115580fe147140c0201",
+          "sha256": "966ff423065e4a4ce9490864fba61fdb491985d4a2c60eb2b85181c7e7edcd5d"
+        }
+      },
+      "nor_gl": {
+        "file": "catalog/materials/terracotta_floor_tiles_nor_gl.jpg",
+        "sha256": "b366d867eea497db98e32abdd602a2ea48129f24b47a298434c40b6cbb7b3838",
+        "bytes": 106375,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terracotta_floor_tiles/terracotta_floor_tiles_nor_gl_1k.jpg",
+          "size": 593169,
+          "md5": "727399912c20adf49b87078c21af8071",
+          "sha256": "7d9a6935951f3b2c1f6ae372dd512969dd5c7c27efbbfe6941ed3ec1b7da9758"
+        }
+      },
+      "arm": {
+        "file": "catalog/materials/terracotta_floor_tiles_arm.jpg",
+        "sha256": "aff6d93fe7ba5bad83af3906fee422d1c1f311d1099085284b93ac8e9a807cae",
+        "bytes": 162026,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/terracotta_floor_tiles/terracotta_floor_tiles_arm_1k.jpg",
+          "size": 713722,
+          "md5": "82da8f841a4b112206d535d4b4ff537a",
+          "sha256": "e518e200a45a630f5e66be477c21b8694eeb40b6d3dab9c6b13e5401817ed9a6"
+        }
+      }
+    }
+  },
+  "blue_floor_tiles_01": {
+    "sourceId": "blue_floor_tiles_01",
+    "sourceUrl": "https://polyhaven.com/a/blue_floor_tiles_01",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "author": "Rob Tuytel",
+    "retrievedAt": "2026-12-07",
+    "repeatSizeMm": [2000, 2000],
+    "colorSpaces": {
+      "diff": "srgb",
+      "nor_gl": "linear",
+      "arm": "linear"
+    },
+    "imageProcessing": "jpeg82-444-pillow12",
+    "maps": {
+      "diff": {
+        "file": "catalog/materials/blue_floor_tiles_01_diff.jpg",
+        "sha256": "c74490dec82bd422faa6cbb363db5dbc77a605e01d056002f2ecc5d902645f78",
+        "bytes": 280920,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_floor_tiles_01/blue_floor_tiles_01_diff_1k.jpg",
+          "size": 583318,
+          "md5": "f73a9f0064c1844b20a28981b6ca9e6c",
+          "sha256": "aed68dd650f97d0f98220e40524dceac34cc259f712f224f099365f643610b58"
+        }
+      },
+      "nor_gl": {
+        "file": "catalog/materials/blue_floor_tiles_01_nor_gl.jpg",
+        "sha256": "4f90e0ac9d658df8b1296dc153563a561c0f5561483115e76f61ef881e205497",
+        "bytes": 309864,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_floor_tiles_01/blue_floor_tiles_01_nor_gl_1k.jpg",
+          "size": 707926,
+          "md5": "da86185a95e6e097c631ab50ca48c32e",
+          "sha256": "f8c7e639189bb69e0c0a99eeac462753d80a8b76243bf3a78982ccf204bf62c9"
+        }
+      },
+      "arm": {
+        "file": "catalog/materials/blue_floor_tiles_01_arm.jpg",
+        "sha256": "960cdf4bb81d6f62533dd8b060325ff2f8f0bb7a86e170b4eaa11c1b8bfc9bdc",
+        "bytes": 204220,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/blue_floor_tiles_01/blue_floor_tiles_01_arm_1k.jpg",
+          "size": 164512,
+          "md5": "509dcce9131c64f47211a416b77056a9",
+          "sha256": "96717da9138a140f9ca43c2d9f4b2a5cbd8a88fa1ce90622e2b57c3437b64098"
+        }
+      }
+    }
+  },
+  "long_white_tiles": {
+    "sourceId": "long_white_tiles",
+    "sourceUrl": "https://polyhaven.com/a/long_white_tiles",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "author": "Jenelle van Heerden, Sergej Majboroda",
+    "retrievedAt": "2026-12-07",
+    "repeatSizeMm": [1270, 1270],
+    "colorSpaces": {
+      "diff": "srgb",
+      "nor_gl": "linear",
+      "arm": "linear"
+    },
+    "imageProcessing": "jpeg82-444-pillow12",
+    "maps": {
+      "diff": {
+        "file": "catalog/materials/long_white_tiles_diff.jpg",
+        "sha256": "0dcd040c9173c47c947b26722a902610fdda401750a0ff0e77cff8f05e86b3d2",
+        "bytes": 173861,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/long_white_tiles/long_white_tiles_diff_1k.jpg",
+          "size": 619644,
+          "md5": "49f7e4c3a0afd9a8ca3df5ac75747353",
+          "sha256": "0aa70e14117e9b1fbf726868675f6afa8fd62a2691f7ba3964f47796df06cd9c"
+        }
+      },
+      "nor_gl": {
+        "file": "catalog/materials/long_white_tiles_nor_gl.jpg",
+        "sha256": "901bf8ac39256b3c186342576d7d7f90ad5e310376e4920c168c6d8538770d18",
+        "bytes": 170542,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/long_white_tiles/long_white_tiles_nor_gl_1k.jpg",
+          "size": 651009,
+          "md5": "7837ef3d13258d6ee2bf9ee928d48152",
+          "sha256": "a488ee3a2dbb81f334e191b51a43567f4ee6bb8adce5fd3ed85d5a6958fddfc1"
+        }
+      },
+      "arm": {
+        "file": "catalog/materials/long_white_tiles_arm.jpg",
+        "sha256": "5d64b27256f735e5e1bb2f35a5dc81b3440d16f3a75f1f509fd6d958285ee6be",
+        "bytes": 148733,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/long_white_tiles/long_white_tiles_arm_1k.jpg",
+          "size": 572011,
+          "md5": "cda98233f872f7c6047482daf200ee64",
+          "sha256": "6bbaa09ff62436dd839a211d946ea2b09a07f1b5430408a415fd37bec594f829"
+        }
+      }
+    }
+  },
+  "smooth_concrete_floor": {
+    "sourceId": "smooth_concrete_floor",
+    "sourceUrl": "https://polyhaven.com/a/smooth_concrete_floor",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "author": "Dimitrios Savva",
+    "retrievedAt": "2026-12-07",
+    "repeatSizeMm": [2000, 2000],
+    "colorSpaces": {
+      "diff": "srgb",
+      "nor_gl": "linear",
+      "arm": "linear"
+    },
+    "imageProcessing": "jpeg82-444-pillow12",
+    "maps": {
+      "diff": {
+        "file": "catalog/materials/smooth_concrete_floor_diff.jpg",
+        "sha256": "1f72752253ec0b9527c4c034462f10eb7c25e3e25d1651698ededb7d26231c4b",
+        "bytes": 230394,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smooth_concrete_floor/smooth_concrete_floor_diff_1k.jpg",
+          "size": 861674,
+          "md5": "321efe0af2d0809ab958b78a008fa116",
+          "sha256": "079587ae48fb3e2bfb0d0f9209eb75dc26ee30e213403d96377a30f6f6955092"
+        }
+      },
+      "nor_gl": {
+        "file": "catalog/materials/smooth_concrete_floor_nor_gl.jpg",
+        "sha256": "1c7e9793b895640f4873a7aeb4049a7dadbf25b975893ee1b05166463b71a6a6",
+        "bytes": 50910,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smooth_concrete_floor/smooth_concrete_floor_nor_gl_1k.jpg",
+          "size": 529251,
+          "md5": "92b8f007ff471cecb2ef581615989a9d",
+          "sha256": "588bdbcc16b8dfa2869a2c154c076a419abb8ed83284691c2dffdddfcf20cc0c"
+        }
+      },
+      "arm": {
+        "file": "catalog/materials/smooth_concrete_floor_arm.jpg",
+        "sha256": "5b1fa268c8cb827b2b9134a8d355639841f36c33abd3757e97c713b6d796e422",
+        "bytes": 116274,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/smooth_concrete_floor/smooth_concrete_floor_arm_1k.jpg",
+          "size": 627473,
+          "md5": "02b93f353a165c55f35ecc4505478e4c",
+          "sha256": "236d1bb6b8a1fb799adad69369f3133d1e9ce564a59c934d54852a4bde80b691"
+        }
+      }
+    }
+  },
+  "brushed_concrete": {
+    "sourceId": "brushed_concrete",
+    "sourceUrl": "https://polyhaven.com/a/brushed_concrete",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "author": "Dario Barresi, Dimitrios Savva",
+    "retrievedAt": "2026-12-07",
+    "repeatSizeMm": [2500, 2500],
+    "colorSpaces": {
+      "diff": "srgb",
+      "nor_gl": "linear",
+      "arm": "linear"
+    },
+    "imageProcessing": "jpeg82-444-pillow12",
+    "maps": {
+      "diff": {
+        "file": "catalog/materials/brushed_concrete_diff.jpg",
+        "sha256": "9d131ae693a3eb0b7b25802142468e794b544aa34155285812c2804d8c5f3f6d",
+        "bytes": 235925,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brushed_concrete/brushed_concrete_diff_1k.jpg",
+          "size": 847278,
+          "md5": "731d450cd11906e926adeb2d5caa29f9",
+          "sha256": "4054ed6eb65cd063356ffb4a88706b7d7b78c5435051c48bf0ee64290f04bc8c"
+        }
+      },
+      "nor_gl": {
+        "file": "catalog/materials/brushed_concrete_nor_gl.jpg",
+        "sha256": "1300d5c68d30962169b4aac1f7fec0cf9f47bf6327e7f6406ff0cc61ac138cf6",
+        "bytes": 214367,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brushed_concrete/brushed_concrete_nor_gl_1k.jpg",
+          "size": 849228,
+          "md5": "fc8c03e505d0f2acb932dde6deae557a",
+          "sha256": "f4953a881f34627cefcc22f780d392314635e31bb41f75cf3888a5af55c21820"
+        }
+      },
+      "arm": {
+        "file": "catalog/materials/brushed_concrete_arm.jpg",
+        "sha256": "91c828e619bbc0e56671cd47c2d409bac3caadfe64924ef9a0dac94225c22dee",
+        "bytes": 177239,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brushed_concrete/brushed_concrete_arm_1k.jpg",
+          "size": 783702,
+          "md5": "1e7712c0e6f4094a594ac17e7b99b366",
+          "sha256": "374e4408acfb0bb4512f904f6fd3ae1006195ed12f2e258625b5b8b3a91f6528"
+        }
+      }
+    }
+  },
+  "dirty_carpet": {
+    "sourceId": "dirty_carpet",
+    "sourceUrl": "https://polyhaven.com/a/dirty_carpet",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "author": "Rohit Seervi",
+    "retrievedAt": "2026-12-07",
+    "repeatSizeMm": [600, 600],
+    "colorSpaces": {
+      "diff": "srgb",
+      "nor_gl": "linear",
+      "arm": "linear"
+    },
+    "imageProcessing": "jpeg82-444-pillow12",
+    "maps": {
+      "diff": {
+        "file": "catalog/materials/dirty_carpet_diff.jpg",
+        "sha256": "b90cecbb82cf3564c41dd52da41ce878e3e128befb9ab764b4701229a3c71255",
+        "bytes": 322624,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirty_carpet/dirty_carpet_diff_1k.jpg",
+          "size": 978020,
+          "md5": "97c0a4b94e5660c117cc511b240aa3b3",
+          "sha256": "b0ef2b248cb7dfa1d33f1b2215fb3b83e815527d4091a2c3a423bdcd63bef60a"
+        }
+      },
+      "nor_gl": {
+        "file": "catalog/materials/dirty_carpet_nor_gl.jpg",
+        "sha256": "f11b2c4f9f8b4a473b6ece6aa079884df68f2484105006c3457b8cc16b32353d",
+        "bytes": 375345,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirty_carpet/dirty_carpet_nor_gl_1k.jpg",
+          "size": 1089297,
+          "md5": "f6835454628831b0d8feceba6202e7a1",
+          "sha256": "ba96f6f098ac64456f4cc310469200ff702596a9070d2553f990da8f7b86d29f"
+        }
+      },
+      "arm": {
+        "file": "catalog/materials/dirty_carpet_arm.jpg",
+        "sha256": "da823824b00cb045fa1ea9dbad316f051415a886191d4eaa4ec37e8b2e2953f7",
+        "bytes": 336688,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/dirty_carpet/dirty_carpet_arm_1k.jpg",
+          "size": 1054681,
+          "md5": "fbe1d0c316caca13fccb36a92b5a0f75",
+          "sha256": "c7d89d591dcc3691d28cec7eddb3a75126a1e0a49e9808b521c7c33450f9e50e"
+        }
+      }
+    }
+  },
+  "grey_plaster": {
+    "sourceId": "grey_plaster",
+    "sourceUrl": "https://polyhaven.com/a/grey_plaster",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "author": "Rob Tuytel",
+    "retrievedAt": "2026-12-07",
+    "repeatSizeMm": [1000, 1000],
+    "colorSpaces": {
+      "diff": "srgb",
+      "nor_gl": "linear",
+      "arm": "linear"
+    },
+    "imageProcessing": "jpeg82-444-pillow12",
+    "maps": {
+      "diff": {
+        "file": "catalog/materials/grey_plaster_diff.jpg",
+        "sha256": "81f12eca905a8a8cbde0a21dc3724f7f8e4712cc975c401c540aafa441a7113e",
+        "bytes": 377134,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_plaster/grey_plaster_diff_1k.jpg",
+          "size": 704079,
+          "md5": "42d2ffe5338fcc0065e28076cbe15eba",
+          "sha256": "dcf34c5f3801cc43189f0edae3c430b602c827956e9d6ce4b89a85e53e952da9"
+        }
+      },
+      "nor_gl": {
+        "file": "catalog/materials/grey_plaster_nor_gl.jpg",
+        "sha256": "4913004d819393cad55f278f6b8227361325e7214c93b58414331cd0e9f535da",
+        "bytes": 121394,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_plaster/grey_plaster_nor_gl_1k.jpg",
+          "size": 355288,
+          "md5": "add2064b193d083c892aead5eaf461d2",
+          "sha256": "85fe18209cb354b582003892898ee0cd6fe6b853644e01983718fc011140c0c2"
+        }
+      },
+      "arm": {
+        "file": "catalog/materials/grey_plaster_arm.jpg",
+        "sha256": "0449336d77e749930f005e74eded8eec84063377c9704d0297e8e8047683df0d",
+        "bytes": 397839,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_plaster/grey_plaster_arm_1k.jpg",
+          "size": 349854,
+          "md5": "9aad8459c111f17b7bc254f1780d96e5",
+          "sha256": "89b687004c658b1a00fe95480115ef4d934d053821c17a04895d0aeb8ef9299f"
+        }
+      }
+    }
+  },
+  "linoleum_brown": {
+    "sourceId": "linoleum_brown",
+    "sourceUrl": "https://polyhaven.com/a/linoleum_brown",
+    "licenseUrl": "https://polyhaven.com/license",
+    "licenseId": "CC0-1.0",
+    "rightsId": "floorcery:rights:polyhaven-cc0",
+    "author": "Rob Tuytel",
+    "retrievedAt": "2026-12-07",
+    "repeatSizeMm": [2000, 2000],
+    "colorSpaces": {
+      "diff": "srgb",
+      "nor_gl": "linear",
+      "arm": "linear"
+    },
+    "imageProcessing": "jpeg82-444-pillow12",
+    "maps": {
+      "diff": {
+        "file": "catalog/materials/linoleum_brown_diff.jpg",
+        "sha256": "452918c0cf4eef733f9eb3f995d7efa4015bd8dc3295974b368e0721e5d37092",
+        "bytes": 163875,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/linoleum_brown/linoleum_brown_diff_1k.jpg",
+          "size": 684269,
+          "md5": "7190f0ce07f9ffe75c1ffec89651390d",
+          "sha256": "8947b927043fafc668d6b90454aee18edd37e6f49dc8f87253ca3693ef94f3a4"
+        }
+      },
+      "nor_gl": {
+        "file": "catalog/materials/linoleum_brown_nor_gl.jpg",
+        "sha256": "f0a0389a2ab57f54bac3856403f7729246376a2bbd129c972a70ace82dc8d31a",
+        "bytes": 67179,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/linoleum_brown/linoleum_brown_nor_gl_1k.jpg",
+          "size": 555729,
+          "md5": "9855e3b8389585d18684b6b290f0a0a3",
+          "sha256": "e880ac8cad3f79fe7babd61871e95c859f258deeba45aab5b53c3f18f139df2d"
+        }
+      },
+      "arm": {
+        "file": "catalog/materials/linoleum_brown_arm.jpg",
+        "sha256": "a04c27f7e98b7f922a6f683e3db19f434b8878a994620cb0844903ee1e21cdf9",
+        "bytes": 151117,
+        "source": {
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/linoleum_brown/linoleum_brown_arm_1k.jpg",
+          "size": 694142,
+          "md5": "e1d9d70e6a7b8e8a00cb68ad3a188fc2",
+          "sha256": "afc044820d88da82f4508be44296e757801e43d17322b2c44337c0674eb5abf1"
+        }
+      }
+    }
   }
 }
