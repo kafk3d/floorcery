@@ -12,7 +12,7 @@ export default defineConfig({
     reducedMotion: 'reduce',
   },
   webServer: {
-    command: 'npm run dev -- --host localhost --port 5274 --strictPort',
+    command: 'npm run dev -- --host localhost --port 5274 --strictPort --bypass-lock',
     url: 'http://localhost:5274',
     reuseExistingServer: false,
     timeout: 30000,

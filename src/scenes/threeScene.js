@@ -132,7 +132,7 @@ function init() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   renderer.setSize(SW(), SH());
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   host.prepend(renderer.domElement);
@@ -4925,10 +4925,10 @@ function bindUI() {
   );
 }
 
-const clock = new THREE.Clock();
+const timer = new THREE.Timer();
 function startLoop() {
   if (!raf) {
-    clock.getDelta();
+    timer.update();
     raf = requestAnimationFrame(loop);
   }
 }
@@ -4955,13 +4955,14 @@ function loop(timestamp = 0) {
   raf = requestAnimationFrame(loop);
 
   if (document.hidden || !active) {
-    clock.getDelta();
+    timer.update(timestamp);
     return;
   }
   const interval = COARSE ? 1000 / 30 : 1000 / 60;
   if (!anim && !fly && timestamp - lastRender < interval) return;
   lastRender = timestamp;
-  const dt = Math.min(clock.getDelta(), 0.05),
+  timer.update(timestamp);
+  const dt = Math.min(timer.getDelta(), 0.05),
     now = performance.now();
   const moving = !!anim || !!fly || opt.mode !== 'orbit';
   if (anim) {
