@@ -1,6 +1,22 @@
 import { isWindow, isStandardWindow, windowSpec } from '../architecture/core/windowSpec.js';
 
 export const heightDefaults = {
+  grandpiano: 1020,
+  digitalpiano: 780,
+  synthesizer: 950,
+  drumkit: 1250,
+  electronicdrums: 1150,
+  electricguitar: 1100,
+  acousticguitar: 1150,
+  guitaramplifier: 550,
+  djtable: 1050,
+  musicstand: 1400,
+  studiodesk: 1250,
+  pooltable: 800,
+  tabletennis: 913,
+  foosball: 900,
+  arcade: 1750,
+
   chair: 900,
   bookshelf: 1800,
   bed: 1050,

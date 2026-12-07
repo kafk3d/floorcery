@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "Розміри відповідають цьому артикулу. Зовнішній вигляд приблизний.",
   "ui.catalog.product.custom": "Власний розмір. Більше не відповідає артикулу.",
   "ui.catalog.product.page": "Сторінка товару",
-  "ui.catalog.product.disclaimer": "Не пов’язано з {brand} і не схвалено ним."
+  "ui.catalog.product.disclaimer": "Не пов’язано з {brand} і не схвалено ним.",
+  "ui.catalog.item.grandpiano": "Рояль",
+  "ui.catalog.item.digitalpiano": "Цифрове піаніно з банкеткою",
+  "ui.catalog.item.synthesizer": "Синтезатор на X-подібній стійці",
+  "ui.catalog.item.drumkit": "Акустична ударна установка",
+  "ui.catalog.item.electronicdrums": "Електронна ударна установка",
+  "ui.catalog.item.electricguitar": "Електрогітара на стійці",
+  "ui.catalog.item.acousticguitar": "Акустична гітара на стійці",
+  "ui.catalog.item.guitaramplifier": "Гітарний підсилювач",
+  "ui.catalog.item.djtable": "Стіл диджея з програвачами",
+  "ui.catalog.item.musicstand": "Пюпітр",
+  "ui.catalog.item.studiodesk": "Стіл домашньої студії зі студійними моніторами",
+  "ui.catalog.item.pooltable": "Більярдний стіл",
+  "ui.catalog.item.tabletennis": "Стіл для настільного тенісу",
+  "ui.catalog.item.foosball": "Настільний футбол",
+  "ui.catalog.item.arcade": "Ігровий автомат"
 }

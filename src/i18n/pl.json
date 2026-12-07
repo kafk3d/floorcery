@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "Wymiary odpowiadają temu artykułowi. Wygląd jest przybliżony.",
   "ui.catalog.product.custom": "Własny rozmiar. Nie odpowiada już artykułowi.",
   "ui.catalog.product.page": "Strona produktu",
-  "ui.catalog.product.disclaimer": "Brak powiązania z {brand} ani jego poparcia."
+  "ui.catalog.product.disclaimer": "Brak powiązania z {brand} ani jego poparcia.",
+  "ui.catalog.item.grandpiano": "Fortepian",
+  "ui.catalog.item.digitalpiano": "Pianino cyfrowe z ławą",
+  "ui.catalog.item.synthesizer": "Syntezator na statywie X",
+  "ui.catalog.item.drumkit": "Perkusja akustyczna",
+  "ui.catalog.item.electronicdrums": "Perkusja elektroniczna",
+  "ui.catalog.item.electricguitar": "Gitara elektryczna na stojaku",
+  "ui.catalog.item.acousticguitar": "Gitara akustyczna na stojaku",
+  "ui.catalog.item.guitaramplifier": "Wzmacniacz gitarowy",
+  "ui.catalog.item.djtable": "Stół DJ-ski z gramofonami",
+  "ui.catalog.item.musicstand": "Pulpit na nuty",
+  "ui.catalog.item.studiodesk": "Biurko do domowego studia z monitorami odsłuchowymi",
+  "ui.catalog.item.pooltable": "Stół bilardowy",
+  "ui.catalog.item.tabletennis": "Stół do tenisa stołowego",
+  "ui.catalog.item.foosball": "Stół do piłkarzyków",
+  "ui.catalog.item.arcade": "Automat do gier"
 }

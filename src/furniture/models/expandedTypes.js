@@ -1,3 +1,21 @@
+export const leisureTypes = Object.freeze([
+  'grandpiano',
+  'digitalpiano',
+  'synthesizer',
+  'drumkit',
+  'electronicdrums',
+  'electricguitar',
+  'acousticguitar',
+  'guitaramplifier',
+  'djtable',
+  'musicstand',
+  'studiodesk',
+  'pooltable',
+  'tabletennis',
+  'foosball',
+  'arcade',
+]);
+
 export const expandedTypes = Object.freeze([
   'freezer',
   'chestfreezer',
@@ -14,4 +32,5 @@ export const expandedTypes = Object.freeze([
   'shelfunit',
   'showertray',
   'bathscreen',
+  ...leisureTypes,
 ]);

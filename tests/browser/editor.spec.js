@@ -824,3 +824,36 @@ test('expanded furniture, textured models, materials and paint work through live
     await client.close();
   }
 });
+
+test('leisure symbols render and brand marks identify summaries, rails and flyouts', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  const leisure = page.locator('#lib > details[data-group="5"]');
+  await leisure.locator('summary').click();
+  await expect(leisure.locator('.item')).toHaveCount(25);
+  await expect(leisure.locator('.item').filter({ hasText: 'Grand Piano' })).toHaveCount(1);
+  await expect(leisure.locator('.item').filter({ hasText: 'Arcade Cabinet' })).toHaveCount(1);
+  for (const brand of ['IKEA', 'Samsung']) {
+    const group = page.locator(`#lib > details[data-brand="${brand}"]`);
+    await expect(group.locator('summary svg')).toHaveAttribute('aria-hidden', 'true');
+    await expect(group.locator('.lib-accordion-title')).toHaveText(brand);
+    await expect(group.locator('summary svg path')).toHaveAttribute('d', /M/);
+  }
+  const library = page.locator('aside.lib');
+  await library.locator('.panel-heading button').click();
+  for (const brand of ['IKEA', 'Samsung']) {
+    const button = library.getByRole('button', { name: brand, exact: true });
+    await expect(button.locator('svg')).toHaveAttribute('fill', 'currentColor');
+    await button.focus();
+    await page.keyboard.press('ArrowRight');
+    const flyout = page.getByRole('region', { name: brand, exact: true });
+    await expect(flyout).toBeVisible();
+    await expect(flyout.locator('.lib-accordion[data-panel-active] .item').first()).toBeFocused();
+    await expect(flyout.locator('h2')).toHaveText(brand);
+    await page.keyboard.press('Escape');
+  }
+  expect(errors).toEqual([]);
+});

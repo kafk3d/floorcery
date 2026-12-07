@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "Οι διαστάσεις ταιριάζουν με αυτό το προϊόν. Η εμφάνιση είναι κατά προσέγγιση.",
   "ui.catalog.product.custom": "Προσαρμοσμένο μέγεθος. Δεν ταιριάζει πλέον με το προϊόν.",
   "ui.catalog.product.page": "Σελίδα προϊόντος",
-  "ui.catalog.product.disclaimer": "Χωρίς σχέση με την {brand} ή έγκρισή της."
+  "ui.catalog.product.disclaimer": "Χωρίς σχέση με την {brand} ή έγκρισή της.",
+  "ui.catalog.item.grandpiano": "Πιάνο με ουρά",
+  "ui.catalog.item.digitalpiano": "Ψηφιακό πιάνο με σκαμπό",
+  "ui.catalog.item.synthesizer": "Συνθεσάιζερ σε βάση Χ",
+  "ui.catalog.item.drumkit": "Ακουστικό σετ ντραμς",
+  "ui.catalog.item.electronicdrums": "Ηλεκτρονικό σετ ντραμς",
+  "ui.catalog.item.electricguitar": "Ηλεκτρική κιθάρα σε βάση",
+  "ui.catalog.item.acousticguitar": "Ακουστική κιθάρα σε βάση",
+  "ui.catalog.item.guitaramplifier": "Ενισχυτής κιθάρας",
+  "ui.catalog.item.djtable": "Τραπέζι DJ με πικάπ",
+  "ui.catalog.item.musicstand": "Αναλόγιο παρτιτούρας",
+  "ui.catalog.item.studiodesk": "Γραφείο οικιακού στούντιο με ηχεία αναφοράς",
+  "ui.catalog.item.pooltable": "Τραπέζι μπιλιάρδου",
+  "ui.catalog.item.tabletennis": "Τραπέζι επιτραπέζιας αντισφαίρισης",
+  "ui.catalog.item.foosball": "Επιτραπέζιο ποδοσφαιράκι",
+  "ui.catalog.item.arcade": "Καμπίνα ηλεκτρονικών παιχνιδιών"
 }

@@ -89,7 +89,7 @@ The public repository owns open catalog contracts, generic assets, the quantity 
 
 ## Expanded starter library
 
-The open catalog now has 110 placeable furniture variants: 66 previous variants, 40 new procedural presets and four textured CC0 models. Architecture tools remain separate. New presets cover kitchen base/drawer/upper/pantry modules, induction hobs, extractors, ovens, microwaves, upright and chest freezers, compact laundry appliances, washer/dryer towers, open shelving, consoles, ottomans and walk-in shower elements. These are adjustable planning presets with explicit height/elevation; their dimensions are not verified manufacturer specifications.
+The open catalog now has 125 placeable generic furniture variants: 66 original variants, 40 expansion presets, four textured CC0 models and 15 music and leisure presets. Architecture tools remain separate. New presets cover kitchen base/drawer/upper/pantry modules, induction hobs, extractors, ovens, microwaves, upright and chest freezers, compact laundry appliances, washer/dryer towers, open shelving, consoles, ottomans and walk-in shower elements. These are adjustable planning presets with explicit height/elevation; their dimensions are not verified manufacturer specifications.
 
 The Studio collection contains a wooden table, painted chair, two-seat sofa and steel-frame shelving from Poly Haven. Each model retains its contributing artist, source, CC0 rights, original geometry dimensions and hashes. They are community digital assets, not branded products or purchasable SKUs. The four self-contained GLBs total about 5 MB, use 1K textures and stay below 10,000 source triangles each. They load only when needed in 3D or preview; repeated placements reuse cached source geometry and textures. Instance material changes preserve the cache, and removing instances releases their materials. Model loading is restricted to the approved built-in manifest; projects cannot supply arbitrary model URLs.
 
@@ -102,3 +102,25 @@ Brand product references, such as IKEA articles and Samsung appliances with thei
 `search_catalog` accepts `representation` (`mesh` or `procedural`), `brand`, `identity` (`generic` or `manufacturer`), exact English `category`, maximum width/depth/height in millimeters, offset and limit. Maximum-height filters exclude variants whose height is unspecified. Query matching includes tags. Placement applies the same height, elevation and drawer defaults in the editor and MCP. Catalog `clearances` records suggested front/back/left/right planning allowances separately from footprint. Verify installation requirements against the eventual product documentation; diagnostics do not certify these allowances. Height-aware collision checks avoid false overlaps between vertically separated objects.
 
 Asset files live in `public/catalog`; credits are in [ATTRIBUTION.md](../public/catalog/ATTRIBUTION.md). Checked-in source manifests pin original download hashes and derived output hashes. `node scripts/rebuild-catalog-assets.mjs` verifies existing files and retrieves only missing or changed approved files, rejecting unreviewed upstream changes. Tests run Khronos glTF validation, verify resource embedding and asset budgets/hashes, and check model dimensions, rotated pivots, mounted-module collisions, command atomicity and saved project identity. No remote supplier integration or premium asset package is required for this library.
+
+## Music and leisure presets
+
+Fifteen generic procedural presets extend Study & Leisure, using permanent variant IDs `00205`–`00219` after the reserved Studio collection IDs `00201`–`00204`. Each has a localized label, explicit height, independent planning clearances, and dedicated plan and primitive-based 3D geometry. Digital piano dimensions include its bench; drum kits include the stool and cymbal stands; guitar dimensions include the floor stand; foosball dimensions include rod handles. Table tennis height includes its 153 mm net above the 760 mm playing surface. Game-table operating clearances remain separate from the footprint. Both plan styles share the instrument silhouettes, with paper and line colors adapted for hand-drawn plans. Models use the existing fitting boundary to preserve the centered footprint, floor contact and editable height.
+
+| Preset                         | Width × depth × height (mm) |
+| ------------------------------ | --------------------------- |
+| Grand Piano                    | 1500 × 1800 × 1020          |
+| Digital Piano with Bench       | 1350 × 850 × 780            |
+| Synthesizer on X-stand         | 1000 × 500 × 950            |
+| Acoustic Drum Kit              | 1800 × 1600 × 1250          |
+| Electronic Drum Kit            | 1400 × 1200 × 1150          |
+| Electric Guitar on Stand       | 450 × 450 × 1100            |
+| Acoustic Guitar on Stand       | 500 × 450 × 1150            |
+| Guitar Amplifier               | 600 × 300 × 550             |
+| DJ Table with Decks            | 1500 × 700 × 1050           |
+| Music Stand                    | 550 × 450 × 1400            |
+| Home Studio Desk with Monitors | 1600 × 800 × 1250           |
+| Pool Table                     | 2400 × 1350 × 800           |
+| Table Tennis Table             | 2740 × 1525 × 913           |
+| Foosball Table                 | 1400 × 1200 × 900           |
+| Arcade Cabinet                 | 700 × 850 × 1750            |

@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "Размеры соответствуют этому артикулу. Внешний вид приблизительный.",
   "ui.catalog.product.custom": "Свой размер. Больше не соответствует артикулу.",
   "ui.catalog.product.page": "Страница товара",
-  "ui.catalog.product.disclaimer": "Не связано с {brand} и не одобрено им."
+  "ui.catalog.product.disclaimer": "Не связано с {brand} и не одобрено им.",
+  "ui.catalog.item.grandpiano": "Рояль",
+  "ui.catalog.item.digitalpiano": "Цифровое пианино с банкеткой",
+  "ui.catalog.item.synthesizer": "Синтезатор на X-стойке",
+  "ui.catalog.item.drumkit": "Акустическая ударная установка",
+  "ui.catalog.item.electronicdrums": "Электронная ударная установка",
+  "ui.catalog.item.electricguitar": "Электрогитара на стойке",
+  "ui.catalog.item.acousticguitar": "Акустическая гитара на стойке",
+  "ui.catalog.item.guitaramplifier": "Гитарный усилитель",
+  "ui.catalog.item.djtable": "Стол диджея с проигрывателями",
+  "ui.catalog.item.musicstand": "Пюпитр",
+  "ui.catalog.item.studiodesk": "Стол домашней студии со студийными мониторами",
+  "ui.catalog.item.pooltable": "Бильярдный стол",
+  "ui.catalog.item.tabletennis": "Стол для настольного тенниса",
+  "ui.catalog.item.foosball": "Настольный футбол",
+  "ui.catalog.item.arcade": "Игровой автомат"
 }

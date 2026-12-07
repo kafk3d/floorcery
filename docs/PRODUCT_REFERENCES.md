@@ -37,3 +37,5 @@ Entries are read one by one from public product pages of a single country site, 
 ## Trademarks
 
 Brand and product names identify products of their respective owners. Floorcery is not affiliated with, sponsored by, or endorsed by them. To correct or remove an entry, open an issue with the article number.
+
+Brand marks appear only to identify the maker of listed products. The SVG path data comes from [Simple Icons](https://github.com/simple-icons/simple-icons), version **13.21.0** (CC0), fetched from the pinned [IKEA](https://unpkg.com/simple-icons@13.21.0/icons/ikea.svg) and [Samsung](https://unpkg.com/simple-icons@13.21.0/icons/samsung.svg) SVGs. The marks remain trademarks of their respective owners.

@@ -934,5 +934,365 @@
       },
       "tags": ["garden", "bench"]
     }
+  },
+  {
+    "category": 5,
+    "type": "grandpiano",
+    "name": "Grand Piano",
+    "w": 1500,
+    "d": 1800,
+    "color": "#444a46",
+    "metadata": {
+      "id": "floorcery:variant:00205",
+      "assetId": "floorcery:expanded:grand-piano",
+      "labelKey": "ui.catalog.item.grandpiano",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1020
+      },
+      "clearances": {
+        "front": 900,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["leisure", "music", "grand", "piano"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "digitalpiano",
+    "name": "Digital Piano with Bench",
+    "w": 1350,
+    "d": 850,
+    "color": "#505852",
+    "metadata": {
+      "id": "floorcery:variant:00206",
+      "assetId": "floorcery:expanded:digital-piano-with-bench",
+      "labelKey": "ui.catalog.item.digitalpiano",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 780
+      },
+      "clearances": {
+        "front": 700,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["leisure", "music", "digital", "piano", "with", "bench"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "synthesizer",
+    "name": "Synthesizer on X-stand",
+    "w": 1000,
+    "d": 500,
+    "color": "#657268",
+    "metadata": {
+      "id": "floorcery:variant:00207",
+      "assetId": "floorcery:expanded:synthesizer-on-x-stand",
+      "labelKey": "ui.catalog.item.synthesizer",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 950
+      },
+      "clearances": {
+        "front": 700,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["leisure", "music", "synthesizer", "on", "x", "stand"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "drumkit",
+    "name": "Acoustic Drum Kit",
+    "w": 1800,
+    "d": 1600,
+    "color": "#a77b59",
+    "metadata": {
+      "id": "floorcery:variant:00208",
+      "assetId": "floorcery:expanded:acoustic-drum-kit",
+      "labelKey": "ui.catalog.item.drumkit",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1250
+      },
+      "clearances": {
+        "front": 700,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["leisure", "music", "acoustic", "drum", "kit"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "electronicdrums",
+    "name": "Electronic Drum Kit",
+    "w": 1400,
+    "d": 1200,
+    "color": "#58645c",
+    "metadata": {
+      "id": "floorcery:variant:00209",
+      "assetId": "floorcery:expanded:electronic-drum-kit",
+      "labelKey": "ui.catalog.item.electronicdrums",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1150
+      },
+      "clearances": {
+        "front": 700,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["leisure", "music", "electronic", "drum", "kit"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "electricguitar",
+    "name": "Electric Guitar on Stand",
+    "w": 450,
+    "d": 450,
+    "color": "#9b6854",
+    "metadata": {
+      "id": "floorcery:variant:00210",
+      "assetId": "floorcery:expanded:electric-guitar-on-stand",
+      "labelKey": "ui.catalog.item.electricguitar",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1100
+      },
+      "clearances": {
+        "front": 500,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["leisure", "music", "electric", "guitar", "on", "stand"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "acousticguitar",
+    "name": "Acoustic Guitar on Stand",
+    "w": 500,
+    "d": 450,
+    "color": "#c29b67",
+    "metadata": {
+      "id": "floorcery:variant:00211",
+      "assetId": "floorcery:expanded:acoustic-guitar-on-stand",
+      "labelKey": "ui.catalog.item.acousticguitar",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1150
+      },
+      "clearances": {
+        "front": 500,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["leisure", "music", "acoustic", "guitar", "on", "stand"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "guitaramplifier",
+    "name": "Guitar Amplifier",
+    "w": 600,
+    "d": 300,
+    "color": "#545d55",
+    "metadata": {
+      "id": "floorcery:variant:00212",
+      "assetId": "floorcery:expanded:guitar-amplifier",
+      "labelKey": "ui.catalog.item.guitaramplifier",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 550
+      },
+      "clearances": {
+        "front": 500,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["leisure", "music", "guitar", "amplifier"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "djtable",
+    "name": "DJ Table with Decks",
+    "w": 1500,
+    "d": 700,
+    "color": "#778371",
+    "metadata": {
+      "id": "floorcery:variant:00213",
+      "assetId": "floorcery:expanded:dj-table-with-decks",
+      "labelKey": "ui.catalog.item.djtable",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1050
+      },
+      "clearances": {
+        "front": 800,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["leisure", "music", "dj", "table", "with", "decks"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "musicstand",
+    "name": "Music Stand",
+    "w": 550,
+    "d": 450,
+    "color": "#657168",
+    "metadata": {
+      "id": "floorcery:variant:00214",
+      "assetId": "floorcery:expanded:music-stand",
+      "labelKey": "ui.catalog.item.musicstand",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1400
+      },
+      "clearances": {
+        "front": 500,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["leisure", "music", "music", "stand"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "studiodesk",
+    "name": "Home Studio Desk with Monitors",
+    "w": 1600,
+    "d": 800,
+    "color": "#b39979",
+    "metadata": {
+      "id": "floorcery:variant:00215",
+      "assetId": "floorcery:expanded:home-studio-desk-with-monitors",
+      "labelKey": "ui.catalog.item.studiodesk",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1250
+      },
+      "clearances": {
+        "front": 900,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["leisure", "music", "home", "studio", "desk", "with", "monitors"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "pooltable",
+    "name": "Pool Table",
+    "w": 2400,
+    "d": 1350,
+    "color": "#70876d",
+    "metadata": {
+      "id": "floorcery:variant:00216",
+      "assetId": "floorcery:expanded:pool-table",
+      "labelKey": "ui.catalog.item.pooltable",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 800
+      },
+      "clearances": {
+        "front": 1500,
+        "back": 1500,
+        "left": 1500,
+        "right": 1500
+      },
+      "tags": ["leisure", "games", "pool", "table"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "tabletennis",
+    "name": "Table Tennis Table",
+    "w": 2740,
+    "d": 1525,
+    "color": "#6c8279",
+    "metadata": {
+      "id": "floorcery:variant:00217",
+      "assetId": "floorcery:expanded:table-tennis-table",
+      "labelKey": "ui.catalog.item.tabletennis",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 913
+      },
+      "clearances": {
+        "front": 1800,
+        "back": 1800,
+        "left": 1800,
+        "right": 1800
+      },
+      "tags": ["leisure", "games", "table", "tennis", "table"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "foosball",
+    "name": "Foosball Table",
+    "w": 1400,
+    "d": 1200,
+    "color": "#a78d6a",
+    "metadata": {
+      "id": "floorcery:variant:00218",
+      "assetId": "floorcery:expanded:foosball-table",
+      "labelKey": "ui.catalog.item.foosball",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 900
+      },
+      "clearances": {
+        "front": 900,
+        "back": 0,
+        "left": 900,
+        "right": 900
+      },
+      "tags": ["leisure", "games", "foosball", "table"]
+    }
+  },
+  {
+    "category": 5,
+    "type": "arcade",
+    "name": "Arcade Cabinet",
+    "w": 700,
+    "d": 850,
+    "color": "#717e6c",
+    "metadata": {
+      "id": "floorcery:variant:00219",
+      "assetId": "floorcery:expanded:arcade-cabinet",
+      "labelKey": "ui.catalog.item.arcade",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1750
+      },
+      "clearances": {
+        "front": 900,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["leisure", "games", "arcade", "cabinet"]
+    }
   }
 ]

@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "尺寸与此商品一致，外观为近似效果。",
   "ui.catalog.product.custom": "自定义尺寸，已不再与该商品一致。",
   "ui.catalog.product.page": "商品页面",
-  "ui.catalog.product.disclaimer": "与 {brand} 无关联，也未获其认可。"
+  "ui.catalog.product.disclaimer": "与 {brand} 无关联，也未获其认可。",
+  "ui.catalog.item.grandpiano": "三角钢琴",
+  "ui.catalog.item.digitalpiano": "带琴凳的数码钢琴",
+  "ui.catalog.item.synthesizer": "X形支架合成器",
+  "ui.catalog.item.drumkit": "原声架子鼓",
+  "ui.catalog.item.electronicdrums": "电子架子鼓",
+  "ui.catalog.item.electricguitar": "带支架的电吉他",
+  "ui.catalog.item.acousticguitar": "带支架的原声吉他",
+  "ui.catalog.item.guitaramplifier": "吉他音箱",
+  "ui.catalog.item.djtable": "带唱盘的DJ台",
+  "ui.catalog.item.musicstand": "乐谱架",
+  "ui.catalog.item.studiodesk": "带监听音箱的家庭录音工作台",
+  "ui.catalog.item.pooltable": "台球桌",
+  "ui.catalog.item.tabletennis": "乒乓球桌",
+  "ui.catalog.item.foosball": "桌上足球台",
+  "ui.catalog.item.arcade": "街机游戏柜"
 }

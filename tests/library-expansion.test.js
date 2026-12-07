@@ -1,3 +1,5 @@
+import { brandLogos } from '../src/data/brandLogos.js';
+import { leisureTypes } from '../src/furniture/models/expandedTypes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -24,9 +26,9 @@ import { defaultFinishes } from '../src/materials/projectFinishes.js';
 const added = catalog.filter((item) => item.identity === 'generic' && item.defaults.h);
 const near = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
-test('expanded catalog has 44 new dimensioned variants, distinct renderer types and filtered discovery', () => {
-  assert.equal(added.length, 44);
-  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 110);
+test('expanded catalog has 59 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
+  assert.equal(added.length, 59);
+  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 125);
   assert.equal(Object.keys(MATS).length, 22);
   assert.equal(searchCatalog(catalog, { representation: 'mesh', limit: 100 }).length, 4);
   const fits = searchCatalog(catalog, {
@@ -51,7 +53,7 @@ test('expanded catalog has 44 new dimensioned variants, distinct renderer types 
   }
 });
 test('all expanded procedural types render nonempty geometry and plan symbols at their declared dimensions', () => {
-  assert.equal(expandedTypes.length, 15);
+  assert.equal(expandedTypes.length, 30);
   for (const type of expandedTypes) {
     const item = added.find((item) => item.type === type),
       f = { ...item, ...placementProperties(item) };
@@ -63,7 +65,7 @@ test('all expanded procedural types render nonempty geometry and plan symbols at
     near(size.y, item.h / 1000);
     near(bounds.min.y, (f.elev || 0) / 1000);
     const symbol = expandedPlanSymbol(type, f.w, f.d, f.color);
-    assert.match(symbol, /<rect/);
+    assert.match(symbol, /<(rect|path|ellipse)/);
     assert.doesNotMatch(symbol, /NaN|undefined/);
     model.traverse((node) => {
       node.geometry?.dispose();
@@ -203,11 +205,74 @@ test('textured assets use furniture-only plan footprints without decorative grou
     const symbol = texturedPlanSymbol(item.type, item.w, item.d, item.color, {
       catalogItemId: item.id,
     });
-    assert.match(symbol, /<rect/);
+    assert.match(symbol, /<(rect|path|ellipse)/);
     assert.doesNotMatch(symbol, /circle|ellipse|NaN|undefined/);
   }
   assert.equal(
     texturedPlanSymbol('table', 1000, 600, '#ffffff', { catalogItemId: 'untrusted' }),
     null,
   );
+});
+
+test('leisure variants have permanent unique identities, localized labels and distinct symbols in both styles', () => {
+  const symbols = new Set();
+  const project = { rooms: {}, furniture: [] };
+  const items = leisureTypes.map((type, index) => {
+    const matches = catalog.filter((item) => item.type === type);
+    assert.equal(matches.length, 1);
+    const item = matches[0];
+    assert.equal(item.id, `floorcery:variant:${String(205 + index).padStart(5, '0')}`);
+    assert.equal(item.category, 'Study & Leisure');
+    assert.equal(item.identity, 'generic');
+    assert.equal(item.dimensionSource, 'planning_preset');
+    assert.ok(item.clearances.front >= 500);
+    assert.ok(item.tags.includes('leisure'));
+    for (const locale of JSON.parse(readFileSync('src/i18n/locales.json'))) {
+      const dictionary = JSON.parse(readFileSync(`src/i18n/${locale.code}.json`));
+      assert.ok(dictionary[item.labelKey], `${locale.code}: ${item.labelKey}`);
+    }
+    for (const handDrawn of [false, true]) {
+      const symbol = expandedPlanSymbol(type, item.w, item.d, item.color, handDrawn);
+      assert.doesNotMatch(symbol, /NaN|undefined/);
+      assert.match(symbol, handDrawn ? /#665b4e/ : /#59665c/);
+      symbols.add(symbol);
+    }
+    return item;
+  });
+  assert.equal(symbols.size, leisureTypes.length * 2);
+  assert.equal(new Set(catalog.map((item) => item.assetId)).size, catalog.length);
+  const { next } = prepareBatch(
+    {
+      requestId: 'place-leisure',
+      expectedRevision: 0,
+      operations: items.map((item, index) => ({
+        type: 'addFurniture',
+        catalogId: item.id,
+        id: `leisure-${index}`,
+        cx: index * 4000,
+        cy: 1000,
+      })),
+    },
+    project,
+    catalog,
+    MATS,
+  );
+  for (const [index, f] of JSON.parse(JSON.stringify(next)).furniture.entries()) {
+    assert.equal(f.h, items[index].h);
+    assert.equal(f.catalogItemId, items[index].id);
+  }
+  assert.equal(project.furniture.length, 0);
+});
+
+test('brand logos contain the pinned Simple Icons paths and omit unknown brands', () => {
+  assert.deepEqual(Object.keys(brandLogos), ['IKEA', 'Samsung']);
+  const hashes = {
+    IKEA: 'fdb68232ff956fb2b61c0a706011709f950866ad82635de381614df992536c2f',
+    Samsung: '819d1959f3ee5db8244f0a7cac1747f289a39c8908be8f656fcae0044072b3ee',
+  };
+  for (const [brand, logo] of Object.entries(brandLogos)) {
+    assert.equal(createHash('sha256').update(logo.path).digest('hex'), hashes[brand]);
+    assert.match(logo.viewBox, /^0 [\d.]+ 24 [\d.]+$/);
+  }
+  assert.equal(brandLogos.Unknown, undefined);
 });

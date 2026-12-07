@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "Las medidas coinciden con este artículo. El aspecto es aproximado.",
   "ui.catalog.product.custom": "Tamaño personalizado. Ya no coincide con el artículo.",
   "ui.catalog.product.page": "Página del producto",
-  "ui.catalog.product.disclaimer": "Sin relación con {brand} ni respaldo de la marca."
+  "ui.catalog.product.disclaimer": "Sin relación con {brand} ni respaldo de la marca.",
+  "ui.catalog.item.grandpiano": "Piano de cola",
+  "ui.catalog.item.digitalpiano": "Piano digital con banqueta",
+  "ui.catalog.item.synthesizer": "Sintetizador con soporte en X",
+  "ui.catalog.item.drumkit": "Batería acústica",
+  "ui.catalog.item.electronicdrums": "Batería electrónica",
+  "ui.catalog.item.electricguitar": "Guitarra eléctrica con soporte",
+  "ui.catalog.item.acousticguitar": "Guitarra acústica con soporte",
+  "ui.catalog.item.guitaramplifier": "Amplificador de guitarra",
+  "ui.catalog.item.djtable": "Mesa de DJ con platos",
+  "ui.catalog.item.musicstand": "Atril de partituras",
+  "ui.catalog.item.studiodesk": "Escritorio de estudio con monitores de audio",
+  "ui.catalog.item.pooltable": "Mesa de billar",
+  "ui.catalog.item.tabletennis": "Mesa de tenis de mesa",
+  "ui.catalog.item.foosball": "Mesa de futbolín",
+  "ui.catalog.item.arcade": "Máquina recreativa"
 }

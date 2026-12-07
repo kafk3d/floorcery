@@ -1,7 +1,10 @@
+import { leisurePlanSymbol } from './leisureSymbols.js';
 import { catalog } from '../../services/catalogIndex.js';
 import { expandedTypes } from './expandedTypes.js';
-export function expandedPlanSymbol(type, w, d, color) {
+export function expandedPlanSymbol(type, w, d, color, handDrawn = false) {
   if (!expandedTypes.includes(type)) return null;
+  const leisure = leisurePlanSymbol(type, w, d, color, handDrawn);
+  if (leisure) return leisure;
   const x = -w / 2,
     y = -d / 2,
     stroke = Math.max(5, Math.min(w, d) * 0.012),

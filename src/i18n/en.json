@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "Dimensions match this article. Appearance is approximate.",
   "ui.catalog.product.custom": "Custom size. This no longer matches the article.",
   "ui.catalog.product.page": "Product page",
-  "ui.catalog.product.disclaimer": "Not affiliated with or endorsed by {brand}."
+  "ui.catalog.product.disclaimer": "Not affiliated with or endorsed by {brand}.",
+  "ui.catalog.item.grandpiano": "Grand Piano",
+  "ui.catalog.item.digitalpiano": "Digital Piano with Bench",
+  "ui.catalog.item.synthesizer": "Synthesizer on X-stand",
+  "ui.catalog.item.drumkit": "Acoustic Drum Kit",
+  "ui.catalog.item.electronicdrums": "Electronic Drum Kit",
+  "ui.catalog.item.electricguitar": "Electric Guitar on Stand",
+  "ui.catalog.item.acousticguitar": "Acoustic Guitar on Stand",
+  "ui.catalog.item.guitaramplifier": "Guitar Amplifier",
+  "ui.catalog.item.djtable": "DJ Table with Decks",
+  "ui.catalog.item.musicstand": "Music Stand",
+  "ui.catalog.item.studiodesk": "Home Studio Desk with Monitors",
+  "ui.catalog.item.pooltable": "Pool Table",
+  "ui.catalog.item.tabletennis": "Table Tennis Table",
+  "ui.catalog.item.foosball": "Foosball Table",
+  "ui.catalog.item.arcade": "Arcade Cabinet"
 }

@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "ขนาดตรงกับสินค้านี้ รูปลักษณ์เป็นเพียงค่าประมาณ",
   "ui.catalog.product.custom": "ขนาดกำหนดเอง ไม่ตรงกับสินค้านี้แล้ว",
   "ui.catalog.product.page": "หน้าสินค้า",
-  "ui.catalog.product.disclaimer": "ไม่มีส่วนเกี่ยวข้องหรือได้รับการรับรองจาก {brand}"
+  "ui.catalog.product.disclaimer": "ไม่มีส่วนเกี่ยวข้องหรือได้รับการรับรองจาก {brand}",
+  "ui.catalog.item.grandpiano": "แกรนด์เปียโน",
+  "ui.catalog.item.digitalpiano": "เปียโนดิจิทัลพร้อมม้านั่ง",
+  "ui.catalog.item.synthesizer": "ซินธิไซเซอร์บนขาตั้งรูปตัว X",
+  "ui.catalog.item.drumkit": "ชุดกลองอะคูสติก",
+  "ui.catalog.item.electronicdrums": "ชุดกลองอิเล็กทรอนิกส์",
+  "ui.catalog.item.electricguitar": "กีตาร์ไฟฟ้าบนขาตั้ง",
+  "ui.catalog.item.acousticguitar": "กีตาร์โปร่งบนขาตั้ง",
+  "ui.catalog.item.guitaramplifier": "แอมป์กีตาร์",
+  "ui.catalog.item.djtable": "โต๊ะดีเจพร้อมเครื่องเล่นแผ่นเสียง",
+  "ui.catalog.item.musicstand": "ขาตั้งโน้ตเพลง",
+  "ui.catalog.item.studiodesk": "โต๊ะสตูดิโอในบ้านพร้อมลำโพงมอนิเตอร์",
+  "ui.catalog.item.pooltable": "โต๊ะพูล",
+  "ui.catalog.item.tabletennis": "โต๊ะปิงปอง",
+  "ui.catalog.item.foosball": "โต๊ะฟุตบอล",
+  "ui.catalog.item.arcade": "ตู้เกมอาร์เคด"
 }

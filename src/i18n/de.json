@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "Die Maße entsprechen diesem Artikel. Das Aussehen ist angenähert.",
   "ui.catalog.product.custom": "Eigene Größe. Entspricht nicht mehr dem Artikel.",
   "ui.catalog.product.page": "Produktseite",
-  "ui.catalog.product.disclaimer": "Nicht mit {brand} verbunden oder von dort unterstützt."
+  "ui.catalog.product.disclaimer": "Nicht mit {brand} verbunden oder von dort unterstützt.",
+  "ui.catalog.item.grandpiano": "Flügel",
+  "ui.catalog.item.digitalpiano": "Digitalpiano mit Sitzbank",
+  "ui.catalog.item.synthesizer": "Synthesizer auf X-Ständer",
+  "ui.catalog.item.drumkit": "Akustisches Schlagzeug",
+  "ui.catalog.item.electronicdrums": "Elektronisches Schlagzeug",
+  "ui.catalog.item.electricguitar": "E-Gitarre auf Ständer",
+  "ui.catalog.item.acousticguitar": "Akustikgitarre auf Ständer",
+  "ui.catalog.item.guitaramplifier": "Gitarrenverstärker",
+  "ui.catalog.item.djtable": "DJ-Tisch mit Plattenspielern",
+  "ui.catalog.item.musicstand": "Notenständer",
+  "ui.catalog.item.studiodesk": "Heimstudio-Schreibtisch mit Abhörmonitoren",
+  "ui.catalog.item.pooltable": "Billardtisch",
+  "ui.catalog.item.tabletennis": "Tischtennisplatte",
+  "ui.catalog.item.foosball": "Tischkicker",
+  "ui.catalog.item.arcade": "Spielautomat"
 }

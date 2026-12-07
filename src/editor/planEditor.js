@@ -1,3 +1,4 @@
+import { brandLogos } from '../data/brandLogos.js';
 import { expandedFloorPatterns } from '../materials/floorPatterns.js';
 import { expandedPlanSymbol, texturedPlanSymbol } from '../furniture/models/expandedSymbols.js';
 import { registerEditorHost } from '../services/editorHost.js';
@@ -2196,7 +2197,7 @@ function defaultFurnSVG(t, w, d, c, f = null) {
 function furnSVG(t, w, d, c, f = null) {
   const textured = texturedPlanSymbol(t, w, d, c, f);
   if (textured) return textured;
-  const expanded = expandedPlanSymbol(t, w, d, c);
+  const expanded = expandedPlanSymbol(t, w, d, c, editorPreferences.renderStyle === 'handDrawn');
   if (expanded) return expanded;
   if (editorPreferences.renderStyle === 'handDrawn') {
     return handDrawnFurnSVG(t, w, d, c, f);
@@ -4690,7 +4691,7 @@ function buildLib() {
     glbBtn +
     LIB.map(
       (c, ci) =>
-        `<details class="lib-accordion group/section border-b border-line" data-group="${ci}" ${hasPreviousGroups ? (previouslyOpen.includes(ci) ? 'open' : '') : ci === 0 ? 'open' : ''}><summary class="lib-accordion-header flex h-10 list-none cursor-pointer items-center gap-2.5 bg-paper px-4 text-[13px] font-medium text-ink transition-colors hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="lib-accordion-arrow inline-block size-1.5 -rotate-45 border-r border-b border-faint transition-transform group-open/section:rotate-45 motion-reduce:transition-none" aria-hidden="true"></span><span class="lib-accordion-title min-w-0 flex-1">${esc(c.labelKey ? T(c.labelKey) : nm(c.cat))}</span><span class="lib-accordion-count font-mono text-[11px] text-faint tabular-nums">${c.items.length}</span></summary><div class="lib-grid grid grid-cols-2 gap-1.5 px-3 pt-0.5 pb-3 max-[1100px]:grid-cols-3"></div></details>`,
+        `<details class="lib-accordion group/section border-b border-line" data-group="${ci}" ${c.brand ? `data-brand="${esc(c.brand)}"` : ''} ${hasPreviousGroups ? (previouslyOpen.includes(ci) ? 'open' : '') : ci === 0 ? 'open' : ''}><summary class="lib-accordion-header flex h-10 list-none cursor-pointer items-center gap-2.5 bg-paper px-4 text-[13px] font-medium text-ink transition-colors hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="lib-accordion-arrow inline-block size-1.5 -rotate-45 border-r border-b border-faint transition-transform group-open/section:rotate-45 motion-reduce:transition-none" aria-hidden="true"></span>${brandLogos[c.brand] ? `<svg class="h-4 w-14 shrink-0 text-ink" viewBox="${brandLogos[c.brand].viewBox}" preserveAspectRatio="xMinYMid meet" fill="currentColor" aria-hidden="true"><path d="${brandLogos[c.brand].path}"/></svg><span class="flex-1"></span>` : ''}<span class="lib-accordion-title min-w-0 ${brandLogos[c.brand] ? 'sr-only' : 'flex-1'}">${esc(c.labelKey ? T(c.labelKey) : nm(c.cat))}</span><span class="lib-accordion-count font-mono text-[11px] text-faint tabular-nums">${c.items.length}</span></summary><div class="lib-grid grid grid-cols-2 gap-1.5 px-3 pt-0.5 pb-3 max-[1100px]:grid-cols-3"></div></details>`,
     ).join('') +
     `<div class="hint px-4 py-3 text-xs leading-relaxed text-mute">${T(COARSE ? 'ui.catalog.instructions.touch' : 'ui.catalog.instructions.desktop')}</div>`;
   libraryGroups = new Map(

@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "Dimensi sesuai dengan artikel ini. Tampilan hanya perkiraan.",
   "ui.catalog.product.custom": "Ukuran khusus. Tidak lagi sesuai dengan artikel.",
   "ui.catalog.product.page": "Halaman produk",
-  "ui.catalog.product.disclaimer": "Tidak berafiliasi dengan atau didukung oleh {brand}."
+  "ui.catalog.product.disclaimer": "Tidak berafiliasi dengan atau didukung oleh {brand}.",
+  "ui.catalog.item.grandpiano": "Piano grand",
+  "ui.catalog.item.digitalpiano": "Piano digital dengan bangku",
+  "ui.catalog.item.synthesizer": "Penyintesis pada penyangga X",
+  "ui.catalog.item.drumkit": "Set drum akustik",
+  "ui.catalog.item.electronicdrums": "Set drum elektronik",
+  "ui.catalog.item.electricguitar": "Gitar listrik pada penyangga",
+  "ui.catalog.item.acousticguitar": "Gitar akustik pada penyangga",
+  "ui.catalog.item.guitaramplifier": "Penguat gitar",
+  "ui.catalog.item.djtable": "Meja DJ dengan pemutar piringan",
+  "ui.catalog.item.musicstand": "Penyangga partitur",
+  "ui.catalog.item.studiodesk": "Meja studio rumah dengan pengeras suara monitor",
+  "ui.catalog.item.pooltable": "Meja biliar",
+  "ui.catalog.item.tabletennis": "Meja tenis meja",
+  "ui.catalog.item.foosball": "Meja sepak bola mini",
+  "ui.catalog.item.arcade": "Mesin arkade"
 }

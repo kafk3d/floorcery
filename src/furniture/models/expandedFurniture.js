@@ -1,9 +1,12 @@
+import { buildLeisureFurniture } from './leisureFurniture.js';
 import * as THREE from 'three';
 import { expandedTypes } from './expandedTypes.js';
 import { fitFurnitureModel } from './fitModel.js';
 export { expandedTypes } from './expandedTypes.js';
 export function buildExpandedFurniture(f) {
   if (!expandedTypes.includes(f.type)) return null;
+  const leisure = buildLeisureFurniture(f);
+  if (leisure) return leisure;
   const g = new THREE.Group(),
     w = f.w / 1000,
     d = f.d / 1000,

@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "Ölçüler bu ürünle eşleşiyor. Görünüm yaklaşıktır.",
   "ui.catalog.product.custom": "Özel boyut. Artık ürünle eşleşmiyor.",
   "ui.catalog.product.page": "Ürün sayfası",
-  "ui.catalog.product.disclaimer": "{brand} ile bağlantılı değildir ve onun onayını taşımaz."
+  "ui.catalog.product.disclaimer": "{brand} ile bağlantılı değildir ve onun onayını taşımaz.",
+  "ui.catalog.item.grandpiano": "Kuyruklu piyano",
+  "ui.catalog.item.digitalpiano": "Tabureli dijital piyano",
+  "ui.catalog.item.synthesizer": "X ayaklı sentezleyici",
+  "ui.catalog.item.drumkit": "Akustik davul seti",
+  "ui.catalog.item.electronicdrums": "Elektronik davul seti",
+  "ui.catalog.item.electricguitar": "Stantlı elektro gitar",
+  "ui.catalog.item.acousticguitar": "Stantlı akustik gitar",
+  "ui.catalog.item.guitaramplifier": "Gitar amfisi",
+  "ui.catalog.item.djtable": "Pikaplı DJ masası",
+  "ui.catalog.item.musicstand": "Nota sehpası",
+  "ui.catalog.item.studiodesk": "Referans hoparlörlü ev stüdyosu masası",
+  "ui.catalog.item.pooltable": "Bilardo masası",
+  "ui.catalog.item.tabletennis": "Masa tenisi masası",
+  "ui.catalog.item.foosball": "Langırt masası",
+  "ui.catalog.item.arcade": "Atari makinesi"
 }

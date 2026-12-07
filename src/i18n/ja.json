@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "寸法はこの商品と一致します。外観はおおよそです。",
   "ui.catalog.product.custom": "カスタムサイズ。この商品とは一致しなくなりました。",
   "ui.catalog.product.page": "商品ページ",
-  "ui.catalog.product.disclaimer": "{brand} とは提携しておらず、承認も受けていません。"
+  "ui.catalog.product.disclaimer": "{brand} とは提携しておらず、承認も受けていません。",
+  "ui.catalog.item.grandpiano": "グランドピアノ",
+  "ui.catalog.item.digitalpiano": "椅子付き電子ピアノ",
+  "ui.catalog.item.synthesizer": "X型スタンド付きシンセサイザー",
+  "ui.catalog.item.drumkit": "アコースティックドラムセット",
+  "ui.catalog.item.electronicdrums": "電子ドラムセット",
+  "ui.catalog.item.electricguitar": "スタンド付きエレキギター",
+  "ui.catalog.item.acousticguitar": "スタンド付きアコースティックギター",
+  "ui.catalog.item.guitaramplifier": "ギターアンプ",
+  "ui.catalog.item.djtable": "ターンテーブル付きDJテーブル",
+  "ui.catalog.item.musicstand": "譜面台",
+  "ui.catalog.item.studiodesk": "モニタースピーカー付き自宅スタジオデスク",
+  "ui.catalog.item.pooltable": "ビリヤード台",
+  "ui.catalog.item.tabletennis": "卓球台",
+  "ui.catalog.item.foosball": "テーブルサッカー台",
+  "ui.catalog.item.arcade": "アーケード筐体"
 }

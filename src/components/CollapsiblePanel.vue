@@ -66,7 +66,13 @@
         @click="show($event.currentTarget, index)"
         @keydown="enterSection($event, index)"
       >
+        <BrandLogo
+          v-if="section.brand"
+          :brand="section.brand"
+          class="h-3.5 w-7"
+        />
         <AppIcon
+          v-else
           :name="sectionIcons[index] || 'box'"
           :size="19"
         />
@@ -89,7 +95,13 @@
         @focusout="scheduleClose"
       >
         <div class="flex h-11 shrink-0 items-center gap-2 border-b border-line pr-1.5 pl-4">
+          <BrandLogo
+            v-if="activeSection?.brand"
+            :brand="activeSection.brand"
+            class="h-3.5 w-10 text-faint"
+          />
           <AppIcon
+            v-else
             :name="sectionIcons[activeIndex] || 'box'"
             :size="16"
             class="text-faint"
@@ -141,6 +153,8 @@ import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue';
 import { t } from '../i18n/index.js';
 import { isPanelCollapsed, setPanelOpen } from '../stores/sidebarState.js';
 import AppIcon from './AppIcon.vue';
+import BrandLogo from './BrandLogo.vue';
+import { brandLogos } from '../data/brandLogos.js';
 import PanelResize from './PanelResize.vue';
 
 const props = defineProps({
@@ -231,14 +245,19 @@ function refreshSections() {
   const found = [...content.value.querySelectorAll(props.sectionSelector)].map((element) => {
     const heading = element.querySelector(props.labelSelector)?.cloneNode(true);
     heading?.querySelectorAll('small').forEach((node) => node.remove());
-    return { element, label: heading?.textContent.replace(/\s+/g, ' ').trim() || props.title };
+    return {
+      element,
+      brand: brandLogos[element.dataset.brand] ? element.dataset.brand : null,
+      label: heading?.textContent.replace(/\s+/g, ' ').trim() || props.title,
+    };
   });
   if (
     found.length === sections.value.length &&
     found.every(
       (section, index) =>
         section.element === sections.value[index].element &&
-        section.label === sections.value[index].label,
+        section.label === sections.value[index].label &&
+        section.brand === sections.value[index].brand,
     )
   )
     return;

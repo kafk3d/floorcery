@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "الأبعاد مطابقة لهذا المنتج. المظهر تقريبي.",
   "ui.catalog.product.custom": "مقاس مخصص. لم يعد مطابقًا للمنتج.",
   "ui.catalog.product.page": "صفحة المنتج",
-  "ui.catalog.product.disclaimer": "غير تابع لـ {brand} ولا معتمد منها."
+  "ui.catalog.product.disclaimer": "غير تابع لـ {brand} ولا معتمد منها.",
+  "ui.catalog.item.grandpiano": "بيانو كبير",
+  "ui.catalog.item.digitalpiano": "بيانو رقمي مع مقعد",
+  "ui.catalog.item.synthesizer": "مُركِّب صوتي على حامل إكس",
+  "ui.catalog.item.drumkit": "طقم طبول صوتية",
+  "ui.catalog.item.electronicdrums": "طقم طبول إلكترونية",
+  "ui.catalog.item.electricguitar": "غيتار كهربائي على حامل",
+  "ui.catalog.item.acousticguitar": "غيتار صوتي على حامل",
+  "ui.catalog.item.guitaramplifier": "مضخم صوت للغيتار",
+  "ui.catalog.item.djtable": "طاولة دي جي مع مشغلات أسطوانات",
+  "ui.catalog.item.musicstand": "حامل نوتات موسيقية",
+  "ui.catalog.item.studiodesk": "مكتب استوديو منزلي مع سماعات مراقبة",
+  "ui.catalog.item.pooltable": "طاولة بلياردو",
+  "ui.catalog.item.tabletennis": "طاولة تنس طاولة",
+  "ui.catalog.item.foosball": "طاولة كرة قدم",
+  "ui.catalog.item.arcade": "خزانة ألعاب أركيد"
 }

@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "Kích thước khớp với sản phẩm này. Hình dáng chỉ gần đúng.",
   "ui.catalog.product.custom": "Kích thước tùy chỉnh. Không còn khớp với sản phẩm.",
   "ui.catalog.product.page": "Trang sản phẩm",
-  "ui.catalog.product.disclaimer": "Không liên kết hay được {brand} xác nhận."
+  "ui.catalog.product.disclaimer": "Không liên kết hay được {brand} xác nhận.",
+  "ui.catalog.item.grandpiano": "Đàn dương cầm lớn",
+  "ui.catalog.item.digitalpiano": "Đàn piano điện kèm ghế",
+  "ui.catalog.item.synthesizer": "Đàn tổng hợp trên giá chữ X",
+  "ui.catalog.item.drumkit": "Bộ trống mộc",
+  "ui.catalog.item.electronicdrums": "Bộ trống điện tử",
+  "ui.catalog.item.electricguitar": "Đàn ghi-ta điện trên giá",
+  "ui.catalog.item.acousticguitar": "Đàn ghi-ta mộc trên giá",
+  "ui.catalog.item.guitaramplifier": "Bộ khuếch đại ghi-ta",
+  "ui.catalog.item.djtable": "Bàn DJ với mâm đĩa",
+  "ui.catalog.item.musicstand": "Giá để bản nhạc",
+  "ui.catalog.item.studiodesk": "Bàn phòng thu tại nhà với loa kiểm âm",
+  "ui.catalog.item.pooltable": "Bàn bi-a",
+  "ui.catalog.item.tabletennis": "Bàn bóng bàn",
+  "ui.catalog.item.foosball": "Bàn bi lắc",
+  "ui.catalog.item.arcade": "Máy trò chơi thùng"
 }

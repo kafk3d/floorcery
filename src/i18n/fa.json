@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "ابعاد با این کالا مطابقت دارد. ظاهر تقریبی است.",
   "ui.catalog.product.custom": "اندازه سفارشی. دیگر با کالا مطابقت ندارد.",
   "ui.catalog.product.page": "صفحه محصول",
-  "ui.catalog.product.disclaimer": "وابسته به {brand} یا تأییدشده توسط آن نیست."
+  "ui.catalog.product.disclaimer": "وابسته به {brand} یا تأییدشده توسط آن نیست.",
+  "ui.catalog.item.grandpiano": "پیانوی گرند",
+  "ui.catalog.item.digitalpiano": "پیانوی دیجیتال با نیمکت",
+  "ui.catalog.item.synthesizer": "سینتی‌سایزر روی پایه ضربدری",
+  "ui.catalog.item.drumkit": "ست درام آکوستیک",
+  "ui.catalog.item.electronicdrums": "ست درام الکترونیکی",
+  "ui.catalog.item.electricguitar": "گیتار الکتریک روی پایه",
+  "ui.catalog.item.acousticguitar": "گیتار آکوستیک روی پایه",
+  "ui.catalog.item.guitaramplifier": "آمپلی‌فایر گیتار",
+  "ui.catalog.item.djtable": "میز دی‌جی با صفحه‌گردان",
+  "ui.catalog.item.musicstand": "پایه نت موسیقی",
+  "ui.catalog.item.studiodesk": "میز استودیوی خانگی با بلندگوهای مانیتورینگ",
+  "ui.catalog.item.pooltable": "میز بیلیارد",
+  "ui.catalog.item.tabletennis": "میز تنیس روی میز",
+  "ui.catalog.item.foosball": "میز فوتبال‌دستی",
+  "ui.catalog.item.arcade": "دستگاه بازی آرکید"
 }

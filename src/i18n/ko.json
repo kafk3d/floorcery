@@ -1100,5 +1100,20 @@
   "ui.catalog.product.matches": "치수가 이 제품과 일치합니다. 외관은 근사치입니다.",
   "ui.catalog.product.custom": "사용자 지정 크기. 더 이상 이 제품과 일치하지 않습니다.",
   "ui.catalog.product.page": "제품 페이지",
-  "ui.catalog.product.disclaimer": "{brand}와 제휴하거나 승인받지 않았습니다."
+  "ui.catalog.product.disclaimer": "{brand}와 제휴하거나 승인받지 않았습니다.",
+  "ui.catalog.item.grandpiano": "그랜드 피아노",
+  "ui.catalog.item.digitalpiano": "의자 포함 디지털 피아노",
+  "ui.catalog.item.synthesizer": "X자 스탠드 신시사이저",
+  "ui.catalog.item.drumkit": "어쿠스틱 드럼 세트",
+  "ui.catalog.item.electronicdrums": "전자 드럼 세트",
+  "ui.catalog.item.electricguitar": "스탠드 포함 일렉트릭 기타",
+  "ui.catalog.item.acousticguitar": "스탠드 포함 어쿠스틱 기타",
+  "ui.catalog.item.guitaramplifier": "기타 앰프",
+  "ui.catalog.item.djtable": "턴테이블 포함 DJ 테이블",
+  "ui.catalog.item.musicstand": "악보대",
+  "ui.catalog.item.studiodesk": "모니터 스피커 포함 홈 스튜디오 책상",
+  "ui.catalog.item.pooltable": "당구대",
+  "ui.catalog.item.tabletennis": "탁구대",
+  "ui.catalog.item.foosball": "테이블 축구대",
+  "ui.catalog.item.arcade": "아케이드 게임기"
 }
