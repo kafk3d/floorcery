@@ -87,7 +87,9 @@ Oxfmt handles formatting and Tailwind class order. CI checks source conventions,
 
 Build a static app with `npm run build`. See [self-hosting](docs/SELF_HOSTING.md).
 
-This public repository contains the open-source editor and local MCP. The hosted website, accounts, remote MCP, AI services, and paid features are developed separately.
+This repository contains the editor and the local MCP server, MIT licensed and free to use, change, and self-host. Accounts, cloud projects, and the remote MCP run as a separate hosted service, which is also free.
+
+Floorcery is meant to stay free and to grow through contributions. The only paid option being considered is built-in AI features, priced just to cover the AI services they run on. Everything in this repository stays MIT licensed.
 
 ## Support
 
