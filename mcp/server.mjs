@@ -162,7 +162,7 @@ register(
 register(
   'propose_batch',
   'Propose edit batch',
-  'Queue edits for the user to approve instead of applying them. Takes the same operations as apply_batch plus a short rationale shown to the user. The batch is validated now but changes nothing until the user approves it in the editor; approval creates one undo step. At most five proposals can wait at once, and a proposal becomes stale if the project changes first. Check the outcome with get_insights.',
+  'Queue edits for the user to approve instead of applying them. Takes the same operations as apply_batch plus a short rationale shown to the user. The batch is validated now but changes nothing until the user approves it in the editor; approval creates one undo step. At most five proposals can wait at once, and a proposal becomes stale only if an object it changes is edited first. Check the outcome with get_insights.',
   proposalSchema.shape,
   { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
 );

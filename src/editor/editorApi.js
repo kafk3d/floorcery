@@ -261,6 +261,34 @@ export class EditorApiError extends Error {
   }
 }
 const plain = (value) => JSON.parse(JSON.stringify(value));
+export function proposalFootprint(project, operations) {
+  const furniture = (id) => project.furniture?.find((item) => item.id === id) ?? null;
+  const room = (id) => [
+    project.rooms?.[id] ?? null,
+    project.architecture?.rooms?.find((value) => value.id === id) ?? null,
+  ];
+  const wall = (id) => projectWalls(project).find((value) => value.id === id) ?? null;
+  return JSON.stringify(
+    operations.map((operation) => {
+      if (['addFurniture', 'updateFurniture', 'removeFurniture'].includes(operation.type))
+        return furniture(operation.id);
+      if (['updateOpening', 'removeOpening'].includes(operation.type))
+        return furniture(operation.id);
+      if (operation.type === 'addOpening') return furniture(operation.opening.id);
+      if (['updateRoom', 'removeRoom'].includes(operation.type)) return room(operation.id);
+      if (operation.type === 'addRoom') return room(operation.room.id);
+      if (['updateWall', 'removeWall'].includes(operation.type)) return wall(operation.id);
+      if (operation.type === 'addWall') return wall(operation.wall.id);
+      if (['setFloorPlan', 'updateArchitecture'].includes(operation.type))
+        return [project.architecture ?? null, project.furniture?.filter((item) => item.wallId)];
+      if (operation.type === 'setMeasurements') return project.measures ?? null;
+      if (operation.type === 'setProjectFinishes') return project.finishes ?? null;
+      if (operation.type === 'setEstimateSettings') return project.estimateSettings ?? null;
+      if (operation.type === 'setDismissedInsights') return project.insights ?? null;
+      return null;
+    }),
+  );
+}
 export function prepareBatch(input, project, catalog, materials) {
   const batch = batchSchema.parse(input);
   const next = plain(project),
@@ -372,13 +400,15 @@ export function createEditorApi({
   const proposals = [];
   let lastAgentRevision = null;
   const proposalStatus = (proposal) =>
-    proposal.status === 'pending' && proposal.baseRevision !== getRevision()
+    proposal.status === 'pending' &&
+    proposal.baseRevision !== getRevision() &&
+    proposalFootprint(getState(), proposal.operations) !== proposal.footprint
       ? 'stale'
       : proposal.status;
-  const viewProposal = ({ signature, ...proposal }) => ({
-    ...plain(proposal),
-    status: proposalStatus(proposal),
-  });
+  const viewProposal = (proposal) => {
+    const { signature, footprint, ...value } = proposal;
+    return { ...plain(value), status: proposalStatus(proposal) };
+  };
   const publishProposals = () => onProposalsChange(proposals.map(viewProposal));
   function ready(expectedRevision) {
     if (isBusy())
@@ -543,6 +573,7 @@ export function createEditorApi({
         author: author || null,
         operations: batch.operations,
         baseRevision: batch.expectedRevision,
+        footprint: proposalFootprint(getState(), batch.operations),
         status: 'pending',
         createdAt: new Date().toISOString(),
         signature,
@@ -571,7 +602,7 @@ export function createEditorApi({
       }
       const batch = batchSchema.parse({
         requestId: proposal.requestId,
-        expectedRevision: proposal.baseRevision,
+        expectedRevision: getRevision(),
         label: proposal.label,
         operations: proposal.operations,
       });

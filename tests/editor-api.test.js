@@ -363,14 +363,24 @@ test('agent proposals are validated, wait for approval and commit as one undoabl
 });
 test('stale, rejected and excess proposals never change the project', async () => {
   const c = fixture();
-  const stale = c.api.propose_batch({ ...c.batch([add], 'stale'), rationale: 'Adds seating' });
+  const rename = { type: 'updateRoom', id: 'living', patch: { name: 'Lounge' } };
+  const stale = c.api.propose_batch({ ...c.batch([rename], 'stale'), rationale: 'Clearer name' });
+  const independent = c.api.propose_batch({
+    ...c.batch([add], 'independent'),
+    rationale: 'Adds seating',
+  });
   c.manualEdit();
-  assert.equal(c.api.get_insights().proposals[0].status, 'stale');
+  const statuses = Object.fromEntries(
+    c.api.get_insights().proposals.map((value) => [value.id, value.status]),
+  );
+  assert.equal(statuses[stale.id], 'stale');
+  assert.equal(statuses[independent.id], 'pending');
+  await c.api.review_proposal({ id: independent.id, decision: 'reject' });
   await assert.rejects(c.api.review_proposal({ id: stale.id, decision: 'approve' }), {
     code: 'PROPOSAL_CLOSED',
   });
   assert.throws(
-    () => c.api.propose_batch({ ...c.batch([add], 'stale'), rationale: 'Different reason' }),
+    () => c.api.propose_batch({ ...c.batch([rename], 'stale'), rationale: 'Different reason' }),
     { code: 'REQUEST_ID_REUSED' },
   );
   const open = Array.from({ length: 5 }, (_, index) =>
@@ -410,4 +420,26 @@ test('room types and dismissed suggestions are validated project edits', async (
   const insights = c.api.get_insights();
   assert.equal(insights.revision, 3);
   assert.equal(insights.advisory.includes('building-code'), true);
+});
+test('approving one proposal leaves proposals that touch other objects approvable', async () => {
+  const c = fixture();
+  const seating = c.api.propose_batch({ ...c.batch([add], 'seating'), rationale: 'Adds seating' });
+  const floor = c.api.propose_batch({
+    ...c.batch([{ type: 'updateRoom', id: 'living', patch: { mat: 'tile' } }], 'floor'),
+    rationale: 'Easier to clean',
+  });
+  const rename = c.api.propose_batch({
+    ...c.batch([{ type: 'updateRoom', id: 'living', patch: { name: 'Lounge' } }], 'rename'),
+    rationale: 'Clearer name',
+  });
+  await c.api.review_proposal({ id: seating.id, decision: 'approve' });
+  const approved = await c.api.review_proposal({ id: floor.id, decision: 'approve' });
+  assert.equal(approved.status, 'approved');
+  assert.equal(c.state().furniture.length, 1);
+  assert.equal(c.state().rooms.living.mat, 'tile');
+  assert.equal(c.history.undoCount, 2);
+  assert.equal(
+    c.api.get_insights().proposals.find((value) => value.id === rename.id).status,
+    'stale',
+  );
 });
