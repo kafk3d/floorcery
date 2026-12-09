@@ -1,0 +1,256 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { collectInsights, summarizeInsights } from '../src/insights/insightEngine.js';
+import { inferRoomUse } from '../src/insights/roomUse.js';
+import { prepareBatch } from '../src/editor/editorApi.js';
+
+const materials = { wood: {}, tile: {} };
+const square = (x0, y0, x1, y1) => [
+  [x0, y0],
+  [x1, y0],
+  [x1, y1],
+  [x0, y1],
+];
+const box = (x0, y0, x1, y1, t = 100) => [
+  [x0 - t, y0 - t, x1 + t, y0, 'n'],
+  [x0 - t, y1, x1 + t, y1 + t, 'n'],
+  [x0 - t, y0, x0, y1, 'n'],
+  [x1, y0, x1 + t, y1, 'n'],
+];
+function project({ furniture = [], rooms = [], walls = [], doors = [], windows = [], extra = {} }) {
+  return {
+    layoutType: 'empty',
+    furniture,
+    rooms: Object.fromEntries(
+      rooms.map(({ id, name, settings = {} }) => [id, { name, mat: 'wood', ...settings }]),
+    ),
+    architecture: {
+      version: 2,
+      walls,
+      windows,
+      doors,
+      slides: [],
+      rooms: rooms.map(({ id, name, poly }) => ({ id, name, poly, mat: 'wood' })),
+    },
+    demolished: [],
+    measures: [],
+    ...extra,
+  };
+}
+const item = (id, type, cx, cy, w, d, more = {}) => ({
+  id,
+  type,
+  name: id,
+  cx,
+  cy,
+  w,
+  d,
+  rot: 0,
+  ...more,
+});
+const bedroom = { id: 'bedroom', name: 'Bedroom', poly: square(0, 0, 4000, 4000) };
+const rules = (result) => result.insights.map((insight) => insight.rule);
+function applyFix(source, insight) {
+  return prepareBatch(
+    { requestId: 'fix', expectedRevision: 0, operations: insight.fix.operations },
+    source,
+    [],
+    materials,
+  ).next;
+}
+
+test('presets report stable suggestions and the default layout has no warnings', () => {
+  for (const name of ['OneBedroom', 'TwoBedroom', 'ThreeBedroom', 'FourBedroom', 'EmptyLayout']) {
+    const preset = JSON.parse(
+      readFileSync(new URL(`../src/layouts/${name}.json`, import.meta.url)),
+    );
+    const first = collectInsights(preset),
+      second = collectInsights(structuredClone(preset));
+    assert.deepEqual(
+      first.insights.map((insight) => insight.id),
+      second.insights.map((insight) => insight.id),
+    );
+    assert.ok(first.insights.every((insight) => insight.id.length <= 200 && insight.summary));
+  }
+  const defaultLayout = JSON.parse(
+    readFileSync(new URL('../src/layouts/ThreeBedroom.json', import.meta.url)),
+  );
+  assert.equal(summarizeInsights(collectInsights(defaultLayout).insights).warning, 0);
+});
+
+test('overlapping furniture gets a validated move that resolves the overlap', () => {
+  const source = project({
+    rooms: [bedroom],
+    walls: box(0, 0, 4000, 4000),
+    furniture: [
+      item('dresser', 'dresser', 2000, 2000, 1200, 500),
+      item('armchair', 'armchair', 2300, 2200, 800, 800),
+    ],
+  });
+  const overlap = collectInsights(source).insights.find(
+    (insight) => insight.rule === 'layout.overlap',
+  );
+  assert.equal(overlap.severity, 'warning');
+  assert.deepEqual(overlap.furnitureIds.sort(), ['armchair', 'dresser']);
+  assert.equal(overlap.fix.operations[0].type, 'updateFurniture');
+  assert.ok(!rules(collectInsights(applyFix(source, overlap))).includes('layout.overlap'));
+});
+
+test('intended furniture combinations are not reported as overlaps', () => {
+  const source = project({
+    rooms: [{ id: 'kitchen', name: 'Kitchen', poly: square(0, 0, 4000, 4000) }],
+    walls: box(0, 0, 4000, 4000),
+    furniture: [
+      item('counter', 'counter', 1500, 300, 2400, 600),
+      item('stove', 'stove', 1500, 300, 600, 600),
+      item('table', 'table', 2000, 2500, 1400, 800),
+      item('chair', 'chair', 2000, 2850, 450, 450),
+    ],
+  });
+  assert.ok(!rules(collectInsights(source)).includes('layout.overlap'));
+});
+
+test('furniture in a door swing is flagged and moved clear of the swing', () => {
+  const source = project({
+    rooms: [bedroom],
+    walls: box(0, 0, 4000, 4000),
+    doors: [
+      {
+        name: 'Bedroom door',
+        rect: [2200, 4000, 3000, 4100],
+        h: [3000, 4000],
+        c: [-1, 0],
+        o: [0, -1],
+        len: 800,
+      },
+    ],
+    furniture: [item('side-table', 'sidetable', 2700, 3700, 400, 400)],
+  });
+  const swing = collectInsights(source).insights.find(
+    (insight) => insight.rule === 'access.doorSwing',
+  );
+  assert.equal(swing.id, 'access.doorSwing:door0+side-table');
+  assert.match(swing.summary, /Bedroom door/);
+  assert.ok(!rules(collectInsights(applyFix(source, swing))).includes('access.doorSwing'));
+});
+
+test('a double bed against a wall is offered a move that opens both sides', () => {
+  const source = project({
+    rooms: [bedroom],
+    walls: box(0, 0, 4000, 4000),
+    furniture: [item('bed', 'bed', 800, 1000, 1600, 2000)],
+  });
+  const access = collectInsights(source).insights.find(
+    (insight) => insight.rule === 'bedroom.access',
+  );
+  assert.equal(access.detail, 'ui.insights.bed.double');
+  assert.ok(access.fix.operations[0].patch.cx >= 1300);
+  assert.ok(!rules(collectInsights(applyFix(source, access))).includes('bedroom.access'));
+  const single = project({
+    rooms: [bedroom],
+    walls: box(0, 0, 4000, 4000),
+    furniture: [item('bed', 'bed', 450, 1000, 900, 2000)],
+  });
+  assert.ok(!rules(collectInsights(single)).includes('bedroom.access'));
+});
+
+test('windowless bathrooms get ventilation advice unless a window or room type says otherwise', () => {
+  const bath = { id: 'bath', name: 'Bathroom', poly: square(0, 0, 2000, 2000) };
+  const source = project({ rooms: [bath], walls: box(0, 0, 2000, 2000) });
+  assert.deepEqual(rules(collectInsights(source)), ['bathroom.ventilation']);
+  const windowed = project({
+    rooms: [bath],
+    walls: box(0, 0, 2000, 2000),
+    windows: [[500, -100, 1500, 0]],
+  });
+  assert.deepEqual(rules(collectInsights(windowed)), []);
+  const storage = project({ rooms: [{ ...bath, settings: { use: 'storage' } }] });
+  assert.deepEqual(rules(collectInsights(storage)), []);
+});
+
+test('kitchens report a cooktop beside the fridge and an overlong work triangle', () => {
+  const kitchen = { id: 'kitchen', name: 'Kitchen', poly: square(0, 0, 9000, 6000) };
+  const source = project({
+    rooms: [kitchen],
+    furniture: [
+      item('stove', 'stove', 1000, 300, 600, 600),
+      item('fridge', 'fridge', 1700, 350, 700, 700),
+      item('sink', 'ksink', 8000, 5500, 800, 500),
+    ],
+  });
+  assert.deepEqual(rules(collectInsights(source)).sort(), [
+    'kitchen.cooktopFridge',
+    'kitchen.workTriangle',
+  ]);
+});
+
+test('dismissed suggestions persist in the project and can be restored', () => {
+  const source = project({
+    rooms: [{ id: 'bath', name: 'Bathroom', poly: square(0, 0, 2000, 2000) }],
+  });
+  const [advice] = collectInsights(source).insights;
+  const batch = (ids) => ({
+    requestId: 'dismiss',
+    expectedRevision: 0,
+    operations: [{ type: 'setDismissedInsights', ids }],
+  });
+  const dismissed = prepareBatch(batch([advice.id, advice.id]), source, [], materials).next;
+  assert.deepEqual(dismissed.insights.dismissed, [advice.id]);
+  const result = collectInsights(dismissed);
+  assert.equal(result.insights[0].dismissed, true);
+  assert.deepEqual(summarizeInsights(result.insights), {
+    warning: 0,
+    advice: 0,
+    info: 0,
+    dismissed: 1,
+  });
+  assert.equal(prepareBatch(batch([]), dismissed, [], materials).next.insights, undefined);
+});
+
+test('an estimate with some prices reports the lines that are still unpriced', () => {
+  const rate = {
+    targetId: 'furniture:chair',
+    money: { amountMinor: 5000, currency: 'EUR' },
+    unit: 'item',
+    source: { kind: 'manual', label: 'Store price' },
+  };
+  const source = project({
+    rooms: [bedroom],
+    furniture: [
+      item('chair', 'chair', 1000, 1000, 450, 450),
+      item('lamp', 'sidetable', 3000, 3000, 400, 400),
+    ],
+    extra: { estimateSettings: { currency: 'EUR', rates: [rate] } },
+  });
+  const partial = collectInsights(source).insights.find(
+    (insight) => insight.rule === 'estimate.partial',
+  );
+  assert.equal(partial.severity, 'info');
+  assert.ok(partial.params.count >= 1);
+});
+
+test('room types come from explicit choices, then names, then fixtures', () => {
+  const room = { id: 'r1', name: 'Room 1', poly: square(0, 0, 3000, 3000) };
+  assert.deepEqual(inferRoomUse(room, [], { use: 'office' }), {
+    use: 'office',
+    source: 'explicit',
+  });
+  assert.equal(inferRoomUse({ ...room, name: 'Master Bedroom' }).use, 'bedroom');
+  assert.equal(inferRoomUse({ ...room, name: 'Master Bath' }).use, 'bathroom');
+  assert.equal(inferRoomUse({ ...room, id: 'bathroom-2', name: 'Room' }).use, 'bathroom');
+  assert.deepEqual(inferRoomUse(room, [item('t', 'toilet', 500, 500, 400, 700)]), {
+    use: 'toilet',
+    source: 'fixtures',
+  });
+  assert.equal(
+    inferRoomUse(room, [
+      item('t', 'toilet', 500, 500, 400, 700),
+      item('v', 'vanity', 1500, 500, 800, 500),
+    ]).use,
+    'bathroom',
+  );
+  assert.equal(inferRoomUse(room, [item('s', 'stove', 500, 500, 600, 600)]).use, 'kitchen');
+  assert.equal(inferRoomUse(room, [item('s', 'stove', 5000, 5000, 600, 600)]).use, null);
+  assert.equal(inferRoomUse(room, [], { use: 'garage' }).use, null);
+});

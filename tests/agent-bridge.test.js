@@ -77,6 +77,27 @@ test('bridge requires credentials, rejects foreign origins and routes requests o
       ).status,
       400,
     );
+    for (const method of ['get_insights', 'propose_batch'])
+      assert.equal(
+        (
+          await fetch(`${base}/rpc`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ sessionId: 'one', method, args: {} }),
+          })
+        ).status,
+        200,
+      );
+    assert.equal(
+      (
+        await fetch(`${base}/rpc`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ sessionId: 'one', method: 'review_proposal', args: {} }),
+        })
+      ).status,
+      400,
+    );
   } finally {
     for (const socket of clients) socket.terminate();
     await bridge.close();

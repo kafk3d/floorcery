@@ -41,6 +41,7 @@ import {
   flushProjectBackups,
 } from '../services/projectStorage.js';
 import { createEditorApi } from './editorApi.js';
+import { inferRoomUse, roomUses } from '../insights/roomUse.js';
 import { registerEditorApi, isManualInteraction } from '../services/agentConnection.js';
 import { refreshModelCatalog } from '../furniture/models/modelStore.js';
 const openModelManager = async (options) =>
@@ -565,6 +566,16 @@ function restoreSnapshot(next) {
   validateSel();
   save();
   renderAll();
+  window.dispatchEvent(
+    new CustomEvent('floorplan:project-change', {
+      detail: {
+        changed: true,
+        type: 'restore',
+        revision: projectStore.revision,
+        layoutType: state.layoutType,
+      },
+    }),
+  );
   return true;
 }
 function undo() {
@@ -2931,8 +2942,16 @@ function roomPanel(r) {
         `<button class="mat ${k === st.mat ? 'on' : ''} flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-paper p-2 text-left text-xs hover:bg-sheet [&.on]:border-studio-600 [&.on]:ring-1 [&.on]:ring-studio-100 [&_i]:size-7 [&_i]:shrink-0 [&_i]:rounded-md [&_i]:border [&_i]:border-black/10 [&_small]:block [&_small]:text-mute" data-mat="${k}"><i style="background:${m.sw}"></i><span>${Object.hasOwn(m, 'pattern') ? T(`ui.materials.floor.${k}`) : nm(m.name)}</span></button>`,
     )
     .join('');
+  const detected = inferRoomUse(r, state.furniture, { name: st.name }).use;
+  const uses = roomUses
+    .map(
+      (use) =>
+        `<option value="${use}" ${st.use === use ? 'selected' : ''}>${T(`ui.room.use.${use}`)}</option>`,
+    )
+    .join('');
   return `<section><h3>${tr('ui.rooms.2')}</h3>
-    <div class="${formClass}"><label class="full col-span-full">${tr('ui.prop.name')}<input id="rName" value="${esc(nm(st.name))}"></label></div>
+    <div class="${formClass}"><label class="full col-span-full">${tr('ui.prop.name')}<input id="rName" value="${esc(nm(st.name))}"></label>
+    <label class="full col-span-full">${tr('ui.room.use')}<select id="rUse"><option value="">${tr('ui.room.use.auto', { value1: detected ? T(`ui.room.use.${detected}`) : tr('ui.room.use.unknown') })}</option>${uses}</select></label></div>
     <div class="${statsClass}" style="margin-top:10px">
       <div><small>${tr('ui.editor.floor.area')}</small><span class="${statValueClass} text-[15px]!">${areaUnit(a)}</span></div>
       <div><small>${tr('ui.editor.perimeter')}</small><span class="${statValueClass}">${fmt(perim(r.poly), 1)}</span> m</div>
@@ -2949,6 +2968,11 @@ function bindRoomPanel() {
   const id = ui.sel.id;
   $('#rName').onchange = (e) =>
     mutate(() => (state.rooms[id].name = e.target.value.trim() || state.rooms[id].name));
+  $('#rUse').onchange = (e) =>
+    mutate(() => {
+      if (roomUses.includes(e.target.value)) state.rooms[id].use = e.target.value;
+      else delete state.rooms[id].use;
+    });
   document
     .querySelectorAll('#panel [data-mat]')
     .forEach((b) => (b.onclick = () => mutate(() => (state.rooms[id].mat = b.dataset.mat))));
@@ -5547,11 +5571,39 @@ const editorApi = createEditorApi({
     return capturePlan(svg);
   },
   setView,
+  onProposalsChange: (proposals) =>
+    window.dispatchEvent(new CustomEvent('floorplan:proposals-change', { detail: proposals })),
 });
-registerEditorApi(editorApi);
+const { review_proposal: reviewProposal, ...agentTools } = editorApi;
+registerEditorApi(agentTools);
+async function focusPlanPoint({ furnitureIds = [], roomId = null, at = null } = {}) {
+  if (is3D()) await setView('2d');
+  const f = furnitureIds.map((id) => getF(id)).find(Boolean);
+  const room = roomId ? ROOMS.find((r) => r.id === roomId) : null;
+  if (f) select({ kind: 'furn', id: f.id });
+  else if (room) select({ kind: 'room', id: room.id });
+  const [x, y] = f
+    ? [f.cx, f.cy]
+    : Array.isArray(at)
+      ? at
+      : room?.at || [
+          (room?.poly || []).reduce((sum, p) => sum + p[0], 0) / (room?.poly?.length || 1),
+          (room?.poly || []).reduce((sum, p) => sum + p[1], 0) / (room?.poly?.length || 1),
+        ];
+  if (Number.isFinite(x) && Number.isFinite(y)) {
+    view.x0 = x - svg.clientWidth / (2 * view.s);
+    view.y0 = y - svg.clientHeight / (2 * view.s);
+    applyView();
+  }
+  renderAll();
+}
 
 registerEditorHost({
   applyBatch: (input) => editorApi.apply_batch(input),
+  getInsights: () => editorApi.get_insights(),
+  proposeBatch: (input, meta) => editorApi.propose_batch(input, meta),
+  reviewProposal,
+  focus: focusPlanPoint,
   getEstimate: (input) => editorApi.get_estimate(input),
   getProject: () => JSON.parse(JSON.stringify(state)),
   getRevision: () => projectStore.revision,

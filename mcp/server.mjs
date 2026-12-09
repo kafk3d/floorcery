@@ -2,7 +2,12 @@ import { readFile } from 'node:fs/promises';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { batchSchema, replaceProjectSchema, setFloorPlanSchema } from '../src/editor/editorApi.js';
+import {
+  batchSchema,
+  proposalSchema,
+  replaceProjectSchema,
+  setFloorPlanSchema,
+} from '../src/editor/editorApi.js';
 import { catalogSearchSchema } from '../src/services/catalogIndex.js';
 import { quoteReadSchema } from '../src/catalog/contracts.js';
 import { configPath } from './bridge.mjs';
@@ -29,7 +34,7 @@ const server = new McpServer(
   { name: 'floorcery', version: '0.1.0' },
   {
     instructions:
-      'List sessions first and explicitly choose the editor session. Read the project and catalog before editing. All dimensions are millimetres. Use apply_batch with the current revision and a unique requestId. Reuse that requestId only for an identical retry. Batches produce one undo step. Read diagnostics after edits; they are advisory.',
+      'List sessions first and explicitly choose the editor session. Read the project and catalog before editing. All dimensions are millimetres. Use apply_batch with the current revision and a unique requestId. Reuse that requestId only for an identical retry. Batches produce one undo step. Read diagnostics after edits; they are advisory. Use get_insights to see what the plan still needs, and prefer propose_batch for changes the user did not ask for: the user approves or rejects each proposal in the editor.',
   },
 );
 const sessionId = z.string().min(1).describe('The editor session ID returned by list_sessions.');
@@ -148,6 +153,20 @@ register(
   readOnly,
 );
 register(
+  'get_insights',
+  'Read plan suggestions',
+  'Read what the plan still needs: overlapping furniture, blocked door swings, bed access, kitchen layout, bathroom ventilation and estimate gaps. Each suggestion has a severity, the affected room and furniture IDs, an English summary and, when one exists, a ready fix as apply_batch operations. Also returns detected room types and the status of your proposals. Suggestions are general guidance, not building-code compliance. Changes nothing.',
+  {},
+  readOnly,
+);
+register(
+  'propose_batch',
+  'Propose edit batch',
+  'Queue edits for the user to approve instead of applying them. Takes the same operations as apply_batch plus a short rationale shown to the user. The batch is validated now but changes nothing until the user approves it in the editor; approval creates one undo step. At most five proposals can wait at once, and a proposal becomes stale if the project changes first. Check the outcome with get_insights.',
+  proposalSchema.shape,
+  { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+);
+register(
   'undo_agent_batch',
   'Undo agent batch',
   'Undo the latest agent batch only if no subsequent project edit has occurred. Pass the revision that batch produced.',
@@ -173,5 +192,40 @@ register(
   'Capture the current editor canvas as a PNG image for visual inspection. Call set_view first to choose 2D or 3D.',
   {},
   readOnly,
+);
+server.registerPrompt(
+  'review_my_plan',
+  {
+    title: 'Review my plan',
+    description:
+      'Review the open design and propose the few changes that would help most, for the user to approve.',
+    argsSchema: {
+      focus: z
+        .string()
+        .max(200)
+        .optional()
+        .describe('Optional room or concern to focus on, such as "kitchen" or "storage".'),
+    },
+  },
+  ({ focus }) => ({
+    messages: [
+      {
+        role: 'user',
+        content: {
+          type: 'text',
+          text: [
+            'Review my Floorcery design and help me improve it.',
+            focus ? `Focus on: ${focus}.` : '',
+            'Call list_sessions and use the session I am working in. Read get_project and get_insights.',
+            'Pick at most three changes with the most value for daily use or renovation cost. Prefer the ready fixes from get_insights; otherwise search_catalog before adding furniture.',
+            'Submit each change with propose_batch and a one-sentence rationale. Do not use apply_batch unless I ask you to apply something directly.',
+            'Finish with a short list of what you proposed and anything that needs a professional, such as structural, electrical, gas or ventilation work.',
+          ]
+            .filter(Boolean)
+            .join('\n'),
+        },
+      },
+    ],
+  }),
 );
 await server.connect(new StdioServerTransport());

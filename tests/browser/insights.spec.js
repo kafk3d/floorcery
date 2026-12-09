@@ -1,0 +1,96 @@
+import { test, expect } from '@playwright/test';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { resolve } from 'node:path';
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('floorplan:guide-enabled:v1', '0');
+    localStorage.setItem('floorplan:guide-seen:v1', '1');
+  });
+});
+
+test('suggestions apply undoable fixes, keep dismissals and let the user review agent proposals', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('#gFurn .furn').first()).toBeVisible();
+  page.once('dialog', (dialog) => dialog.accept());
+  await page.locator('#homeLayoutType').selectOption('4');
+  await expect(page.locator('#layoutType')).toHaveValue('4');
+  await expect(page.getByTestId('insights-count')).toBeVisible();
+  await page.getByRole('button', { name: 'Suggestions', exact: true }).click();
+  const panel = page.getByTestId('insights-panel');
+  await expect(panel).toBeVisible();
+  const chair = panel
+    .locator('[data-insight="access.doorSwing"]')
+    .filter({ hasText: 'Dining Chair' });
+  await expect(chair).toHaveCount(1);
+  await chair.getByRole('button', { name: /^Move Dining Chair/ }).click();
+  await expect(chair).toHaveCount(0);
+  await page.locator('#undo').click();
+  await expect(chair).toHaveCount(1);
+
+  const ventilation = panel
+    .locator('[data-insight="bathroom.ventilation"]')
+    .filter({ hasText: 'Guest Bathroom' });
+  await ventilation.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(ventilation).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'Restore dismissed (1)' })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('#gFurn .furn').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Suggestions', exact: true }).click();
+  await expect(panel.getByRole('button', { name: 'Restore dismissed (1)' })).toBeVisible();
+  await expect(ventilation).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Connect agents', exact: true }).click();
+  await page.getByRole('button', { name: 'Enable for this tab' }).click();
+  await expect(page.getByRole('button', { name: 'Agents connected', exact: true })).toBeVisible();
+  const client = new Client({ name: 'floorcery-insights-test', version: '1.0.0' });
+  await client.connect(
+    new StdioClientTransport({
+      command: process.execPath,
+      args: [resolve('mcp/server.mjs')],
+      env: { FLOORCERY_BRIDGE_CONFIG: resolve('.floorcery/test-bridge.json') },
+    }),
+  );
+  const call = async (name, args = {}) => {
+    const response = await client.callTool({ name, arguments: args });
+    if (response.isError) throw Error(JSON.stringify(response));
+    return JSON.parse(response.content[0].text);
+  };
+  try {
+    const prompt = await client.getPrompt({
+      name: 'review_my_plan',
+      arguments: { focus: 'kitchen' },
+    });
+    expect(prompt.messages[0].content.text).toContain('propose_batch');
+    const { sessions } = await call('list_sessions');
+    const sessionId = sessions.at(-1).id;
+    const insights = await call('get_insights', { sessionId });
+    expect(insights.rooms.find((room) => room.id === 'kitchen').use).toBe('kitchen');
+    expect(insights.insights.some((insight) => insight.rule === 'access.doorSwing')).toBe(true);
+    const proposal = await call('propose_batch', {
+      sessionId,
+      requestId: 'rename-living-room',
+      expectedRevision: insights.revision,
+      label: 'Rename living room',
+      rationale: 'A clearer name for the shared family space.',
+      operations: [{ type: 'updateRoom', id: 'living', patch: { name: 'Family room' } }],
+    });
+    expect(proposal.status).toBe('pending');
+    await expect(page.locator('#plan')).not.toContainText('Family room');
+    const card = panel.getByTestId('insight-proposal');
+    await expect(card).toContainText('A clearer name for the shared family space.');
+    await card.getByRole('button', { name: 'Approve' }).click();
+    await expect(card).toHaveCount(0);
+    await expect(page.locator('#plan')).toContainText('Family room');
+    const after = await call('get_insights', { sessionId });
+    expect(after.proposals.find((value) => value.id === proposal.id).status).toBe('approved');
+    expect(errors).toEqual([]);
+  } finally {
+    await client.close();
+  }
+});

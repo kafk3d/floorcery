@@ -28,6 +28,8 @@ The bridge accepts authenticated loopback traffic, validates the host and browse
 | `set_floor_plan`     | Build or replace walls, doors, windows, room polygons and ceiling height   |
 | `replace_project`    | Import or replace a complete native project snapshot                       |
 | `diagnostics`        | Inspect advisory collision, clearance, and walkway findings                |
+| `get_insights`       | Read suggestions with ready fixes, room types and proposal status          |
+| `propose_batch`      | Queue a validated batch for the user to approve or reject                  |
 | `set_view`           | Switch the open editor to `2d` or `3d`                                     |
 | `capture_view`       | Read the current canvas as a PNG image                                     |
 | `undo_agent_batch`   | Undo the latest agent batch if the project has not changed since it        |
@@ -96,6 +98,16 @@ The response reports `persistence: saved`, `unchanged`, or `failed`. A save fail
 `undo_agent_batch` requires the revision returned by the latest agent batch. It refuses to erase intervening manual edits. The normal editor undo controls remain available for the full history.
 
 Diagnostics identify possible overlaps, insufficient clearances, and narrow passages. They do not prove route connectivity or compliance with building regulations.
+
+## Suggestions and proposals
+
+`get_insights` returns the current revision, the rule pack, each room's detected `use` and its `source` (`explicit`, `name` or `fixtures`), active suggestions, a summary and your proposals. Each suggestion has a stable `id`, `rule`, `severity` (`warning`, `advice` or `info`), English `summary`, affected `furnitureIds` and `roomId`, and an optional `fix` whose `operations` can be sent to `apply_batch` or `propose_batch` unchanged. Suggestions are general planning guidance and do not certify building-code, accessibility or safety compliance.
+
+Use `propose_batch` for anything the user did not explicitly ask for. It takes the `apply_batch` arguments plus a `rationale` of up to 600 characters that the user reads before deciding. The batch is validated immediately, so invalid operations are rejected at once, but the project does not change until the user approves it in the editor. Approval creates one undo step and returns a revision usable with `undo_agent_batch`. Statuses are `pending`, `approved`, `rejected` and `stale`; a proposal becomes stale when the project changes before approval. At most five proposals can be pending (`PROPOSAL_LIMIT`). Agents cannot approve proposals.
+
+Set `updateRoom` `patch.use` to one of `living`, `bedroom`, `kitchen`, `bathroom`, `toilet`, `hallway`, `entry`, `dining`, `office`, `storage`, `laundry`, `balcony` or `other`, or `null` for automatic detection. `setDismissedInsights` replaces the list of dismissed suggestion IDs.
+
+The `review_my_plan` prompt asks an agent to read the project and suggestions and propose at most three changes for approval.
 
 ## Catalog rights and estimates
 

@@ -1,0 +1,161 @@
+# TECHNICAL_SUMMARY
+
+## META
+
+- name: floorcery
+- version: 2.0.0 (package.json); mcp server 0.1.0; server.json 1.1.0
+- type: browser SPA interior design editor (2D plan + 3D scene) + local stdio MCP server
+- license: MIT; fork of ecy88214/FloorPlan-3D-OpenSource; upstream copyright in LICENSE must be preserved
+- repo: github.com/kafk3d/floorcery
+- hosted: app.floorcery.app (editor), app.floorcery.app/mcp (remote MCP, private repo, not here)
+- scope: open-source editor + shared editor contracts + local MCP only. NO hosted auth, remote MCP, infra, AI services, billing, premium assets, credentials
+
+## STACK
+
+- runtime: Node >=22.12 (.nvmrc=24), ESM ("type":"module")
+- ui: Vue 3.5 (SFC, `<script setup>`), Tailwind CSS 4 (@tailwindcss/vite), @lucide/vue, @floating-ui/vue, Geist/Geist Mono fonts
+- 3d: three r187 (OrbitControls, TransformControls, PointerLockControls, GLTFLoader, CSS2DRenderer, RoomEnvironment)
+- validation: zod 4
+- mcp: @modelcontextprotocol/sdk (McpServer, StdioServerTransport), ws (bridge WebSocket)
+- build: Vite 8, @vitejs/plugin-vue 6; inputs: index.html, agents/index.html; target esnext
+- test: node:test (tests/*.test.js, 34 files), Playwright (tests/browser/*.spec.js, chromium, port 5274, workers 1)
+- format: oxfmt (.oxfmtrc.json), incl. Tailwind class order
+- lang: plain JS (no TS)
+
+## COMMANDS
+
+- dev: `npm run dev` (prepare-public + vite; starts agent bridge via Vite plugin)
+- build: `npm run build` -> dist/
+- test: `npm test` = check:source + test:architecture (node --test) + test:i18n + test:i18n:english
+- e2e: `npm run test:e2e` (required for UI/persistence/MCP changes)
+- format: `npm run format`; CI: `npm run format:check`
+- i18n rule: every new en.json key must exist and be translated (differ from English) in all 19 other locales; placeholders must match
+- mcp: `npm run mcp` (mcp/server.mjs); `npm run agent:bridge` (standalone bridge); `npm run mcp:setup` (Codex config)
+- misc: brand:icons, benchmark:catalog (50k synthetic variants)
+- ci: .github/workflows/ci.yml -> npm ci, format:check, test, build, playwright install chromium, test:e2e
+
+## HARD_RULES (AGENTS.md, CONTRIBUTING.md, enforced by scripts/check-source.mjs)
+
+- source text English only; non-English only in src/i18n/*.json, compatibility data, multilingual fixtures; CJK chars in source fail check
+- NO source comments (AST check fails on any comment); architecture notes -> docs/
+- translation keys passed to t/tr/T/$t must exist in src/i18n/en.json
+- styling: inline Tailwind utilities only; responsive variants; arbitrary values ok; NO `<style>`, component CSS, `@apply`
+- src/styles/floorcery.css: Tailwind imports + theme tokens + document defaults only
+- icons: Lucide via src/components/AppIcon.vue; buttons via ToolButton.vue; shared class helpers src/components/ui.js
+- palette: charcoal + sage; subtle gradients; preserve dotted plan canvas
+- preserve: upstream MIT attribution, project JSON compat, legacy storage keys, undo behavior, user work
+- agent writes: validated command boundary + explicit sessionId; never expose eval/file access/arbitrary model URLs via bridge
+- never commit .floorcery/, .env*, credentials, test output
+
+## THEME_TOKENS (src/styles/floorcery.css)
+
+- studio-50 #f0f5f2, studio-100 #dfeae3, studio-600 #476657, studio-700 #344e41 (sage)
+- canvas #f6f5f2, paper #fff, sheet #faf9f6, ink #18181b, graphite #3f3f46, line #e7e5e0, rule #d6d3cc, mute #6b6a64, faint #a19f97
+- font-sans Geist Variable; font-mono Geist Mono Variable; shadow-float
+
+## DIRECTORY_MAP
+
+- index.html, src/main.js: entry; initLocale -> mount App; window.floorplanTranslate=t
+- src/App.vue: grid shell (toolbar 48px / main / statusbar 28px; library | canvas | inspector); mounts all panels
+- src/views/: FloorPlannerView.vue (2D/3D host, sun study), Plan2DView.vue, Scene3DView.vue
+- src/insights/: insightEngine.js (collectInsights, summarizeInsights), context.js (shared geometry context, findNudge, moveFix, finding ids), geometry.js, roomUse.js (inferRoomUse), roomUses.js (enum leaf), rulePack.js (thresholds, companion/fixed types), rules/{layout,access,kitchen,bathroom,bedroom,estimate}.js
+- src/components/: Vue UI (EditorToolbar, FurnitureLibrary, PropertiesPanel, EditorStatusBar, CollapsiblePanel, PanelResize, MenuPopover, GuidedHelp, DesignStudio, UnderlayManager, PrintPreview, EstimatePanel, SunStudy, HouseSettings, PaintPalette, RoomLayoutPicker, RotateFurnitureDialog, AgentConnection, InsightsPanel (suggestions + proposal inbox), InsightsAssistant (host-replaceable slot; public = MCP hint), EditorTooltips, BrandLogo, AppIcon, ToolButton, ui.js)
+- src/editor/: planEditor.js (5.5k LOC legacy core: state, tools, SVG plan, persistence wiring, exports globals), editorApi.js (agent/declarative API + zod schemas), commandSystem.js (transaction boundary), historyManager.js (undo/redo), projectGeometry.js (floor plan schema + geometry ops), planDiagnostics.js, planMetrics.js, pointerController.js, selectionManager.js, svgRendering.js
+- src/scenes/threeScene.js: 5.1k LOC Three.js renderer, walkthrough, transforms, furniture meshes, preview models
+- src/architecture/core/: geometry, wallEngine, cornerEngine, junctionEngine, openingPlacement, windowSpec, projectHeights; adapters/legacyLayoutAdapter.js
+- src/furniture/core/: alignmentEngine, collisionEngine, groupEngine, snapEngine
+- src/furniture/models/: procedural furniture + plan symbols (everyday/leisure/expanded), bundledModels, modelLoader (GLB), modelStore (IndexedDB custom models), fitModel
+- src/models/: furniture.js, furnitureSpec.js (per-type property fields), houseGeometry, roomZones, counterFixtures
+- src/catalog/: contracts.js (money/currency/rights/quote zod schemas), rights.js, bundledAssets.json, bundledMaterials.json, currencies.json
+- src/data/: catalog.js (LIB), completeCatalog.js, expanded*.json, openPackModels.json, productReferences.json (IKEA/Samsung article refs), paintPresets.json, cities.js, balconyPresets.js, brandLogos.js
+- src/estimates/quoteEngine.js: quantities, purchase/waste, paint liters, createProjectQuote
+- src/materials/: floorPatterns.js (22 floor finishes), projectFinishes.js (wall/ceiling paint schema)
+- src/services/: agentConnection (browser WS client), editorHost (trusted in-app host API), projectStorage (IndexedDB + legacy localStorage), projectValidation (projectSchema, 5MB cap), catalogIndex (catalogSearchSchema, searchCatalog), librarySearch (shared search), designVersions, editorPreferences, underlayState, autoScaleEngine, autoTraceEngine, areaScaleEngine, capturePlan, solarPosition, sceneController (lazy 3D), modelManager (lazy), furniturePreview3d, exportAccess, quoteLabels, designStudio
+- src/stores/: insightsState.js (open, badge count), projectStore.js, viewState.js (mode 2d|3d, language, layoutType), sidebarState.js, sunStudy.js
+- src/layouts/: preset plans (Empty, One/Two/Three/FourBedroom .js + .json), shared.js, index.js
+- src/i18n/: index.js (t, initLocale, lazy active locale), dom.js, currency.js, locales.json, en.json (source of keys), 19 non-English locales (ar de el es fa fr id it ja ko pl pt-BR ru th tr uk vi zh zh-TW), legacy-aliases.json, source-compatibility.json
+- src/print/printSheet.js: scaled plan sheets (1:20-1:1000; A4/A3/A2/Letter/Tabloid; PDF/SVG)
+- mcp/: server.mjs (stdio MCP), bridge.mjs (loopback HTTP + WS bridge), vitePlugin.mjs (floorceryAgents)
+- agents/index.html: agent setup page (second Vite input)
+- public/: catalog/ (27MB models+materials, ATTRIBUTION.md), llms.txt, robots.txt, _headers; generated (gitignored): agents.md, docs/mcp.md, llms-full.txt
+- scripts/: check-source, check-i18n, check-localized-content, check-english-regression, check-zh-tw, report-i18n-coverage, prepare-public, setup-mcp, build-icons, benchmark-catalog, catalog-asset-pipeline, rebuild-catalog-assets, refresh-previews, catalog-image.py
+- docs/: ARCHITECTURE, MCP, AGENT_GUIDE, CATALOG, PRODUCT_REFERENCES, BRAND, PATCH_REVIEW, SELF_HOSTING, assets/
+- plugins/floorcery/, .claude-plugin/marketplace.json: Claude Code plugin -> remote MCP (http app.floorcery.app/mcp)
+- server.json (MCP registry, remote), glama.json
+- tests/: node unit tests, fixtures/ (agent-floor-plan.json, ocr-labels.json), browser/ (editor.spec.js, library-usability.spec.js)
+
+## ARCHITECTURE
+
+- authority: browser tab owns project state, geometry, undo, persistence; renderers (SVG 2D, Three.js 3D) display project document
+- edit flow: UI/pointer/agent -> createCommandSystem (snapshot/restore/record; no nesting; rollback on throw) -> historyManager -> state -> views + save queue
+- agent flow: MCP client -stdio-> mcp/server.mjs -HTTP Bearer 127.0.0.1-> bridge /rpc -WS-> enabled tab -> createEditorApi -> prepareBatch (pure, draft, validates all ops) -> transact -> one undo step
+- editorApi: no Vue/DOM/Three deps; prepareBatch never mutates input; validateProject bounds imports, keeps legacy extensions (passthrough)
+- editorHost: getEditorHost() for trusted in-app code (snapshots, validated replace, capture, view); no network exposure
+- lazy: active locale only; Three.js, model manager, furniture previews on demand; 3D loop skips idle frames; respects reduced motion
+- CollapsiblePanel: narrow rail when collapsed; Floating UI flyouts; Teleport preserves bindings/IDs
+- legacy markup: semantic classes/IDs are behavior hooks, not style selectors
+- suggestions: deterministic insight engine recomputed after edits (200ms debounce) -> InsightsPanel; fix = apply_batch ops; badge = warnings + pending proposals; nothing auto-opens
+- ai boundary: NO model/provider code or keys in this repo (docs/AI.md); hosted assistant lives in the private platform repository and replaces InsightsAssistant.vue via vite alias; self-hosters bring models via MCP
+- proposals: propose_batch(input, meta{author}) validates via prepareBatch; author settable only by host code, stores in-memory (page lifetime, <=5 pending, <=20 kept); user approves in InsightsPanel -> review_proposal -> commitAgent (one undo step); stale when revision changes; review_proposal withheld from agentConnection + bridge allowlist
+- events: floorplan:project-change (also fired on undo/redo restore), floorplan:proposals-change, floorplan:panel-section-activated, floorplan:library-search, floorplan:library-search-result, floorplan:catalog-change
+
+## DATA_MODEL
+
+- units: mm; X right, Y down; furniture cx/cy = center; rot clockwise degrees; 3D converts to metres
+- project (src/services/projectValidation.js projectSchema, passthrough, max 5MB):
+  - furniture[] (<=10000): id, type, name?, cx, cy, w, d, rot?, catalogItemId?, catalogVersion?, representationId?, + type props (h, elev, color, frameColor, sillHeight, windowHeight, sections, sillProjection, sillThickness, sillExtend, count, vertical, integrated, enclosure, hood, uppers, fixtures, handles, topColor)
+  - rooms: record<id, {name?, mat?, use? (living|bedroom|kitchen|bathroom|toilet|hallway|entry|dining|office|storage|laundry|balcony|other), ...}>
+  - architecture?: version, ceilingHeight (1000-10000), walls (rect tuples, type b|e|n|low), wallSegments, angledWalls, windows, doors {rect,h,c,o,len}, slides {rect,v}, rooms
+  - demolished?, measures? [{a,b}], site?, finishes? {wallColor, ceilingColor}, estimateSettings?, quoteSnapshots? (<=10), insights? {dismissed: string[] <=500}
+  - layoutType (preset id)
+- floorPlan (projectGeometry.floorPlanSchema): ceilingHeight, walls [{id,start{x,y},end{x,y},thickness,height,type partition|exterior|structural|low}], rooms [{id,name,poly[[x,y]],mat,at?,use?}], openings [{id,wallId,offset,width,type,...window opts}]
+- catalog: stable versioned asset identities; identity generic|manufacturer; representation procedural|mesh; rights records; missing price = null (never 0)
+- money: minor units per currency exponent (contracts.js); quote currency independent of language
+
+## MCP_TOOLS (mcp/server.mjs; bridge allowlist in mcp/bridge.mjs `methods`)
+
+- list_sessions (no sessionId) | get_project | get_project_schema | search_catalog | get_catalog_item | get_estimate | diagnostics | capture_view (PNG image content): readOnly
+- apply_batch (<=100 ops) | set_floor_plan (preserveFurniture default true) | replace_project: destructive, revision-checked, requestId idempotent
+- get_insights: readOnly; {revision, rulePack, advisory, rooms[{id,name,use,source}], insights[{id,rule,category,severity warning|advice|info,title,detail,params,summary,furnitureIds,roomId,at,fix?{label,params,summary,operations}}], summary, proposals}
+- propose_batch(apply_batch args + rationale<=600): queues, never commits; statuses pending|approved|rejected|stale
+- prompt: review_my_plan(focus?)
+- undo_agent_batch(expectedRevision): only if no later edit (works for approved proposals)
+- set_view(mode 2d|3d): display only
+- batch ops: addFurniture, updateFurniture, removeFurniture, updateRoom, setProjectFinishes, setEstimateSettings, saveQuote (<=1/batch), setDismissedInsights, updateRoom patch.use (enum|null), addWall, updateWall, removeWall (removeOpenings?), addRoom, removeRoom, addOpening, updateOpening, removeOpening, updateArchitecture, setMeasurements, setFloorPlan
+- error codes (EditorApiError): BUSY, REVISION_CONFLICT, REQUEST_ID_REUSED, NOT_FOUND, DUPLICATE_ID, INVALID_MATERIAL, INVALID_PROPERTY, INVALID_QUOTE, UNDO_CONFLICT, PROPOSAL_LIMIT, PROPOSAL_CLOSED, INVALID_VIEW, INVALID_REQUEST
+- result persistence: saved|unchanged|failed (save failure does not roll back)
+- requestId cache: per page lifetime only
+
+## BRIDGE_SECURITY (mcp/bridge.mjs, mcp/vitePlugin.mjs, src/services/agentConnection.js)
+
+- listen 127.0.0.1; port env FLOORCERY_BRIDGE_PORT (vite plugin default 0=free, standalone 8750)
+- credentials: random 32-byte token -> .floorcery/bridge.json (dir 0700, file 0600); override path env FLOORCERY_BRIDGE_CONFIG (e2e: .floorcery/test-bridge.json)
+- HTTP: Host must be localhost/127.0.0.1/[::1]; Origin (if set) local; Bearer timingSafeEqual; routes GET /sessions, POST /rpc only; body <=~5MB; <=100 pending; 30s editor timeout (MCP fetch 35s)
+- WS: local Host+Origin required; first msg {type:register, token, sessionId /^[a-zA-Z0-9-]{1,120}$/, name}; 5s auth timeout; maxPayload 16MB; reconnect replaces prior socket
+- browser: credentials via GET /__floorcery/bridge (Vite dev only, local, no cross-site); enabled only if import.meta.env.DEV && localhost; sessionId in sessionStorage 'floorcery:session'; opt-in per tab; api method must be own property of editor API
+
+## PERSISTENCE (legacy keys must be preserved)
+
+- IndexedDB 'floorplan-projects-v2' store 'documents': keys project:latest, project:backup ({version:2, updatedAt, value})
+- IndexedDB 'floorplan-custom-models-v1': custom GLB models
+- localStorage: huxing-design-v1 (legacy project), huxing-lang (legacy locale, zh-TW->'zht'), floorplan:locale, floorplan:render-style, floorplan:area-units, floorplan:design-versions-v3, floorplan-layer-prefs-v2, floorplan:library-favorites:v1, floorplan:library-recent:v1, floorcery:left-width, floorcery:right-width, sidebar/guided-help keys
+- favorites/recent/prefs outside project JSON, revisions, undo
+
+## TESTING
+
+- unit (tests/*.test.js): geometry, walls/junctions/corners, angled walls, openings, window spec, furniture align/collision/group/snap/spec, history, command drag transactions, editor API, agent bridge auth/routing, project validation, backups, catalog/quote, library search/expansion, open pack, product references, diagnostics, print sheet, solar position, auto/area scale, auto trace, layout switch regression, design studio
+- e2e (tests/browser): editor load, furniture search, panel sizing, locales, compact rail flyouts, touch, mobile bounds, real stdio MCP client editing live tab + capture + undo + reload persistence
+- insights: tests/insights.test.js (rules, fixes resolve findings, companions, dismissals, room use, preset id stability, default preset 0 warnings); tests/editor-api.test.js (proposal lifecycle, limit, stale, room use); tests/browser/insights.spec.js (apply+undo fix, dismissal persists reload, MCP proposal approved in UI)
+- i18n checks: key parity, localized content, English regression, zh-TW
+
+## DOCS_INDEX
+
+- docs/ARCHITECTURE.md: boundaries, bridge diagram, styling, loading
+- docs/MCP.md: tool contracts, coordinates, batch examples, revisions/retries (copied to public/docs/mcp.md)
+- docs/AGENT_GUIDE.md: local agent workflow (copied to public/agents.md, concatenated into public/llms-full.txt)
+- docs/CATALOG.md: library rendering, search, rights, quotes
+- docs/PRODUCT_REFERENCES.md: manufacturer article data policy
+- docs/SELF_HOSTING.md: static dist/ hosting; keep /assets/, /agents/, /agents.md, /docs/mcp.md, /llms.txt
+- docs/AI.md: AI boundary, bring-your-own-model via MCP, host contract
+- docs/ROADMAP.md: milestones (scope takeoff, phase plans, work plan, services layer, contractor package)
+- docs/BRAND.md, docs/PATCH_REVIEW.md

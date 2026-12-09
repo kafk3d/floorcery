@@ -22,6 +22,8 @@ import {
   projectWalls,
 } from './projectGeometry.js';
 import { projectSchema, validateProject } from '../services/projectValidation.js';
+import { collectInsights, summarizeInsights } from '../insights/insightEngine.js';
+import { roomUses } from '../insights/roomUses.js';
 
 const id = z
   .string()
@@ -97,6 +99,12 @@ export const batchSchema = z
             .strict(),
           z
             .object({
+              type: z.literal('setDismissedInsights'),
+              ids: z.array(z.string().min(1).max(200)).max(500),
+            })
+            .strict(),
+          z
+            .object({
               type: z.literal('addFurniture'),
               catalogId: id,
               id: id.optional(),
@@ -118,6 +126,7 @@ export const batchSchema = z
                   mat: id.optional(),
                   poly: z.array(pair).min(3).max(500).optional(),
                   at: pair.optional(),
+                  use: z.enum(roomUses).nullable().optional(),
                 })
                 .strict(),
             })
@@ -130,6 +139,18 @@ export const batchSchema = z
         'Between 1 and 100 operations applied in order as one undo step. Read get_project_schema for every operation type.',
       ),
   })
+  .strict();
+export const proposalSchema = batchSchema.extend({
+  rationale: z
+    .string()
+    .min(1)
+    .max(600)
+    .describe(
+      'Why this change helps, in one or two sentences the user will read before approving.',
+    ),
+});
+export const reviewProposalSchema = z
+  .object({ id, decision: z.enum(['approve', 'reject']) })
   .strict();
 export const replaceProjectSchema = z
   .object({
@@ -215,6 +236,9 @@ const capabilities = [
   'estimates',
   'quoteSnapshots',
   'projectFinishes',
+  'roomUse',
+  'insights',
+  'proposals',
 ];
 export function getProjectSchema() {
   return {
@@ -247,6 +271,15 @@ export function prepareBatch(input, project, catalog, materials) {
       continue;
     }
     if (operation.type === 'saveQuote') continue;
+    if (operation.type === 'setDismissedInsights') {
+      const dismissed = [...new Set(operation.ids)];
+      if (dismissed.length) next.insights = { ...next.insights, dismissed };
+      else if (next.insights) {
+        delete next.insights.dismissed;
+        if (!Object.keys(next.insights).length) delete next.insights;
+      }
+      continue;
+    }
     if (operation.type === 'setEstimateSettings') {
       next.estimateSettings = operation.settings;
       continue;
@@ -278,8 +311,11 @@ export function prepareBatch(input, project, catalog, materials) {
         throw new EditorApiError('NOT_FOUND', `Unknown room: ${operation.id}`);
       if (operation.patch.mat && !Object.hasOwn(materials, operation.patch.mat))
         throw new EditorApiError('INVALID_MATERIAL', `Unknown material: ${operation.patch.mat}`);
-      Object.assign(next.rooms[operation.id], operation.patch);
-      updateRoomGeometry(next, operation.id, operation.patch, materials);
+      const { use, ...patch } = operation.patch;
+      Object.assign(next.rooms[operation.id], patch);
+      if (use) next.rooms[operation.id].use = use;
+      else if (use === null) delete next.rooms[operation.id].use;
+      updateRoomGeometry(next, operation.id, patch, materials);
     } else {
       const index = next.furniture.findIndex((item) => item.id === operation.id);
       if (index < 0) throw new EditorApiError('NOT_FOUND', `Unknown object: ${operation.id}`);
@@ -326,13 +362,24 @@ export function createEditorApi({
   flush = async () => {},
   capture,
   setView,
+  onProposalsChange = () => {},
 }) {
   const fieldsFor = (f) =>
     furniturePropertyFields(f, {
       ceilingHeight: projectCeilingHeight(getState().architecture, getState().demolished),
     });
   const requests = new Map();
+  const proposals = [];
   let lastAgentRevision = null;
+  const proposalStatus = (proposal) =>
+    proposal.status === 'pending' && proposal.baseRevision !== getRevision()
+      ? 'stale'
+      : proposal.status;
+  const viewProposal = ({ signature, ...proposal }) => ({
+    ...plain(proposal),
+    status: proposalStatus(proposal),
+  });
+  const publishProposals = () => onProposalsChange(proposals.map(viewProposal));
   function ready(expectedRevision) {
     if (isBusy())
       throw new EditorApiError('BUSY', 'Finish the current interaction before editing.');
@@ -446,6 +493,95 @@ export function createEditorApi({
     replace_project(input) {
       const command = replaceProjectSchema.parse(input);
       return commitAgent(command, 'replace', () => prepareProjectReplacement(command, materials));
+    },
+    get_insights() {
+      const result = collectInsights(getState(), { catalog: getCatalog() });
+      return {
+        revision: getRevision(),
+        ...result,
+        summary: summarizeInsights(result.insights),
+        insights: result.insights.filter((insight) => !insight.dismissed),
+        proposals: proposals.map(viewProposal),
+      };
+    },
+    propose_batch(input, meta = {}) {
+      const { rationale, ...fields } = proposalSchema.parse(input);
+      const author = z.string().trim().min(1).max(60).optional().parse(meta.author);
+      const batch = batchSchema.parse(fields);
+      const signature = JSON.stringify({ kind: 'proposal', rationale, ...batch });
+      const existing = proposals.find((proposal) => proposal.requestId === batch.requestId);
+      if (existing) {
+        if (existing.signature !== signature)
+          throw new EditorApiError(
+            'REQUEST_ID_REUSED',
+            'Use a new requestId for a different proposal.',
+          );
+        return viewProposal(existing);
+      }
+      if (requests.has(batch.requestId))
+        throw new EditorApiError(
+          'REQUEST_ID_REUSED',
+          'Use a new requestId for a different proposal.',
+        );
+      if (batch.expectedRevision !== getRevision())
+        throw new EditorApiError(
+          'REVISION_CONFLICT',
+          'The project changed. Read it again before proposing edits.',
+          { revision: getRevision() },
+        );
+      if (proposals.filter((proposal) => proposalStatus(proposal) === 'pending').length >= 5)
+        throw new EditorApiError(
+          'PROPOSAL_LIMIT',
+          'Five proposals are already waiting for the user. Wait for a decision before proposing more.',
+        );
+      prepareBatch(batch, getState(), getCatalog(), materials);
+      const proposal = {
+        id: `proposal-${globalThis.crypto.randomUUID()}`,
+        requestId: batch.requestId,
+        label: batch.label,
+        rationale,
+        author: author || null,
+        operations: batch.operations,
+        baseRevision: batch.expectedRevision,
+        status: 'pending',
+        createdAt: new Date().toISOString(),
+        signature,
+      };
+      proposals.push(proposal);
+      const closed = proposals.filter((value) => proposalStatus(value) !== 'pending');
+      for (const value of closed.slice(0, Math.max(0, proposals.length - 20)))
+        proposals.splice(proposals.indexOf(value), 1);
+      publishProposals();
+      return viewProposal(proposal);
+    },
+    async review_proposal(input) {
+      const { id: proposalId, decision } = reviewProposalSchema.parse(input);
+      const proposal = proposals.find((value) => value.id === proposalId);
+      if (!proposal) throw new EditorApiError('NOT_FOUND', `Unknown proposal: ${proposalId}`);
+      if (proposalStatus(proposal) === 'stale') {
+        proposal.status = 'stale';
+        publishProposals();
+      }
+      if (proposal.status !== 'pending')
+        throw new EditorApiError('PROPOSAL_CLOSED', `This proposal is already ${proposal.status}.`);
+      if (decision === 'reject') {
+        proposal.status = 'rejected';
+        publishProposals();
+        return viewProposal(proposal);
+      }
+      const batch = batchSchema.parse({
+        requestId: proposal.requestId,
+        expectedRevision: proposal.baseRevision,
+        label: proposal.label,
+        operations: proposal.operations,
+      });
+      const result = await commitAgent(batch, 'batch', () =>
+        prepareBatch(batch, getState(), getCatalog(), materials),
+      );
+      proposal.status = 'approved';
+      proposal.resultRevision = result.revision;
+      publishProposals();
+      return { ...viewProposal(proposal), ...result };
     },
     diagnostics() {
       const state = getState(),

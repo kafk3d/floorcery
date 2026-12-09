@@ -85,6 +85,27 @@
       </div>
     </div>
     <div class="flex min-w-0 flex-1 items-center justify-end gap-1">
+      <span class="relative inline-flex">
+        <ToolButton
+          id="insightsToggle"
+          icon="lightbulb"
+          variant="icon"
+          :class="{ on: insightsState.open }"
+          :aria-expanded="insightsState.open"
+          aria-controls="insightsPanel"
+          @click="insightsState.open = !insightsState.open"
+        >
+          {{ $t('ui.insights.title') }}
+        </ToolButton>
+        <span
+          v-if="insightsState.count"
+          aria-hidden="true"
+          data-testid="insights-count"
+          class="pointer-events-none absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 font-mono text-[10px] leading-none text-paper"
+        >
+          {{ insightsState.count }}
+        </span>
+      </span>
       <AgentConnection />
       <MenuPopover
         name="file"
@@ -202,6 +223,7 @@ import HouseSettings from './HouseSettings.vue';
 import { nextTick, onMounted, watch } from 'vue';
 import { locales, localeState, setLocale } from '../i18n/index.js';
 import { dividerClass } from './ui.js';
+import { insightsState } from '../stores/insightsState.js';
 
 const homeUrl = import.meta.env.VITE_FLOORCERY_HOME || 'https://floorcery.app/';
 

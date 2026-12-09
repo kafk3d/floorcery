@@ -102,6 +102,10 @@ export const projectSchema = z
     finishes: projectFinishesSchema.optional(),
     estimateSettings: estimateSettingsSchema.optional(),
     quoteSnapshots: z.array(savedQuoteSchema).max(10).optional(),
+    insights: z
+      .object({ dismissed: z.array(z.string().min(1).max(200)).max(500).optional() })
+      .passthrough()
+      .optional(),
   })
   .passthrough();
 export function validateProject(input) {

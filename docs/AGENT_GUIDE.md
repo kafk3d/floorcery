@@ -40,6 +40,8 @@ Measure clearances from the actual project, not from example notes. Walkway widt
 
 Use project wall heights when reviewing windows and ceilings. Window masonry infill is restricted to hosted windows or windows bounded by neighboring wall segments. Freestanding windows must not generate new walls.
 
+Read `get_insights` after reading the project. Prefer its ready fixes over hand-computed moves, and send changes the user did not explicitly request through `propose_batch` with a one-sentence rationale. Keep proposals few and specific; the user approves or rejects each one in the editor. Check their status with `get_insights` and never retry a rejected proposal unchanged. Set a room's `use` when its name is ambiguous so kitchen, bathroom and bedroom guidance applies.
+
 ## Public discovery
 
 - `/llms.txt` links to the concise documentation index.

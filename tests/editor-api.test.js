@@ -320,3 +320,94 @@ test('invalid polygons, duplicate IDs and invalid openings leave the entire floo
     );
   assert.deepEqual(c.state(), before);
 });
+test('agent proposals are validated, wait for approval and commit as one undoable step', async () => {
+  const c = fixture();
+  assert.throws(
+    () =>
+      c.api.propose_batch({
+        ...c.batch([{ type: 'removeFurniture', id: 'missing' }], 'bad-proposal'),
+        rationale: 'Remove clutter',
+      }),
+    { code: 'NOT_FOUND' },
+  );
+  const input = { ...c.batch([add], 'proposal-1'), rationale: 'Adds seating for guests' };
+  const proposal = c.api.propose_batch(input);
+  assert.equal(proposal.status, 'pending');
+  assert.equal(proposal.author, null);
+  const authored = c.api.propose_batch(
+    { ...c.batch([add], 'proposal-authored'), rationale: 'Adds seating' },
+    { author: 'Studio assistant' },
+  );
+  assert.equal(authored.author, 'Studio assistant');
+  await c.api.review_proposal({ id: authored.id, decision: 'reject' });
+  assert.deepEqual(c.api.propose_batch(input), proposal);
+  assert.equal(c.state().furniture.length, 0);
+  assert.equal(c.history.undoCount, 0);
+  assert.deepEqual(
+    c.api
+      .get_insights()
+      .proposals.filter((value) => value.status === 'pending')
+      .map((value) => [value.id, value.rationale]),
+    [[proposal.id, 'Adds seating for guests']],
+  );
+  const approved = await c.api.review_proposal({ id: proposal.id, decision: 'approve' });
+  assert.equal(approved.status, 'approved');
+  assert.equal(approved.persistence, 'saved');
+  assert.equal(c.state().furniture.length, 1);
+  assert.equal(c.history.undoCount, 1);
+  await assert.rejects(c.api.review_proposal({ id: proposal.id, decision: 'approve' }), {
+    code: 'PROPOSAL_CLOSED',
+  });
+  await c.api.undo_agent_batch({ expectedRevision: approved.revision });
+  assert.equal(c.state().furniture.length, 0);
+});
+test('stale, rejected and excess proposals never change the project', async () => {
+  const c = fixture();
+  const stale = c.api.propose_batch({ ...c.batch([add], 'stale'), rationale: 'Adds seating' });
+  c.manualEdit();
+  assert.equal(c.api.get_insights().proposals[0].status, 'stale');
+  await assert.rejects(c.api.review_proposal({ id: stale.id, decision: 'approve' }), {
+    code: 'PROPOSAL_CLOSED',
+  });
+  assert.throws(
+    () => c.api.propose_batch({ ...c.batch([add], 'stale'), rationale: 'Different reason' }),
+    { code: 'REQUEST_ID_REUSED' },
+  );
+  const open = Array.from({ length: 5 }, (_, index) =>
+    c.api.propose_batch({ ...c.batch([add], `open-${index}`), rationale: 'Adds seating' }),
+  );
+  assert.throws(
+    () => c.api.propose_batch({ ...c.batch([add], 'open-5'), rationale: 'Adds seating' }),
+    { code: 'PROPOSAL_LIMIT' },
+  );
+  const rejected = await c.api.review_proposal({ id: open[0].id, decision: 'reject' });
+  assert.equal(rejected.status, 'rejected');
+  c.api.propose_batch({ ...c.batch([add], 'open-5'), rationale: 'Adds seating' });
+  assert.equal(c.state().furniture.length, 0);
+  assert.equal(c.history.undoCount, 0);
+});
+test('room types and dismissed suggestions are validated project edits', async () => {
+  const c = fixture();
+  await c.api.apply_batch(
+    c.batch([{ type: 'updateRoom', id: 'living', patch: { use: 'office' } }], 'room-use'),
+  );
+  assert.equal(c.state().rooms.living.use, 'office');
+  assert.throws(
+    () =>
+      c.api.apply_batch(
+        c.batch([{ type: 'updateRoom', id: 'living', patch: { use: 'garage' } }], 'bad-use'),
+      ),
+    (error) => error.name === 'ZodError',
+  );
+  await c.api.apply_batch(
+    c.batch([{ type: 'updateRoom', id: 'living', patch: { use: null } }], 'auto-use'),
+  );
+  assert.equal(Object.hasOwn(c.state().rooms.living, 'use'), false);
+  await c.api.apply_batch(
+    c.batch([{ type: 'setDismissedInsights', ids: ['bathroom.ventilation:bath'] }], 'dismiss'),
+  );
+  assert.deepEqual(c.state().insights.dismissed, ['bathroom.ventilation:bath']);
+  const insights = c.api.get_insights();
+  assert.equal(insights.revision, 3);
+  assert.equal(insights.advisory.includes('building-code'), true);
+});

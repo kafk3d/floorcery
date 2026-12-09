@@ -5,6 +5,7 @@ import {
   segmentToLegacyWall,
   legacyWallToSegment,
 } from '../architecture/adapters/legacyLayoutAdapter.js';
+import { roomUses } from '../insights/roomUses.js';
 
 export const entityId = z
   .string()
@@ -34,8 +35,14 @@ export const roomSchema = z
     poly: z.array(pair).min(3).max(500),
     mat: entityId,
     at: pair.optional(),
+    use: z.enum(roomUses).optional(),
   })
   .strict();
+export const roomSettings = (room) => ({
+  name: room.name,
+  mat: room.mat,
+  ...(room.use ? { use: room.use } : {}),
+});
 export const openingSchema = z
   .object({
     id: entityId,
@@ -270,12 +277,10 @@ export function applyGeometryOperation(project, op, materials, created) {
       windows: [],
       doors: [],
       slides: [],
-      rooms: op.floorPlan.rooms.map((room) => roomValue(room, materials)),
+      rooms: op.floorPlan.rooms.map(({ use, ...room }) => roomValue(room, materials)),
     };
     saveWalls(project, op.floorPlan.walls);
-    project.rooms = Object.fromEntries(
-      project.architecture.rooms.map((r) => [r.id, { name: r.name, mat: r.mat }]),
-    );
+    project.rooms = Object.fromEntries(op.floorPlan.rooms.map((r) => [r.id, roomSettings(r)]));
     for (const opening of op.floorPlan.openings)
       project.furniture.push(positionOpening(opening, projectWalls(project)));
     unique(project.furniture, 'Object');
@@ -320,8 +325,9 @@ export function applyGeometryOperation(project, op, materials, created) {
   } else if (op.type === 'addRoom') {
     if (a.rooms.some((r) => r.id === op.room.id) || Object.hasOwn(project.rooms, op.room.id))
       throw new Error(`Room already exists: ${op.room.id}`);
-    a.rooms.push(roomValue(op.room, materials));
-    project.rooms[op.room.id] = { name: op.room.name, mat: op.room.mat };
+    const { use, ...room } = op.room;
+    a.rooms.push(roomValue(room, materials));
+    project.rooms[op.room.id] = roomSettings(op.room);
     created.push(op.room.id);
   } else if (op.type === 'removeRoom') {
     if (!a.rooms.some((r) => r.id === op.id)) throw new Error(`Unknown room: ${op.id}`);

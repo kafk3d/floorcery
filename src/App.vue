@@ -20,6 +20,7 @@
     <UnderlayManager />
     <EditorTooltips />
     <PrintPreview />
+    <InsightsPanel />
   </div>
 </template>
 
@@ -35,6 +36,7 @@ import FloorPlannerView from './views/FloorPlannerView.vue';
 import UnderlayManager from './components/UnderlayManager.vue';
 import EditorTooltips from './components/EditorTooltips.vue';
 import PrintPreview from './components/PrintPreview.vue';
+import InsightsPanel from './components/InsightsPanel.vue';
 import { sidebarState } from './stores/sidebarState.js';
 import { viewState } from './stores/viewState.js';
 import { editorPreferences, applyRenderStyleToDOM } from './services/editorPreferences.js';

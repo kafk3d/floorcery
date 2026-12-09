@@ -20,6 +20,8 @@ const methods = new Set([
   'set_floor_plan',
   'replace_project',
   'diagnostics',
+  'get_insights',
+  'propose_batch',
   'undo_agent_batch',
   'capture_view',
   'set_view',
