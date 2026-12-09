@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "Ban công",
   "ui.room.use.other": "Khác",
   "ui.insights.agent.hint": "Muốn AI đề xuất? Kết nối tác tử của bạn qua MCP và yêu cầu nó xem xét bản vẽ này.",
-  "ui.insights.agent.guide": "Hướng dẫn tác tử"
+  "ui.insights.agent.guide": "Hướng dẫn tác tử",
+  "ui.quote.renovation": "Tính cả cải tạo: sơn, ốp lát, phào chân tường và phá dỡ",
+  "ui.quote.row.wall.paint": "Sơn tường",
+  "ui.quote.row.ceiling.paint": "Sơn trần",
+  "ui.quote.row.wall.tiles": "Ốp gạch tường",
+  "ui.quote.row.skirting": "Phào chân tường",
+  "ui.quote.row.demolition": "Phá dỡ tường",
+  "ui.quote.paint.liters": "Khoảng {value1} L sơn cho {value2} lớp",
+  "ui.property.wall.paint": "Tường cần sơn {paint} m² · ốp gạch {tile} m² · phào {skirting} m (trần {height} m, đã trừ cửa đi và cửa sổ)"
 }

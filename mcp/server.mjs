@@ -113,7 +113,7 @@ register(
 register(
   'get_estimate',
   'Read cost estimate',
-  'Read quantities, original-currency prices, provenance, missing prices and exclusions. Does not change the project. Set prices with setEstimateSettings and freeze a quote with saveQuote through apply_batch.',
+  'Read quantities, original-currency prices, provenance, missing prices and exclusions. Pass renovation: true for wall and ceiling painting, wet-room and backsplash tiling, skirting and wall demolition, with per-room quantities and paint litres. Does not change the project. Set prices with setEstimateSettings (rate targetId is the row id, unit m2, m, item or pack) and freeze a quote with saveQuote through apply_batch.',
   quoteReadSchema.shape,
   readOnly,
 );

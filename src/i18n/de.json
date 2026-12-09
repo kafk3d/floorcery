@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "Balkon",
   "ui.room.use.other": "Sonstiges",
   "ui.insights.agent.hint": "Möchten Sie KI-Vorschläge? Verbinden Sie Ihren eigenen Agenten über MCP und lassen Sie ihn diesen Plan prüfen.",
-  "ui.insights.agent.guide": "Agenten-Anleitung"
+  "ui.insights.agent.guide": "Agenten-Anleitung",
+  "ui.quote.renovation": "Renovierungsarbeiten einbeziehen: Anstrich, Fliesen, Sockelleisten und Abriss",
+  "ui.quote.row.wall.paint": "Wände streichen",
+  "ui.quote.row.ceiling.paint": "Decke streichen",
+  "ui.quote.row.wall.tiles": "Wandfliesen",
+  "ui.quote.row.skirting": "Sockelleisten",
+  "ui.quote.row.demolition": "Wandabriss",
+  "ui.quote.paint.liters": "Etwa {value1} L Farbe für {value2} Anstriche",
+  "ui.property.wall.paint": "Streichfläche {paint} m² · gefliest {tile} m² · Sockelleiste {skirting} m ({height} m Decke, Türen und Fenster abgezogen)"
 }

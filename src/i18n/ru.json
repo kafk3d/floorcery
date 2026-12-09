@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "Балкон",
   "ui.room.use.other": "Другое",
   "ui.insights.agent.hint": "Нужны предложения от ИИ? Подключите своего агента через MCP и попросите его проверить план.",
-  "ui.insights.agent.guide": "Руководство для агентов"
+  "ui.insights.agent.guide": "Руководство для агентов",
+  "ui.quote.renovation": "Учитывать ремонт: покраска, плитка, плинтус и демонтаж",
+  "ui.quote.row.wall.paint": "Покраска стен",
+  "ui.quote.row.ceiling.paint": "Покраска потолка",
+  "ui.quote.row.wall.tiles": "Облицовка стен плиткой",
+  "ui.quote.row.skirting": "Плинтус",
+  "ui.quote.row.demolition": "Демонтаж стен",
+  "ui.quote.paint.liters": "Около {value1} л краски на {value2} слоя",
+  "ui.property.wall.paint": "Стены под покраску {paint} м² · плитка {tile} м² · плинтус {skirting} м (потолок {height} м, без дверей и окон)"
 }

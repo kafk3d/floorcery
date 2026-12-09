@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "Balcon",
   "ui.room.use.other": "Autre",
   "ui.insights.agent.hint": "Envie de propositions d'IA ? Connectez votre propre agent via MCP et demandez-lui d'examiner ce plan.",
-  "ui.insights.agent.guide": "Guide des agents"
+  "ui.insights.agent.guide": "Guide des agents",
+  "ui.quote.renovation": "Inclure les travaux : peinture, carrelage, plinthes et démolition",
+  "ui.quote.row.wall.paint": "Peinture des murs",
+  "ui.quote.row.ceiling.paint": "Peinture des plafonds",
+  "ui.quote.row.wall.tiles": "Faïence murale",
+  "ui.quote.row.skirting": "Plinthes",
+  "ui.quote.row.demolition": "Démolition de cloisons",
+  "ui.quote.paint.liters": "Environ {value1} L de peinture pour {value2} couches",
+  "ui.property.wall.paint": "Murs à peindre {paint} m² · carrelés {tile} m² · plinthes {skirting} m (plafond {height} m, portes et fenêtres déduites)"
 }

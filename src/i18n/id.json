@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "Balkon",
   "ui.room.use.other": "Lainnya",
   "ui.insights.agent.hint": "Ingin usulan dari AI? Hubungkan agen Anda sendiri melalui MCP dan minta agen meninjau denah ini.",
-  "ui.insights.agent.guide": "Panduan agen"
+  "ui.insights.agent.guide": "Panduan agen",
+  "ui.quote.renovation": "Sertakan renovasi: cat, keramik dinding, plint dan pembongkaran",
+  "ui.quote.row.wall.paint": "Pengecatan dinding",
+  "ui.quote.row.ceiling.paint": "Pengecatan plafon",
+  "ui.quote.row.wall.tiles": "Keramik dinding",
+  "ui.quote.row.skirting": "Plint",
+  "ui.quote.row.demolition": "Pembongkaran dinding",
+  "ui.quote.paint.liters": "Sekitar {value1} L cat untuk {value2} lapis",
+  "ui.property.wall.paint": "Dinding dicat {paint} m² · berkeramik {tile} m² · plint {skirting} m (plafon {height} m, pintu dan jendela dikurangi)"
 }

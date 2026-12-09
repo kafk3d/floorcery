@@ -6,17 +6,11 @@ Floorcery aims to take a homeowner from a plan to a priced, ordered renovation s
 
 Room types, deterministic suggestions with one-click undoable fixes, dismissals stored with the project, and an approval inbox for agent proposals over MCP.
 
-## 2. Renovation scope takeoff
+## 2. Renovation scope takeoff (shipped)
 
-Extend `createProjectQuote` beyond floors and furniture with quantities derived from geometry the editor already has:
+Opt-in estimate lines for wall and ceiling painting with paint litres, wet-room and backsplash tiling, skirting and wall demolition, priced per m², metre or pack with the existing currency and missing-price rules. The room inspector shows paintable, tiled and skirting quantities per room. See [catalog and quote contracts](CATALOG.md#quantities-and-prices).
 
-- Net wall paint area per room, minus doors and windows, using `paintLiters` and project finishes.
-- Ceiling area, skirting length, and wall tiling area in rooms typed `bathroom`, `toilet`, `kitchen` and `laundry`.
-- Demolition from `demolished` walls: length, height, thickness and debris volume.
-- New partitions: drywall sheets and studs from wall length and height.
-- Door and window counts by type.
-
-Each line keeps the existing rights, currency and missing-price rules and supports labour rates per unit. New suggestions: paint finishes without a rate, wet rooms without a tiling finish.
+Still open: new partitions (drywall sheets and studs), which need the existing-versus-proposed phases below, and door and window lines for architecture drawn with the legacy door tools.
 
 ## 3. Existing and proposed phases
 

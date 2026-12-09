@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "Balkon",
   "ui.room.use.other": "Diğer",
   "ui.insights.agent.hint": "Yapay zekâ önerileri mi istiyorsunuz? Kendi ajanınızı MCP ile bağlayın ve bu planı incelemesini isteyin.",
-  "ui.insights.agent.guide": "Ajan kılavuzu"
+  "ui.insights.agent.guide": "Ajan kılavuzu",
+  "ui.quote.renovation": "Tadilatı dahil et: boya, fayans, süpürgelik ve yıkım",
+  "ui.quote.row.wall.paint": "Duvar boyası",
+  "ui.quote.row.ceiling.paint": "Tavan boyası",
+  "ui.quote.row.wall.tiles": "Duvar fayansı",
+  "ui.quote.row.skirting": "Süpürgelik",
+  "ui.quote.row.demolition": "Duvar yıkımı",
+  "ui.quote.paint.liters": "{value2} kat için yaklaşık {value1} L boya",
+  "ui.property.wall.paint": "Boyanacak duvar {paint} m² · fayans {tile} m² · süpürgelik {skirting} m ({height} m tavan, kapı ve pencereler düşüldü)"
 }

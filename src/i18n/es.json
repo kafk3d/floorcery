@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "Balcón",
   "ui.room.use.other": "Otro",
   "ui.insights.agent.hint": "¿Quieres propuestas de IA? Conecta tu propio agente por MCP y pídele que revise este plano.",
-  "ui.insights.agent.guide": "Guía de agentes"
+  "ui.insights.agent.guide": "Guía de agentes",
+  "ui.quote.renovation": "Incluir obra: pintura, alicatado, rodapiés y demolición",
+  "ui.quote.row.wall.paint": "Pintura de paredes",
+  "ui.quote.row.ceiling.paint": "Pintura de techos",
+  "ui.quote.row.wall.tiles": "Alicatado de paredes",
+  "ui.quote.row.skirting": "Rodapiés",
+  "ui.quote.row.demolition": "Demolición de tabiques",
+  "ui.quote.paint.liters": "Unos {value1} L de pintura para {value2} manos",
+  "ui.property.wall.paint": "Paredes a pintar {paint} m² · alicatado {tile} m² · rodapié {skirting} m (techo de {height} m, puertas y ventanas descontadas)"
 }

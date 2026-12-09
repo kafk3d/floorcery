@@ -111,7 +111,7 @@ The `review_my_plan` prompt asks an agent to read the project and suggestions an
 
 ## Catalog rights and estimates
 
-`get_catalog_item` resolves canonical or historical IDs and returns the explicit representation and rights record. `get_estimate` reads the shared quantity/quote result without editing. Missing prices remain null, not zero; known subtotal is partial while any line is unpriced. Language never changes the quote currency. Built-in furniture is generic, not a verified manufacturer SKU.
+`get_catalog_item` resolves canonical or historical IDs and returns the explicit representation and rights record. `get_estimate` reads the shared quantity/quote result without editing. Pass `renovation: true`, or set it in `setEstimateSettings`, for painting, tiling, skirting and demolition lines and a per-room `renovation` breakdown; see [catalog and quote contracts](CATALOG.md#quantities-and-prices). Missing prices remain null, not zero; known subtotal is partial while any line is unpriced. Language never changes the quote currency. Built-in furniture is generic, not a verified manufacturer SKU.
 
 Use `setEstimateSettings` and `saveQuote` through `apply_batch` for revision-checked, undoable pricing changes. Read and preserve existing settings/rates. Quotes capture the final batch state and retain their original values after later edits. No live retailer feed is connected. See [catalog and quote contracts](https://github.com/kafk3d/floorcery/blob/main/docs/CATALOG.md) for examples, sourcing policy and expansion milestones.
 

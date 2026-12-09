@@ -4,6 +4,7 @@ import {
   minorToMajor,
   canUseAsset,
 } from '../catalog/contracts.js';
+import { renovationScope } from './renovationScope.js';
 
 const scale = 1000000n;
 function micro(value) {
@@ -28,7 +29,10 @@ export function polygonArea(points = []) {
     ) / 2000000
   );
 }
-export function purchaseQuantity(netQuantity, { wasteRate = 0, coveragePerPack } = {}) {
+export function purchaseQuantity(
+  netQuantity,
+  { wasteRate = 0, coveragePerPack, unit = 'm2' } = {},
+) {
   const net = micro(netQuantity),
     required = ceilDiv(net * (scale + micro(wasteRate)), scale);
   if (coveragePerPack !== undefined) {
@@ -48,7 +52,7 @@ export function purchaseQuantity(netQuantity, { wasteRate = 0, coveragePerPack }
     requiredQuantity: safe(required) / 1e6,
     purchaseQuantity: safe(required) / 1e6,
     coverageQuantity: safe(required) / 1e6,
-    purchaseUnit: 'm2',
+    purchaseUnit: unit,
   };
 }
 export function paintLiters({ areaM2, coats, coverageM2PerLiter }) {
@@ -117,6 +121,40 @@ export function createProjectQuote(
     row.roomIds.push(room.id);
   }
   rows.push(...floors.values());
+  let scope = null;
+  if (settings.renovation) {
+    scope = renovationScope(project, {
+      ...(settings.paintCoats ? { paintCoats: settings.paintCoats } : {}),
+      ...(settings.paintCoverageM2PerLiter
+        ? { paintCoverageM2PerLiter: settings.paintCoverageM2PerLiter }
+        : {}),
+      ...(settings.wetWallTileHeight ? { wetWallTileHeight: settings.wetWallTileHeight } : {}),
+    });
+    const liters = (areaM2) =>
+      paintLiters({
+        areaM2,
+        coats: scope.settings.paintCoats,
+        coverageM2PerLiter: scope.settings.paintCoverageM2PerLiter,
+      });
+    for (const [key, name, category, quantity, unit, waste] of [
+      ['wall-paint', 'Wall painting', 'Painting', scope.totals.wallPaintM2, 'm2', false],
+      ['ceiling-paint', 'Ceiling painting', 'Painting', scope.totals.ceilingPaintM2, 'm2', false],
+      ['wall-tiles', 'Wall tiling', 'Tiling', scope.totals.wallTileM2, 'm2', true],
+      ['skirting', 'Skirting boards', 'Carpentry', scope.totals.skirtingM, 'm', true],
+      ['demolition', 'Wall demolition', 'Demolition', scope.demolition.areaM2, 'm2', false],
+    ])
+      if (quantity > 0)
+        rows.push({
+          id: `renovation:${key}`,
+          name,
+          category,
+          scopeKey: key,
+          netQuantity: quantity,
+          quantityUnit: unit,
+          waste,
+          ...(category === 'Painting' ? { paintLiters: liters(quantity) } : {}),
+        });
+  }
   for (const f of project.furniture || [])
     rows.push({
       id: `furniture:${f.id}`,
@@ -193,16 +231,18 @@ export function createProjectQuote(
     if (
       rate &&
       ((row.quantityUnit === 'item' && rate.unit !== 'item') ||
-        (row.quantityUnit === 'm2' && !['m2', 'pack'].includes(rate.unit)))
+        (row.quantityUnit === 'm2' && !['m2', 'pack'].includes(rate.unit)) ||
+        (row.quantityUnit === 'm' && !['m', 'pack'].includes(rate.unit)))
     )
       reason = 'unit_mismatch';
     const priced = !!rate && !['currency_mismatch', 'unit_mismatch'].includes(reason);
     Object.assign(
       row,
-      row.quantityUnit === 'm2'
+      row.quantityUnit !== 'item'
         ? purchaseQuantity(row.netQuantity, {
-            wasteRate: settings.floorWasteRate,
+            wasteRate: row.waste === false ? 0 : settings.floorWasteRate,
             coveragePerPack: priced && rate.unit === 'pack' ? rate.coveragePerPack : undefined,
+            unit: row.quantityUnit,
           })
         : { requiredQuantity: 1, purchaseQuantity: 1, coverageQuantity: 1, purchaseUnit: 'item' },
     );
@@ -222,6 +262,7 @@ export function createProjectQuote(
       row.unitPriceMinor === null ? null : minorToMajor(row.unitPriceMinor, settings.currency);
     row.total = row.amountMinor === null ? null : minorToMajor(row.amountMinor, settings.currency);
     delete row.object;
+    delete row.waste;
   }
   const knownSubtotalMinor = safe(
     rows.reduce((sum, row) => sum + BigInt(row.amountMinor || 0), 0n),
@@ -237,7 +278,7 @@ export function createProjectQuote(
     projectRevision: revision,
     currency: settings.currency,
     market: settings.market,
-    scope: 'modeled-products-and-flooring',
+    scope: scope ? 'modeled-products-flooring-and-renovation' : 'modeled-products-and-flooring',
     rows,
     area: [...floors.values()].reduce((sum, row) => sum + row.netQuantity, 0),
     settings,
@@ -259,6 +300,27 @@ export function createProjectQuote(
     total: unpricedCount ? null : minorToMajor(knownTotalMinor, settings.currency),
     exclusions: ['labor', 'delivery', 'tax_adjustments', 'unmodeled_work'],
     assumptions:
-      'Prices retain their original currency. Unpriced items are excluded from the known subtotal. Labor, delivery, tax adjustments and unmodeled work are excluded.',
+      'Prices retain their original currency. Unpriced items are excluded from the known subtotal. Labor, delivery, tax adjustments and unmodeled work are excluded.' +
+      (scope ? ` ${scope.assumptions}` : ''),
+    ...(scope
+      ? {
+          renovation: {
+            rooms: scope.rooms,
+            totals: scope.totals,
+            demolition: scope.demolition,
+            paint: {
+              coats: scope.settings.paintCoats,
+              coverageM2PerLiter: scope.settings.paintCoverageM2PerLiter,
+              wallLiters: scope.totals.wallPaintM2
+                ? paintLiters({
+                    areaM2: scope.totals.wallPaintM2,
+                    coats: scope.settings.paintCoats,
+                    coverageM2PerLiter: scope.settings.paintCoverageM2PerLiter,
+                  })
+                : 0,
+            },
+          },
+        }
+      : {}),
   };
 }

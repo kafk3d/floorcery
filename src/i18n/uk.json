@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "Балкон",
   "ui.room.use.other": "Інше",
   "ui.insights.agent.hint": "Потрібні пропозиції від ШІ? Підключіть власного агента через MCP і попросіть його перевірити план.",
-  "ui.insights.agent.guide": "Посібник для агентів"
+  "ui.insights.agent.guide": "Посібник для агентів",
+  "ui.quote.renovation": "Враховувати ремонт: фарбування, плитку, плінтус і демонтаж",
+  "ui.quote.row.wall.paint": "Фарбування стін",
+  "ui.quote.row.ceiling.paint": "Фарбування стелі",
+  "ui.quote.row.wall.tiles": "Облицювання стін плиткою",
+  "ui.quote.row.skirting": "Плінтус",
+  "ui.quote.row.demolition": "Демонтаж стін",
+  "ui.quote.paint.liters": "Близько {value1} л фарби на {value2} шари",
+  "ui.property.wall.paint": "Стіни під фарбування {paint} м² · плитка {tile} м² · плінтус {skirting} м (стеля {height} м, без дверей і вікон)"
 }

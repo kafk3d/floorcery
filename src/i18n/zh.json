@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "阳台",
   "ui.room.use.other": "其他",
   "ui.insights.agent.hint": "想要 AI 提议？通过 MCP 连接你自己的智能体，让它检查这份平面图。",
-  "ui.insights.agent.guide": "智能体指南"
+  "ui.insights.agent.guide": "智能体指南",
+  "ui.quote.renovation": "包含装修工程：刷漆、墙砖、踢脚线和拆除",
+  "ui.quote.row.wall.paint": "墙面刷漆",
+  "ui.quote.row.ceiling.paint": "天花刷漆",
+  "ui.quote.row.wall.tiles": "墙面贴砖",
+  "ui.quote.row.skirting": "踢脚线",
+  "ui.quote.row.demolition": "拆除墙体",
+  "ui.quote.paint.liters": "约 {value1} 升涂料，刷 {value2} 遍",
+  "ui.property.wall.paint": "可刷墙面 {paint} m² · 贴砖 {tile} m² · 踢脚线 {skirting} m（层高 {height} m，已扣除门窗）"
 }

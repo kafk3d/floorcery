@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "Μπαλκόνι",
   "ui.room.use.other": "Άλλο",
   "ui.insights.agent.hint": "Θέλετε προτάσεις από AI; Συνδέστε τον δικό σας πράκτορα μέσω MCP και ζητήστε του να ελέγξει την κάτοψη.",
-  "ui.insights.agent.guide": "Οδηγός πρακτόρων"
+  "ui.insights.agent.guide": "Οδηγός πρακτόρων",
+  "ui.quote.renovation": "Συμπερίληψη ανακαίνισης: βάψιμο, πλακάκια, σοβατεπί και καθαιρέσεις",
+  "ui.quote.row.wall.paint": "Βάψιμο τοίχων",
+  "ui.quote.row.ceiling.paint": "Βάψιμο οροφής",
+  "ui.quote.row.wall.tiles": "Πλακάκια τοίχων",
+  "ui.quote.row.skirting": "Σοβατεπί",
+  "ui.quote.row.demolition": "Καθαίρεση τοίχων",
+  "ui.quote.paint.liters": "Περίπου {value1} L χρώματος για {value2} στρώσεις",
+  "ui.property.wall.paint": "Τοίχοι για βάψιμο {paint} m² · πλακάκια {tile} m² · σοβατεπί {skirting} m (ταβάνι {height} m, χωρίς πόρτες και παράθυρα)"
 }

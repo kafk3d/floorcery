@@ -68,7 +68,8 @@
 - src/models/: furniture.js, furnitureSpec.js (per-type property fields), houseGeometry, roomZones, counterFixtures
 - src/catalog/: contracts.js (money/currency/rights/quote zod schemas), rights.js, bundledAssets.json, bundledMaterials.json, currencies.json
 - src/data/: catalog.js (LIB), completeCatalog.js, expanded*.json, openPackModels.json, productReferences.json (IKEA/Samsung article refs), paintPresets.json, cities.js, balconyPresets.js, brandLogos.js
-- src/estimates/quoteEngine.js: quantities, purchase/waste, paint liters, createProjectQuote
+- src/estimates/quoteEngine.js: quantities, purchase/waste, paint liters, createProjectQuote (opt-in renovation rows)
+- src/estimates/renovationScope.js: per-room wall paint (openings deducted), ceiling, wet-room/backsplash tiles, skirting, demolition
 - src/materials/: floorPatterns.js (22 floor finishes), projectFinishes.js (wall/ceiling paint schema)
 - src/services/: agentConnection (browser WS client), editorHost (trusted in-app host API), projectStorage (IndexedDB + legacy localStorage), projectValidation (projectSchema, 5MB cap), catalogIndex (catalogSearchSchema, searchCatalog), librarySearch (shared search), designVersions, editorPreferences, underlayState, autoScaleEngine, autoTraceEngine, areaScaleEngine, capturePlan, solarPosition, sceneController (lazy 3D), modelManager (lazy), furniturePreview3d, exportAccess, quoteLabels, designStudio
 - src/stores/: insightsState.js (open, badge count), projectStore.js, viewState.js (mode 2d|3d, language, layoutType), sidebarState.js, sunStudy.js
@@ -106,7 +107,7 @@
   - furniture[] (<=10000): id, type, name?, cx, cy, w, d, rot?, catalogItemId?, catalogVersion?, representationId?, + type props (h, elev, color, frameColor, sillHeight, windowHeight, sections, sillProjection, sillThickness, sillExtend, count, vertical, integrated, enclosure, hood, uppers, fixtures, handles, topColor)
   - rooms: record<id, {name?, mat?, use? (living|bedroom|kitchen|bathroom|toilet|hallway|entry|dining|office|storage|laundry|balcony|other), ...}>
   - architecture?: version, ceilingHeight (1000-10000), walls (rect tuples, type b|e|n|low), wallSegments, angledWalls, windows, doors {rect,h,c,o,len}, slides {rect,v}, rooms
-  - demolished?, measures? [{a,b}], site?, finishes? {wallColor, ceilingColor}, estimateSettings?, quoteSnapshots? (<=10), insights? {dismissed: string[] <=500}
+  - demolished?, measures? [{a,b}], site?, finishes? {wallColor, ceilingColor}, estimateSettings? (+ renovation, paintCoats, paintCoverageM2PerLiter, wetWallTileHeight; rate units m2|m|item|pack), quoteSnapshots? (<=10), insights? {dismissed: string[] <=500}
   - layoutType (preset id)
 - floorPlan (projectGeometry.floorPlanSchema): ceilingHeight, walls [{id,start{x,y},end{x,y},thickness,height,type partition|exterior|structural|low}], rooms [{id,name,poly[[x,y]],mat,at?,use?}], openings [{id,wallId,offset,width,type,...window opts}]
 - catalog: stable versioned asset identities; identity generic|manufacturer; representation procedural|mesh; rights records; missing price = null (never 0)

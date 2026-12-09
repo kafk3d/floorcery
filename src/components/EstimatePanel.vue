@@ -50,6 +50,16 @@
           @change="setSetting('contingencyRate', Number($event.target.value) / 100)"
         />
       </label>
+      <label class="col-span-2 flex-row! items-center gap-2 text-ink!">
+        <input
+          type="checkbox"
+          class="size-4! accent-studio-600"
+          :checked="!!quote.settings.renovation"
+          data-testid="estimate-renovation"
+          @change="setSetting('renovation', $event.target.checked)"
+        />
+        {{ $t('ui.quote.renovation') }}
+      </label>
     </div>
     <div class="rounded-lg border border-line bg-sheet p-3">
       <p class="m-0 text-xs text-mute">{{ $t('ui.quote.known') }}</p>
@@ -84,6 +94,17 @@
         </option>
       </select>
     </label>
+    <p
+      v-if="row?.paintLiters"
+      class="m-0 text-xs text-mute"
+    >
+      {{
+        $t('ui.quote.paint.liters', {
+          value1: Math.ceil(row.paintLiters),
+          value2: quote.renovation.paint.coats,
+        })
+      }}
+    </p>
     <form
       v-if="row"
       class="grid gap-2"
@@ -214,7 +235,7 @@ function loadRate() {
     row.value?.unitPriceMinor != null
       ? minorToDecimal(row.value.unitPriceMinor, quote.value.currency)
       : '';
-  unit.value = rate?.unit || (row.value?.materialId ? 'm2' : 'item');
+  unit.value = rate?.unit || row.value?.quantityUnit || 'item';
   coverage.value = rate?.coveragePerPack || '';
 }
 watch(

@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "Balcony",
   "ui.room.use.other": "Other",
   "ui.insights.agent.hint": "Want AI proposals? Connect your own agent over MCP and ask it to review this plan.",
-  "ui.insights.agent.guide": "Agent guide"
+  "ui.insights.agent.guide": "Agent guide",
+  "ui.quote.renovation": "Include renovation work: paint, tiling, skirting and demolition",
+  "ui.quote.row.wall.paint": "Wall painting",
+  "ui.quote.row.ceiling.paint": "Ceiling painting",
+  "ui.quote.row.wall.tiles": "Wall tiling",
+  "ui.quote.row.skirting": "Skirting boards",
+  "ui.quote.row.demolition": "Wall demolition",
+  "ui.quote.paint.liters": "About {value1} L of paint for {value2} coats",
+  "ui.property.wall.paint": "Paintable walls {paint} m² · tiled {tile} m² · skirting {skirting} m ({height} m ceiling, doors and windows deducted)"
 }

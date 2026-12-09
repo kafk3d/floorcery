@@ -51,7 +51,7 @@ export const rateSchema = z
   .object({
     targetId: identifier,
     money: moneySchema,
-    unit: z.enum(['m2', 'item', 'pack']),
+    unit: z.enum(['m2', 'm', 'item', 'pack']),
     coveragePerPack: z.number().finite().positive().max(100000).optional(),
     source: z
       .object({
@@ -74,6 +74,10 @@ export const estimateSettingsSchema = z
     floorWasteRate: z.number().finite().min(0).max(1).default(0.08),
     contingencyRate: z.number().finite().min(0).max(1).default(0),
     rates: z.array(rateSchema).max(1000).default([]),
+    renovation: z.boolean().optional(),
+    paintCoats: z.number().int().min(1).max(5).optional(),
+    paintCoverageM2PerLiter: z.number().finite().min(1).max(40).optional(),
+    wetWallTileHeight: z.number().int().min(300).max(4000).optional(),
   })
   .strict()
   .refine(
@@ -128,6 +132,12 @@ export const quoteReadSchema = z
       .max(1)
       .optional()
       .describe('Contingency added to the priced subtotal as a fraction, for example 0.05 for 5%.'),
+    renovation: z
+      .boolean()
+      .optional()
+      .describe(
+        'Include renovation work: wall and ceiling painting, wet-room and backsplash tiling, skirting and wall demolition.',
+      ),
   })
   .strict();
 export function canUseAsset(
@@ -192,19 +202,29 @@ export const savedQuoteSchema = z
         projectRevision: z.number().int().nonnegative().nullable(),
         currency: currencySchema,
         market: marketSchema,
-        scope: z.literal('modeled-products-and-flooring'),
+        scope: z.enum([
+          'modeled-products-and-flooring',
+          'modeled-products-flooring-and-renovation',
+        ]),
         rows: z
           .array(
             z
               .object({
                 id: identifier,
                 name: z.string(),
-                category: z.enum(['Flooring', 'Furniture']),
+                category: z.enum([
+                  'Flooring',
+                  'Furniture',
+                  'Painting',
+                  'Tiling',
+                  'Carpentry',
+                  'Demolition',
+                ]),
                 netQuantity: quantity,
                 requiredQuantity: quantity,
                 purchaseQuantity: quantity,
                 coverageQuantity: quantity,
-                purchaseUnit: z.enum(['m2', 'pack', 'item']),
+                purchaseUnit: z.enum(['m2', 'm', 'pack', 'item']),
                 status: z.enum(['priced', 'unpriced', 'owned']),
                 amountMinor: amount.nullable(),
                 unitPriceMinor: amount.nullable(),
@@ -249,6 +269,7 @@ export const savedQuoteSchema = z
         total: quantity.nullable(),
         exclusions: z.array(z.string()),
         assumptions: z.string(),
+        renovation: z.object({}).passthrough().optional(),
       })
       .strict(),
   })

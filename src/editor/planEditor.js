@@ -42,6 +42,7 @@ import {
 } from '../services/projectStorage.js';
 import { createEditorApi } from './editorApi.js';
 import { inferRoomUse, roomUses } from '../insights/roomUse.js';
+import { renovationScope } from '../estimates/renovationScope.js';
 import { registerEditorApi, isManualInteraction } from '../services/agentConnection.js';
 import { refreshModelCatalog } from '../furniture/models/modelStore.js';
 const openModelManager = async (options) =>
@@ -2943,6 +2944,7 @@ function roomPanel(r) {
     )
     .join('');
   const detected = inferRoomUse(r, state.furniture, { name: st.name }).use;
+  const scope = renovationScope(state).rooms.find((room) => room.id === r.id);
   const uses = roomUses
     .map(
       (use) =>
@@ -2957,7 +2959,7 @@ function roomPanel(r) {
       <div><small>${tr('ui.editor.perimeter')}</small><span class="${statValueClass}">${fmt(perim(r.poly), 1)}</span> m</div>
       <div><small>${tr('ui.prop.width')}</small><span class="${statValueClass}">${x1 - x0}</span> mm</div>
       <div><small>${tr('ui.prop.depth')}</small><span class="${statValueClass}">${y1 - y0}</span> mm</div></div>
-    <div class="muted text-xs leading-relaxed text-mute">${tr('ui.property.wall.area', { height: fmt(projectCeilingHeight(state.architecture, state.demolished) / 1000, 2), area: fmt((perim(r.poly) * projectCeilingHeight(state.architecture, state.demolished)) / 1000, 1) })}</div></section>
+    <div class="muted text-xs leading-relaxed text-mute" data-testid="room-scope">${scope ? tr('ui.property.wall.paint', { paint: fmt(scope.wallPaintM2, 1), tile: fmt(scope.wallTileM2, 1), skirting: fmt(scope.skirtingM, 1), height: fmt(scope.ceilingHeightMm / 1000, 2) }) : tr('ui.property.wall.area', { height: fmt(projectCeilingHeight(state.architecture, state.demolished) / 1000, 2), area: fmt((perim(r.poly) * projectCeilingHeight(state.architecture, state.demolished)) / 1000, 1) })}</div></section>
   <section><h3>${tr('ui.editor.flooring')}</h3><div class="mats grid grid-cols-2 gap-2">${mats}</div>
     <div class="${totalClass}"><span>${tr('ui.editor.estimated.cost')}</span><b>${money(createProjectQuote({ ...state, architecture: { ...state.architecture, rooms: [r] } }).rows.find((row) => row.materialId)?.total ?? null)}</b></div></section>
   <section><h3>${tr('ui.editor.furniture.in.room')} <small>${tr('ui.editor.value1.items', { value1: inside.length })}</small></h3>

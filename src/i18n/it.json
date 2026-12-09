@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "Balcone",
   "ui.room.use.other": "Altro",
   "ui.insights.agent.hint": "Vuoi proposte dall'IA? Collega il tuo agente tramite MCP e chiedigli di rivedere questa pianta.",
-  "ui.insights.agent.guide": "Guida agli agenti"
+  "ui.insights.agent.guide": "Guida agli agenti",
+  "ui.quote.renovation": "Includi i lavori: pittura, piastrelle, battiscopa e demolizioni",
+  "ui.quote.row.wall.paint": "Tinteggiatura pareti",
+  "ui.quote.row.ceiling.paint": "Tinteggiatura soffitti",
+  "ui.quote.row.wall.tiles": "Rivestimento pareti",
+  "ui.quote.row.skirting": "Battiscopa",
+  "ui.quote.row.demolition": "Demolizione tramezzi",
+  "ui.quote.paint.liters": "Circa {value1} L di pittura per {value2} mani",
+  "ui.property.wall.paint": "Pareti da tinteggiare {paint} m² · piastrellate {tile} m² · battiscopa {skirting} m (soffitto {height} m, porte e finestre escluse)"
 }

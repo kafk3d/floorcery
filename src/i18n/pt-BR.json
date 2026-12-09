@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "Varanda",
   "ui.room.use.other": "Outro",
   "ui.insights.agent.hint": "Quer propostas de IA? Conecte seu próprio agente via MCP e peça que ele revise esta planta.",
-  "ui.insights.agent.guide": "Guia de agentes"
+  "ui.insights.agent.guide": "Guia de agentes",
+  "ui.quote.renovation": "Incluir obra: pintura, revestimento, rodapés e demolição",
+  "ui.quote.row.wall.paint": "Pintura de paredes",
+  "ui.quote.row.ceiling.paint": "Pintura de teto",
+  "ui.quote.row.wall.tiles": "Revestimento de paredes",
+  "ui.quote.row.skirting": "Rodapés",
+  "ui.quote.row.demolition": "Demolição de paredes",
+  "ui.quote.paint.liters": "Cerca de {value1} L de tinta para {value2} demãos",
+  "ui.property.wall.paint": "Paredes para pintar {paint} m² · revestidas {tile} m² · rodapé {skirting} m (pé-direito {height} m, portas e janelas descontadas)"
 }

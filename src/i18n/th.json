@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "ระเบียง",
   "ui.room.use.other": "อื่น ๆ",
   "ui.insights.agent.hint": "ต้องการข้อเสนอจาก AI ไหม เชื่อมต่อเอเจนต์ของคุณผ่าน MCP แล้วให้ตรวจแบบแปลนนี้",
-  "ui.insights.agent.guide": "คู่มือเอเจนต์"
+  "ui.insights.agent.guide": "คู่มือเอเจนต์",
+  "ui.quote.renovation": "รวมงานรีโนเวท: ทาสี ปูกระเบื้องผนัง บัวพื้น และรื้อถอน",
+  "ui.quote.row.wall.paint": "ทาสีผนัง",
+  "ui.quote.row.ceiling.paint": "ทาสีฝ้าเพดาน",
+  "ui.quote.row.wall.tiles": "ปูกระเบื้องผนัง",
+  "ui.quote.row.skirting": "บัวพื้น",
+  "ui.quote.row.demolition": "รื้อผนัง",
+  "ui.quote.paint.liters": "สีประมาณ {value1} ลิตรสำหรับ {value2} รอบ",
+  "ui.property.wall.paint": "ผนังที่ต้องทาสี {paint} m² · ปูกระเบื้อง {tile} m² · บัวพื้น {skirting} m (เพดาน {height} m หักประตูและหน้าต่างแล้ว)"
 }

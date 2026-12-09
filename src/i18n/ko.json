@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "발코니",
   "ui.room.use.other": "기타",
   "ui.insights.agent.hint": "AI 제안이 필요하신가요? MCP로 자신의 에이전트를 연결하고 이 평면도 검토를 요청하세요.",
-  "ui.insights.agent.guide": "에이전트 가이드"
+  "ui.insights.agent.guide": "에이전트 가이드",
+  "ui.quote.renovation": "리모델링 공사 포함: 도장, 타일, 걸레받이, 철거",
+  "ui.quote.row.wall.paint": "벽 도장",
+  "ui.quote.row.ceiling.paint": "천장 도장",
+  "ui.quote.row.wall.tiles": "벽 타일",
+  "ui.quote.row.skirting": "걸레받이",
+  "ui.quote.row.demolition": "벽 철거",
+  "ui.quote.paint.liters": "{value2}회 도장에 페인트 약 {value1} L",
+  "ui.property.wall.paint": "도장 벽면 {paint} m² · 타일 {tile} m² · 걸레받이 {skirting} m (천장 {height} m, 문과 창 제외)"
 }

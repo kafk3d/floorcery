@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "Balkon",
   "ui.room.use.other": "Inne",
   "ui.insights.agent.hint": "Chcesz propozycji od AI? Połącz własnego agenta przez MCP i poproś go o przejrzenie tego planu.",
-  "ui.insights.agent.guide": "Przewodnik po agentach"
+  "ui.insights.agent.guide": "Przewodnik po agentach",
+  "ui.quote.renovation": "Uwzględnij remont: malowanie, płytki, listwy i wyburzenia",
+  "ui.quote.row.wall.paint": "Malowanie ścian",
+  "ui.quote.row.ceiling.paint": "Malowanie sufitów",
+  "ui.quote.row.wall.tiles": "Płytki ścienne",
+  "ui.quote.row.skirting": "Listwy przypodłogowe",
+  "ui.quote.row.demolition": "Wyburzenie ścian",
+  "ui.quote.paint.liters": "Około {value1} l farby na {value2} warstwy",
+  "ui.property.wall.paint": "Ściany do malowania {paint} m² · płytki {tile} m² · listwy {skirting} m (sufit {height} m, bez drzwi i okien)"
 }

@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "بالکن",
   "ui.room.use.other": "سایر",
   "ui.insights.agent.hint": "پیشنهاد از هوش مصنوعی می‌خواهید؟ عامل خودتان را از طریق MCP وصل کنید و از آن بخواهید این نقشه را بررسی کند.",
-  "ui.insights.agent.guide": "راهنمای عامل‌ها"
+  "ui.insights.agent.guide": "راهنمای عامل‌ها",
+  "ui.quote.renovation": "شامل کارهای بازسازی: رنگ، کاشی، قرنیز و تخریب",
+  "ui.quote.row.wall.paint": "رنگ دیوار",
+  "ui.quote.row.ceiling.paint": "رنگ سقف",
+  "ui.quote.row.wall.tiles": "کاشی‌کاری دیوار",
+  "ui.quote.row.skirting": "قرنیز",
+  "ui.quote.row.demolition": "تخریب دیوار",
+  "ui.quote.paint.liters": "حدود {value1} لیتر رنگ برای {value2} دست",
+  "ui.property.wall.paint": "دیوار قابل رنگ {paint} m² · کاشی {tile} m² · قرنیز {skirting} m (سقف {height} m، بدون درها و پنجره‌ها)"
 }

@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "陽台",
   "ui.room.use.other": "其他",
   "ui.insights.agent.hint": "想要 AI 提案？透過 MCP 連接你自己的代理，請它檢查這份平面圖。",
-  "ui.insights.agent.guide": "代理指南"
+  "ui.insights.agent.guide": "代理指南",
+  "ui.quote.renovation": "包含裝修工程：油漆、牆磚、踢腳板與拆除",
+  "ui.quote.row.wall.paint": "牆面油漆",
+  "ui.quote.row.ceiling.paint": "天花板油漆",
+  "ui.quote.row.wall.tiles": "牆面貼磚",
+  "ui.quote.row.skirting": "踢腳板",
+  "ui.quote.row.demolition": "拆除牆體",
+  "ui.quote.paint.liters": "約 {value1} 公升油漆，塗 {value2} 道",
+  "ui.property.wall.paint": "可油漆牆面 {paint} m² · 貼磚 {tile} m² · 踢腳板 {skirting} m（樓高 {height} m，已扣除門窗）"
 }

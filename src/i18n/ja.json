@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "バルコニー",
   "ui.room.use.other": "その他",
   "ui.insights.agent.hint": "AI の提案が欲しいですか？MCP で自分のエージェントを接続し、この間取りの確認を依頼してください。",
-  "ui.insights.agent.guide": "エージェントガイド"
+  "ui.insights.agent.guide": "エージェントガイド",
+  "ui.quote.renovation": "リフォーム工事を含める：塗装、タイル、巾木、解体",
+  "ui.quote.row.wall.paint": "壁の塗装",
+  "ui.quote.row.ceiling.paint": "天井の塗装",
+  "ui.quote.row.wall.tiles": "壁タイル",
+  "ui.quote.row.skirting": "巾木",
+  "ui.quote.row.demolition": "壁の解体",
+  "ui.quote.paint.liters": "{value2} 回塗りで塗料 約 {value1} L",
+  "ui.property.wall.paint": "塗装壁 {paint} m² · タイル {tile} m² · 巾木 {skirting} m（天井高 {height} m、ドア・窓を除く）"
 }

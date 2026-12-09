@@ -1237,5 +1237,13 @@
   "ui.room.use.balcony": "الشرفة",
   "ui.room.use.other": "أخرى",
   "ui.insights.agent.hint": "هل تريد مقترحات من الذكاء الاصطناعي؟ صِل وكيلك الخاص عبر MCP واطلب منه مراجعة هذا المخطط.",
-  "ui.insights.agent.guide": "دليل الوكلاء"
+  "ui.insights.agent.guide": "دليل الوكلاء",
+  "ui.quote.renovation": "تضمين أعمال التجديد: الدهان والتبليط والوزرات والهدم",
+  "ui.quote.row.wall.paint": "دهان الجدران",
+  "ui.quote.row.ceiling.paint": "دهان السقف",
+  "ui.quote.row.wall.tiles": "تبليط الجدران",
+  "ui.quote.row.skirting": "الوزرات",
+  "ui.quote.row.demolition": "هدم الجدران",
+  "ui.quote.paint.liters": "نحو {value1} لتر من الدهان لعدد {value2} طبقات",
+  "ui.property.wall.paint": "جدران للدهان {paint} م² · مبلطة {tile} م² · وزرات {skirting} م (سقف {height} م، بعد خصم الأبواب والنوافذ)"
 }
