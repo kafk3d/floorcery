@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { choose } from './selectMenu.js';
+import { newPlan } from './plans.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { resolve } from 'node:path';
@@ -122,7 +123,7 @@ test('MCP edits the live editor atomically, captures both views, and persists ac
   await page.goto('/');
   await expect(page.locator('#gFurn .furn').first()).toBeVisible();
   page.once('dialog', (dialog) => dialog.accept());
-  await choose(page.locator('#homeLayoutType'), 'empty');
+  await newPlan(page, 'layout:empty');
   await expect(page.locator('#layoutType')).toHaveValue('empty');
   await page.getByRole('button', { name: 'Connect agents', exact: true }).click();
   await page.getByRole('button', { name: 'Enable for this tab' }).click();

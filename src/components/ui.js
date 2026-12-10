@@ -61,4 +61,5 @@ export const collapse = {
   brand: { hide: 'in-[[data-collapse~=brand]]:hidden!' },
   redo: { hide: 'in-[[data-collapse~=redo]]:hidden!' },
   agentsMenu: { hide: 'in-[[data-collapse~=agentsMenu]]:hidden!' },
+  logo: { hide: 'in-[[data-collapse~=logo]]:hidden!' },
 };

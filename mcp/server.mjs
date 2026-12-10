@@ -9,6 +9,7 @@ import {
   setFloorPlanSchema,
 } from '../src/editor/editorApi.js';
 import { catalogSearchSchema } from '../src/services/catalogIndex.js';
+import { planToolSchemas } from '../src/services/planToolSchemas.js';
 import { quoteReadSchema } from '../src/catalog/contracts.js';
 import { configPath } from './bridge.mjs';
 
@@ -143,6 +144,48 @@ register(
   'Replace project',
   'Import or replace the entire native project snapshot, including all architecture, furniture, room settings and measurements. Read get_project_schema first. Requires the current revision and a unique requestId. One undo step.',
   replaceProjectSchema.shape,
+  edit(true),
+);
+register(
+  'list_plans',
+  'List plans',
+  'List the plans saved in this browser (each a separate home, floor or variant), which one is open, and the templates a new plan can start from. Every other tool reads and edits the open plan only.',
+  {},
+  readOnly,
+);
+register(
+  'create_plan',
+  'Create plan',
+  'Create a new plan from a template ID returned by list_plans (layout:empty for a blank plan) or from a complete project snapshot, and open it by default. The open plan is saved first and stays in the list. Opening a plan starts a fresh undo history; use the returned revision for the next edit.',
+  planToolSchemas.create_plan.shape,
+  { ...edit(false), idempotentHint: false },
+);
+register(
+  'open_plan',
+  'Open plan',
+  'Open another saved plan in the editor. The current plan is saved first. Returns the new revision; read get_project again before editing.',
+  planToolSchemas.open_plan.shape,
+  edit(false),
+);
+register(
+  'rename_plan',
+  'Rename plan',
+  'Rename a saved plan. Does not change its contents.',
+  planToolSchemas.rename_plan.shape,
+  edit(false),
+);
+register(
+  'duplicate_plan',
+  'Duplicate plan',
+  'Copy a saved plan, for example to try a variant without touching the original. The copy is not opened.',
+  planToolSchemas.duplicate_plan.shape,
+  { ...edit(false), idempotentHint: false },
+);
+register(
+  'delete_plan',
+  'Delete plan',
+  'Permanently delete a saved plan from this browser. Pass its exact name as confirmName. If it is the open plan, the most recent other plan opens (or a new blank plan when none is left). This cannot be undone, so ask the user first and suggest exporting it.',
+  planToolSchemas.delete_plan.shape,
   edit(true),
 );
 register(

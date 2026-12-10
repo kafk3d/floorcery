@@ -416,7 +416,7 @@ const tourOpen = ref(false),
   search = ref('');
 const steps = [
   ['[data-tour="topbar"]', 1],
-  ['#homeLayoutType', 2],
+  ['#planSwitcher', 2],
   ['#houseSettings', 3],
   ['[data-tool="wallDraw"]', 4],
   ['.lib', 5],

@@ -123,7 +123,13 @@ function sideTowardCentre(wall, walls) {
   };
   return mid.x * frame.left.x + mid.y * frame.left.y >= 0 ? 'left' : 'right';
 }
-function segmentFor(segments, from, room, wall, side, rooms) {
+function segmentFor(segments, from, room, wall, side, rooms, near) {
+  if (Number.isFinite(near)) {
+    const holder = segments.find(
+      (segment) => near >= segment.start - EPS && near <= segment.end + EPS,
+    );
+    if (holder) return holder;
+  }
   if (room) {
     const match = segments.filter(
       (segment) =>
@@ -146,7 +152,7 @@ export function resolveWallPlacement(item, placement, { walls, rooms = [], openi
   if (placement.room && !room) throw new WallPlacementError(`Unknown room: ${placement.room}`);
   const candidate = (side) => {
     const segments = wallFaceSegments(wall, side, walls);
-    const segment = segmentFor(segments, from, room, wall, side, rooms);
+    const segment = segmentFor(segments, from, room, wall, side, rooms, placement.near);
     const s =
       from === 'end' ? segment.end - placement.distance : segment.start + placement.distance;
     return { side, segment, s, room: roomAtPoint(rooms, faceProbe(wall, side, s)) };
@@ -182,7 +188,7 @@ export function resolveWallPlacement(item, placement, { walls, rooms = [], openi
   const h = Number(item.h) || 0;
   const elev = Number.isFinite(placement.height) ? Math.round(placement.height - h / 2) : item.elev;
   const limit = Math.min(Number(wall.height) || Infinity, placement.ceilingHeight || Infinity);
-  if (Number.isFinite(placement.height) && (elev < 0 || elev + h > limit))
+  if (Number.isFinite(elev) && (elev < 0 || elev + h > limit))
     throw new WallPlacementError(
       `height must be from ${Math.ceil(h / 2)} to ${Math.floor(limit - h / 2)} mm (centre of the ${item.type} above the finished floor).`,
     );

@@ -107,6 +107,8 @@ import { insertWallAtJunctions, snapToJunction } from '../architecture/core/junc
 import { viewState } from '../stores/viewState.js';
 import { isPanelCollapsed, setPanelOpen } from '../stores/sidebarState.js';
 import { observeSelects } from '../components/selectEnhancer.js';
+import { currentPlan } from '../services/planSession.js';
+import { createPlanTools } from '../services/planTools.js';
 import { hatchPattern, printViewCss } from '../print/printSheet.js';
 import { catalogSectionIds, catalogSectionOf, catalogSections } from '../catalog/taxonomy.js';
 import { layouts, LAYOUT_GUIDES, layoutFurniture } from '../layouts/index.js';
@@ -2871,8 +2873,8 @@ function updateHeader() {
   }
   $('#brandTitle').textContent = 'Floorcery';
   const layoutName = T(`ui.layout.name.${state.layoutType}`);
-  document.title = `${layoutName} — Floorcery`;
-  $('#subtitle').textContent = `${layoutName} · ${areaUnit(tot)}`;
+  document.title = `${currentPlan()?.name || layoutName} — Floorcery`;
+  $('#subtitle').textContent = areaUnit(tot);
   $('#undo').disabled = !undoStack.length;
   $('#redo').disabled = !redoStack.length;
   $('#undo').style.opacity = undoStack.length ? 1 : 0.4;
@@ -5547,6 +5549,7 @@ $('#exportJson').onclick = () =>
     'floor-plan-design' + '.json',
     new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }),
   );
+window.addEventListener('floorplan:toast', (event) => toast(String(event.detail || '')));
 $('#importJson').onclick = () => $('#fileIn').click();
 $('#fileIn').onchange = (e) => {
   const file = e.target.files[0];
@@ -5906,9 +5909,24 @@ const editorApi = createEditorApi({
 const {
   review_proposal: reviewProposal,
   withdraw_proposal: withdrawProposal,
+  close_proposals: closeProposals,
   ...agentTools
 } = editorApi;
-registerEditorApi(agentTools);
+function newProjectFromLayout(type) {
+  const project = JSON.parse(JSON.stringify(makeState(LAYOUT_GUIDES[type] ? type : 'empty')));
+  if (!restoreArchitecture(state.architecture)) applyLayoutGeometry(state.layoutType);
+  setPlanBounds(state.layoutType);
+  return project;
+}
+registerEditorApi({
+  ...agentTools,
+  ...createPlanTools({
+    isBusy: () =>
+      !!drag || !!libDrag || switching || isManualInteraction() || !!sceneController?.editing(),
+    getRevision: () => projectStore.revision,
+    newProjectFromLayout,
+  }),
+});
 let focusTimer,
   focusRequest = 0;
 async function focusPlanPoint({ furnitureIds = [], roomId = null, at = null, inset = {} } = {}) {
@@ -5977,6 +5995,36 @@ registerEditorHost({
   getProject: () => JSON.parse(JSON.stringify(state)),
   getRevision: () => projectStore.revision,
   isBusy: () => !!drag || !!libDrag || switching || !!sceneController?.editing(),
+  openProject: (value) => {
+    const next = fixState(
+      validateProject(sanitizeProjectStrings(JSON.parse(JSON.stringify(value)))),
+    );
+    closeProposals();
+    setTool(ui.tool === 'wall' || ui.tool === 'measure' ? 'select' : ui.tool);
+    replaceProject(next);
+    if (!restoreArchitecture(state.architecture)) applyLayoutGeometry(state.layoutType);
+    setPlanBounds(state.layoutType);
+    ui.sel = null;
+    selectionManager.clear?.();
+    multiFurniture.clear();
+    clearFurnitureGuides();
+    history.clear();
+    svgRenderer.invalidate();
+    fitView();
+    save();
+    renderAll();
+    window.dispatchEvent(
+      new CustomEvent('floorplan:project-change', {
+        detail: {
+          changed: true,
+          type: 'open',
+          revision: projectStore.revision,
+          layoutType: state.layoutType,
+        },
+      }),
+    );
+  },
+  newProjectFromLayout,
   replace: (value, label = 'host-project-update') => {
     const next = validateProject(value);
     mutate(() => {

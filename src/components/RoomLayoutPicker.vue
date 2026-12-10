@@ -1,17 +1,5 @@
 <template>
-  <SelectMenu
-    v-if="home"
-    id="homeLayoutType"
-    variant="quiet"
-    class="home-layout-picker"
-    trigger-class="max-w-[168px] min-w-14 max-sm:max-w-[112px]"
-    :label="$t('ui.room.layout.2')"
-    :model-value="viewState.layoutType"
-    :options="options.map((option) => ({ value: option.id, label: $t(option.name) }))"
-    @update:model-value="choose"
-  />
   <div
-    v-else
     class="grp layout-picker flex min-w-0 items-center [&_label]:hidden"
     :aria-label="$t('ui.room.layout.2')"
   >
@@ -36,15 +24,7 @@
   </div>
 </template>
 <script setup>
-import SelectMenu from './SelectMenu.vue';
 import { layouts } from '../layouts/index.js';
 import { viewState } from '../stores/viewState.js';
-defineProps({ home: { type: Boolean, default: false } });
 const options = Object.entries(layouts).map(([id, layout]) => ({ id, name: layout.guide.name }));
-function choose(value) {
-  const source = document.getElementById('layoutType');
-  if (!source) return;
-  source.value = value;
-  source.dispatchEvent(new Event('change', { bubbles: true }));
-}
 </script>

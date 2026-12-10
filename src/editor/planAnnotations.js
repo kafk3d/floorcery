@@ -140,8 +140,8 @@ export function poleOfInaccessibility(distance, bounds, precision = 1) {
   const [x0, y0, x1, y1] = bounds,
     width = x1 - x0,
     height = y1 - y0,
-    size = Math.min(width, height);
-  if (!(size > 0)) return { x: x0, y: y0, d: distance(x0, y0) };
+    size = Math.max(Math.min(width, height), Math.max(width, height) / 64);
+  if (!(Math.min(width, height) > 0)) return { x: x0, y: y0, d: distance(x0, y0) };
   const cell = (x, y, h) => {
     const d = distance(x, y);
     return { x, y, h, d, max: d + h * Math.SQRT2 };

@@ -541,6 +541,7 @@ export function prepareBatch(input, project, catalog, materials) {
             );
           const same = before?.wall.id === wall.id;
           if (same && !wall.side && !wall.room) wall.side = before.side;
+          if (same && wall.side === before.side && !wall.room) wall.near = before.s;
           if (wall.distance === undefined) {
             if (!same)
               throw new EditorApiError(
@@ -796,6 +797,16 @@ export function createEditorApi({
         proposals.splice(proposals.indexOf(value), 1);
       publishProposals();
       return viewProposal(proposal);
+    },
+    close_proposals() {
+      let closed = 0;
+      for (const proposal of proposals)
+        if (proposal.status === 'pending' && !proposal.reviewing) {
+          proposal.status = 'stale';
+          closed++;
+        }
+      if (closed) publishProposals();
+      return closed;
     },
     withdraw_proposal(input) {
       const { id: proposalId } = z.object({ id }).strict().parse(input);

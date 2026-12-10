@@ -13,6 +13,7 @@
       <a
         :href="homeUrl"
         class="flex shrink-0 items-center gap-2 rounded-lg py-1 pr-1.5 pl-1 transition-colors hover:bg-ink/[0.05]"
+        :class="collapse.logo.hide"
         :aria-label="`Floorcery · ${$t('ui.home')}`"
       >
         <img
@@ -31,7 +32,7 @@
         </b>
       </a>
       <span :class="[dividerClass, collapse.brand.hide]"></span>
-      <RoomLayoutPicker home />
+      <PlanSwitcher />
       <ToolButton
         id="houseSettings"
         icon="compass"
@@ -268,6 +269,7 @@ import ToolButton from './ToolButton.vue';
 import MenuPopover from './MenuPopover.vue';
 import AgentConnection from './AgentConnection.vue';
 import RoomLayoutPicker from './RoomLayoutPicker.vue';
+import PlanSwitcher from './PlanSwitcher.vue';
 import HouseSettings from './HouseSettings.vue';
 import AppIcon from './AppIcon.vue';
 import SelectMenu from './SelectMenu.vue';
@@ -284,7 +286,17 @@ const header = ref(null),
   end = ref(null),
   collapsed = ref([]);
 const languageOptions = locales.map((item) => ({ value: item.code, label: item.name }));
-const steps = ['subtitle', 'secondary', 'brand', 'agents', 'file', 'view', 'redo', 'agentsMenu'];
+const steps = [
+  'subtitle',
+  'secondary',
+  'brand',
+  'agents',
+  'file',
+  'view',
+  'redo',
+  'agentsMenu',
+  'logo',
+];
 const press = (id) => () => document.getElementById(id)?.click();
 const overflow = computed(() =>
   [

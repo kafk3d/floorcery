@@ -32,6 +32,8 @@ For a complete apartment, first read `get_project_schema`. Use `set_floor_plan` 
 
 On `REVISION_CONFLICT`, reread and reconsider the edit. On `BUSY`, wait for the user interaction to finish. If a response is lost, retry an identical batch with the same request ID. Request deduplication lasts only for the current page lifetime. After a reload, inspect state before retrying.
 
+Before building a new home or a variant, call `list_plans`. Create a separate plan with `create_plan` (or copy one with `duplicate_plan`) instead of overwriting the open plan, unless the user asked to change it. Plans are switched with `open_plan`, which starts a fresh revision. Delete a plan only when the user asks, passing its exact name as `confirmName`.
+
 Use `undo_agent_batch` only for the latest unchanged agent batch. It refuses to erase intervening manual work. Disconnecting or reloading a tab revokes access until the user enables it again.
 
 ## Design review

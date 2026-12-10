@@ -26,6 +26,12 @@ const methods = new Set([
   'undo_agent_batch',
   'capture_view',
   'set_view',
+  'list_plans',
+  'create_plan',
+  'open_plan',
+  'rename_plan',
+  'duplicate_plan',
+  'delete_plan',
 ]);
 const localHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 export function isLocalHost(value) {

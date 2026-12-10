@@ -34,6 +34,16 @@ The bridge accepts authenticated loopback traffic, validates the host and browse
 | `set_view`           | Switch the open editor to `2d` or `3d`                                     |
 | `capture_view`       | Read the current canvas as a PNG image                                     |
 | `undo_agent_batch`   | Undo the latest agent batch if the project has not changed since it        |
+| `list_plans`         | List saved plans, the open plan and the templates for new plans            |
+| `create_plan`        | Create a plan from a template or a project snapshot, and open it           |
+| `open_plan`          | Save the open plan and open another one                                    |
+| `rename_plan`        | Rename a saved plan                                                        |
+| `duplicate_plan`     | Copy a saved plan to try a variant                                         |
+| `delete_plan`        | Delete a saved plan after confirming its exact name                        |
+
+## Plans
+
+A browser can hold several plans, such as two homes or variants of one flat. All editing tools act on the open plan. `open_plan` and `create_plan` save the open plan first, then open the other one with a fresh undo history and a new revision, so read `get_project` again before the next edit. Switching is refused with `BUSY` while the user is dragging or drawing. `create_plan` takes a template ID from `list_plans` (`layout:empty` for a blank plan) or a complete native project snapshot, and `open: false` keeps the current plan open. `delete_plan` requires the plan's exact name as `confirmName` and cannot be undone; ask the user first. Plans are stored in the browser, so the hosted app manages its cloud projects separately.
 
 ## Coordinates and operations
 

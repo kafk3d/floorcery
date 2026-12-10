@@ -1,4 +1,6 @@
 import { projectWalls } from './projectGeometry.js';
+import { projectOpenings } from '../architecture/core/openings.js';
+import { projectCeilingHeight } from '../architecture/core/projectHeights.js';
 import {
   isServicePoint,
   isWallMounted,
@@ -40,8 +42,15 @@ export function moveServiceAlongWall(project, f, side, distance, translate) {
   try {
     resolveWallPlacement(
       f,
-      { id: metrics.wall.id, side: metrics.side, from: metrics[`${side}From`], distance },
-      { walls, rooms: [], openings: [] },
+      {
+        id: metrics.wall.id,
+        side: metrics.side,
+        from: metrics[`${side}From`],
+        distance,
+        near: metrics.s,
+        ceilingHeight: projectCeilingHeight(project.architecture, project.demolished),
+      },
+      { walls, rooms: [], openings: projectOpenings(project) },
     );
     return null;
   } catch (error) {

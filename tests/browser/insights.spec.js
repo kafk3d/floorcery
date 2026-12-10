@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { choose } from './selectMenu.js';
+import { newPlan } from './plans.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { resolve } from 'node:path';
@@ -18,8 +19,7 @@ test('suggestions apply undoable fixes, keep dismissals and let the user review 
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('#gFurn .furn').first()).toBeVisible();
-  page.once('dialog', (dialog) => dialog.accept());
-  await choose(page.locator('#homeLayoutType'), '4');
+  await newPlan(page, 'layout:4');
   await expect(page.locator('#layoutType')).toHaveValue('4');
   await expect(page.getByTestId('insights-count')).toBeVisible();
   await page.getByRole('button', { name: 'Suggestions', exact: true }).click();
@@ -142,8 +142,7 @@ test('showing a suggestion swaps the panel for a focus bar that walks through fi
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('#gFurn .furn').first()).toBeVisible();
-  page.once('dialog', (dialog) => dialog.accept());
-  await choose(page.locator('#homeLayoutType'), '4');
+  await newPlan(page, 'layout:4');
   await expect(page.locator('#layoutType')).toHaveValue('4');
   await page.locator('#insightsToggle').click();
   const panel = page.getByTestId('insights-panel');
