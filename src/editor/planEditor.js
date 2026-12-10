@@ -20,6 +20,14 @@ import { createProjectStore } from '../stores/projectStore.js';
 import { createSelectionManager } from './selectionManager.js';
 import { createSvgRenderer, setSvgLayerMarkup } from './svgRendering.js';
 import {
+  createTextMeasurer,
+  fitFurnitureLabel,
+  layoutDimensionText,
+  mergeShortSegments,
+  placeRoomLabel,
+  roomLabelLines,
+} from './planAnnotations.js';
+import {
   area,
   perim,
   bbox,
@@ -394,6 +402,18 @@ const ui = {
   savedLayers: null,
 };
 let view = { x0: 0, y0: 0, s: 0.06 };
+const PLAN_FONT = "-apple-system,'PingFang SC','Microsoft YaHei',sans-serif";
+const measureText = createTextMeasurer(PLAN_FONT, () =>
+  document.createElement('canvas').getContext('2d'),
+);
+const zoomGate = (size, px = 6.5) => {
+  const min = px / size;
+  return `data-min-zoom="${min.toFixed(5)}"${view.s < min ? ' data-zoom-hidden=""' : ''}`;
+};
+function syncZoomGates() {
+  for (const node of svg.querySelectorAll('[data-min-zoom]'))
+    node.toggleAttribute('data-zoom-hidden', view.s < Number(node.dataset.minZoom));
+}
 const history = createHistoryManager({ limit: 150 });
 const undoStack = history.undoEntries,
   redoStack = history.redoEntries;
@@ -674,11 +694,11 @@ function buildDefs() {
 }
 
 const ST =
-  'stroke="#443f3b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
+  'stroke="#443f3b" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
 const ST_FINE =
-  'stroke="#7d7368" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
+  'stroke="#7d7368" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
 const ST_FAINT =
-  'stroke="#b2a89c" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
+  'stroke="#b2a89c" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
 const rc = (x, y, w, h, f, ex = '') =>
   `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}" fill="${f}" ${ST} ${ex}/>`;
 const ec = (cx, cy, rx, ry, f, ex = '') =>
@@ -735,11 +755,11 @@ function laptopSvg(cx, cy, w = 240, d = 160) {
 }
 
 const HD_ST =
-  'stroke="#43362a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
+  'stroke="#43362a" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
 const HD_FINE =
-  'stroke="#6c5a48" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
+  'stroke="#6c5a48" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
 const HD_FAINT =
-  'stroke="#9c8774" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
+  'stroke="#9c8774" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
 const hdRc = (x, y, w, h, f, ex = '') =>
   `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}" fill="${f}" ${HD_ST} ${ex}/>`;
 const hdEc = (cx, cy, rx, ry, f, ex = '') =>
@@ -1840,20 +1860,18 @@ function defaultFurnSVG(t, w, d, c, f = null) {
     case 'wardrobe': {
       const n = w >= 1500 ? 3 : 2,
         pw = (w - 20) / n;
-      let s = rc(x, y, w, d, '#c8ab8d', 'rx="8"');
-      for (let i = 0; i < n; i++) {
-        const px = x + 10 + i * pw;
-        s +=
-          rc(px, y + 10, pw, d - 20, '#dfcbba', 'rx="4"') +
-          ln(
-            px + pw - 25,
-            y + d / 2 - 40,
-            px + pw - 25,
-            y + d / 2 + 40,
-            'stroke="#6e5d50" stroke-width="2.5"',
-          ) +
-          ln(px + 30, y + 30, px + pw - 30, y + d - 30, ST_FAINT);
-      }
+      const rail = y + d * 0.45,
+        reach = Math.min(190, d * 0.26),
+        front = y + d - Math.min(70, d * 0.12);
+      let s =
+        rc(x, y, w, d, '#c8ab8d', 'rx="8"') +
+        rc(x + 10, y + 10, w - 20, d - 20, '#e4d3c3', 'rx="4"');
+      for (let hx = x + 110; hx <= x + w - 90; hx += 180)
+        s += ln(hx - reach * 0.18, rail - reach, hx + reach * 0.18, rail + reach, ST_FAINT);
+      s +=
+        ln(x + 40, rail, x + w - 40, rail, ST_FINE) + ln(x + 10, front, x + w - 10, front, ST_FINE);
+      for (let i = 1; i < n; i++)
+        s += ln(x + 10 + i * pw, front, x + 10 + i * pw, y + d - 10, ST_FINE);
       return s;
     }
     case 'desk': {
@@ -2270,6 +2288,9 @@ const NOLABEL = [
   'stove',
   'ksink',
   'rug',
+  'counter',
+  'toilet',
+  'bidettoilet',
 ];
 function renderRooms() {
   let s = '';
@@ -2284,24 +2305,46 @@ function renderRooms() {
   setSvgLayerMarkup('#gRooms', s);
 }
 
+function furnitureLabelZone(f) {
+  const { w, d, type } = f,
+    x = -w / 2,
+    y = -d / 2;
+  if (type === 'bed') {
+    const top = w < 1350 ? y + 125 + Math.min(270, d * 0.16) : y + 150 + Math.min(300, d * 0.17);
+    return [x + 30, top, x + w - 30, w < 1350 ? y + d * 0.46 : y + d * 0.58];
+  }
+  if (type === 'sofa') {
+    const arm = Math.min(180, Math.max(110, w * 0.11)),
+      back = Math.min(220, Math.max(140, d * 0.25));
+    return [x + arm + 14, y + back + 10, x + w - arm - 14, y + d - 30];
+  }
+  if (type === 'cornersofa') {
+    const chaise = Math.min(1050, w * 0.38),
+      seat = Math.min(950, d * 0.48);
+    return [x + 190, y + 190, x + w - chaise, y + seat - 10];
+  }
+  if (type === 'table' || type === 'roundtable') {
+    const plant = Math.min(w, d) * 0.16 * 1.25,
+      inset = type === 'roundtable' ? w * 0.2 : w * 0.05 + 24;
+    return [x + inset, plant, x + w - inset, y + d - (type === 'roundtable' ? d * 0.12 : 24)];
+  }
+  if (type === 'desk') return [x + 24, Math.min(220, d * 0.4) / 2 + 10, x + w - 24, y + d - 12];
+  return null;
+}
+
 function furnitureLabel(f) {
   const text = String(nm(f.name) || '').trim();
   if (!text) return '';
-  const turned = Math.abs(((((f.rot || 0) % 180) + 180) % 180) - 90) < 45;
-  const across = (turned ? f.d : f.w) * 0.86,
-    tall = turned ? f.w : f.d;
-  const em = (value) =>
-    [...value].reduce((sum, char) => sum + (/[\u2e80-\uffff]/.test(char) ? 1 : 0.56), 0);
-  let size = Math.min(170, Math.max(80, Math.min(f.w, f.d) * 0.2), tall * 0.42);
-  if (em(text) * size > across) size = Math.max(70, across / em(text));
-  let label = text;
-  if (em(label) * size > across) {
-    while (label.length > 1 && em(label + '…') * size > across) label = label.slice(0, -1);
-    label = label.trimEnd() + '…';
-    if (em(label) < 4) return '';
-  }
-  if (size < 60) return '';
-  return `<text transform="rotate(${-f.rot})" font-size="${Math.round(size)}" text-anchor="middle" dominant-baseline="central" fill="#4a443c" opacity=".8" pointer-events="none">${esc(label)}</text>`;
+  const fit = fitFurnitureLabel({
+    text,
+    w: f.w,
+    d: f.d,
+    rot: f.rot,
+    zone: furnitureLabelZone(f),
+    measure: measureText,
+  });
+  if (!fit) return '';
+  return `<text class="furn-label" translate="no" transform="translate(${Math.round(fit.x)} ${Math.round(fit.y)}) rotate(${-f.rot})" font-size="${fit.size}" text-anchor="middle" dominant-baseline="central" fill="#4a443c" stroke="#fbf9f4" stroke-opacity=".85" stroke-width="${Math.round(fit.size * 0.24)}" stroke-linejoin="round" paint-order="stroke" pointer-events="none" ${zoomGate(fit.size)}>${esc(fit.text)}</text>`;
 }
 
 function renderFurn() {
@@ -2312,7 +2355,7 @@ function renderFurn() {
     .map((f) => {
       const opening = f.type.startsWith('window') || f.type.startsWith('door');
       const label =
-        !opening && Math.min(f.w, f.d) >= 380 && !NOLABEL.includes(f.type) ? furnitureLabel(f) : '';
+        !opening && !NOLABEL.includes(f.type) && !isServicePoint(f) ? furnitureLabel(f) : '';
       const hitArea = opening
         ? `<rect x="${-f.w / 2 - 80}" y="${-f.d / 2 - 80}" width="${f.w + 160}" height="${f.d + 160}" fill="transparent" pointer-events="all"/>`
         : '';
@@ -2357,7 +2400,7 @@ function renderWalls() {
 }
 
 function renderOpenings() {
-  const WS = 'stroke="#4f7394" stroke-width="1" vector-effect="non-scaling-stroke"';
+  const WS = 'stroke="#4f7394" stroke-width="1.25" vector-effect="non-scaling-stroke"';
   let s = '';
   WINS.forEach(([x0, y0, x1, y1], index) => {
     const w = x1 - x0,
@@ -2372,7 +2415,7 @@ function renderOpenings() {
         (t) => (s += `<line x1="${x0 + w * t}" y1="${y0}" x2="${x0 + w * t}" y2="${y1}" ${WS}/>`),
       );
   });
-  const DS = 'stroke="#3d3a34" stroke-width="1" vector-effect="non-scaling-stroke"';
+  const DS = 'stroke="#3d3a34" stroke-width="1.25" vector-effect="non-scaling-stroke"';
   DOORS.forEach((d) => {
     const [hx, hy] = d.h,
       L = d.len,
@@ -2383,8 +2426,8 @@ function renderOpenings() {
       cy = hy + d.c[1] * L;
     const sweep = d.o[0] * d.c[1] - d.o[1] * d.c[0] > 0 ? 1 : 0;
     const col = d.entry ? '#476657' : '#3d3a34';
-    s += `<polygon class="furn cursor-move" data-door="${DOORS.indexOf(d)}" points="${hx},${hy} ${ox},${oy} ${ox + d.c[0] * T},${oy + d.c[1] * T} ${hx + d.c[0] * T},${hy + d.c[1] * T}" fill="#fff" stroke="${col}" stroke-width="${d.entry ? 1.8 : 1}" vector-effect="non-scaling-stroke"/>`;
-    s += `<path d="M${ox} ${oy}A${L} ${L} 0 0 ${sweep} ${cx} ${cy}" fill="none" ${DS} stroke-dasharray="5 3" opacity=".7"/>`;
+    s += `<polygon class="furn cursor-move" data-door="${DOORS.indexOf(d)}" points="${hx},${hy} ${ox},${oy} ${ox + d.c[0] * T},${oy + d.c[1] * T} ${hx + d.c[0] * T},${hy + d.c[1] * T}" fill="#fff" stroke="${col}" stroke-width="${d.entry ? 2 : 1.25}" vector-effect="non-scaling-stroke"/>`;
+    s += `<path d="M${ox} ${oy}A${L} ${L} 0 0 ${sweep} ${cx} ${cy}" fill="none" stroke="#3d3a34" stroke-width="0.85" vector-effect="non-scaling-stroke" stroke-dasharray="5 3" opacity=".75"/>`;
   });
   SLIDES.forEach(({ rect: [x0, y0, x1, y1], v }) => {
     if (v) {
@@ -2403,8 +2446,8 @@ function renderOpenings() {
     const [x0, y0, x1, y1] = entryDoor.rect;
     const cx = (x0 + x1) / 2,
       baseY = Math.max(y0, y1);
-    s += `<g class="entry-mark"><path d="M${cx} ${baseY + 470}V${baseY + 150}M${cx - 120} ${baseY + 280}L${cx} ${baseY + 150}L${cx + 120} ${baseY + 280}" fill="none" stroke="#e8492b" stroke-width="2" vector-effect="non-scaling-stroke"/>
-          <text x="${cx + 170}" y="${baseY + 380}" font-size="170" text-anchor="start" fill="#476657">${tr('ui.entry')}</text></g>`;
+    s += `<g class="entry-mark"><path d="M${cx} ${baseY + 380}V${baseY + 120}M${cx - 100} ${baseY + 220}L${cx} ${baseY + 120}L${cx + 100} ${baseY + 220}" fill="none" stroke="#e8492b" stroke-width="2" vector-effect="non-scaling-stroke"/>
+          <text x="${cx + 150}" y="${baseY + 240}" font-size="150" text-anchor="start" dominant-baseline="central" fill="#476657" stroke="#fbf9f4" stroke-width="30" stroke-linejoin="round" paint-order="stroke">${tr('ui.entry')}</text></g>`;
   }
 
   WINS.forEach((r, i) => {
@@ -2420,25 +2463,123 @@ function renderOpenings() {
   setSvgLayerMarkup('#gOpen', s);
 }
 
+const LABEL_FREE_TYPES = /^(rug|roomzone|balconyutility|balconylounge|balconygarden|window)/;
+const roundedPoly = (poly) => poly.map(([x, y]) => [Math.round(x), Math.round(y)]);
+const boundsOverlap = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+function furnitureFootprint(f) {
+  const swing = f.type === 'dooropen' || f.type === 'doorentry';
+  const top = swing ? Math.min(-f.d / 2, f.d / 2 - f.w) : -f.d / 2;
+  const a = ((f.rot || 0) * Math.PI) / 180,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  return [
+    [-f.w / 2, top],
+    [f.w / 2, top],
+    [f.w / 2, f.d / 2],
+    [-f.w / 2, f.d / 2],
+  ].map(([x, y]) => [f.cx + x * c - y * s, f.cy + x * s + y * c]);
+}
+function roomLabelContext() {
+  const walls = [
+    ...WALLS.filter((_, i) => !state.demolished.includes('w' + i)).map(([x0, y0, x1, y1]) =>
+      R(x0, y0, x1, y1),
+    ),
+    ...joinFootprints(ANGLED_WALLS),
+    ...state.furniture.filter((f) => f.type.startsWith('wall')).map(furnitureFootprint),
+  ].map((poly) => ({ poly: roundedPoly(poly), bounds: bbox(poly) }));
+  const obstacles = [
+    ...state.furniture
+      .filter(
+        (f) =>
+          !f.type.startsWith('wall') &&
+          !LABEL_FREE_TYPES.test(f.type) &&
+          !isServicePoint(f) &&
+          f.w > 0 &&
+          f.d > 0,
+      )
+      .map((f) => ({ poly: roundedPoly(furnitureFootprint(f)), weight: 1 })),
+    ...state.furniture
+      .filter((f) => f.type === 'rug' && f.w > 0 && f.d > 0)
+      .map((f) => ({ poly: roundedPoly(furnitureFootprint(f)), weight: 0.25 })),
+    ...DOORS.map((d) => {
+      const [hx, hy] = d.h,
+        L = d.len,
+        k = L * Math.SQRT1_2;
+      return {
+        poly: roundedPoly([
+          [hx, hy],
+          [hx + d.o[0] * L, hy + d.o[1] * L],
+          [hx + (d.o[0] + d.c[0]) * k, hy + (d.o[1] + d.c[1]) * k],
+          [hx + d.c[0] * L, hy + d.c[1] * L],
+        ]),
+        weight: 0.8,
+      };
+    }),
+  ].map((o) => ({ ...o, bounds: bbox(o.poly) }));
+  return { walls, obstacles };
+}
+const roomLabelCache = new Map();
+function roomLabelPlacement(r, context) {
+  const name = String(nm(state.rooms[r.id]?.name ?? r.name) || '').trim(),
+    areaText = areaUnit(area(r.poly)),
+    box = bbox(r.poly),
+    size = area(r.poly);
+  const blocked = [
+    ...context.walls.filter((w) => boundsOverlap(w.bounds, box)).map((w) => w.poly),
+    ...ROOMS.filter(
+      (o) =>
+        o !== r &&
+        o.poly?.length > 2 &&
+        boundsOverlap(bbox(o.poly), box) &&
+        (area(o.poly) < size || (area(o.poly) === size && ROOMS.indexOf(o) > ROOMS.indexOf(r))),
+    ).map((o) => roundedPoly(o.poly)),
+  ];
+  const obstacles = context.obstacles.filter((o) => boundsOverlap(o.bounds, box));
+  const key = JSON.stringify([
+    name,
+    areaText,
+    roundedPoly(r.poly),
+    blocked,
+    obstacles.map((o) => [o.poly, o.weight]),
+  ]);
+  if (roomLabelCache.has(key)) return roomLabelCache.get(key);
+  const placement = placeRoomLabel({
+    poly: r.poly,
+    name,
+    area: areaText,
+    blocked,
+    obstacles,
+    measure: measureText,
+  });
+  if (roomLabelCache.size > 400) roomLabelCache.clear();
+  roomLabelCache.set(key, placement);
+  return placement;
+}
 function renderLabels() {
   const g = $('#gLabels');
   g.setAttribute('display', ui.layers.labels ? 'inline' : 'none');
-  g.innerHTML = ROOMS.filter((r) => r.at)
+  const context = roomLabelContext();
+  const markup = ROOMS.filter((r) => r.at && r.poly?.length > 2)
     .map((r) => {
-      const [x, y] = r.at,
-        halo = 'stroke="#fbf9f4" stroke-width="45" paint-order="stroke" stroke-linejoin="round"';
-      return `<text x="${x}" y="${y}" font-size="250" font-weight="600" text-anchor="middle" fill="#2b2824" ${halo}>${esc(nm(state.rooms[r.id].name))}</text>
-      <text x="${x}" y="${y + 260}" font-size="175" text-anchor="middle" fill="#7d7366" ${halo}>${areaUnit(area(r.poly))}</text>`;
+      const placement = roomLabelPlacement(r, context);
+      if (!placement) return '';
+      return roomLabelLines(placement)
+        .map(
+          (line) =>
+            `<text x="${Math.round(line.x)}" y="${Math.round(line.y)}" font-size="${line.size}"${line.name ? ' font-weight="600"' : ''} text-anchor="middle" dominant-baseline="central" translate="no" fill="${line.name ? '#2b2824' : '#6f665a'}" stroke="#fbf9f4" stroke-width="${Math.round(line.size * 0.2)}" stroke-linejoin="round" paint-order="stroke">${esc(line.text)}</text>`,
+        )
+        .join('');
     })
     .join('');
+  setSvgLayerMarkup(g, markup);
 }
 
 function renderDims() {
-  const DC = '#7d7160',
-    LS = `stroke="${DC}" stroke-width="1" vector-effect="non-scaling-stroke"`,
-    TK = `stroke="${DC}" stroke-width="2" vector-effect="non-scaling-stroke"`;
-  const txt = (x, y, v, rot) =>
-    `<text x="${x}" y="${y}" font-size="${v < 400 ? 140 : 200}" text-anchor="middle" fill="${DC}" ${rot ? `transform="rotate(-90 ${x} ${y})"` : ''}>${v}</text>`;
+  const DC = '#6f6556',
+    LS = `stroke="${DC}" stroke-width="0.75" vector-effect="non-scaling-stroke"`,
+    TK = `stroke="${DC}" stroke-width="1.6" vector-effect="non-scaling-stroke"`;
+  const txt = (x, y, label, rot) =>
+    `<text x="${Math.round(x)}" y="${Math.round(y)}" font-size="${label.size}" text-anchor="middle" fill="${DC}" ${rot ? `transform="rotate(-90 ${Math.round(x)} ${Math.round(y)})"` : ''}${label.row ? ` ${zoomGate(label.size, 5.5)}` : ''}>${label.text}</text>`;
   const chain = (horiz, at, start, segs) => {
     const pts = [start];
     segs.forEach((v) => pts.push(pts[pts.length - 1] + v));
@@ -2452,14 +2593,14 @@ function renderDims() {
           : `<line x1="${at - 170}" y1="${p}" x2="${at + 170}" y2="${p}" ${LS}/><line x1="${at - 80}" y1="${p + 80}" x2="${at + 80}" y2="${p - 80}" ${TK}/>`),
     );
 
-    let lastEnd = -Infinity;
-    segs.forEach((v, i) => {
-      const mid = (pts[i] + pts[i + 1]) / 2,
-        labelSize = Math.max(230, String(Math.round(v)).length * 115 + 80);
-      if (mid - labelSize / 2 <= lastEnd + 35) return;
-      lastEnd = mid + labelSize / 2;
-      s += horiz ? txt(mid, at - 70, v) : txt(at - 70, mid, v, true);
-    });
+    for (const label of layoutDimensionText(pts, {
+      measure: measureText,
+      size: 180,
+      minSize: 130,
+    })) {
+      const offset = label.row ? 70 + label.size * 0.74 : -70;
+      s += horiz ? txt(label.mid, at + offset, label) : txt(at + offset, label.mid, label, true);
+    }
     return s;
   };
   const g = $('#gDims');
@@ -2509,7 +2650,7 @@ function renderDims() {
       )
       .flatMap((w) => (horiz ? [w[0], w[2]] : [w[1], w[3]]))
       .filter((v) => v > start && v < end);
-    const pts = uniqueSorted([start, ...edges, end]);
+    const pts = mergeShortSegments(uniqueSorted([start, ...edges, end]), 30);
     return pts.slice(1).map((v, i) => v - pts[i]);
   };
   const topSegments = segmentOnSide('top');
@@ -2547,10 +2688,13 @@ function renderMeasure() {
       ny = ((b.x - a.x) / L) * 5 * k;
     const col = tmp ? '#c23a1f' : '#e8492b',
       S = `stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"`;
+    const label = `${tmp ? Math.round(L) : (item?.label ?? Math.round(L))} mm`,
+      width = measureText(label, fs, 600),
+      along = width + 12 * k > L ? L / 2 + width / 2 + 8 * k : 0;
     return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" ${S}/>
       <line x1="${a.x - nx}" y1="${a.y - ny}" x2="${a.x + nx}" y2="${a.y + ny}" ${S}/><line x1="${b.x - nx}" y1="${b.y - ny}" x2="${b.x + nx}" y2="${b.y + ny}" ${S}/>
-      <text x="${mx}" y="${my - 5 * k}" font-size="${fs}" text-anchor="middle" fill="${col}" font-weight="600" transform="rotate(${ang} ${mx} ${my})"
-        stroke="#fff" stroke-width="${3.5 * k}" paint-order="stroke">${tmp ? Math.round(L) : (item?.label ?? Math.round(L))} mm</text>`;
+      <text x="${mx + along}" y="${my - 5 * k}" font-size="${fs}" text-anchor="middle" fill="${col}" font-weight="600" transform="rotate(${ang} ${mx} ${my})"
+        stroke="#fff" stroke-width="${3.5 * k}" stroke-linejoin="round" paint-order="stroke">${label}</text>`;
   };
   let s = state.measures.map((m) => one(m.a, m.b, false, m)).join('');
   if (ui.mA && ui.mCur) s += one(ui.mA, ui.mCur, true);
@@ -3752,6 +3896,7 @@ function applyView() {
   const nice = [100, 200, 500, 1000, 2000, 5000].find((v) => v * view.s >= 60) || 5000;
   $('#sbBar').style.width = nice * view.s + 'px';
   $('#sbText').textContent = nice >= 1000 ? `${nice / 1000} m` : `${nice} mm`;
+  syncZoomGates();
   renderSel();
   renderMeasure();
 }
@@ -5077,6 +5222,9 @@ function exportPlanPNG(construction = false) {
   clone.setAttribute('width', W);
   clone.setAttribute('height', H);
   clone.querySelector('#gSel').innerHTML = '';
+  clone
+    .querySelectorAll('[data-zoom-hidden]')
+    .forEach((node) => node.removeAttribute('data-zoom-hidden'));
   if (construction) {
     clone.querySelector('#gFurn').innerHTML = '';
     clone.querySelector('#gDims').setAttribute('display', 'inline');

@@ -16,10 +16,10 @@ export function expandedPlanSymbol(type, w, d, color, handDrawn = false) {
     stroke = Math.max(5, Math.min(w, d) * 0.012),
     inset = Math.min(w, d) * 0.08;
   const rect = (rx, ry, rw, rh, fill = color) =>
-    `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="${Math.min(18, rw * 0.04)}" fill="${fill}" stroke="#59665c" stroke-width="${stroke}"/>`;
+    `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="${Math.min(18, rw * 0.04)}" fill="${fill}" stroke="#59665c" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
   let details = '';
   if (['freezer', 'microwave', 'oven', 'uppercabinet', 'basecabinet', 'tallcabinet'].includes(type))
-    details = `<path d="M${x + inset} ${d / 2 - inset}H${w / 2 - inset}" stroke="#59665c" stroke-width="${stroke * 2}"/>`;
+    details = `<path d="M${x + inset} ${d / 2 - inset}H${w / 2 - inset}" stroke="#59665c" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
   if (type === 'chestfreezer')
     details =
       rect(x + inset, y + inset, w - inset * 2, d - inset * 2) +
@@ -27,9 +27,9 @@ export function expandedPlanSymbol(type, w, d, color, handDrawn = false) {
   if (type === 'cooktop')
     for (const px of [-w * 0.25, w * 0.25])
       for (const py of [-d * 0.24, d * 0.24])
-        details += `<circle cx="${px}" cy="${py}" r="${Math.min(w * 0.15, d * 0.17)}" fill="none" stroke="#9ca89f" stroke-width="${stroke}"/>`;
+        details += `<circle cx="${px}" cy="${py}" r="${Math.min(w * 0.15, d * 0.17)}" fill="none" stroke="#9ca89f" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
   if (type === 'laundrytower')
-    details = `<circle cx="0" cy="0" r="${Math.min(w, d) * 0.3}" fill="none" stroke="#59665c" stroke-width="${stroke * 2}"/><path d="M${x} ${y + d * 0.15}H${w / 2}" stroke="#59665c" stroke-width="${stroke}"/>`;
+    details = `<circle cx="0" cy="0" r="${Math.min(w, d) * 0.3}" fill="none" stroke="#59665c" stroke-width="1.6" vector-effect="non-scaling-stroke"/><path d="M${x} ${y + d * 0.15}H${w / 2}" stroke="#59665c" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
   if (['console', 'shelfunit'].includes(type))
     for (const px of [x + inset, w / 2 - inset])
       for (const py of [y + inset, d / 2 - inset])
@@ -38,7 +38,7 @@ export function expandedPlanSymbol(type, w, d, color, handDrawn = false) {
   if (type === 'showertray')
     details =
       rect(x + inset, y + inset, w - inset * 2, d - inset * 2, '#eeefea') +
-      `<path d="M${-w * 0.1} ${-d * 0.3}H${w * 0.1}" stroke="#59665c" stroke-width="${stroke * 2}"/>`;
+      `<path d="M${-w * 0.1} ${-d * 0.3}H${w * 0.1}" stroke="#59665c" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
   return rect(x, y, w, d) + details;
 }
 
@@ -49,13 +49,12 @@ export function texturedPlanSymbol(type, w, d, color, f) {
       (item) => item.id === f.catalogItemId && item.type === type && item.representation === 'mesh',
     );
   if (!variant) return null;
-  const line = Math.max(5, Math.min(w, d) * 0.012),
-    x = -w / 2,
+  const x = -w / 2,
     y = -d / 2;
   const rectangle = (rx, ry, rw, rh) =>
-    `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="12" fill="${color}" stroke="#59665c" stroke-width="${line}"/>`;
+    `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="12" fill="${color}" stroke="#59665c" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
   const ellipse = (rx, ry, rw, rh) =>
-    `<ellipse cx="${rx}" cy="${ry}" rx="${rw}" ry="${rh}" fill="${color}" stroke="#59665c" stroke-width="${line}"/>`;
+    `<ellipse cx="${rx}" cy="${ry}" rx="${rw}" ry="${rh}" fill="${color}" stroke="#59665c" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
   const footprint = rectangle(x, y, w, d);
   if (type === 'roundtable') return ellipse(0, 0, w / 2, d / 2);
   if (type === 'barstool' || variant.modelKey === 'planter_box_01')
@@ -63,7 +62,7 @@ export function texturedPlanSymbol(type, w, d, color, f) {
   if (type === 'plant')
     return (
       ellipse(0, 0, w * 0.3, d * 0.3) +
-      `<path d="M0 ${y}Q${w * 0.4} 0 0 ${d / 2}Q${-w * 0.4} 0 0 ${y}M${x} 0Q0 ${-d * 0.4} ${w / 2} 0Q0 ${d * 0.4} ${x} 0" fill="${color}" stroke="#59665c" stroke-width="${line}"/>`
+      `<path d="M0 ${y}Q${w * 0.4} 0 0 ${d / 2}Q${-w * 0.4} 0 0 ${y}M${x} 0Q0 ${-d * 0.4} ${w / 2} 0Q0 ${d * 0.4} ${x} 0" fill="${color}" stroke="#59665c" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`
     );
   if (type === 'floorlamp') return ellipse(0, 0, w / 2, d / 2) + ellipse(0, 0, w * 0.14, d * 0.14);
   if (
@@ -72,7 +71,7 @@ export function texturedPlanSymbol(type, w, d, color, f) {
   )
     return (
       footprint +
-      `<path d="M${x + w * 0.08} ${d * 0.38}H${w * 0.42}M0 ${d * 0.3}V${d / 2}" fill="none" stroke="#59665c" stroke-width="${line}"/>`
+      `<path d="M${x + w * 0.08} ${d * 0.38}H${w * 0.42}M0 ${d * 0.3}V${d / 2}" fill="none" stroke="#59665c" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`
     );
   if (['table', 'sidetable', 'desk', 'bookshelf'].includes(type))
     return (
@@ -104,7 +103,7 @@ export function texturedPlanSymbol(type, w, d, color, f) {
     return (
       footprint +
       rectangle(x + w * 0.08, y + d * 0.18, w * 0.84, d * 0.72) +
-      `<path d="M0 ${y + d * 0.18}V${y + d * 0.9}" stroke="#59665c" stroke-width="${line}"/>`
+      `<path d="M0 ${y + d * 0.18}V${y + d * 0.9}" stroke="#59665c" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`
     );
   return footprint;
 }

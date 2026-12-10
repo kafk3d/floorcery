@@ -3,11 +3,11 @@ export function leisurePlanSymbol(type, w, d, color, handDrawn = false) {
     paper = handDrawn ? '#fcf9f2' : '#eeefea',
     line = Math.max(5, Math.min(w, d) * 0.012);
   const rect = (x, y, a, b, fill = color) =>
-    `<rect x="${x * w}" y="${y * d}" width="${a * w}" height="${b * d}" rx="${line}" fill="${fill}" stroke="${ink}" stroke-width="${line}"/>`;
+    `<rect x="${x * w}" y="${y * d}" width="${a * w}" height="${b * d}" rx="${line}" fill="${fill}" stroke="${ink}" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
   const ellipse = (x, y, a, b, fill = paper) =>
-    `<ellipse cx="${x * w}" cy="${y * d}" rx="${a * w}" ry="${b * d}" fill="${fill}" stroke="${ink}" stroke-width="${line}"/>`;
+    `<ellipse cx="${x * w}" cy="${y * d}" rx="${a * w}" ry="${b * d}" fill="${fill}" stroke="${ink}" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
   const path = (points, fill = 'none') =>
-    `<path d="${points}" fill="${fill}" stroke="${ink}" stroke-width="${line}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    `<path d="${points}" fill="${fill}" stroke="${ink}" stroke-width="0.9" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`;
   const keys = (y, depth) => {
     let symbol = rect(-0.45, y, 0.9, depth, paper);
     for (let i = 1; i < 22; i++) {

@@ -3,11 +3,11 @@ export function everydayPlanSymbol(type, w, d, color, handDrawn = false) {
     paper = handDrawn ? '#fcf9f2' : '#eeefea',
     line = Math.max(3, Math.min(w, d) * 0.012);
   const rect = (x, y, a, b, fill = color) =>
-    `<rect x="${x * w}" y="${y * d}" width="${a * w}" height="${b * d}" rx="${line}" fill="${fill}" stroke="${ink}" stroke-width="${line}"/>`;
+    `<rect x="${x * w}" y="${y * d}" width="${a * w}" height="${b * d}" rx="${line}" fill="${fill}" stroke="${ink}" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
   const ellipse = (x, y, a, b, fill = paper) =>
-    `<ellipse cx="${x * w}" cy="${y * d}" rx="${a * w}" ry="${b * d}" fill="${fill}" stroke="${ink}" stroke-width="${line}"/>`;
+    `<ellipse cx="${x * w}" cy="${y * d}" rx="${a * w}" ry="${b * d}" fill="${fill}" stroke="${ink}" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
   const path = (points, fill = 'none') =>
-    `<path d="${points.map(([x, y], i) => `${i ? 'L' : 'M'}${x * w} ${y * d}`).join(' ')}" fill="${fill}" stroke="${ink}" stroke-width="${line}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    `<path d="${points.map(([x, y], i) => `${i ? 'L' : 'M'}${x * w} ${y * d}`).join(' ')}" fill="${fill}" stroke="${ink}" stroke-width="0.9" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`;
   const slats = (count, x, y, a, b) =>
     Array.from({ length: count }, (_, i) =>
       path([

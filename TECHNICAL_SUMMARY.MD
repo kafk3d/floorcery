@@ -64,7 +64,7 @@
 - src/insights/proposalSummary.js: summarizeOperations for proposal cards
 - src/insights/: insightEngine.js (collectInsights, summarizeInsights), context.js (shared geometry context, findNudge, moveFix, finding ids), geometry.js, roomUse.js (inferRoomUse), roomUses.js (enum leaf), rulePack.js (thresholds, companion/fixed types), rules/{layout,access,kitchen,bathroom,bedroom,estimate}.js
 - src/components/: Vue UI (EditorToolbar, FurnitureLibrary, PropertiesPanel, EditorStatusBar, CollapsiblePanel, PanelResize, MenuPopover, GuidedHelp, DesignStudio, UnderlayManager, PrintPreview, EstimatePanel, SunStudy, HouseSettings, PaintPalette, RoomLayoutPicker, RotateFurnitureDialog, AgentConnection, InsightsPanel (suggestions + proposal inbox, bottom sheet on narrow stages), InsightsFocusBar (Show → compact navigator; host.focus with inset + highlight ring), InsightsAssistant (host-replaceable slot; public = MCP hint), EditorTooltips, BrandLogo, AppIcon, ToolButton, ui.js)
-- src/editor/: planEditor.js (5.5k LOC legacy core: state, tools, SVG plan, persistence wiring, exports globals), editorApi.js (agent/declarative API + zod schemas), commandSystem.js (transaction boundary), historyManager.js (undo/redo), projectGeometry.js (floor plan schema + geometry ops), planDiagnostics.js, planMetrics.js, pointerController.js, selectionManager.js, svgRendering.js
+- src/editor/: planEditor.js (5.5k LOC legacy core: state, tools, SVG plan, persistence wiring, exports globals), editorApi.js (agent/declarative API + zod schemas), commandSystem.js (transaction boundary), historyManager.js (undo/redo), projectGeometry.js (floor plan schema + geometry ops), planDiagnostics.js, planMetrics.js, planAnnotations.js (pure label placement: polylabel room labels, furniture label fit, dimension text layout, cached measureText), pointerController.js, selectionManager.js, svgRendering.js
 - src/scenes/threeScene.js: 5.1k LOC Three.js renderer, walkthrough, transforms, furniture meshes, preview models
 - src/architecture/core/: geometry, wallEngine, cornerEngine, junctionEngine, openingPlacement, windowSpec, projectHeights; adapters/legacyLayoutAdapter.js
 - src/furniture/core/: alignmentEngine, collisionEngine, groupEngine, snapEngine
@@ -101,6 +101,7 @@
 - editorApi: no Vue/DOM/Three deps; prepareBatch never mutates input; validateProject bounds imports, keeps legacy extensions (passthrough)
 - editorHost: getEditorHost() for trusted in-app code (snapshots, validated replace, capture, view); no network exposure
 - lazy: active locale only; Three.js, model manager, furniture previews on demand; 3D loop skips idle frames; respects reduced motion
+- plan annotations (docs/ARCHITECTURE.md "Plan annotations"): room labels at the pole of inaccessibility of room minus walls/smaller rooms, scored against furniture and door swings, shrink/wrap/drop area; furniture labels horizontal, fit to a per-type zone or hidden; dimension text merges <30 mm slivers, moves non-fitting text across the line or skips it; data-min-zoom gates toggled in applyView; mm sizes shared with Print view and buildPrintSheet; plan text uses translate="no"
 - CollapsiblePanel: narrow rail when collapsed; Floating UI flyouts; Teleport preserves bindings/IDs
 - legacy markup: semantic classes/IDs are behavior hooks, not style selectors
 - suggestions: deterministic insight engine recomputed after edits (200ms debounce) -> InsightsPanel; fix = apply_batch ops; badge = warnings + pending proposals; nothing auto-opens
@@ -154,7 +155,7 @@
 
 ## TESTING
 
-- unit (tests/*.test.js): geometry, walls/junctions/corners, angled walls, openings, window spec, furniture align/collision/group/snap/spec, history, command drag transactions, editor API, agent bridge auth/routing, project validation, backups, catalog/quote, library search/expansion, open pack, product references, diagnostics, print sheet, solar position, auto/area scale, auto trace, layout switch regression, design studio
+- unit (tests/*.test.js): geometry, walls/junctions/corners, angled walls, openings, window spec, furniture align/collision/group/snap/spec, history, command drag transactions, editor API, agent bridge auth/routing, project validation, backups, catalog/quote, library search/expansion, open pack, product references, diagnostics, print sheet, plan annotations, solar position, auto/area scale, auto trace, layout switch regression, design studio
 - e2e (tests/browser): editor load, furniture search, panel sizing, locales, compact rail flyouts, touch, mobile bounds, real stdio MCP client editing live tab + capture + undo + reload persistence
 - insights: tests/insights.test.js (rules, fixes resolve findings, companions, dismissals, room use, preset id stability, default preset 0 warnings); tests/editor-api.test.js (proposal lifecycle, limit, stale, room use); tests/browser/insights.spec.js (apply+undo fix, dismissal persists reload, MCP proposal approved in UI)
 - i18n checks: key parity, localized content, English regression, zh-TW

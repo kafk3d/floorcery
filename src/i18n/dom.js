@@ -6,7 +6,7 @@ let working = false;
 const VUE_UI =
   '.office-ribbon, .ribbon, .admin-page, .login-page, .help-overlay, .guided-help, .guide-modal';
 function isVueManaged(el) {
-  return Boolean(el?.closest?.(VUE_UI));
+  return Boolean(el?.closest?.(VUE_UI) || el?.closest?.('[translate="no"]'));
 }
 function translateText(original) {
   const m = /^(\s*)(.*?)(\s*)$/s.exec(original || '');
