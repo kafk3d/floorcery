@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { choose } from './selectMenu.js';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -33,7 +34,7 @@ test('service points come from the library and print on their own schedule sheet
   });
   await page.keyboard.press('ControlOrMeta+p');
   const dialog = page.getByRole('dialog', { name: 'Print plan' });
-  await dialog.getByTestId('print-phase').selectOption('services');
+  await choose(dialog.getByTestId('print-phase'), 'services');
   const sheet = dialog.locator('[data-print-sheet]');
   await expect(sheet.locator('.service-point')).toHaveCount(3);
   await expect(sheet).toContainText('Points schedule');

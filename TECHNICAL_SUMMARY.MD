@@ -44,14 +44,14 @@
 - icons: Lucide via src/components/AppIcon.vue; buttons via ToolButton.vue; shared class helpers src/components/ui.js
 - ui system: ui.js `layer` tokens + `data-layer` (canvas < panel < sidebar < header < popover < guide < dialog < tooltip < toast); Studio/Suggestions/focus bar teleport into #stage (`@container/stage` queries); sidebarState.claimSurface = one overlay at a time (always for studio/insights, ≤1100px for sidebars/flyouts); toolbar self-measures and collapses via header `data-collapse` tokens (subtitle → secondary/More → brand → agents → file → view → redo → agentsMenu), ToolButton/MenuPopover `collapse` prop; inset keyboard-only focus ring; truncated buttons get tooltips; never wrap labels
 - layout QA: scripts/layout-audit.mjs (npm run audit:layout -- --url=…) runs tests/browser/layoutChecks.js over 20 locales × 6 widths × 6 states; tests/browser/layout.spec.js is the CI subset
-- palette: charcoal + sage; subtle gradients; preserve dotted plan canvas
+- palette: charcoal + orange-red accent shared with the website (selection, focus, links, active); sage = second accent for positive states only; red = demolition/destructive; subtle gradients; preserve dotted plan canvas
 - preserve: upstream MIT attribution, project JSON compat, legacy storage keys, undo behavior, user work
 - agent writes: validated command boundary + explicit sessionId; never expose eval/file access/arbitrary model URLs via bridge
 - never commit .floorcery/, .env*, credentials, test output
 
 ## THEME_TOKENS (src/styles/floorcery.css)
 
-- studio-50 #f0f5f2, studio-100 #dfeae3, studio-600 #476657, studio-700 #344e41 (sage)
+- accent-50 #fdf1ec, accent-100 #f8cfc4, accent-600 #e8492b, accent-700 #c23a1f; sage-50 #f0f5f2, sage-100 #dfeae3, sage-600 #476657, sage-700 #344e41
 - canvas #f6f5f2, paper #fff, sheet #faf9f6, ink #18181b, graphite #3f3f46, line #e7e5e0, rule #d6d3cc, mute #6b6a64, faint #a19f97
 - font-sans Geist Variable; font-mono Geist Mono Variable; shadow-float
 

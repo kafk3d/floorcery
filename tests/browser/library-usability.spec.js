@@ -1,10 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { choose } from './selectMenu.js';
 import { LIB } from '../../src/data/catalog.js';
 import { catalog } from '../../src/services/catalogIndex.js';
 
 const favoritesKey = 'floorplan:library-favorites:v1',
   recentKey = 'floorplan:library-recent:v1';
 const firstItems = LIB[0].items.slice(0, 3);
+const openGroup = (page, group) => page.locator(`#lib [data-group="${group}"] > summary`).click();
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -17,6 +19,8 @@ test('favorites toggle by keyboard without placing and persist by stable ID acro
   page,
 }) => {
   await page.goto('/');
+  await expect(page.locator('#lib > .lib-accordion[open]')).toHaveCount(0);
+  await openGroup(page, 0);
   const card = page.locator('#lib [data-group="0"] .item').first(),
     star = card.locator('.favorite-btn');
   await expect(card).toBeVisible();
@@ -33,7 +37,8 @@ test('favorites toggle by keyboard without placing and persist by stable ID acro
   await expect(favorites).not.toHaveAttribute('open');
   await expect(page.locator('#lib [data-group="0"]')).toHaveAttribute('open');
   await page.reload();
-  await expect(favorites).toHaveAttribute('open');
+  await expect(favorites).not.toHaveAttribute('open');
+  await openGroup(page, -1);
   await expect(favorites.locator('.favorite-btn')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#lib .lib-accordion').first()).toHaveAttribute('data-group', '-1');
   await favorites.locator('.favorite-btn').focus();
@@ -55,6 +60,7 @@ test('large favorites collections page lazily and preserve closed accordions thr
   await page.goto('/');
   const favorites = page.locator('#lib [data-group="-1"]'),
     cards = favorites.locator('.item');
+  await openGroup(page, -1);
   await expect.poll(() => cards.count()).toBeGreaterThanOrEqual(48);
   expect(await cards.count()).toBeLessThan(ids.length);
   await expect
@@ -78,6 +84,7 @@ test('recent placements include click, keyboard and drag with unique newest IDs 
   page,
 }) => {
   await page.goto('/');
+  await openGroup(page, 0);
   const bedroom = page.locator('#lib [data-group="0"]');
   await bedroom.locator('.item').nth(0).click();
   await expect(page.locator('#lib [data-group="-2"] .lib-accordion-count')).toHaveText('1');
@@ -99,6 +106,7 @@ test('recent placements include click, keyboard and drag with unique newest IDs 
     expected,
   );
   await page.reload();
+  await openGroup(page, -2);
   await expect(page.locator('#lib [data-group="-2"] .item')).toHaveCount(3);
 });
 
@@ -114,7 +122,7 @@ test('fit limits allow rotation and combine with brand and article search, count
   await page
     .getByRole('spinbutton', { name: 'Max depth (mm)', exact: true })
     .fill(String(product.w));
-  await page.getByRole('combobox', { name: 'Brand / source', exact: true }).selectOption('IKEA');
+  await choose(page.getByRole('combobox', { name: 'Brand / source', exact: true }), 'IKEA');
   await page
     .getByRole('searchbox', { name: 'Search furniture', exact: true })
     .fill(product.product.articleNumber.replaceAll('.', '-'));
@@ -133,13 +141,14 @@ test('fit limits allow rotation and combine with brand and article search, count
   ).toBeVisible();
   await page.getByRole('spinbutton', { name: 'Max width (mm)', exact: true }).clear();
   await page.getByRole('spinbutton', { name: 'Max depth (mm)', exact: true }).clear();
-  await page.getByRole('combobox', { name: 'Brand / source', exact: true }).selectOption('generic');
+  await choose(page.getByRole('combobox', { name: 'Brand / source', exact: true }), 'generic');
   await expect(page.locator('#lib .lib-accordion[data-brand]:not([hidden])')).toHaveCount(0);
   await expect(page.locator('#lib .item:visible').first()).toBeVisible();
 });
 
 test('personal groups work in the collapsed flyout with star and clock icons', async ({ page }) => {
   await page.goto('/');
+  await openGroup(page, 0);
   await page.locator('#lib [data-group="0"] .favorite-btn').first().click();
   await page.locator('#lib [data-group="0"] .item').nth(1).click();
   const library = page.locator('aside.lib');
@@ -171,7 +180,7 @@ test('unknown stored IDs are skipped and recent IDs remain capped at twelve', as
     { favoritesKey, recentKey, ids },
   );
   await page.goto('/');
-  await expect(page.locator('#lib [data-group="-1"] .item')).toHaveCount(1);
+  await expect(page.locator('#lib [data-group="-1"] .lib-accordion-count')).toHaveText('1');
   await expect(page.locator('#lib [data-group="-2"] .lib-accordion-count')).toHaveText('11');
   await page.locator('#lib [data-group="0"] > summary').click();
   await page.locator('#lib [data-group="0"] .item').nth(13).click();
@@ -195,6 +204,7 @@ test('unavailable browser storage does not prevent favorites or placement', asyn
     };
   });
   await page.goto('/');
+  await openGroup(page, 0);
   await page.locator('#lib [data-group="0"] .favorite-btn').first().click();
   await expect(page.locator('#lib [data-group="-1"] .lib-accordion-count')).toHaveText('1');
   await page.locator('#lib [data-group="0"] .item').first().click();
@@ -204,8 +214,7 @@ test('unavailable browser storage does not prevent favorites or placement', asyn
 test('library categories open one at a time except while searching', async ({ page }) => {
   await page.goto('/');
   const groups = page.locator('#lib > .lib-accordion');
-  await expect(groups.first()).toHaveAttribute('open', '');
-  await expect(page.locator('#lib > .lib-accordion[open]')).toHaveCount(1);
+  await expect(page.locator('#lib > .lib-accordion[open]')).toHaveCount(0);
   await groups.nth(1).locator('summary').click();
   await groups.nth(2).locator('summary').click();
   await expect(page.locator('#lib > .lib-accordion[open]')).toHaveCount(1);

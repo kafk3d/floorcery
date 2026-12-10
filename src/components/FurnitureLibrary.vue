@@ -29,7 +29,7 @@
     <template #default="{ floating }">
       <label
         v-show="!floating"
-        class="library-search relative mx-3 mt-3 mb-2 flex items-center [&_.app-icon]:pointer-events-none [&_.app-icon]:absolute [&_.app-icon]:left-2.5 [&_.app-icon]:text-faint [&_input]:h-8 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-sheet [&_input]:pr-3 [&_input]:pl-8 [&_input]:text-[13px] [&_input]:transition-colors [&_input]:outline-none [&_input]:placeholder:text-faint [&_input:focus]:border-studio-600 [&_input:focus]:bg-paper [&_input:focus]:ring-2 [&_input:focus]:ring-studio-600/15"
+        class="library-search relative mx-3 mt-3 mb-2 flex items-center [&_.app-icon]:pointer-events-none [&_.app-icon]:absolute [&_.app-icon]:left-2.5 [&_.app-icon]:text-faint [&_input]:h-8 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-sheet [&_input]:pr-3 [&_input]:pl-8 [&_input]:text-[13px] [&_input]:transition-colors [&_input]:outline-none [&_input]:placeholder:text-faint [&_input:focus]:border-accent-600 [&_input:focus]:bg-paper [&_input:focus]:ring-2 [&_input:focus]:ring-accent-600/15"
       >
         <AppIcon
           name="search"
@@ -50,28 +50,25 @@
           <ToolButton
             icon="ruler"
             class="min-w-0 flex-1 justify-start! px-2! [&_.ribbon-button-text]:truncate [&_.ribbon-button-text]:text-[11px]"
-            :class="(maxWidth || maxDepth) && 'border-studio-600! bg-studio-50! text-studio-700!'"
+            :class="(maxWidth || maxDepth) && 'border-accent-600! bg-accent-50! text-accent-700!'"
             :aria-expanded="fitOpen"
             aria-controls="library-fit"
             @click="fitOpen = !fitOpen"
           >
             {{ $t('ui.catalog.fit') }}
           </ToolButton>
-          <select
+          <SelectMenu
             v-model="source"
-            :aria-label="$t('ui.catalog.source')"
-            class="h-8 w-28 min-w-0 truncate rounded-lg border border-line bg-sheet ps-2 pe-6 text-[11px] text-graphite outline-none focus:border-studio-600 focus:ring-2 focus:ring-studio-600/15"
-          >
-            <option value="">{{ $t('ui.catalog.source.all') }}</option>
-            <option value="generic">{{ $t('ui.catalog.source.generic') }}</option>
-            <option
-              v-for="brand in brands"
-              :key="brand"
-              :value="brand"
-            >
-              {{ brand }}
-            </option>
-          </select>
+            variant="compact"
+            placement="bottom-end"
+            trigger-class="w-32 bg-sheet! text-[11.5px]!"
+            :label="$t('ui.catalog.source')"
+            :options="[
+              { value: '', label: $t('ui.catalog.source.all') },
+              { value: 'generic', label: $t('ui.catalog.source.generic') },
+              ...brands.map((brand) => ({ value: brand, label: brand })),
+            ]"
+          />
         </div>
         <div
           v-show="fitOpen"
@@ -87,7 +84,7 @@
               step="any"
               inputmode="decimal"
               :aria-label="$t('ui.catalog.fit.width')"
-              class="mt-1 h-8 w-full min-w-0 rounded-lg border border-line bg-sheet px-2 font-mono text-[12px] text-ink outline-none focus:border-studio-600 focus:ring-2 focus:ring-studio-600/15"
+              class="mt-1 h-8 w-full min-w-0 rounded-lg border border-line bg-sheet px-2 font-mono text-[12px] text-ink outline-none focus:border-accent-600 focus:ring-2 focus:ring-accent-600/15"
             />
           </label>
           <label class="min-w-0 text-[10px] text-mute">
@@ -99,7 +96,7 @@
               step="any"
               inputmode="decimal"
               :aria-label="$t('ui.catalog.fit.depth')"
-              class="mt-1 h-8 w-full min-w-0 rounded-lg border border-line bg-sheet px-2 font-mono text-[12px] text-ink outline-none focus:border-studio-600 focus:ring-2 focus:ring-studio-600/15"
+              class="mt-1 h-8 w-full min-w-0 rounded-lg border border-line bg-sheet px-2 font-mono text-[12px] text-ink outline-none focus:border-accent-600 focus:ring-2 focus:ring-accent-600/15"
             />
           </label>
         </div>
@@ -125,7 +122,7 @@
         </h4>
         <div
           id="roomList"
-          class="grid grid-cols-2 gap-1.5 px-3 pb-3 [&_.on]:border-studio-600 [&_.on]:bg-studio-50 [&_button]:flex [&_button]:flex-col [&_button]:rounded-lg [&_button]:border [&_button]:border-line [&_button]:bg-paper [&_button]:p-2 [&_button]:text-left [&_button]:text-[12px] [&_button:hover]:border-rule [&_small]:font-mono [&_small]:text-[10.5px] [&_small]:text-faint"
+          class="grid grid-cols-2 gap-1.5 px-3 pb-3 [&_.on]:border-accent-600 [&_.on]:bg-accent-50 [&_button]:flex [&_button]:flex-col [&_button]:rounded-lg [&_button]:border [&_button]:border-line [&_button]:bg-paper [&_button]:p-2 [&_button]:text-left [&_button]:text-[12px] [&_button:hover]:border-rule [&_small]:font-mono [&_small]:text-[10.5px] [&_small]:text-faint"
         ></div>
       </div>
       <div id="lib"></div>
@@ -133,6 +130,7 @@
   </CollapsiblePanel>
 </template>
 <script setup>
+import SelectMenu from './SelectMenu.vue';
 import { ref, watch, onMounted, onUnmounted } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';

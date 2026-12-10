@@ -22,9 +22,7 @@
       <header
         class="flex shrink-0 items-center gap-2.5 border-b border-line py-2.5 ps-3.5 pe-2 @max-md/stage:pt-1.5"
       >
-        <span
-          class="grid size-8 shrink-0 place-items-center rounded-lg bg-studio-50 text-studio-700"
-        >
+        <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-sage-50 text-sage-700">
           <AppIcon
             name="lightbulb"
             :size="16"
@@ -78,7 +76,7 @@
           <article
             v-for="proposal in proposals"
             :key="proposal.id"
-            class="relative grid grid-cols-[minmax(0,1fr)] gap-2.5 overflow-hidden rounded-lg border border-line bg-paper p-3 ps-3.5 before:absolute before:inset-y-0 before:start-0 before:w-[3px] before:bg-studio-600"
+            class="relative grid grid-cols-[minmax(0,1fr)] gap-2.5 overflow-hidden rounded-lg border border-line bg-paper p-3 ps-3.5 before:absolute before:inset-y-0 before:start-0 before:w-[3px] before:bg-sage-600"
             data-testid="insight-proposal"
           >
             <div class="grid grid-cols-[minmax(0,1fr)] gap-1">
@@ -87,7 +85,7 @@
                   {{ proposal.label }}
                 </h4>
                 <span
-                  class="inline-flex h-5 max-w-[45%] shrink-0 items-center gap-1 rounded-full bg-studio-50 px-2 text-[11px] font-medium text-studio-700"
+                  class="inline-flex h-5 max-w-[45%] shrink-0 items-center gap-1 rounded-full bg-sage-50 px-2 text-[11px] font-medium text-sage-700"
                   :title="proposal.author || undefined"
                 >
                   <AppIcon
@@ -123,7 +121,7 @@
                   :name="line.destructive ? 'warning' : 'check'"
                   :size="12"
                   class="mt-0.5 shrink-0"
-                  :class="line.destructive ? 'text-red-600' : 'text-studio-600'"
+                  :class="line.destructive ? 'text-red-600' : 'text-sage-600'"
                 />
                 <span class="min-w-0">
                   {{ $t(`ui.proposal.${line.key}`, { count: line.count }) }}
@@ -253,9 +251,7 @@
           class="grid justify-items-center gap-1 px-4 py-6 text-center"
           data-testid="insights-empty"
         >
-          <span
-            class="mb-2 grid size-10 place-items-center rounded-xl bg-studio-50 text-studio-700"
-          >
+          <span class="mb-2 grid size-10 place-items-center rounded-xl bg-sage-50 text-sage-700">
             <AppIcon
               name="check-circle"
               :size="20"
@@ -347,7 +343,7 @@ const tones = {
   warning: { icon: 'warning', tile: 'bg-amber-50 text-amber-600 ring-1 ring-amber-100 ring-inset' },
   advice: {
     icon: 'lightbulb',
-    tile: 'bg-studio-50 text-studio-700 ring-1 ring-studio-100 ring-inset',
+    tile: 'bg-sage-50 text-sage-700 ring-1 ring-sage-100 ring-inset',
   },
   info: { icon: 'info', tile: 'bg-sheet text-mute ring-1 ring-line ring-inset' },
 };

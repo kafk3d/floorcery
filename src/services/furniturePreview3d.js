@@ -57,7 +57,7 @@ export async function showFurniturePreview(item) {
     source.href = item[5].sourceUrl;
     source.target = '_blank';
     source.rel = 'noopener noreferrer';
-    source.className = 'ml-2 text-studio-700 underline';
+    source.className = 'ml-2 text-accent-700 underline';
     source.textContent = 'Poly Haven · CC0';
     overlay.querySelector('footer').append(source);
   }

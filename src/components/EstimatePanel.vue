@@ -7,19 +7,12 @@
     <div class="grid grid-cols-2 gap-2">
       <label>
         {{ $t('ui.quote.currency') }}
-        <select
-          :aria-label="$t('ui.quote.currency')"
-          :value="quote.currency"
-          @change="setSetting('currency', $event.target.value)"
-        >
-          <option
-            v-for="code in currencies"
-            :key="code"
-            :value="code"
-          >
-            {{ code }}
-          </option>
-        </select>
+        <SelectMenu
+          :label="$t('ui.quote.currency')"
+          :model-value="quote.currency"
+          :options="currencies.map((code) => ({ value: code, label: code }))"
+          @update:model-value="setSetting('currency', $event)"
+        />
       </label>
       <label>
         {{ $t('ui.quote.market') }}
@@ -53,7 +46,7 @@
       <label class="col-span-2 flex-row! items-center gap-2 text-ink!">
         <input
           type="checkbox"
-          class="size-4! accent-studio-600"
+          class="size-4! accent-accent-600"
           :checked="!!quote.settings.renovation"
           data-testid="estimate-renovation"
           @change="setSetting('renovation', $event.target.checked)"
@@ -79,20 +72,17 @@
     </div>
     <label>
       {{ $t('ui.item') }}
-      <select
+      <SelectMenu
         v-model="selected"
-        :aria-label="$t('ui.item')"
+        :label="$t('ui.item')"
+        :options="
+          quote.rows.map((row) => ({
+            value: row.id,
+            label: `${rowName(row)} · ${row.quantity.toFixed(2)} ${row.unit} · ${money(row.amountMinor)}`,
+          }))
+        "
         @change="loadRate"
-      >
-        <option
-          v-for="row in quote.rows"
-          :key="row.id"
-          :value="row.id"
-        >
-          {{ rowName(row) }} · {{ row.quantity.toFixed(2) }} {{ row.unit }} ·
-          {{ money(row.amountMinor) }}
-        </option>
-      </select>
+      />
     </label>
     <p
       v-if="row?.paintLiters"
@@ -130,13 +120,14 @@
       >
         <label>
           {{ $t('ui.quote.unit') }}
-          <select
+          <SelectMenu
             v-model="unit"
-            :aria-label="$t('ui.quote.unit')"
-          >
-            <option :value="row.quantityUnit">{{ row.quantityUnit === 'm2' ? 'm²' : 'm' }}</option>
-            <option value="pack">{{ $t('ui.quote.pack') }}</option>
-          </select>
+            :label="$t('ui.quote.unit')"
+            :options="[
+              { value: row.quantityUnit, label: row.quantityUnit === 'm2' ? 'm²' : 'm' },
+              { value: 'pack', label: $t('ui.quote.pack') },
+            ]"
+          />
         </label>
         <label v-if="unit === 'pack'">
           {{ $t('ui.quote.coverage') }}
@@ -211,6 +202,7 @@ import {
 } from '../catalog/contracts.js';
 import { quoteRowName } from '../services/quoteLabels.js';
 import ToolButton from './ToolButton.vue';
+import SelectMenu from './SelectMenu.vue';
 import { localeState, t } from '../i18n/index.js';
 let host;
 let mounted = false;

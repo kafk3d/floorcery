@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { choose } from './selectMenu.js';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -56,9 +57,9 @@ test('an existing condition drives the change overlay, estimate and phase drawin
   await page.keyboard.press('ControlOrMeta+p');
   const dialog = page.getByRole('dialog', { name: 'Print plan' });
   await expect(dialog.locator('[data-print-sheet] > svg')).toBeVisible();
-  await dialog.getByTestId('print-phase').selectOption('demolition');
+  await choose(dialog.getByTestId('print-phase'), 'demolition');
   await expect(dialog.locator('[data-print-sheet]')).toContainText('Existing to remove');
-  await dialog.getByTestId('print-phase').selectOption('construction');
+  await choose(dialog.getByTestId('print-phase'), 'construction');
   await expect(dialog.locator('[data-print-sheet] .phase-new')).toHaveCount(1);
   await expect(dialog.locator('[data-print-sheet]')).toContainText('New work plan');
   await page.keyboard.press('Escape');

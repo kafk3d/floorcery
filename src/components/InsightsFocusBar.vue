@@ -20,7 +20,7 @@
       >
         <span
           class="grid size-7 shrink-0 place-items-center rounded-md"
-          :class="resolved ? 'bg-studio-50 text-studio-700' : tone.tile"
+          :class="resolved ? 'bg-sage-50 text-sage-700' : tone.tile"
         >
           <AppIcon
             :name="resolved ? 'check-circle' : tone.icon"
@@ -39,7 +39,7 @@
           <p
             v-if="meta"
             class="m-0 mt-0.5 truncate text-[11.5px] leading-tight"
-            :class="resolved ? 'font-medium text-studio-700' : 'text-mute'"
+            :class="resolved ? 'font-medium text-sage-700' : 'text-mute'"
           >
             {{ meta }}
           </p>

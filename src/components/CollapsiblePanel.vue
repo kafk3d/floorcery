@@ -56,7 +56,7 @@
         :key="index"
         type="button"
         data-tooltip-disabled
-        class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-mute transition-colors hover:bg-ink/[0.05] hover:text-ink aria-expanded:bg-studio-50 aria-expanded:text-studio-700"
+        class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-mute transition-colors hover:bg-ink/[0.05] hover:text-ink aria-expanded:bg-accent-50 aria-expanded:text-accent-700"
         :aria-label="section.label"
         :aria-expanded="flyoutOpen && activeIndex === index"
         :aria-controls="flyoutId"
@@ -323,7 +323,8 @@ function outside(event) {
   if (!aside.value?.contains(event.target) && !floating.value?.contains(event.target)) close();
 }
 function keydown(event) {
-  if (event.key !== 'Escape' || !flyoutOpen.value) return;
+  if (event.key !== 'Escape' || !flyoutOpen.value || document.querySelector('[role="listbox"]'))
+    return;
   event.preventDefault();
   event.stopPropagation();
   if (floating.value?.contains(document.activeElement)) reference.value?.focus();

@@ -1,6 +1,6 @@
 <template>
   <div
-    class="panel-resize absolute inset-y-0 z-20 w-1.5 cursor-col-resize touch-none hover:bg-studio-100 focus-visible:bg-studio-100 max-[1100px]:hidden"
+    class="panel-resize absolute inset-y-0 z-20 w-1.5 cursor-col-resize touch-none hover:bg-accent-100 focus-visible:bg-accent-100 max-[1100px]:hidden"
     :class="side === 'left' ? 'right-0' : 'left-0'"
     role="separator"
     tabindex="0"

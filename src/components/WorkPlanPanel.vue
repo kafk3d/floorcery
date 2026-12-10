@@ -54,7 +54,7 @@
       <div class="flex items-center gap-2">
         <input
           type="checkbox"
-          class="size-3.5! shrink-0 accent-studio-600"
+          class="size-3.5! shrink-0 accent-accent-600"
           :checked="item.included"
           :disabled="pending"
           :aria-label="`${$t('ui.work.include')}: ${$t(`ui.work.package.${item.id}`)}`"
@@ -104,21 +104,21 @@
               : ''
           }}
         </span>
-        <select
-          class="h-7! w-auto! text-xs!"
-          :value="item.status"
+        <SelectMenu
+          variant="compact"
+          trigger-class="h-7! w-auto max-w-40 pointer-coarse:h-10!"
+          placement="bottom-end"
+          :model-value="item.status"
           :disabled="pending"
-          :aria-label="`${$t('ui.work.status')}: ${$t(`ui.work.package.${item.id}`)}`"
-          @change="update({ status: { [item.id]: $event.target.value } })"
-        >
-          <option
-            v-for="status in ['todo', 'doing', 'done']"
-            :key="status"
-            :value="status"
-          >
-            {{ $t(`ui.work.status.${status}`) }}
-          </option>
-        </select>
+          :label="`${$t('ui.work.status')}: ${$t(`ui.work.package.${item.id}`)}`"
+          :options="
+            ['todo', 'doing', 'done'].map((status) => ({
+              value: status,
+              label: $t(`ui.work.status.${status}`),
+            }))
+          "
+          @update:model-value="update({ status: { [item.id]: $event } })"
+        />
       </div>
     </article>
     <section
@@ -135,7 +135,7 @@
       </p>
       <p
         v-if="usable.length"
-        class="m-0 text-xs text-studio-700"
+        class="m-0 text-xs text-sage-700"
       >
         {{ $t('ui.work.usable', { rooms: usable.join(', ') }) }}
       </p>
@@ -144,6 +144,7 @@
   </div>
 </template>
 <script setup>
+import SelectMenu from './SelectMenu.vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { getEditorHost } from '../services/editorHost.js';
 import { createWorkPlan } from '../estimates/workPlan.js';

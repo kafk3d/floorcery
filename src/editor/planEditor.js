@@ -85,6 +85,7 @@ import { snapEndpoint, joinFootprints } from '../architecture/core/cornerEngine.
 import { insertWallAtJunctions, snapToJunction } from '../architecture/core/junctionEngine.js';
 import { viewState } from '../stores/viewState.js';
 import { isPanelCollapsed, setPanelOpen } from '../stores/sidebarState.js';
+import { observeSelects } from '../components/selectEnhancer.js';
 import { layouts, LAYOUT_GUIDES, layoutFurniture } from '../layouts/index.js';
 import { R, shell, entry } from '../layouts/shared.js';
 import { MATS, LIB, typeColor } from '../data/catalog.js';
@@ -2399,7 +2400,7 @@ function renderOpenings() {
     const [x0, y0, x1, y1] = entryDoor.rect;
     const cx = (x0 + x1) / 2,
       baseY = Math.max(y0, y1);
-    s += `<g class="entry-mark"><path d="M${cx} ${baseY + 470}V${baseY + 150}M${cx - 120} ${baseY + 280}L${cx} ${baseY + 150}L${cx + 120} ${baseY + 280}" fill="none" stroke="#476657" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    s += `<g class="entry-mark"><path d="M${cx} ${baseY + 470}V${baseY + 150}M${cx - 120} ${baseY + 280}L${cx} ${baseY + 150}L${cx + 120} ${baseY + 280}" fill="none" stroke="#e8492b" stroke-width="2" vector-effect="non-scaling-stroke"/>
           <text x="${cx + 170}" y="${baseY + 380}" font-size="170" text-anchor="start" fill="#476657">${tr('ui.entry')}</text></g>`;
   }
 
@@ -2541,7 +2542,7 @@ function renderMeasure() {
       my = (a.y + b.y) / 2,
       nx = (-(b.y - a.y) / L) * 5 * k,
       ny = ((b.x - a.x) / L) * 5 * k;
-    const col = tmp ? '#2f5d62' : '#476657',
+    const col = tmp ? '#c23a1f' : '#e8492b',
       S = `stroke="${col}" stroke-width="1.5" vector-effect="non-scaling-stroke"`;
     return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" ${S}/>
       <line x1="${a.x - nx}" y1="${a.y - ny}" x2="${a.x + nx}" y2="${a.y + ny}" ${S}/><line x1="${b.x - nx}" y1="${b.y - ny}" x2="${b.x + nx}" y2="${b.y + ny}" ${S}/>
@@ -2562,7 +2563,7 @@ function renderSel() {
     const f = getF(ui.sel.id);
     if (f) {
       const p = 5 * k,
-        A = 'stroke="#476657" vector-effect="non-scaling-stroke"',
+        A = 'stroke="#e8492b" vector-effect="non-scaling-stroke"',
         hs = COARSE ? 1.7 : 1,
         ro = (COARSE ? 40 : 26) * k,
         hit = (COARSE ? 24 : 11) * k;
@@ -2574,30 +2575,30 @@ function renderSel() {
         <circle data-handle="rot" cx="0" cy="${-f.d / 2 - ro}" r="${hit}" fill="transparent"/>
         <circle data-handle="rot" cx="0" cy="${-f.d / 2 - ro}" r="${6 * hs * k}" fill="#fff" ${A} stroke-width="1.5"><title>${tr('ui.editor.drag.to.rotate.shift.for.free.angle')}</title></circle>
         <circle data-handle="size" cx="${sx}" cy="${sy}" r="${hit}" fill="transparent"/>
-        <rect data-handle="size" x="${sx - 5 * hs * k}" y="${sy - 5 * hs * k}" width="${10 * hs * k}" height="${10 * hs * k}" fill="#476657"><title>${tr('ui.editor.drag.to.resize')}</title></rect></g>`;
+        <rect data-handle="size" x="${sx - 5 * hs * k}" y="${sy - 5 * hs * k}" width="${10 * hs * k}" height="${10 * hs * k}" fill="#e8492b"><title>${tr('ui.editor.drag.to.resize')}</title></rect></g>`;
       const { hh } = aabb(f);
-      s += `<text x="${f.cx}" y="${f.cy + hh + 24 * k}" font-size="${12 * k}" text-anchor="middle" fill="#476657" font-weight="600" pointer-events="none"
+      s += `<text x="${f.cx}" y="${f.cy + hh + 24 * k}" font-size="${12 * k}" text-anchor="middle" fill="#c23a1f" font-weight="600" pointer-events="none"
         stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${f.w} × ${f.d}</text>`;
     }
   } else if (ui.sel?.kind === 'window') {
     const r = WINS[ui.sel.index];
     if (r)
-      s += `<rect x="${r[0]}" y="${r[1]}" width="${r[2] - r[0]}" height="${r[3] - r[1]}" fill="none" stroke="#476657" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+      s += `<rect x="${r[0]}" y="${r[1]}" width="${r[2] - r[0]}" height="${r[3] - r[1]}" fill="none" stroke="#e8492b" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
   } else if (ui.sel?.kind === 'room') {
     const r = ROOMS.find((r) => r.id === ui.sel.id);
-    s += `<polygon points="${r.poly.map((p) => p.join(',')).join(' ')}" fill="rgba(181,101,58,.08)" stroke="#476657" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+    s += `<polygon points="${r.poly.map((p) => p.join(',')).join(' ')}" fill="rgba(232,73,43,.06)" stroke="#e8492b" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
   } else if (ui.sel?.kind === 'angledWall') {
     const w = ANGLED_WALLS[ui.sel.index];
     if (w) {
       const poly = joinFootprints(ANGLED_WALLS)[ui.sel.index];
-      s += `<polygon points="${poly.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#476657" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+      s += `<polygon points="${poly.map((p) => p.join(',')).join(' ')}" fill="none" stroke="#e8492b" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
       for (const [i, p] of [w.start, w.end].entries())
-        s += `<circle data-angled-end="${i}" cx="${p.x}" cy="${p.y}" r="${12 / view.s}" fill="#fff" stroke="#476657" stroke-width="2" vector-effect="non-scaling-stroke" / class="[cursor:move]">`;
+        s += `<circle data-angled-end="${i}" cx="${p.x}" cy="${p.y}" r="${12 / view.s}" fill="#fff" stroke="#e8492b" stroke-width="2" vector-effect="non-scaling-stroke" / class="[cursor:move]">`;
     }
   } else if (ui.sel?.kind === 'wall') {
     const w = WALLS[ui.sel.index];
     if (w)
-      s += `<rect x="${w[0]}" y="${w[1]}" width="${w[2] - w[0]}" height="${w[3] - w[1]}" fill="none" stroke="#476657" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+      s += `<rect x="${w[0]}" y="${w[1]}" width="${w[2] - w[0]}" height="${w[3] - w[1]}" fill="none" stroke="#e8492b" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     if (w) {
       const horizontal = w[2] - w[0] >= w[3] - w[1];
       const ends = horizontal
@@ -2611,9 +2612,9 @@ function renderSel() {
           ];
       ends.forEach(
         ([x, y], i) =>
-          (s += `<circle data-wall-end="${i}" cx="${x}" cy="${y}" r="${14 * k}" fill="transparent" style="cursor:${horizontal ? 'ew' : 'ns'}-resize"/><circle data-wall-end="${i}" cx="${x}" cy="${y}" r="${6 * k}" fill="#fff" stroke="#476657" stroke-width="2" vector-effect="non-scaling-stroke" style="cursor:${horizontal ? 'ew' : 'ns'}-resize"><title>Drag to resize the wall; Shift disables snapping</title></circle>`),
+          (s += `<circle data-wall-end="${i}" cx="${x}" cy="${y}" r="${14 * k}" fill="transparent" style="cursor:${horizontal ? 'ew' : 'ns'}-resize"/><circle data-wall-end="${i}" cx="${x}" cy="${y}" r="${6 * k}" fill="#fff" stroke="#e8492b" stroke-width="2" vector-effect="non-scaling-stroke" style="cursor:${horizontal ? 'ew' : 'ns'}-resize"><title>Drag to resize the wall; Shift disables snapping</title></circle>`),
       );
-      s += `<text x="${(w[0] + w[2]) / 2}" y="${w[1] - 16 * k}" font-size="${12 * k}" fill="#476657" text-anchor="middle">${Math.round(Math.max(w[2] - w[0], w[3] - w[1]))} mm</text>`;
+      s += `<text x="${(w[0] + w[2]) / 2}" y="${w[1] - 16 * k}" font-size="${12 * k}" fill="#c23a1f" text-anchor="middle">${Math.round(Math.max(w[2] - w[0], w[3] - w[1]))} mm</text>`;
     }
   }
   for (const f of selectedFurniture()) {
@@ -2641,7 +2642,7 @@ function renderWallDraft() {
   const poly = segmentFootprint({ start: a, end: b, thickness: 180 });
   setSvgLayerMarkup(
     node,
-    `<polygon points="${poly.map((p) => p.join(',')).join(' ')}" fill="rgba(181,101,58,.25)" stroke="#476657" stroke-dasharray="9 5" pointer-events="none"/>`,
+    `<polygon points="${poly.map((p) => p.join(',')).join(' ')}" fill="rgba(232,73,43,.09)" stroke="#e8492b" stroke-dasharray="9 5" pointer-events="none"/>`,
   );
 }
 const svgRenderer = createSvgRenderer({
@@ -2955,7 +2956,7 @@ function roomPanel(r) {
   const mats = Object.entries(MATS)
     .map(
       ([k, m]) =>
-        `<button class="mat ${k === st.mat ? 'on' : ''} flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-paper p-2 text-left text-xs hover:bg-sheet [&.on]:border-studio-600 [&.on]:ring-1 [&.on]:ring-studio-100 [&_i]:size-7 [&_i]:shrink-0 [&_i]:rounded-md [&_i]:border [&_i]:border-black/10 [&_small]:block [&_small]:text-mute" data-mat="${k}"><i style="background:${m.sw}"></i><span>${Object.hasOwn(m, 'pattern') ? T(`ui.materials.floor.${k}`) : nm(m.name)}</span></button>`,
+        `<button class="mat ${k === st.mat ? 'on' : ''} flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-paper p-2 text-left text-xs hover:bg-sheet [&.on]:border-accent-600 [&.on]:ring-1 [&.on]:ring-accent-100 [&_i]:size-7 [&_i]:shrink-0 [&_i]:rounded-md [&_i]:border [&_i]:border-black/10 [&_small]:block [&_small]:text-mute" data-mat="${k}"><i style="background:${m.sw}"></i><span>${Object.hasOwn(m, 'pattern') ? T(`ui.materials.floor.${k}`) : nm(m.name)}</span></button>`,
     )
     .join('');
   const detected = inferRoomUse(r, state.furniture, { name: st.name }).use;
@@ -2968,7 +2969,7 @@ function roomPanel(r) {
     .join('');
   return `<section><h3>${tr('ui.rooms.2')}</h3>
     <div class="${formClass}"><label class="full col-span-full">${tr('ui.prop.name')}<input id="rName" value="${esc(nm(st.name))}"></label>
-    <label class="full col-span-full">${tr('ui.room.use')}<select id="rUse"><option value="">${tr('ui.room.use.auto', { value1: detected ? T(`ui.room.use.${detected}`) : tr('ui.room.use.unknown') })}</option>${uses}</select></label></div>
+    <label class="full col-span-full">${tr('ui.room.use')}<select id="rUse" data-enhance><option value="">${tr('ui.room.use.auto', { value1: detected ? T(`ui.room.use.${detected}`) : tr('ui.room.use.unknown') })}</option>${uses}</select></label></div>
     <div class="${statsClass}" style="margin-top:10px">
       <div><small>${tr('ui.editor.floor.area')}</small><span class="${statValueClass} text-[15px]!">${areaUnit(a)}</span></div>
       <div><small>${tr('ui.editor.perimeter')}</small><span class="${statValueClass}">${fmt(perim(r.poly), 1)}</span> m</div>
@@ -3148,7 +3149,7 @@ function wallPanel(index) {
   return `<section><h3>${T('ui.wall.properties')}</h3><div class="${formClass}">
     <label>${T('ui.wall.start.x')}<input id="wx0" type="number" value="${x0}" step="10"></label><label>${T('ui.wall.start.y')}<input id="wy0" type="number" value="${y0}" step="10"></label>
     <label>${T('ui.wall.end.x')}<input id="wx1" type="number" value="${x1}" step="10"></label><label>${T('ui.wall.end.y')}<input id="wy1" type="number" value="${y1}" step="10"></label>
-    <label>${T('ui.wall.thickness')} (mm)<input id="wThick" type="number" value="${thickness}" min="50" step="10"></label><label class="full col-span-full">${T('ui.wall.type')}<select id="wType"><option value="n">${T('ui.wall.type.partition')}</option><option value="b">${T('ui.wall.type.bearing')}</option><option value="e">${T('ui.wall.type.exterior')}</option><option value="low">${T('ui.wall.type.low')}</option></select></label>
+    <label>${T('ui.wall.thickness')} (mm)<input id="wThick" type="number" value="${thickness}" min="50" step="10"></label><label class="full col-span-full">${T('ui.wall.type')}<select id="wType" data-enhance><option value="n">${T('ui.wall.type.partition')}</option><option value="b">${T('ui.wall.type.bearing')}</option><option value="e">${T('ui.wall.type.exterior')}</option><option value="low">${T('ui.wall.type.low')}</option></select></label>
   </div><div class="${actionsClass}"><button class="${btnClass} danger" id="wDel">${T('ui.wall.remove')}</button><button class="${btnClass}" id="back">${T('ui.back')}</button></div></section>`;
 }
 function bindWallPanel(index) {
@@ -3201,7 +3202,7 @@ function furnPanel(f) {
     </div>
     <div class="[margin-top:8px] muted text-xs leading-relaxed text-mute" >${T('ui.prop.footprint')} ${areaUnit((f.w * f.d) / 1e6)}</div>
     ${variant?.product ? productNote(f, variant) : variant ? `<p class="mt-2 text-xs leading-relaxed text-mute">${T('ui.catalog.generic.dimensions')}</p>` : ''}
-    ${variant?.sourceUrl ? `<a class="text-xs text-studio-700 underline" href="${esc(variant.sourceUrl)}" target="_blank" rel="noopener noreferrer">${T('ui.catalog.source')} · Poly Haven · CC0</a>` : ''}
+    ${variant?.sourceUrl ? `<a class="text-xs text-accent-700 underline" href="${esc(variant.sourceUrl)}" target="_blank" rel="noopener noreferrer">${T('ui.catalog.source')} · Poly Haven · CC0</a>` : ''}
     <div class="${actionsClass}">
       <button class="${btnClass}" id="aRot">${T('ui.prop.rotate.90')}</button><button class="${btnClass}" id="aDup">${T('ui.keyboard.copy.description')}</button>${f.type.startsWith('window') || f.type.startsWith('door') ? `<button class="${btnClass} primary" id="embedWin">${T('ui.prop.embed.wall')}</button>` : ''}
       <button class="${btnClass}" id="aTop">${T('ui.prop.bring.to.front')}</button><button class="${btnClass}" id="aBot">${T('ui.prop.send.to.back')}</button>
@@ -3216,7 +3217,7 @@ function productNote(f, variant) {
       <div class="flex items-baseline justify-between gap-2"><b class="font-medium text-ink">${esc(product.brand)} · ${esc(product.series)}</b><span class="font-mono tabular-nums">${esc(product.articleNumber)}</span></div>
       <p>${esc(product.variant)}</p>
       <p class="${matches ? '' : 'text-red-700'}">${T(matches ? 'ui.catalog.product.matches' : 'ui.catalog.product.custom')}</p>
-      <a class="text-studio-700 underline" href="${esc(product.sourceUrl)}" target="_blank" rel="noopener noreferrer">${T('ui.catalog.product.page')} · ${esc(new URL(product.sourceUrl).hostname.replace(/^www\./, ''))}</a>
+      <a class="text-accent-700 underline" href="${esc(product.sourceUrl)}" target="_blank" rel="noopener noreferrer">${T('ui.catalog.product.page')} · ${esc(new URL(product.sourceUrl).hostname.replace(/^www\./, ''))}</a>
       <p class="text-[11px] text-faint">${T('ui.catalog.product.disclaimer', { brand: product.brand })}</p>
     </div>`;
 }
@@ -4514,7 +4515,11 @@ svg.addEventListener('contextmenu', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.target.matches('input,select,textarea') || e.target.closest('[role="tablist"]')) return;
+  if (
+    e.target.matches('input,select,textarea,[role="combobox"]') ||
+    e.target.closest('[role="tablist"], [role="listbox"]')
+  )
+    return;
   if (
     e.key.startsWith('Arrow') &&
     e.target.closest(
@@ -4671,7 +4676,7 @@ function syncPersonalLibraryGroups(previouslyOpen, initial = false) {
       template.innerHTML = libraryGroupMarkup(
         { labelKey, items, icon },
         ci,
-        previouslyOpen ? previouslyOpen.includes(ci) : initial || !$('#lib .lib-accordion[open]'),
+        previouslyOpen ? previouslyOpen.includes(ci) : false,
       );
       const element = template.content.firstElementChild,
         firstCategory = [...$('#lib').querySelectorAll('.lib-accordion')].find(
@@ -4718,10 +4723,10 @@ function libraryCard(it, ci, ii) {
     favorite = libraryFavorites.includes(it[5]?.id),
     favoriteLabel = T(favorite ? 'ui.catalog.favorite.remove' : 'ui.catalog.favorite.add'),
     pad = Math.max(w, d) * 0.1;
-  return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-0.5 rounded-lg border border-line bg-paper px-2 pt-2 pb-2.5 transition-[border-color,box-shadow] hover:border-rule hover:shadow-float focus-visible:border-studio-600 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(nm(n) + ' ' + t + ' ' + (it[5]?.tags || []).join(' '))}" aria-label="${esc(nm(n))}" title="${T('ui.catalog.add.hint')}">
+  return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-0.5 rounded-lg border border-line bg-paper px-2 pt-2 pb-2.5 transition-[border-color,box-shadow] hover:border-rule hover:shadow-float focus-visible:border-accent-600 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(nm(n) + ' ' + t + ' ' + (it[5]?.tags || []).join(' '))}" aria-label="${esc(nm(n))}" title="${T('ui.catalog.add.hint')}">
       <div class="item-preview relative flex h-[58px] w-full items-center justify-center p-0.5 [&>svg]:block [&>svg]:size-full [&>svg]:max-h-[52px] [&>svg]:overflow-hidden">
         <svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col, { ...it[5]?.defaults, catalogItemId: it[5]?.id })}</svg>
-        ${it[5]?.id ? `<button type="button" class="favorite-btn absolute top-0 left-0 z-10 inline-flex items-center justify-center rounded-md border border-line bg-paper/95 p-1 text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 aria-pressed:opacity-100 aria-pressed:text-studio-700 aria-pressed:[&_.app-icon]:fill-current" title="${favoriteLabel}" aria-label="${favoriteLabel}" aria-pressed="${favorite}">${libraryStarIcon}</button>` : ''}
+        ${it[5]?.id ? `<button type="button" class="favorite-btn absolute top-0 left-0 z-10 inline-flex items-center justify-center rounded-md border border-line bg-paper/95 p-1 text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 aria-pressed:opacity-100 aria-pressed:text-accent-700 aria-pressed:[&_.app-icon]:fill-current" title="${favoriteLabel}" aria-label="${favoriteLabel}" aria-pressed="${favorite}">${libraryStarIcon}</button>` : ''}
         <button type="button" class="preview3d-btn absolute top-0 right-0 z-10 inline-flex items-center gap-1 rounded-md border border-line bg-paper/95 px-1.5 py-1 text-xs text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" title="${T('ui.catalog.preview.tooltip')}" aria-label="${T('ui.catalog.preview.tooltip')} ${esc(window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n))}">
           <svg class="preview3d-icon shrink-0 text-current" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
           <span>3D</span>
@@ -4729,7 +4734,7 @@ function libraryCard(it, ci, ii) {
       </div>
       <b class="item-name mt-1 line-clamp-2 text-center text-[12px] leading-snug font-medium text-ink">${esc(it[5]?.product ? n : (window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n)))}</b>
       ${it[5]?.product ? `<span class="font-mono text-[10px] text-mute tabular-nums">${esc(it[5].product.articleNumber)}</span>` : ''}
-      ${it[5]?.modelKey ? `<span class="text-[10px] text-studio-700">${T('ui.catalog.mesh')}</span>` : ''}
+      ${it[5]?.modelKey ? `<span class="text-[10px] text-accent-700">${T('ui.catalog.mesh')}</span>` : ''}
       <small class="item-dim font-mono text-[10.5px] text-faint tabular-nums">${w} × ${d}</small>
     </div>`;
 }
@@ -4928,7 +4933,7 @@ function buildLib() {
     </div>
   `;
   const glbBtn = `
-    <button type="button" class="f5-manager-btn mx-3 mb-3 inline-flex h-8 w-[calc(100%-24px)] min-w-0 items-center justify-center gap-2 rounded-lg border border-dashed border-rule bg-paper px-3 text-[12px] font-medium text-graphite transition-colors hover:border-studio-600 hover:bg-studio-50 hover:text-studio-700" aria-label="${T('ui.import.manage.glb.models')}">
+    <button type="button" class="f5-manager-btn mx-3 mb-3 inline-flex h-8 w-[calc(100%-24px)] min-w-0 items-center justify-center gap-2 rounded-lg border border-dashed border-rule bg-paper px-3 text-[12px] font-medium text-graphite transition-colors hover:border-accent-600 hover:bg-accent-50 hover:text-accent-700" aria-label="${T('ui.import.manage.glb.models')}">
       <svg class="f5-manager-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
         <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
@@ -4941,7 +4946,7 @@ function buildLib() {
     heroBadge +
     glbBtn +
     LIB.map((c, ci) =>
-      libraryGroupMarkup(c, ci, hasPreviousGroups ? previouslyOpen.includes(ci) : ci === 0),
+      libraryGroupMarkup(c, ci, hasPreviousGroups && previouslyOpen.includes(ci)),
     ).join('') +
     `<div class="hint px-4 py-3 text-xs leading-relaxed text-mute">${T(COARSE ? 'ui.catalog.instructions.touch' : 'ui.catalog.instructions.desktop')}</div>`;
   libraryEntries = new Map();
@@ -5532,6 +5537,7 @@ buildLib();
 renderOpenings();
 renderDims();
 $('#tip').textContent = TIPS()['2d'];
+observeSelects($('#panel'));
 fitView();
 renderAll();
 
@@ -5731,7 +5737,7 @@ async function focusPlanPoint({ furnitureIds = [], roomId = null, at = null, ins
     applyView();
     const ring = $('#gFocus');
     const margin = 10 / view.s;
-    ring.innerHTML = `<rect x="${box[0] - margin}" y="${box[1] - margin}" width="${width + margin * 2}" height="${height + margin * 2}" rx="${14 / view.s}" fill="rgb(71 102 87 / 0.08)" stroke="#476657" stroke-width="${2 / view.s}"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.75;1" dur="1.8s" fill="freeze"/></rect>`;
+    ring.innerHTML = `<rect x="${box[0] - margin}" y="${box[1] - margin}" width="${width + margin * 2}" height="${height + margin * 2}" rx="${14 / view.s}" fill="rgb(232 73 43 / 0.07)" stroke="#e8492b" stroke-width="${2 / view.s}"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.75;1" dur="1.8s" fill="freeze"/></rect>`;
     clearTimeout(focusTimer);
     focusTimer = setTimeout(() => (ring.innerHTML = ''), 1900);
   }

@@ -13,7 +13,7 @@
         href="/agents/"
         target="_blank"
         rel="noopener"
-        class="text-studio-700 underline underline-offset-2"
+        class="text-accent-700 underline underline-offset-2"
       >
         {{ $t('ui.insights.agent.guide') }}
       </a>

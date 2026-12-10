@@ -18,7 +18,7 @@
     <span
       v-if="variant === 'toggle'"
       aria-hidden="true"
-      class="relative ml-auto h-4 w-7 shrink-0 rounded-full bg-rule transition-colors in-[.on]:bg-studio-600"
+      class="relative ml-auto h-4 w-7 shrink-0 rounded-full bg-rule transition-colors in-[.on]:bg-accent-600"
     >
       <span
         class="absolute top-0.5 left-0.5 size-3 rounded-full bg-paper shadow-sm transition-transform in-[.on]:translate-x-3"

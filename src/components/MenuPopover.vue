@@ -124,11 +124,12 @@ function panelKeydown(event) {
 }
 let hiddenObserver;
 function outside(event) {
+  if (event.target.closest?.('[role="listbox"]')) return;
   if (open.value && !root.value?.contains(event.target) && !panel.value?.contains(event.target))
     open.value = false;
 }
 function keydown(event) {
-  if (event.key !== 'Escape' || !open.value) return;
+  if (event.key !== 'Escape' || !open.value || document.querySelector('[role="listbox"]')) return;
   open.value = false;
   trigger.value?.focus();
 }

@@ -1,11 +1,49 @@
 <template>
   <Teleport to="body">
-    <div
+    <svg
       v-if="tourOpen && currentRect"
-      class="fp-tour-highlight pointer-events-none fixed z-[65] rounded-lg ring-2 ring-studio-600 ring-offset-2 ring-offset-paper transition-all duration-200"
-      :style="currentRect"
+      class="fp-tour-highlight pointer-events-none fixed inset-0 z-[65] size-full"
+      data-layer="guide"
+      :viewBox="`0 0 ${currentRect.vw} ${currentRect.vh}`"
       aria-hidden="true"
-    ></div>
+    >
+      <defs>
+        <mask :id="maskId">
+          <rect
+            width="100%"
+            height="100%"
+            fill="white"
+          />
+          <rect
+            :x="currentRect.x"
+            :y="currentRect.y"
+            :width="currentRect.width"
+            :height="currentRect.height"
+            rx="10"
+            fill="black"
+            class="transition-all duration-200 ease-out motion-reduce:transition-none"
+          />
+        </mask>
+      </defs>
+      <rect
+        width="100%"
+        height="100%"
+        fill="rgb(24 24 27 / 0.18)"
+        :mask="`url(#${maskId})`"
+      />
+      <rect
+        :x="currentRect.x + 0.75"
+        :y="currentRect.y + 0.75"
+        :width="currentRect.width - 1.5"
+        :height="currentRect.height - 1.5"
+        rx="9.25"
+        fill="none"
+        stroke="#e8492b"
+        stroke-width="1.5"
+        stroke-dasharray="6 4"
+        class="transition-all duration-200 ease-out motion-safe:animate-dash motion-reduce:transition-none"
+      />
+    </svg>
     <section
       v-if="tourOpen"
       class="fp-guide-card fixed right-4 bottom-10 z-[65] w-[min(380px,calc(100vw-24px))] overflow-hidden rounded-xl border border-line bg-paper text-sm shadow-float max-sm:right-3 max-sm:bottom-3"
@@ -15,7 +53,7 @@
     >
       <div class="h-0.5 bg-line">
         <div
-          class="h-full bg-studio-600 transition-[width] duration-300"
+          class="h-full bg-accent-600 transition-[width] duration-300"
           :style="{ width: ((stepIndex + 1) / steps.length) * 100 + '%' }"
         ></div>
       </div>
@@ -118,21 +156,12 @@
                   {{ t('ui.settings.language.description') }}
                 </span>
               </label>
-              <select
+              <SelectMenu
                 id="settingsLanguage"
-                :class="inputClass"
-                class="pe-7"
-                :value="localeState.locale"
-                @change="setLocale($event.target.value)"
-              >
-                <option
-                  v-for="item in locales"
-                  :key="item.code"
-                  :value="item.code"
-                >
-                  {{ item.name }}
-                </option>
-              </select>
+                :model-value="localeState.locale"
+                :options="locales.map((item) => ({ value: item.code, label: item.name }))"
+                @update:model-value="setLocale"
+              />
             </div>
             <div class="grid gap-3 px-5 py-4">
               <div>
@@ -176,11 +205,11 @@
                     (editorPreferences.renderStyle === 'handDrawn') ===
                     (style.value === 'handDrawn')
                   "
-                  class="fp-style-card group flex items-start gap-3 rounded-xl border border-line bg-paper p-3 text-left transition-colors hover:border-rule aria-pressed:border-studio-600 aria-pressed:bg-studio-50/60"
+                  class="fp-style-card group flex items-start gap-3 rounded-xl border border-line bg-paper p-3 text-left transition-colors hover:border-rule aria-pressed:border-accent-600 aria-pressed:bg-accent-50/60"
                   @click="changeRenderStyle(style.value)"
                 >
                   <span
-                    class="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-sheet text-mute group-aria-pressed:border-studio-100 group-aria-pressed:bg-paper group-aria-pressed:text-studio-700"
+                    class="flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-sheet text-mute group-aria-pressed:border-accent-100 group-aria-pressed:bg-paper group-aria-pressed:text-accent-700"
                   >
                     <AppIcon
                       :name="style.icon"
@@ -194,7 +223,7 @@
                     </span>
                   </span>
                   <span
-                    class="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-rule text-paper group-aria-pressed:border-studio-600 group-aria-pressed:bg-studio-600"
+                    class="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border border-rule text-paper group-aria-pressed:border-accent-600 group-aria-pressed:bg-accent-600"
                     aria-hidden="true"
                   >
                     <AppIcon
@@ -223,7 +252,7 @@
                 />
                 <span
                   aria-hidden="true"
-                  class="relative h-5 w-9 shrink-0 rounded-full bg-rule transition-colors peer-checked:bg-studio-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-studio-600 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-paper after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
+                  class="relative h-5 w-9 shrink-0 rounded-full bg-rule transition-colors peer-checked:bg-accent-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-600 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-paper after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
                 ></span>
               </label>
               <p
@@ -346,8 +375,9 @@
   </Teleport>
 </template>
 <script setup>
+import SelectMenu from './SelectMenu.vue';
 import AppIcon from './AppIcon.vue';
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, useId } from 'vue';
 import { t, localeState, locales, setLocale } from '../i18n/index.js';
 import { btnClass, btnIconClass, btnOutlineClass, inputClass } from './ui.js';
 import { editorPreferences, setAreaUnits, setRenderStyle } from '../services/editorPreferences.js';
@@ -382,6 +412,7 @@ const tourOpen = ref(false),
   autoGuide = ref(true),
   stepIndex = ref(0),
   currentRect = ref(null),
+  maskId = `fc-tour-${useId()}`,
   search = ref('');
 const steps = [
   ['[data-tour="topbar"]', 1],
@@ -502,6 +533,14 @@ function openHelp() {
   search.value = '';
   helpOpen.value = true;
 }
+let targetObserver, observedTarget;
+function observeTarget(target) {
+  if (observedTarget === target) return;
+  targetObserver?.disconnect();
+  observedTarget = target;
+  targetObserver = new ResizeObserver(() => syncHighlight());
+  targetObserver.observe(target);
+}
 function syncHighlight() {
   if (!tourOpen.value) return;
   const target = document.querySelector(step.value.selector);
@@ -509,15 +548,31 @@ function syncHighlight() {
     currentRect.value = null;
     return;
   }
-  const r = target.getBoundingClientRect();
+  observeTarget(target);
+  let r = target.getBoundingClientRect();
+  for (let node = target.parentElement; node && node !== document.body; node = node.parentElement) {
+    if (getComputedStyle(node).overflow === 'visible') continue;
+    const box = node.getBoundingClientRect();
+    r = {
+      left: Math.max(r.left, box.left),
+      top: Math.max(r.top, box.top),
+      right: Math.min(r.right, box.right),
+      bottom: Math.min(r.bottom, box.bottom),
+    };
+    r.width = r.right - r.left;
+    r.height = r.bottom - r.top;
+  }
+  const vw = window.innerWidth,
+    vh = window.innerHeight,
+    pad = 6,
+    edge = 3;
+  const left = Math.max(edge, r.left - pad),
+    top = Math.max(edge, r.top - pad),
+    right = Math.min(vw - edge, r.right + pad),
+    bottom = Math.min(vh - edge, r.bottom + pad);
   currentRect.value =
-    r.width > 0 && r.height > 0
-      ? {
-          left: Math.max(0, r.left - 5) + 'px',
-          top: Math.max(0, r.top - 5) + 'px',
-          width: r.width + 10 + 'px',
-          height: r.height + 10 + 'px',
-        }
+    r.width > 0 && r.height > 0 && right > left && bottom > top
+      ? { x: left, y: top, width: right - left, height: bottom - top, vw, vh }
       : null;
 }
 async function jumpToStep() {
@@ -536,6 +591,8 @@ function closeTour() {
   if (tourOpen.value) window.dispatchEvent(new CustomEvent('floorplan:tour-tab', { detail: null }));
   tourOpen.value = false;
   currentRect.value = null;
+  targetObserver?.disconnect();
+  observedTarget = null;
   try {
     localStorage.setItem(completedKey, '1');
   } catch {}
@@ -549,7 +606,7 @@ function changeStep(delta) {
   jumpToStep();
 }
 function keydown(e) {
-  if (e.key === 'Escape') {
+  if (e.key === 'Escape' && !document.querySelector('[role="listbox"]')) {
     if (helpOpen.value || settingsOpen.value) closeDialogs();
     else if (tourOpen.value) closeTour();
   }

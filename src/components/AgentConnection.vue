@@ -11,8 +11,7 @@
       data-agent-button
       :class="[
         collapse.agentsMenu.hide,
-        agentConnection.status === 'connected' &&
-          'border-studio-100! bg-studio-50! text-studio-700!',
+        agentConnection.status === 'connected' && 'border-sage-100! bg-sage-50! text-sage-700!',
       ]"
       :aria-expanded="open"
       aria-controls="agent-popover"

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { choose } from './selectMenu.js';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -21,7 +22,7 @@ test('the work plan schedules packages, keeps statuses and survives reload', asy
   await plan.getByTestId('work-start').fill('2026-12-14');
   await plan.getByTestId('work-start').dispatchEvent('change');
   await expect(plan.getByTestId('work-finish')).toContainText('Estimated finish');
-  await plan.getByLabel('Status: Wall tiling').selectOption('doing');
+  await choose(plan.getByLabel('Status: Wall tiling'), 'doing');
   await plan.getByLabel('Include: Furniture and fittings').uncheck();
   await expect(plan.locator('[data-package="furnishing"]')).toHaveClass(/excluded/);
   const after = Number((await plan.getByTestId('work-total').innerText()).split(' ')[0]);
@@ -30,7 +31,7 @@ test('the work plan schedules packages, keeps statuses and survives reload', asy
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
   await page.locator('.studio-toggle').click();
   await page.getByRole('tab', { name: 'Work plan', exact: true }).click();
-  await expect(plan.getByLabel('Status: Wall tiling')).toHaveValue('doing');
+  await expect(plan.getByLabel('Status: Wall tiling')).toHaveText('In progress');
   await expect(plan.locator('[data-package="furnishing"]')).toHaveClass(/excluded/);
   await expect(plan.getByTestId('work-start')).toHaveValue('2026-12-14');
   await plan.screenshot({ path: 'test-results/work-plan.png' });

@@ -177,20 +177,15 @@
         role="group"
         :aria-label="$t('ui.language')"
       >
-        <select
-          class="locale-select h-8 max-w-[120px] rounded-lg border border-line bg-paper py-0 ps-2.5 pe-7 text-[12px] text-graphite transition-colors hover:border-rule"
-          :value="localeState.locale"
-          @change="setLocale($event.target.value)"
-          :aria-label="$t('ui.language')"
-        >
-          <option
-            v-for="item in locales"
-            :key="item.code"
-            :value="item.code"
-          >
-            {{ item.name }}
-          </option>
-        </select>
+        <SelectMenu
+          variant="compact"
+          placement="bottom-end"
+          trigger-class="locale-select max-w-[132px]"
+          :label="$t('ui.language')"
+          :model-value="localeState.locale"
+          :options="languageOptions"
+          @update:model-value="setLocale"
+        />
       </div>
       <ToolButton
         class="ribbon-help-button"
@@ -227,29 +222,21 @@
         close-on-select
         panel-class="w-64"
       >
-        <label class="flex items-center gap-2 px-2.5 py-1.5 text-[13px] text-graphite">
+        <div class="flex items-center gap-2 px-2.5 py-1.5 text-[13px] text-graphite">
           <AppIcon
             name="globe"
             :size="16"
             class="text-mute"
           />
           <span class="sr-only">{{ $t('ui.language') }}</span>
-          <select
-            class="h-8 min-w-0 flex-1 rounded-lg border border-line bg-paper py-0 ps-2.5 pe-7 text-[13px] text-graphite"
-            :value="localeState.locale"
-            :aria-label="$t('ui.language')"
-            @click.stop
-            @change="setLocale($event.target.value)"
-          >
-            <option
-              v-for="item in locales"
-              :key="item.code"
-              :value="item.code"
-            >
-              {{ item.name }}
-            </option>
-          </select>
-        </label>
+          <SelectMenu
+            trigger-class="flex-1"
+            :label="$t('ui.language')"
+            :model-value="localeState.locale"
+            :options="languageOptions"
+            @update:model-value="setLocale"
+          />
+        </div>
         <span class="mx-1 my-1 h-px shrink-0 bg-line"></span>
         <ToolButton
           v-for="item in overflow"
@@ -283,6 +270,7 @@ import AgentConnection from './AgentConnection.vue';
 import RoomLayoutPicker from './RoomLayoutPicker.vue';
 import HouseSettings from './HouseSettings.vue';
 import AppIcon from './AppIcon.vue';
+import SelectMenu from './SelectMenu.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { locales, localeState, setLocale } from '../i18n/index.js';
 import { collapse, dividerClass, layer } from './ui.js';
@@ -295,6 +283,7 @@ const header = ref(null),
   start = ref(null),
   end = ref(null),
   collapsed = ref([]);
+const languageOptions = locales.map((item) => ({ value: item.code, label: item.name }));
 const steps = ['subtitle', 'secondary', 'brand', 'agents', 'file', 'view', 'redo', 'agentsMenu'];
 const press = (id) => () => document.getElementById(id)?.click();
 const overflow = computed(() =>

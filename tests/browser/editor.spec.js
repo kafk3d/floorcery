@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { choose } from './selectMenu.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { resolve } from 'node:path';
@@ -31,9 +32,9 @@ test('editor boots, filters furniture, resizes panels and switches locales witho
   await separator.focus();
   await page.keyboard.press('ArrowRight');
   await expect(separator).toHaveAttribute('aria-valuenow', '276');
-  await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('pl');
+  await choose(page.getByRole('combobox', { name: 'Language', exact: true }), 'pl');
   await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
-  await page.locator('#langSel select').selectOption('en');
+  await choose(page.locator('#langSel [role="combobox"]'), 'en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   expect(errors).toEqual([]);
   await page.screenshot({ path: 'test-results/floorcery-desktop.png' });
@@ -45,7 +46,7 @@ test('library renders open groups in pages and searches unrendered product artic
     .filter((item) => item.brand === 'IKEA')
     .at(-1);
   await page.goto('/');
-  await expect(page.locator('#lib .item').first()).toBeVisible();
+  await expect(page.locator('#lib .lib-accordion').first()).toBeVisible();
   expect(await page.locator('#lib .item').count()).toBeLessThan(120);
   const ikea = page
     .locator('#lib .lib-accordion')
@@ -82,7 +83,7 @@ test('library rebuilds preserve search results and the preceding open groups', a
     .filter((item) => item.brand === 'IKEA')
     .at(-1);
   await page.goto('/');
-  await expect(page.locator('#lib .item').first()).toBeVisible();
+  await expect(page.locator('#lib .lib-accordion').first()).toBeVisible();
   const ikea = page
     .locator('#lib .lib-accordion')
     .filter({ has: page.locator('summary', { hasText: 'IKEA' }) });
@@ -115,7 +116,7 @@ test('MCP edits the live editor atomically, captures both views, and persists ac
   await page.goto('/');
   await expect(page.locator('#gFurn .furn').first()).toBeVisible();
   page.once('dialog', (dialog) => dialog.accept());
-  await page.locator('#homeLayoutType').selectOption('empty');
+  await choose(page.locator('#homeLayoutType'), 'empty');
   await expect(page.locator('#layoutType')).toHaveValue('empty');
   await page.getByRole('button', { name: 'Connect agents', exact: true }).click();
   await page.getByRole('button', { name: 'Enable for this tab' }).click();
@@ -243,7 +244,7 @@ test('icon tooltips support hover, keyboard focus, translated labels and viewpor
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(1440);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('tooltip')).toHaveCount(0);
-  await page.locator('#langSel select').selectOption('pl');
+  await choose(page.locator('#langSel [role="combobox"]'), 'pl');
   await expect(page.locator('html')).toHaveAttribute('lang', 'pl');
   const polish = JSON.parse(readFileSync('src/i18n/pl.json', 'utf8'));
   await page.keyboard.press('Tab');
@@ -564,10 +565,10 @@ test('quote controls persist pack prices and frozen snapshots with editor and MC
   await page.getByRole('tab', { name: 'Estimate / Export', exact: true }).click();
   const panel = page.getByTestId('estimate-panel');
   await expect(panel).toContainText('Unpriced lines: 1 / 1');
-  await panel.getByLabel('Currency', { exact: true }).selectOption('EUR');
+  await choose(panel.getByLabel('Currency', { exact: true }), 'EUR');
   await panel.getByLabel('Market (country code)', { exact: true }).fill('DE');
   await panel.getByLabel('Market (country code)', { exact: true }).press('Tab');
-  await panel.getByLabel('Pricing unit', { exact: true }).selectOption('pack');
+  await choose(panel.getByLabel('Pricing unit', { exact: true }), 'pack');
   await panel.getByLabel('Coverage (m²/pack)', { exact: true }).fill('2.2');
   await panel.getByLabel('Manual unit price (EUR)', { exact: true }).fill('39.99');
   await panel.getByRole('button', { name: 'Save', exact: true }).click();
@@ -598,7 +599,7 @@ test('quote controls persist pack prices and frozen snapshots with editor and MC
   await page.getByRole('tab', { name: 'Estimate / Export', exact: true }).click();
   await panel.getByTestId('estimate-renovation').check();
   await expect(panel).toContainText('Unpriced lines: 3 / 4');
-  await panel.getByLabel('Item', { exact: true }).selectOption('renovation:wall-paint');
+  await choose(panel.getByLabel('Item', { exact: true }), 'renovation:wall-paint');
   await expect(panel).toContainText('About 11 L of paint for 2 coats');
   await panel.getByLabel('Manual unit price (EUR)', { exact: true }).fill('5');
   await panel.getByRole('button', { name: 'Save', exact: true }).click();
@@ -619,8 +620,8 @@ test('print preview builds a scaled black-and-white sheet from the file menu and
   await page.getByRole('button', { name: 'Print or save PDF…', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Print plan' });
   await expect(dialog.locator('[data-print-sheet] > svg')).toBeVisible();
-  await dialog.getByLabel('Paper').selectOption('A3');
-  await dialog.getByLabel('Scale').selectOption('50');
+  await choose(dialog.getByLabel('Paper'), 'A3');
+  await choose(dialog.getByLabel('Scale'), '50');
   await expect(dialog.getByRole('status')).toContainText('1:50');
   const sheet = await dialog.locator('[data-print-sheet]').innerHTML();
   expect(sheet).toContain('width="420mm"');
@@ -852,7 +853,7 @@ test('expanded furniture, textured models, materials and paint work through live
       restored.furniture.filter((item) => item.representationId?.endsWith(':mesh-v1')),
     ).toHaveLength(22);
 
-    await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('de');
+    await choose(page.getByRole('combobox', { name: 'Language', exact: true }), 'de');
     await page
       .getByRole('searchbox', {
         name: JSON.parse(readFileSync('src/i18n/de.json', 'utf8'))[
@@ -913,7 +914,7 @@ test('everyday groups expose dedicated rail icons, keyboard flyouts and localize
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await expect(page.locator('#lib .item').first()).toBeVisible();
+  await expect(page.locator('#lib .lib-accordion').first()).toBeVisible();
   const library = page.locator('aside.lib');
   await library.locator('.panel-heading button').click();
   for (const [name, icon, count] of [
@@ -957,7 +958,7 @@ test('everyday groups expose dedicated rail icons, keyboard flyouts and localize
   ).toBe(false);
   await search.fill('Bunk Bed');
   await expect(page.locator('#lib .item:visible')).toHaveCount(1);
-  await page.getByRole('combobox', { name: 'Language', exact: true }).selectOption('pl');
+  await choose(page.getByRole('combobox', { name: 'Language', exact: true }), 'pl');
   await expect(page.locator('#lib .item:visible .item-name')).toHaveText('Łóżko piętrowe');
   await expect(page.locator('#lib .item:visible')).toHaveAttribute('aria-label', 'Łóżko piętrowe');
   await page.locator('#lib .item:visible .preview3d-btn').click();

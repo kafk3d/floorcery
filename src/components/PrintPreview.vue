@@ -50,58 +50,41 @@
               class="flex flex-col gap-1.5 text-[12px] text-mute"
             >
               {{ t('ui.print.phase') }}
-              <select
+              <SelectMenu
                 v-model="options.phase"
-                :class="inputClass"
-                class="pe-7"
                 data-testid="print-phase"
-              >
-                <option value="proposed">{{ t('ui.print.phase.proposed') }}</option>
-                <template v-if="source?.phase">
-                  <option value="demolition">{{ t('ui.print.phase.demolition') }}</option>
-                  <option value="construction">{{ t('ui.print.phase.construction') }}</option>
-                </template>
-                <option
-                  v-if="source?.services"
-                  value="services"
-                >
-                  {{ t('ui.print.phase.services') }}
-                </option>
-              </select>
+                :options="[
+                  { value: 'proposed', label: t('ui.print.phase.proposed') },
+                  ...(source?.phase
+                    ? [
+                        { value: 'demolition', label: t('ui.print.phase.demolition') },
+                        { value: 'construction', label: t('ui.print.phase.construction') },
+                      ]
+                    : []),
+                  ...(source?.services
+                    ? [{ value: 'services', label: t('ui.print.phase.services') }]
+                    : []),
+                ]"
+              />
             </label>
             <div class="grid grid-cols-2 gap-3">
               <label class="flex flex-col gap-1.5 text-[12px] text-mute">
                 {{ t('ui.print.paper') }}
-                <select
+                <SelectMenu
                   v-model="options.paper"
-                  :class="inputClass"
-                  class="pe-7"
-                >
-                  <option
-                    v-for="name in Object.keys(papers)"
-                    :key="name"
-                    :value="name"
-                  >
-                    {{ name }}
-                  </option>
-                </select>
+                  :options="Object.keys(papers).map((name) => ({ value: name, label: name }))"
+                />
               </label>
               <label class="flex flex-col gap-1.5 text-[12px] text-mute">
                 {{ t('ui.print.scale') }}
-                <select
+                <SelectMenu
                   v-model="options.scale"
-                  :class="inputClass"
-                  class="pe-7 font-mono"
-                >
-                  <option value="auto">{{ t('ui.print.auto') }}</option>
-                  <option
-                    v-for="value in scales"
-                    :key="value"
-                    :value="value"
-                  >
-                    1:{{ value }}
-                  </option>
-                </select>
+                  trigger-class="font-mono"
+                  :options="[
+                    { value: 'auto', label: t('ui.print.auto') },
+                    ...scales.map((value) => ({ value, label: `1:${value}` })),
+                  ]"
+                />
               </label>
             </div>
             <div>
@@ -154,7 +137,7 @@
                   />
                   <span
                     aria-hidden="true"
-                    class="relative h-5 w-9 shrink-0 rounded-full bg-rule transition-colors peer-checked:bg-studio-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-studio-600 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-paper after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
+                    class="relative h-5 w-9 shrink-0 rounded-full bg-rule transition-colors peer-checked:bg-accent-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-600 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-paper after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
                   ></span>
                 </label>
               </div>
@@ -215,6 +198,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref, shallowRef } from 'vue';
 import AppIcon from './AppIcon.vue';
+import SelectMenu from './SelectMenu.vue';
 import { t, localeState } from '../i18n/index.js';
 import {
   buildPrintSheet,
@@ -322,7 +306,7 @@ function keydown(event) {
       show();
     return;
   }
-  if (event.key === 'Escape' && open.value) {
+  if (event.key === 'Escape' && open.value && !document.querySelector('[role="listbox"]')) {
     event.stopPropagation();
     close();
   }

@@ -528,7 +528,7 @@ import { viewState } from '../stores/viewState.js';
 import { dividerClass, floatingClass, labelClass } from '../components/ui.js';
 
 const scaleClass =
-  'btn inline-flex h-8 shrink-0 items-center rounded-lg px-2 font-mono text-[11.5px] text-mute tabular-nums transition-colors hover:bg-ink/[0.05] hover:text-ink [&.on]:bg-studio-50 [&.on]:text-studio-700';
+  'btn inline-flex h-8 shrink-0 items-center rounded-lg px-2 font-mono text-[11.5px] text-mute tabular-nums transition-colors hover:bg-ink/[0.05] hover:text-ink [&.on]:bg-accent-50 [&.on]:text-accent-700';
 const arrange = [
   {
     key: 'left',

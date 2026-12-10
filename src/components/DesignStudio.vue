@@ -22,7 +22,7 @@
         <AppIcon
           name="palette"
           :size="16"
-          class="text-studio-700"
+          class="text-accent-700"
         />
         <span
           class="min-w-0 truncate"
@@ -39,7 +39,7 @@
       </button>
       <div
         v-if="expanded"
-        class="studio-body grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-x-hidden overflow-y-auto p-3.5 [overflow-wrap:anywhere] [&_button]:h-8 [&_button]:max-w-full [&_button]:min-w-0 [&_button]:truncate [&_button]:rounded-lg [&_button]:border [&_button]:border-line [&_button]:bg-paper [&_button]:px-3 [&_button]:text-[13px] [&_button]:whitespace-nowrap [&_button]:transition-colors [&_button:hover]:border-rule [&_input]:h-8 [&_input]:w-full [&_input]:min-w-0 [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-paper [&_input]:px-2.5 [&_input]:text-[13px] [&_label]:grid [&_label]:gap-1 [&_label]:text-[12px] [&_label]:text-mute [&_select]:h-8 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-line [&_select]:bg-paper [&_select]:ps-2.5 [&_select]:pe-7 [&_select]:text-[13px] [&_select]:text-ink"
+        class="studio-body grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-x-hidden overflow-y-auto p-3.5 [overflow-wrap:anywhere] [&_button:hover]:border-rule [&_button:not([role=combobox])]:h-8 [&_button:not([role=combobox])]:max-w-full [&_button:not([role=combobox])]:min-w-0 [&_button:not([role=combobox])]:truncate [&_button:not([role=combobox])]:rounded-lg [&_button:not([role=combobox])]:border [&_button:not([role=combobox])]:border-line [&_button:not([role=combobox])]:bg-paper [&_button:not([role=combobox])]:px-3 [&_button:not([role=combobox])]:text-[13px] [&_button:not([role=combobox])]:whitespace-nowrap [&_button:not([role=combobox])]:transition-colors [&_input]:h-8 [&_input]:w-full [&_input]:min-w-0 [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-paper [&_input]:px-2.5 [&_input]:text-[13px] [&_label]:grid [&_label]:gap-1 [&_label]:text-[12px] [&_label]:text-mute [&_select]:h-8 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-line [&_select]:bg-paper [&_select]:ps-2.5 [&_select]:pe-7 [&_select]:text-[13px] [&_select]:text-ink"
       >
         <div
           class="studio-tabs flex gap-0.5 rounded-lg bg-ink/[0.05] p-0.5"
@@ -74,15 +74,18 @@
         <template v-if="tab === '3D / Materials'">
           <label>
             {{ $t('ui.studio.tools') }}
-            <select
+            <SelectMenu
               v-model="tool"
+              :options="
+                choices(
+                  ['translate', 'ui.translate.gizmo'],
+                  ['rotate', 'ui.rotate.gizmo'],
+                  ['scale', 'ui.scale.gizmo'],
+                  ['off', 'ui.disable.gizmo'],
+                )
+              "
               @change="emit3d"
-            >
-              <option value="translate">{{ $t('ui.translate.gizmo') }}</option>
-              <option value="rotate">{{ $t('ui.rotate.gizmo') }}</option>
-              <option value="scale">{{ $t('ui.scale.gizmo') }}</option>
-              <option value="off">{{ $t('ui.disable.gizmo') }}</option>
-            </select>
+            />
           </label>
           <p class="studio-hint m-0 text-xs leading-relaxed text-mute">
             {{
@@ -93,25 +96,27 @@
           </p>
           <label>
             {{ $t('ui.studio.quality') }}
-            <select
+            <SelectMenu
               v-model="quality"
+              :options="
+                choices(
+                  ['low', 'ui.power.saving'],
+                  ['medium', 'ui.balanced'],
+                  ['high', 'ui.high.quality'],
+                )
+              "
               @change="emit3d"
-            >
-              <option value="low">{{ $t('ui.power.saving') }}</option>
-              <option value="medium">{{ $t('ui.balanced') }}</option>
-              <option value="high">{{ $t('ui.high.quality') }}</option>
-            </select>
+            />
           </label>
           <label>
             {{ $t('ui.studio.lighting') }}
-            <select
+            <SelectMenu
               v-model="lighting"
+              :options="
+                choices(['day', 'ui.day'], ['evening', 'ui.evening'], ['night', 'ui.night'])
+              "
               @change="emit3d"
-            >
-              <option value="day">{{ $t('ui.day') }}</option>
-              <option value="evening">{{ $t('ui.evening') }}</option>
-              <option value="night">{{ $t('ui.night') }}</option>
-            </select>
+            />
           </label>
           <label>
             {{ $t('ui.studio.wall.color') }}
@@ -160,15 +165,12 @@
           </button>
           <label>
             {{ $t('ui.studio.floor.finish') }}
-            <select v-model="finish">
-              <option
-                v-for="(m, k) in FINISHES"
-                :key="k"
-                :value="k"
-              >
-                {{ $t(m.i18nKey) }}
-              </option>
-            </select>
+            <SelectMenu
+              v-model="finish"
+              :options="
+                Object.entries(FINISHES).map(([k, m]) => ({ value: k, label: $t(m.i18nKey) }))
+              "
+            />
           </label>
           <button @click="applyFinish">{{ $t('ui.apply.to.selected.room') }}</button>
           <p class="studio-hint m-0 text-xs leading-relaxed text-mute">
@@ -192,16 +194,16 @@
           <button @click="saveVersion">{{ $t('ui.studio.version.save') }}</button>
           <label>
             {{ $t('ui.studio.version.compare') }}
-            <select v-model="baseline">
-              <option value="">{{ $t('ui.studio.choose') }}</option>
-              <option
-                v-for="v in versions"
-                :key="v.id"
-                :value="v.id"
-              >
-                {{ v.name }} · {{ v.createdAt.slice(0, 10) }}
-              </option>
-            </select>
+            <SelectMenu
+              v-model="baseline"
+              :options="[
+                { value: '', label: $t('ui.studio.choose') },
+                ...versions.map((v) => ({
+                  value: v.id,
+                  label: `${v.name} · ${v.createdAt.slice(0, 10)}`,
+                })),
+              ]"
+            />
           </label>
           <template v-if="baseline && comparison">
             <p>
@@ -239,7 +241,7 @@
               <input
                 v-model="packageProject"
                 type="checkbox"
-                class="size-4! accent-studio-600"
+                class="size-4! accent-accent-600"
               />
               {{ $t('ui.package.project') }}
             </label>
@@ -259,7 +261,7 @@
         </template>
         <p
           v-if="message"
-          class="studio-message text-xs text-studio-700"
+          class="studio-message text-xs text-graphite"
           role="status"
         >
           {{ message }}
@@ -271,6 +273,7 @@
 <script setup>
 import { sunStudy } from '../stores/sunStudy.js';
 import AppIcon from './AppIcon.vue';
+import SelectMenu from './SelectMenu.vue';
 import { btnOutlineClass, layer } from './ui.js';
 import { claimSurface, sidebarState } from '../stores/sidebarState.js';
 import PaintPalette from './PaintPalette.vue';
@@ -300,6 +303,7 @@ const tabs = [
   { id: 'Estimate / Export', icon: 'package', label: 'ui.studio.export' },
   { id: 'Work plan', icon: 'list', label: 'ui.studio.workplan' },
 ];
+const choices = (...items) => items.map(([value, key]) => ({ value, label: t(key) }));
 function tabKeydown(event) {
   const index = tabs.findIndex((item) => item.id === tab.value);
   const next = {

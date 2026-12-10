@@ -1,18 +1,28 @@
 <template>
+  <SelectMenu
+    v-if="home"
+    id="homeLayoutType"
+    variant="quiet"
+    class="home-layout-picker"
+    trigger-class="max-w-[168px] min-w-14 max-sm:max-w-[112px]"
+    :label="$t('ui.room.layout.2')"
+    :model-value="viewState.layoutType"
+    :options="options.map((option) => ({ value: option.id, label: $t(option.name) }))"
+    @update:model-value="choose"
+  />
   <div
+    v-else
     class="grp layout-picker flex min-w-0 items-center [&_label]:hidden"
-    :class="{ 'home-layout-picker': home }"
     :aria-label="$t('ui.room.layout.2')"
   >
-    <label :for="home ? 'homeLayoutType' : 'layoutType'">
-      {{ $t(home ? 'Select Layout' : 'Room Layout') }}
+    <label for="layoutType">
+      {{ $t('ui.room.layout.2') }}
     </label>
     <select
-      :id="home ? 'homeLayoutType' : 'layoutType'"
-      class="h-8 max-w-[168px] min-w-[4.5rem] truncate rounded-lg border-0 bg-transparent py-0 ps-2 pe-7 text-[13px] font-medium text-ink transition-colors hover:bg-ink/[0.05] max-sm:max-w-[112px]"
+      id="layoutType"
+      class="h-8 max-w-[168px] min-w-[4.5rem] truncate rounded-lg border-0 bg-transparent py-0 ps-2 pe-7 text-[13px] font-medium text-ink"
       :aria-label="$t('ui.room.layout.2')"
       :value="viewState.layoutType"
-      @change="handleChange"
     >
       <option
         v-for="option in options"
@@ -26,22 +36,15 @@
   </div>
 </template>
 <script setup>
-import { nextTick } from 'vue';
+import SelectMenu from './SelectMenu.vue';
 import { layouts } from '../layouts/index.js';
 import { viewState } from '../stores/viewState.js';
-const props = defineProps({ home: { type: Boolean, default: false } });
+defineProps({ home: { type: Boolean, default: false } });
 const options = Object.entries(layouts).map(([id, layout]) => ({ id, name: layout.guide.name }));
-async function handleChange(event) {
-  if (!props.home) return;
+function choose(value) {
   const source = document.getElementById('layoutType');
-  if (!source) {
-    event.target.value = viewState.layoutType;
-    return;
-  }
-  source.value = event.target.value;
-
+  if (!source) return;
+  source.value = value;
   source.dispatchEvent(new Event('change', { bubbles: true }));
-  await nextTick();
-  event.target.value = viewState.layoutType;
 }
 </script>

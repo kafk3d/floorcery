@@ -26,7 +26,7 @@ export async function openModelManager({ onChange } = {}) {
     <p>${tr('ui.editor.import.glb.max.30.mb.saved.in.browser.model.dimensions.in.mm.adjustable.later.in.properties')}</p>
     <label>${tr('ui.editor.select.glb.file')} <input class="f5-file" type="file" accept=".glb,model/gltf-binary"></label>
     <div class="f5-fields grid grid-cols-2 gap-3"><label>${tr('ui.prop.name')} <input class="f5-name" placeholder="${tr('ui.editor.e.g.nordic.armchair')}"></label><label>${tr('ui.editor.width.mm')} <input class="f5-width" type="number" min="50" value="1000"></label><label>${tr('ui.editor.depth.mm')} <input class="f5-depth" type="number" min="50" value="1000"></label><label>${tr('ui.editor.height.mm')} <input class="f5-height" type="number" min="50" value="1000"></label></div>
-    <button type="button" class="f5-import bg-zinc-900! text-white!">${tr('ui.editor.import.model')}</button><div class="f5-status min-h-5 text-xs text-studio-700" role="status"></div><h4>${tr('ui.editor.imported.models')}</h4><div class="f5-list flex flex-col gap-2"></div>
+    <button type="button" class="f5-import bg-zinc-900! text-white!">${tr('ui.editor.import.model')}</button><div class="f5-status min-h-5 text-xs text-graphite" role="status"></div><h4>${tr('ui.editor.imported.models')}</h4><div class="f5-list flex flex-col gap-2"></div>
     <footer>${tr('ui.editor.notice.clearing.browser.data.or.changing.devices.requires.re.importing.glb.models.are.not.uploaded.to.rem')}</footer></section>`;
   document.body.appendChild(overlay);
   overlay.querySelector('.f5-close').onclick = close;
