@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "Sugestão anterior",
   "ui.insights.next": "Próxima sugestão",
   "ui.insights.list": "Todas as sugestões",
-  "ui.insights.resolved": "Resolvido"
+  "ui.insights.resolved": "Resolvido",
+  "ui.print.view": "Visualização de impressão",
+  "ui.print.view.help": "Mostrar a planta em preto e branco sobre fundo branco, como a folha impressa"
 }

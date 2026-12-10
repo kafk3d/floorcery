@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "Προηγούμενη πρόταση",
   "ui.insights.next": "Επόμενη πρόταση",
   "ui.insights.list": "Όλες οι προτάσεις",
-  "ui.insights.resolved": "Επιλύθηκε"
+  "ui.insights.resolved": "Επιλύθηκε",
+  "ui.print.view": "Προβολή εκτύπωσης",
+  "ui.print.view.help": "Εμφάνιση της κάτοψης ασπρόμαυρης σε λευκό φόντο, όπως στο τυπωμένο φύλλο"
 }

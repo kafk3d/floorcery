@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "上一条提示",
   "ui.insights.next": "下一条提示",
   "ui.insights.list": "全部提示",
-  "ui.insights.resolved": "已解决"
+  "ui.insights.resolved": "已解决",
+  "ui.print.view": "打印视图",
+  "ui.print.view.help": "以白底黑白样式显示平面图，与打印图纸一致"
 }

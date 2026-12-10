@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "Poprzednia sugestia",
   "ui.insights.next": "Następna sugestia",
   "ui.insights.list": "Wszystkie sugestie",
-  "ui.insights.resolved": "Rozwiązane"
+  "ui.insights.resolved": "Rozwiązane",
+  "ui.print.view": "Widok wydruku",
+  "ui.print.view.help": "Pokaż rzut w czerni i bieli na białym tle, jak na wydrukowanym arkuszu"
 }

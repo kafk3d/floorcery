@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "الاقتراح السابق",
   "ui.insights.next": "الاقتراح التالي",
   "ui.insights.list": "كل الاقتراحات",
-  "ui.insights.resolved": "تم الحل"
+  "ui.insights.resolved": "تم الحل",
+  "ui.print.view": "عرض الطباعة",
+  "ui.print.view.help": "اعرض المخطط بالأبيض والأسود على خلفية بيضاء، كما في الورقة المطبوعة"
 }

@@ -295,6 +295,15 @@
               >
                 {{ $t('ui.phase.layer') }}
               </ToolButton>
+              <ToolButton
+                class="chip"
+                data-layer="printView"
+                icon="printer"
+                variant="toggle"
+                :title="$t('ui.print.view.help')"
+              >
+                {{ $t('ui.print.view') }}
+              </ToolButton>
             </div>
             <span class="mx-1 my-1 h-px shrink-0 bg-line"></span>
             <p :class="[labelClass, 'px-2.5 pt-1.5 pb-1']">{{ $t('ui.panels') }}</p>

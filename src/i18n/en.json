@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "Previous suggestion",
   "ui.insights.next": "Next suggestion",
   "ui.insights.list": "All suggestions",
-  "ui.insights.resolved": "Resolved"
+  "ui.insights.resolved": "Resolved",
+  "ui.print.view": "Print view",
+  "ui.print.view.help": "Show the plan in black and white on a white canvas, like the printed sheet"
 }

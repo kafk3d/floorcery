@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "Suggestion précédente",
   "ui.insights.next": "Suggestion suivante",
   "ui.insights.list": "Toutes les suggestions",
-  "ui.insights.resolved": "Résolu"
+  "ui.insights.resolved": "Résolu",
+  "ui.print.view": "Aperçu avant impression",
+  "ui.print.view.help": "Afficher le plan en noir et blanc sur fond blanc, comme la feuille imprimée"
 }

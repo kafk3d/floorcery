@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "Предыдущая подсказка",
   "ui.insights.next": "Следующая подсказка",
   "ui.insights.list": "Все подсказки",
-  "ui.insights.resolved": "Решено"
+  "ui.insights.resolved": "Решено",
+  "ui.print.view": "Вид для печати",
+  "ui.print.view.help": "Показать план чёрно-белым на белом фоне, как на распечатанном листе"
 }

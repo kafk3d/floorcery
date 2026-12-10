@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "이전 제안",
   "ui.insights.next": "다음 제안",
   "ui.insights.list": "모든 제안",
-  "ui.insights.resolved": "해결됨"
+  "ui.insights.resolved": "해결됨",
+  "ui.print.view": "인쇄 보기",
+  "ui.print.view.help": "인쇄된 도면처럼 흰 배경에 흑백으로 평면도를 표시합니다"
 }

@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "پیشنهاد قبلی",
   "ui.insights.next": "پیشنهاد بعدی",
   "ui.insights.list": "همه پیشنهادها",
-  "ui.insights.resolved": "حل شد"
+  "ui.insights.resolved": "حل شد",
+  "ui.print.view": "نمای چاپ",
+  "ui.print.view.help": "نمایش نقشه به‌صورت سیاه‌وسفید روی زمینه سفید، مانند برگه چاپی"
 }

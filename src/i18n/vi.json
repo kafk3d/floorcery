@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "Gợi ý trước",
   "ui.insights.next": "Gợi ý tiếp theo",
   "ui.insights.list": "Tất cả gợi ý",
-  "ui.insights.resolved": "Đã xử lý"
+  "ui.insights.resolved": "Đã xử lý",
+  "ui.print.view": "Chế độ xem in",
+  "ui.print.view.help": "Hiển thị mặt bằng đen trắng trên nền trắng, giống bản in"
 }

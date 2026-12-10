@@ -86,6 +86,7 @@ import { insertWallAtJunctions, snapToJunction } from '../architecture/core/junc
 import { viewState } from '../stores/viewState.js';
 import { isPanelCollapsed, setPanelOpen } from '../stores/sidebarState.js';
 import { observeSelects } from '../components/selectEnhancer.js';
+import { hatchPattern, printViewCss } from '../print/printSheet.js';
 import { layouts, LAYOUT_GUIDES, layoutFurniture } from '../layouts/index.js';
 import { R, shell, entry } from '../layouts/shared.js';
 import { MATS, LIB, typeColor } from '../data/catalog.js';
@@ -387,6 +388,7 @@ const ui = {
     collisionWarnings: true,
     customDimensions: true,
     diagnostics: false,
+    printView: false,
   },
   construction: false,
   savedLayers: null,
@@ -410,6 +412,7 @@ try {
     'customDimensions',
     'diagnostics',
     'phases',
+    'printView',
   ])
     if (typeof layerPrefs[key] === 'boolean') ui.layers[key] = layerPrefs[key];
 } catch {}
@@ -3947,6 +3950,7 @@ function syncLayerButtons() {
   document
     .querySelectorAll('#layers [data-layer]')
     .forEach((b) => b.classList.toggle('on', !!ui.layers[b.dataset.layer]));
+  $('#stage')?.classList.toggle('print-view', !!ui.layers.printView);
   try {
     localStorage.setItem(PHASE2_LAYERS_KEY, JSON.stringify(ui.layers));
   } catch {}
@@ -5538,6 +5542,7 @@ renderOpenings();
 renderDims();
 $('#tip').textContent = TIPS()['2d'];
 observeSelects($('#panel'));
+$('#defs').insertAdjacentHTML('beforeend', `${hatchPattern}<style>${printViewCss}</style>`);
 fitView();
 renderAll();
 

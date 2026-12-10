@@ -159,6 +159,34 @@ const theme = `
 .fc-plan .l-dims text,.fc-plan .l-measure text{fill:#111!important;stroke:none!important}
 `;
 
+export const hatchPattern =
+  '<pattern id="fc-hatch" patternUnits="userSpaceOnUse" width="90" height="90" patternTransform="rotate(45)"><rect width="90" height="90" fill="#fff"/><line x1="0" y1="0" x2="0" y2="90" stroke="#111" stroke-width="14"/></pattern>';
+const editorLayers = {
+  rooms: '#gRooms',
+  walls: '#gWalls',
+  open: '#gOpen',
+  furn: '#gFurn',
+  labels: '#gLabels',
+  marks: '#gOpen .entry-mark',
+  dims: '#gDims',
+  measure: '#gMeasure',
+};
+export const printViewCss = [
+  ...theme
+    .trim()
+    .split('\n')
+    .filter((rule) => rule.startsWith('.fc-plan ') && !rule.startsWith('.fc-plan.'))
+    .map((rule) =>
+      rule
+        .replaceAll(
+          /\.fc-plan \.l-(\w+)/g,
+          (_, layer) => `#stage.print-view ${editorLayers[layer]}`,
+        )
+        .replaceAll('.fc-plan *', '#stage.print-view #plan *'),
+    ),
+  '#stage.print-view,#stage.print-view #plan{background:#fff!important}',
+  '#stage.print-view #gGrid{display:none}',
+].join('\n');
 export function buildPrintSheet(source, options) {
   const bounds = source.bounds,
     sheet = resolveSheet(bounds, options),
@@ -287,7 +315,7 @@ export function buildPrintSheet(source, options) {
       ? `<rect x="${lx}" y="${ly}" width="8" height="3" fill="#fff" stroke="#111" stroke-width="0.35" stroke-dasharray="1.2 0.8"/><text x="${lx + 10}" y="${ly + 2.6}" class="t-small">${esc(labels.legendRemove)}</text>`
       : `<rect x="${lx}" y="${ly}" width="8" height="3" fill="url(#fc-new-key)" stroke="#111" stroke-width="0.35"/><text x="${lx + 10}" y="${ly + 2.6}" class="t-small">${esc(labels.legendNew)}</text>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="fc-sheet" width="${fixed(frame.width)}mm" height="${fixed(frame.height)}mm" viewBox="0 0 ${fixed(frame.width)} ${fixed(frame.height)}"><style>${theme}</style><defs><pattern id="fc-hatch" patternUnits="userSpaceOnUse" width="90" height="90" patternTransform="rotate(45)"><rect width="90" height="90" fill="#fff"/><line x1="0" y1="0" x2="0" y2="90" stroke="#111" stroke-width="14"/></pattern><pattern id="fc-new" patternUnits="userSpaceOnUse" width="120" height="120" patternTransform="rotate(-45)"><rect width="120" height="120" fill="#fff"/><line x1="0" y1="0" x2="0" y2="120" stroke="#111" stroke-width="12"/></pattern><pattern id="fc-new-key" patternUnits="userSpaceOnUse" width="1.2" height="1.2" patternTransform="rotate(-45)"><rect width="1.2" height="1.2" fill="#fff"/><line x1="0" y1="0" x2="0" y2="1.2" stroke="#111" stroke-width="0.25"/></pattern></defs><rect width="${fixed(frame.width)}" height="${fixed(frame.height)}" fill="#fff"/><rect x="${frame.inner.x}" y="${frame.inner.y}" width="${fixed(frame.inner.width)}" height="${fixed(frame.inner.height)}" fill="none" stroke="#111" stroke-width="0.5"/><svg x="${fixed(frame.drawing.x)}" y="${fixed(frame.drawing.y)}" width="${fixed(frame.drawing.width)}" height="${fixed(frame.drawing.height)}" overflow="hidden"><svg x="${fixed(x - frame.drawing.x)}" y="${fixed(y - frame.drawing.y)}" width="${fixed(width)}" height="${fixed(height)}" viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}" class="${planClass}" overflow="hidden">${layers}</svg></svg>${side}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="fc-sheet" width="${fixed(frame.width)}mm" height="${fixed(frame.height)}mm" viewBox="0 0 ${fixed(frame.width)} ${fixed(frame.height)}"><style>${theme}</style><defs>${hatchPattern}<pattern id="fc-new" patternUnits="userSpaceOnUse" width="120" height="120" patternTransform="rotate(-45)"><rect width="120" height="120" fill="#fff"/><line x1="0" y1="0" x2="0" y2="120" stroke="#111" stroke-width="12"/></pattern><pattern id="fc-new-key" patternUnits="userSpaceOnUse" width="1.2" height="1.2" patternTransform="rotate(-45)"><rect width="1.2" height="1.2" fill="#fff"/><line x1="0" y1="0" x2="0" y2="1.2" stroke="#111" stroke-width="0.25"/></pattern></defs><rect width="${fixed(frame.width)}" height="${fixed(frame.height)}" fill="#fff"/><rect x="${frame.inner.x}" y="${frame.inner.y}" width="${fixed(frame.inner.width)}" height="${fixed(frame.inner.height)}" fill="none" stroke="#111" stroke-width="0.5"/><svg x="${fixed(frame.drawing.x)}" y="${fixed(frame.drawing.y)}" width="${fixed(frame.drawing.width)}" height="${fixed(frame.drawing.height)}" overflow="hidden"><svg x="${fixed(x - frame.drawing.x)}" y="${fixed(y - frame.drawing.y)}" width="${fixed(width)}" height="${fixed(height)}" viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}" class="${planClass}" overflow="hidden">${layers}</svg></svg>${side}</svg>`;
   return {
     svg,
     scale,

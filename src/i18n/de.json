@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "Vorheriger Vorschlag",
   "ui.insights.next": "Nächster Vorschlag",
   "ui.insights.list": "Alle Vorschläge",
-  "ui.insights.resolved": "Erledigt"
+  "ui.insights.resolved": "Erledigt",
+  "ui.print.view": "Druckansicht",
+  "ui.print.view.help": "Plan schwarzweiß auf weißem Hintergrund zeigen, wie auf dem gedruckten Blatt"
 }

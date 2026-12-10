@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "Önceki öneri",
   "ui.insights.next": "Sonraki öneri",
   "ui.insights.list": "Tüm öneriler",
-  "ui.insights.resolved": "Çözüldü"
+  "ui.insights.resolved": "Çözüldü",
+  "ui.print.view": "Baskı görünümü",
+  "ui.print.view.help": "Planı basılı paftadaki gibi beyaz zemin üzerinde siyah beyaz göster"
 }

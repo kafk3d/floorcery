@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "คำแนะนำก่อนหน้า",
   "ui.insights.next": "คำแนะนำถัดไป",
   "ui.insights.list": "คำแนะนำทั้งหมด",
-  "ui.insights.resolved": "แก้ไขแล้ว"
+  "ui.insights.resolved": "แก้ไขแล้ว",
+  "ui.print.view": "มุมมองการพิมพ์",
+  "ui.print.view.help": "แสดงแบบแปลนเป็นขาวดำบนพื้นขาว เหมือนแผ่นที่พิมพ์ออกมา"
 }

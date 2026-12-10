@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "Suggerimento precedente",
   "ui.insights.next": "Suggerimento successivo",
   "ui.insights.list": "Tutti i suggerimenti",
-  "ui.insights.resolved": "Risolto"
+  "ui.insights.resolved": "Risolto",
+  "ui.print.view": "Vista di stampa",
+  "ui.print.view.help": "Mostra la pianta in bianco e nero su sfondo bianco, come il foglio stampato"
 }

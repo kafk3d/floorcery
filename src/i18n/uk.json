@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "Попередня підказка",
   "ui.insights.next": "Наступна підказка",
   "ui.insights.list": "Усі підказки",
-  "ui.insights.resolved": "Вирішено"
+  "ui.insights.resolved": "Вирішено",
+  "ui.print.view": "Вигляд для друку",
+  "ui.print.view.help": "Показати план чорно-білим на білому тлі, як на надрукованому аркуші"
 }

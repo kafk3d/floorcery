@@ -1383,5 +1383,7 @@
   "ui.insights.previous": "Saran sebelumnya",
   "ui.insights.next": "Saran berikutnya",
   "ui.insights.list": "Semua saran",
-  "ui.insights.resolved": "Selesai"
+  "ui.insights.resolved": "Selesai",
+  "ui.print.view": "Tampilan cetak",
+  "ui.print.view.help": "Tampilkan denah hitam putih di latar putih, seperti lembar cetak"
 }
