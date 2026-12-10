@@ -95,6 +95,7 @@ import { viewState } from '../stores/viewState.js';
 import { isPanelCollapsed, setPanelOpen } from '../stores/sidebarState.js';
 import { observeSelects } from '../components/selectEnhancer.js';
 import { hatchPattern, printViewCss } from '../print/printSheet.js';
+import { catalogSectionIds, catalogSectionOf, catalogSections } from '../catalog/taxonomy.js';
 import { layouts, LAYOUT_GUIDES, layoutFurniture } from '../layouts/index.js';
 import { R, shell, entry } from '../layouts/shared.js';
 import { MATS, LIB, typeColor } from '../data/catalog.js';
@@ -4786,7 +4787,9 @@ function libraryFiltering() {
     libraryFilters.maxWidth ||
     libraryFilters.maxDepth ||
     libraryFilters.brand ||
-    libraryFilters.identity
+    libraryFilters.identity ||
+    libraryFilters.representation ||
+    libraryFilters.room
   );
 }
 function recordLibraryRecent(item) {
@@ -4872,7 +4875,8 @@ function libraryCard(it, ci, ii) {
   return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-0.5 rounded-lg border border-line bg-paper px-2 pt-2 pb-2.5 transition-[border-color,box-shadow] hover:border-rule hover:shadow-float focus-visible:border-accent-600 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(nm(n) + ' ' + t + ' ' + (it[5]?.tags || []).join(' '))}" aria-label="${esc(nm(n))}" title="${T('ui.catalog.add.hint')}">
       <div class="item-preview relative flex h-[58px] w-full items-center justify-center p-0.5 [&>svg]:block [&>svg]:size-full [&>svg]:max-h-[52px] [&>svg]:overflow-hidden">
         <svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col, { ...it[5]?.defaults, catalogItemId: it[5]?.id })}</svg>
-        ${it[5]?.id ? `<button type="button" class="favorite-btn absolute top-0 left-0 z-10 inline-flex items-center justify-center rounded-md border border-line bg-paper/95 p-1 text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 aria-pressed:opacity-100 aria-pressed:text-accent-700 aria-pressed:[&_.app-icon]:fill-current" title="${favoriteLabel}" aria-label="${favoriteLabel}" aria-pressed="${favorite}">${libraryStarIcon}</button>` : ''}
+        ${it[5]?.id ? `<button type="button" class="favorite-btn peer/favorite absolute top-0 left-0 z-10 inline-flex items-center justify-center rounded-md border border-line bg-paper/95 p-1 text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 aria-pressed:opacity-100 aria-pressed:text-accent-700 aria-pressed:[&_.app-icon]:fill-current" title="${favoriteLabel}" aria-label="${favoriteLabel}" aria-pressed="${favorite}">${libraryStarIcon}</button>` : ''}
+        ${brandLogos[it[5]?.product?.brand] ? `<span data-brand-badge class="pointer-events-none absolute top-0.5 left-0.5 inline-flex h-4 w-11 items-center transition-opacity group-hover/item:opacity-0 group-focus-within/item:opacity-0 peer-aria-pressed/favorite:opacity-0 pointer-coarse:hidden" aria-hidden="true">${brandLogoMarkup(it[5].product.brand, 'block h-full w-full', 'xMinYMid')}</span>` : ''}
         <button type="button" class="preview3d-btn absolute top-0 right-0 z-10 inline-flex items-center gap-1 rounded-md border border-line bg-paper/95 px-1.5 py-1 text-xs text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" title="${T('ui.catalog.preview.tooltip')}" aria-label="${T('ui.catalog.preview.tooltip')} ${esc(window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n))}">
           <svg class="preview3d-icon shrink-0 text-current" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
           <span>3D</span>
@@ -4967,6 +4971,8 @@ window.addEventListener('floorplan:library-search', (event) => {
       maxDepth: Number(detail.maxDepth) > 0 ? Number(detail.maxDepth) : undefined,
       brand: detail.brand || undefined,
       identity: detail.identity || undefined,
+      representation: detail.representation || undefined,
+      room: detail.room || undefined,
     };
   if (query === libraryQuery && JSON.stringify(filters) === JSON.stringify(libraryFilters)) {
     librarySearchResult();
@@ -5088,26 +5094,45 @@ function buildLib() {
       <span class="min-w-0 truncate">${T('ui.import.manage.glb.models')}</span>
     </button>
   `;
+  libraryEntries = new Map();
+  const rank = (entry) =>
+    entry.identity === 'manufacturer' ? 2 : entry.representation === 'mesh' ? 1 : 0;
+  const sectionGroups = catalogSections.map((section) => ({
+    labelKey: `ui.catalog.section.${section.id}`,
+    icon: section.icon,
+    items: [],
+  }));
+  LIB.forEach((c, ci) =>
+    c.items.forEach((it, ii) => {
+      const entry = indexLibraryItem({ ...describeCatalogItem(it, c.cat), ci, ii }, [
+        nm(it[1]),
+        window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)),
+        T(`ui.catalog.section.${catalogSectionOf(it[0], c.cat)}`),
+      ]);
+      if (it[5]?.id) libraryEntries.set(it[5].id, entry);
+      sectionGroups[catalogSectionIds.indexOf(entry.section)].items.push(entry);
+    }),
+  );
+  for (const group of sectionGroups)
+    group.items = group.items
+      .map((entry, order) => ({ entry, order }))
+      .sort((a, b) => rank(a.entry) - rank(b.entry) || a.order - b.order)
+      .map(({ entry }) => entry);
   $('#lib').innerHTML =
     heroBadge +
     glbBtn +
-    LIB.map((c, ci) =>
-      libraryGroupMarkup(c, ci, hasPreviousGroups && previouslyOpen.includes(ci)),
-    ).join('') +
+    sectionGroups
+      .map((group, si) =>
+        group.items.length
+          ? libraryGroupMarkup(group, si, hasPreviousGroups && previouslyOpen.includes(si))
+          : '',
+      )
+      .join('') +
     `<div class="hint px-4 py-3 text-xs leading-relaxed text-mute">${T(COARSE ? 'ui.catalog.instructions.touch' : 'ui.catalog.instructions.desktop')}</div>`;
-  libraryEntries = new Map();
   libraryGroups = new Map(
     [...$('#lib').querySelectorAll('.lib-accordion')].map((element) => {
-      const ci = Number(element.dataset.group),
-        items = LIB[ci].items.map((it, ii) => {
-          const entry = indexLibraryItem({ ...describeCatalogItem(it, LIB[ci].cat), ci, ii }, [
-            nm(it[1]),
-            window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)),
-          ]);
-          if (it[5]?.id) libraryEntries.set(it[5].id, entry);
-          return entry;
-        });
-      return [ci, createLibraryGroup(element, items)];
+      const si = Number(element.dataset.group);
+      return [si, createLibraryGroup(element, sectionGroups[si].items)];
     }),
   );
   syncPersonalLibraryGroups(hasPreviousGroups ? previouslyOpen : undefined, !hasPreviousGroups);

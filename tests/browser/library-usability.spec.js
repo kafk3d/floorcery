@@ -183,10 +183,12 @@ test('unknown stored IDs are skipped and recent IDs remain capped at twelve', as
   await expect(page.locator('#lib [data-group="-1"] .lib-accordion-count')).toHaveText('1');
   await expect(page.locator('#lib [data-group="-2"] .lib-accordion-count')).toHaveText('11');
   await page.locator('#lib [data-group="0"] > summary').click();
-  await page.locator('#lib [data-group="0"] .item').nth(13).click();
+  const picked = page.locator('#lib [data-group="0"] .item').nth(13);
+  const [ci, ii] = (await picked.getAttribute('data-key')).split(':').map(Number);
+  await picked.click();
   const recent = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), recentKey);
   expect(recent).toHaveLength(12);
-  expect(recent[0]).toBe(LIB[0].items[13][5].id);
+  expect(recent[0]).toBe(LIB[ci].items[ii][5].id);
   expect(new Set(recent).size).toBe(12);
 });
 

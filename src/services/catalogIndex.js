@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { searchLibrary } from './librarySearch.js';
 import { LIB, MATS } from '../data/catalog.js';
+import { catalogRooms, catalogSectionIds, classifyCatalogItem } from '../catalog/taxonomy.js';
 export { MATS };
 export const catalogSearchSchema = z
   .object({
@@ -11,11 +12,23 @@ export const catalogSearchSchema = z
       .describe(
         'Words matched against type, name, tags, series and article number, with or without dots. Empty lists everything.',
       ),
+    section: z
+      .enum(catalogSectionIds)
+      .optional()
+      .describe(
+        'Library section by object type: beds, sofas (sofas and armchairs), chairs, tables (tables and desks), storage, kitchen, appliances (appliances and laundry), bathroom, decor (lighting, rugs and plants), leisure (music, games and fitness), outdoor, pets, openings (doors and windows), structure (walls and columns) or services (electrical and plumbing).',
+      ),
+    room: z
+      .enum(catalogRooms)
+      .optional()
+      .describe(
+        'Room the item suits: living, bedroom, kids, kitchen, dining, bathroom, office, entry, laundry or outdoor.',
+      ),
     category: z
       .string()
       .max(80)
       .optional()
-      .describe('Library category, for example Bedroom or IKEA.'),
+      .describe('Original library group, for example Bedroom or IKEA. Prefer section and room.'),
     brand: z
       .string()
       .max(80)
@@ -75,6 +88,7 @@ export function describeCatalogItem(item, category) {
     ...(metadata.defaults?.h ? { h: metadata.defaults.h } : {}),
     color: item[4],
     category,
+    ...classifyCatalogItem(item[0], category),
     defaults: metadata.defaults || {},
     tags: metadata.tags || [],
     clearances: metadata.clearances || {},

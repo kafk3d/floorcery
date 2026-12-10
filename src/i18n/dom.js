@@ -4,7 +4,7 @@ const saved = new WeakMap();
 const attributes = ['title', 'placeholder', 'aria-label'];
 let working = false;
 const VUE_UI =
-  '.office-ribbon, .ribbon, .admin-page, .login-page, .help-overlay, .guided-help, .guide-modal';
+  '.office-ribbon, .ribbon, .admin-page, .login-page, .help-overlay, .guided-help, .guide-modal, [data-vue-ui]';
 function isVueManaged(el) {
   return Boolean(el?.closest?.(VUE_UI) || el?.closest?.('[translate="no"]'));
 }

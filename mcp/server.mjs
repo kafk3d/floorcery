@@ -99,7 +99,7 @@ register(
 register(
   'search_catalog',
   'Search furniture catalog',
-  'Find furniture by English type, name, category, brand, series, or manufacturer article number, optionally limited by maximum dimensions. Brand products (identity "manufacturer") have dimensions from the maker\'s public product page and approximate appearance. Use the returned catalogId when adding furniture.',
+  'Find furniture by English type, name, brand, series, or manufacturer article number, filtered by section (object type such as beds, storage or services), room (such as bedroom or kitchen) and maximum dimensions. Each result lists its section and the rooms it suits. Brand products (identity "manufacturer") have dimensions from the maker\'s public product page and approximate appearance. Use the returned catalogId when adding furniture.',
   catalogSearchSchema.shape,
   readOnly,
 );

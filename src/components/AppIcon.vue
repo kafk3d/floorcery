@@ -115,6 +115,11 @@ import {
   List,
   Package,
   CircleAlert,
+  Armchair,
+  Table2,
+  Archive,
+  LampFloor,
+  Trees,
 } from '@lucide/vue';
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 18 } });
 const icons = {
@@ -223,5 +228,10 @@ const icons = {
   list: List,
   package: Package,
   'alert-circle': CircleAlert,
+  armchair: Armchair,
+  table: Table2,
+  archive: Archive,
+  lamp: LampFloor,
+  trees: Trees,
 };
 </script>

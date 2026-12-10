@@ -46,6 +46,8 @@ export function searchLibrary(items, options = {}) {
       (!brand || entry.brandKey === brand) &&
       (!category || entry.categoryKey === category) &&
       (!options.identity || item.identity === options.identity) &&
+      (!options.section || item.section === options.section) &&
+      (!options.room || item.rooms?.includes(options.room) || item.rooms?.includes('any')) &&
       (!options.representation || item.representation === options.representation) &&
       ((item.w <= width && item.d <= depth) || (item.d <= width && item.w <= depth)) &&
       (!options.maxHeight || (Number.isFinite(item.h) && item.h <= options.maxHeight))

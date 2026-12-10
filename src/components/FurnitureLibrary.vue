@@ -4,69 +4,73 @@
     :title="$t('ui.furniture.library')"
     section-selector="#lib > .lib-accordion"
     label-selector=".lib-accordion-title"
-    :section-icons="[
-      'bed',
-      'sofa',
-      'kitchen',
-      'bath',
-      'fridge',
-      'book',
-      'wall',
-      'window',
-      'door',
-      'fence',
-      'house',
-      'sun',
-      'baby',
-      'dumbbell',
-      'paw',
-      'plug',
-      'sofa',
-      'box',
-    ]"
     flyout-class="[&_.lib-accordion:not([data-panel-active])]:hidden [&_.lib-accordion>summary]:hidden [&_.lib-grid]:grid-cols-2 [&_.f5-manager-btn]:hidden [&_.hint]:hidden"
   >
     <template #default="{ floating }">
-      <label
+      <div
         v-show="!floating"
-        class="library-search relative mx-3 mt-3 mb-2 flex items-center [&_.app-icon]:pointer-events-none [&_.app-icon]:absolute [&_.app-icon]:left-2.5 [&_.app-icon]:text-faint [&_input]:h-8 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-sheet [&_input]:pr-3 [&_input]:pl-8 [&_input]:text-[13px] [&_input]:transition-colors [&_input]:outline-none [&_input]:placeholder:text-faint [&_input:focus]:border-accent-600 [&_input:focus]:bg-paper [&_input:focus]:ring-2 [&_input:focus]:ring-accent-600/15"
+        class="mx-3 mt-3 mb-2 flex min-w-0 items-center gap-1.5"
       >
-        <AppIcon
-          name="search"
-          :size="15"
-        />
-        <input
-          v-model="query"
-          type="search"
-          :placeholder="$t('ui.editor.search.furniture')"
-          :aria-label="$t('ui.editor.search.furniture.hbn0yi')"
-        />
-      </label>
+        <label
+          class="library-search relative flex min-w-0 flex-1 items-center [&_.app-icon]:pointer-events-none [&_.app-icon]:absolute [&_.app-icon]:left-2.5 [&_.app-icon]:text-faint [&_input]:h-8 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-sheet [&_input]:pr-3 [&_input]:pl-8 [&_input]:text-[13px] [&_input]:transition-colors [&_input]:outline-none [&_input]:placeholder:text-faint [&_input:focus]:border-accent-600 [&_input:focus]:bg-paper [&_input:focus]:ring-2 [&_input:focus]:ring-accent-600/15"
+        >
+          <AppIcon
+            name="search"
+            :size="15"
+          />
+          <input
+            v-model="query"
+            type="search"
+            :placeholder="$t('ui.editor.search.furniture')"
+            :aria-label="$t('ui.editor.search.furniture.hbn0yi')"
+          />
+        </label>
+        <ToolButton
+          icon="ruler"
+          variant="icon"
+          class="shrink-0 border border-line bg-sheet!"
+          :class="
+            (maxWidth || maxDepth || fitOpen) && 'border-accent-600! bg-accent-50! text-accent-700!'
+          "
+          :aria-expanded="fitOpen"
+          aria-controls="library-fit"
+          @click="fitOpen = !fitOpen"
+        >
+          {{ $t('ui.catalog.fit') }}
+        </ToolButton>
+      </div>
       <div
         v-show="!floating"
         class="mx-3 mb-3 space-y-2"
       >
         <div class="flex min-w-0 items-center gap-1.5">
-          <ToolButton
-            icon="ruler"
-            class="min-w-0 flex-1 justify-start! px-2! [&_.ribbon-button-text]:truncate [&_.ribbon-button-text]:text-[11px]"
-            :class="(maxWidth || maxDepth) && 'border-accent-600! bg-accent-50! text-accent-700!'"
-            :aria-expanded="fitOpen"
-            aria-controls="library-fit"
-            @click="fitOpen = !fitOpen"
-          >
-            {{ $t('ui.catalog.fit') }}
-          </ToolButton>
+          <SelectMenu
+            v-model="room"
+            variant="compact"
+            trigger-class="min-w-0 flex-1 bg-sheet! text-[11.5px]!"
+            :class="room && 'border-accent-600! text-accent-700!'"
+            :label="$t('ui.catalog.room')"
+            :options="[
+              { value: '', label: $t('ui.catalog.room.any') },
+              ...catalogRooms.map((value) => ({ value, label: $t(`ui.catalog.room.${value}`) })),
+            ]"
+          />
           <SelectMenu
             v-model="source"
             variant="compact"
             placement="bottom-end"
-            trigger-class="w-32 bg-sheet! text-[11.5px]!"
+            trigger-class="min-w-0 flex-1 bg-sheet! text-[11.5px]!"
+            :class="source && 'border-accent-600! text-accent-700!'"
             :label="$t('ui.catalog.source')"
             :options="[
               { value: '', label: $t('ui.catalog.source.all') },
               { value: 'generic', label: $t('ui.catalog.source.generic') },
-              ...brands.map((brand) => ({ value: brand, label: brand })),
+              { value: 'mesh', label: $t('ui.catalog.source.mesh') },
+              ...brands.map((brand) => ({
+                value: brand,
+                label: brand,
+                brand: brandLogos[brand] ? brand : undefined,
+              })),
             ]"
           />
         </div>
@@ -131,6 +135,8 @@
 </template>
 <script setup>
 import SelectMenu from './SelectMenu.vue';
+import { catalogRooms } from '../catalog/taxonomy.js';
+import { brandLogos } from '../data/brandLogos.js';
 import { ref, watch, onMounted, onUnmounted } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
@@ -142,6 +148,7 @@ const query = ref(''),
   maxWidth = ref(''),
   maxDepth = ref(''),
   source = ref(''),
+  room = ref(''),
   fitOpen = ref(false);
 const brands = [
   ...new Set(
@@ -155,8 +162,10 @@ function filter() {
         query: query.value,
         maxWidth: maxWidth.value,
         maxDepth: maxDepth.value,
-        brand: source.value === 'generic' ? '' : source.value,
+        brand: ['generic', 'mesh'].includes(source.value) ? '' : source.value,
         identity: source.value === 'generic' ? 'generic' : '',
+        representation: source.value === 'mesh' ? 'mesh' : '',
+        room: room.value,
       },
     }),
   );
@@ -164,7 +173,7 @@ function filter() {
 function searchResult(event) {
   noResults.value = event.detail.active && event.detail.count === 0;
 }
-watch([query, maxWidth, maxDepth, source], filter);
+watch([query, maxWidth, maxDepth, source, room], filter);
 watch(
   () => isPanelCollapsed('left'),
   () => {
@@ -172,6 +181,7 @@ watch(
     maxWidth.value = '';
     maxDepth.value = '';
     source.value = '';
+    room.value = '';
     fitOpen.value = false;
   },
 );

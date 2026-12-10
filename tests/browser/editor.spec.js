@@ -27,7 +27,9 @@ test('editor boots, filters furniture, resizes panels and switches locales witho
   ).toBe(false);
   await page.getByRole('searchbox', { name: 'Search furniture', exact: true }).fill('sofa');
   await expect(page.locator('#lib .item:visible')).not.toHaveCount(0);
-  await expect(page.locator('#lib .item:visible').first()).toContainText('Sofa');
+  await expect(
+    page.locator('#lib .item:visible').filter({ hasText: 'Sofa' }).first(),
+  ).toBeVisible();
   const separator = page.getByRole('separator', { name: 'Resize furniture library' });
   await separator.focus();
   await page.keyboard.press('ArrowRight');
@@ -39,7 +41,7 @@ test('editor boots, filters furniture, resizes panels and switches locales witho
   expect(errors).toEqual([]);
   await page.screenshot({ path: 'test-results/floorcery-desktop.png' });
 });
-test('library renders open groups in pages and searches unrendered product articles', async ({
+test('library renders sections in pages and searches unrendered product articles', async ({
   page,
 }) => {
   const product = JSON.parse(readFileSync('src/data/productReferences.json', 'utf8'))
@@ -47,35 +49,39 @@ test('library renders open groups in pages and searches unrendered product artic
     .at(-1);
   await page.goto('/');
   await expect(page.locator('#lib .lib-accordion').first()).toBeVisible();
-  expect(await page.locator('#lib .item').count()).toBeLessThan(120);
-  const ikea = page
+  expect(await page.locator('#lib .item').count()).toBe(0);
+  const storage = page
     .locator('#lib .lib-accordion')
-    .filter({ has: page.locator('summary', { hasText: 'IKEA' }) });
-  await expect(ikea).not.toHaveAttribute('open');
-  await expect(ikea.locator('.item')).toHaveCount(0);
-  await ikea.locator('summary').click();
-  await expect(ikea.locator('.item')).toHaveCount(48);
+    .filter({ has: page.locator('summary', { hasText: 'Storage' }) });
+  await expect(storage).not.toHaveAttribute('open');
+  await storage.locator('summary').click();
+  await expect(storage.locator('.item')).toHaveCount(48);
   await expect(page.locator('#lib .lib-accordion[open]')).toHaveCount(1);
-  await ikea.locator('.lib-sentinel').scrollIntoViewIfNeeded();
-  await expect(ikea.locator('.item')).toHaveCount(96);
-  await ikea.locator('summary').click();
-  await expect(ikea).not.toHaveAttribute('open');
+  await storage.locator('.lib-sentinel').scrollIntoViewIfNeeded();
+  await expect(storage.locator('.item')).toHaveCount(96);
+  await storage.locator('summary').click();
+  await expect(storage).not.toHaveAttribute('open');
   const search = page.getByRole('searchbox', { name: 'Search furniture', exact: true });
   await search.fill(product.articleNumber.replace(/\D/g, ''));
   await expect(page.locator('#lib .item')).toHaveCount(1);
-  await expect(ikea.locator('.item')).toContainText(product.articleNumber);
-  await expect(ikea).toHaveAttribute('open');
+  await expect(page.locator('#lib .item')).toContainText(product.articleNumber);
+  await expect(page.locator('#lib .item [data-brand-badge] svg')).toHaveCount(1);
   await search.fill('no-matching-furniture-article');
   await expect(page.locator('#lib .item')).toHaveCount(0);
   await expect(
     page.getByRole('status').filter({ hasText: 'no-matching-furniture-article' }),
   ).toBeVisible();
   await search.clear();
-  await expect(ikea).not.toHaveAttribute('open');
-  await expect(ikea.locator('.item')).toHaveCount(0);
   await expect(page.locator('#lib .lib-accordion[open]')).toHaveCount(0);
-  await ikea.locator('summary').click();
-  await expect(ikea.locator('.item')).toHaveCount(48);
+  await expect(storage.locator('.item')).toHaveCount(0);
+  await choose(page.getByRole('combobox', { name: 'Brand / source', exact: true }), 'IKEA');
+  await expect(page.locator('#lib .item:visible').first()).toBeVisible();
+  const visible = await page.locator('#lib .item:visible').count();
+  await expect(page.locator('#lib .item:visible [data-brand-badge]')).toHaveCount(visible);
+  await choose(page.getByRole('combobox', { name: 'Room', exact: true }), 'bedroom');
+  await expect(
+    page.locator('#lib .lib-accordion:not([hidden]) summary', { hasText: 'Kitchen' }),
+  ).toHaveCount(0);
 });
 
 test('library rebuilds preserve search results and the preceding open groups', async ({ page }) => {
@@ -84,16 +90,16 @@ test('library rebuilds preserve search results and the preceding open groups', a
     .at(-1);
   await page.goto('/');
   await expect(page.locator('#lib .lib-accordion').first()).toBeVisible();
-  const ikea = page
+  const storage = page
     .locator('#lib .lib-accordion')
-    .filter({ has: page.locator('summary', { hasText: 'IKEA' }) });
-  await ikea.locator('summary').click();
-  await expect(ikea.locator('.item')).toHaveCount(48);
+    .filter({ has: page.locator('summary', { hasText: 'Storage' }) });
+  await storage.locator('summary').click();
+  await expect(storage.locator('.item')).toHaveCount(48);
   await page.evaluate(() =>
     window.dispatchEvent(new CustomEvent('floorplan:render-style-changed')),
   );
-  await expect(ikea).toHaveAttribute('open');
-  await expect(ikea.locator('.item')).toHaveCount(48);
+  await expect(storage).toHaveAttribute('open');
+  await expect(storage.locator('.item')).toHaveCount(48);
   const search = page.getByRole('searchbox', { name: 'Search furniture', exact: true });
   await search.fill(product.articleNumber);
   await expect(page.locator('#lib .item')).toHaveCount(1);
@@ -101,10 +107,10 @@ test('library rebuilds preserve search results and the preceding open groups', a
     window.dispatchEvent(new CustomEvent('floorplan:render-style-changed')),
   );
   await expect(page.locator('#lib .item')).toHaveCount(1);
-  await expect(ikea.locator('.item')).toContainText(product.articleNumber);
+  await expect(page.locator('#lib .item')).toContainText(product.articleNumber);
   await search.clear();
-  await expect(ikea).toHaveAttribute('open');
-  await expect(ikea.locator('.item')).toHaveCount(48);
+  await expect(storage).toHaveAttribute('open');
+  await expect(storage.locator('.item')).toHaveCount(48);
   await expect(page.locator('#lib .lib-accordion[open]')).toHaveCount(1);
 });
 
@@ -271,11 +277,11 @@ test('compact side rails keep category placement, live property edits and undo w
   await inspector.locator('.panel-heading button').click();
   expect((await library.boundingBox()).width).toBe(52);
   expect((await inspector.boundingBox()).width).toBe(52);
-  await library.getByRole('button', { name: 'Bedroom', exact: true }).hover();
-  const bedroom = page.getByRole('region', { name: 'Bedroom', exact: true });
+  await library.getByRole('button', { name: 'Beds', exact: true }).hover();
+  const bedroom = page.getByRole('region', { name: 'Beds', exact: true });
   await expect(bedroom).toBeVisible();
-  await expect(bedroom.locator('.item:visible')).toHaveCount(15);
-  await library.getByRole('button', { name: 'Bedroom', exact: true }).focus();
+  await expect(bedroom.locator('.item:visible')).toHaveCount(19);
+  await library.getByRole('button', { name: 'Beds', exact: true }).focus();
   await page.keyboard.press('ArrowRight');
   await expect(bedroom.locator('.item').first()).toBeFocused();
   await page.keyboard.press('Enter');
@@ -328,8 +334,8 @@ test('touch users can open category flyouts and expand panels within the mobile 
     await expect(page.locator('#gFurn .furn').first()).toBeVisible();
     const library = page.locator('aside.lib');
     expect((await library.boundingBox()).width).toBe(44);
-    await library.getByRole('button', { name: 'Dining & Kitchen', exact: true }).tap();
-    const kitchen = page.getByRole('region', { name: 'Dining & Kitchen', exact: true });
+    await library.getByRole('button', { name: 'Kitchen', exact: true }).tap();
+    const kitchen = page.getByRole('region', { name: 'Kitchen', exact: true });
     await expect(kitchen.locator('.item:visible').first()).toBeVisible();
     const bounds = await kitchen.boundingBox();
     expect(bounds.x).toBeGreaterThanOrEqual(0);
@@ -874,36 +880,31 @@ test('expanded furniture, textured models, materials and paint work through live
   }
 });
 
-test('leisure symbols render and brand marks identify summaries, rails and flyouts', async ({
+test('leisure symbols render and brand marks identify sources and product cards', async ({
   page,
 }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  const leisure = page.locator('#lib > details[data-group="5"]');
+  const leisure = page
+    .locator('#lib > details')
+    .filter({ has: page.locator('summary', { hasText: 'Music, games & fitness' }) });
   await leisure.locator('summary').click();
-  await expect(leisure.locator('.item')).toHaveCount(28);
+  await expect(leisure.locator('.item')).toHaveCount(23);
   await expect(leisure.locator('.item').filter({ hasText: 'Grand Piano' })).toHaveCount(1);
   await expect(leisure.locator('.item').filter({ hasText: 'Arcade Cabinet' })).toHaveCount(1);
+  const source = page.getByRole('combobox', { name: 'Brand / source', exact: true });
+  await source.click();
+  const list = page.locator(`[id="${await source.getAttribute('aria-controls')}"]`);
   for (const brand of ['IKEA', 'Samsung']) {
-    const group = page.locator(`#lib > details[data-brand="${brand}"]`);
-    await expect(group.locator('summary svg')).toHaveAttribute('aria-hidden', 'true');
-    await expect(group.locator('.lib-accordion-title')).toHaveText(brand);
-    await expect(group.locator('summary svg path')).toHaveAttribute('d', /M/);
+    const option = list.locator(`[role="option"][data-value="${brand}"]`);
+    await expect(option).toHaveAccessibleName(brand);
+    await expect(option.locator('svg path').first()).toHaveAttribute('fill', /^#[0-9a-f]{6}$/);
   }
-  const library = page.locator('aside.lib');
-  await library.locator('.panel-heading button').click();
-  for (const brand of ['IKEA', 'Samsung']) {
-    const button = library.getByRole('button', { name: brand, exact: true });
-    await expect(button.locator('svg path')).toHaveAttribute('fill', /^#[0-9a-f]{6}$/);
-    await button.focus();
-    await page.keyboard.press('ArrowRight');
-    const flyout = page.getByRole('region', { name: brand, exact: true });
-    await expect(flyout).toBeVisible();
-    await expect(flyout.locator('.lib-accordion[data-panel-active] .item').first()).toBeFocused();
-    await expect(flyout.locator('h2')).toHaveText(brand);
-    await page.keyboard.press('Escape');
-  }
+  await list.locator('[role="option"][data-value="Samsung"]').click();
+  await expect(source.locator('svg path').first()).toHaveAttribute('fill', /^#[0-9a-f]{6}$/);
+  const card = page.locator('#lib .item:visible').first();
+  await expect(card.locator('[data-brand-badge] svg')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
 
@@ -918,10 +919,10 @@ test('everyday groups expose dedicated rail icons, keyboard flyouts and localize
   const library = page.locator('aside.lib');
   await library.locator('.panel-heading button').click();
   for (const [name, icon, count] of [
-    ['Outdoor & Balcony', 'sun', 8],
-    ['Kids & Nursery', 'baby', 6],
-    ['Fitness', 'dumbbell', 6],
+    ['Outdoor & balcony', 'trees', 10],
+    ['Music, games & fitness', 'dumbbell', 23],
     ['Pets', 'paw-print', 4],
+    ['Beds', 'bed-double', 19],
   ]) {
     const button = library.getByRole('button', { name, exact: true });
     await expect(button.locator('svg')).toHaveClass(new RegExp(`lucide-${icon}`));

@@ -11,12 +11,28 @@
     :aria-label="label || undefined"
     :disabled="disabled"
     data-tooltip-disabled
+    data-vue-ui
     v-bind="$attrs"
     :class="[variants[variant], triggerClass]"
     @click="toggle"
     @keydown="keydown"
   >
-    <span class="min-w-0 flex-1 truncate text-start">{{ current?.label ?? placeholder }}</span>
+    <span
+      v-if="current?.brand"
+      class="flex min-w-0 flex-1 items-center"
+    >
+      <BrandLogo
+        :brand="current.brand"
+        class="h-3.5 w-12"
+      />
+      <span class="sr-only">{{ current.label }}</span>
+    </span>
+    <span
+      v-else
+      class="min-w-0 flex-1 truncate text-start"
+    >
+      {{ current?.label ?? placeholder }}
+    </span>
     <AppIcon
       name="chevron-down"
       :size="14"
@@ -31,6 +47,7 @@
       ref="list"
       role="listbox"
       data-layer="popover"
+      data-vue-ui
       :aria-label="label || undefined"
       :style="floatingStyles"
       :class="[
@@ -53,7 +70,22 @@
         @pointermove="option.disabled || (active = index)"
         @click="choose(index)"
       >
-        <span class="min-w-0 flex-1">{{ option.label }}</span>
+        <span
+          v-if="option.brand"
+          class="flex min-w-0 flex-1 items-center"
+        >
+          <BrandLogo
+            :brand="option.brand"
+            class="h-4 w-14"
+          />
+          <span class="sr-only">{{ option.label }}</span>
+        </span>
+        <span
+          v-else
+          class="min-w-0 flex-1"
+        >
+          {{ option.label }}
+        </span>
         <AppIcon
           v-if="option.value === modelValue"
           name="check"
@@ -71,6 +103,7 @@ let sequence = 0;
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/vue';
 import AppIcon from './AppIcon.vue';
+import BrandLogo from './BrandLogo.vue';
 import { floatingClass, layer } from './ui.js';
 
 defineOptions({ inheritAttrs: false });
