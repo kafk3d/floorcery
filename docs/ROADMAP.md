@@ -16,9 +16,11 @@ Still open: door and window lines for architecture drawn with the legacy door to
 
 **Mark current plan as existing** in Plans / Versions stores the existing condition in the project. The editor compares later edits against it: the **Changes from existing** view layer shows removed walls and openings dashed red and new ones in sage, the estimate takes demolition from removed walls and prices new partitions with drywall sheet and stud counts, and Print offers demolition and new work sheets with dashed-removal and hatched-new conventions.
 
-## 4. Work plan
+## 4. Work plan (shipped)
 
-Turn the scope into ordered trade packages (demolition, rough-in electrical and plumbing, partitions, screed and flooring, tiling, painting, fixtures, furniture) with quantities, dependencies, rough durations and the rooms each package makes unusable. Tasks live in project JSON so agents can propose new tasks and status changes through the same approval inbox.
+The **Work plan** studio tab turns the scope into ordered trade packages for one crew: demolition, new walls and drywall, services rough-in for wet rooms and kitchens, tiling, painting, flooring, skirting and furniture. Each package shows quantities, a rough duration from typical daily output, its rooms, cost from the estimate and a status; packages can be excluded. With a start date it schedules working weekdays and an estimated finish, and it lists the days each room is out of use. Agents read it with `get_work_plan` and update it with `updateWorkPlan`.
+
+Still open: room-by-room sequencing to keep more rooms usable, multiple crews and drying times.
 
 ## 5. Services layer
 

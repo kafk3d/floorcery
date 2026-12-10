@@ -22,6 +22,7 @@ const methods = new Set([
   'diagnostics',
   'get_insights',
   'propose_batch',
+  'get_work_plan',
   'undo_agent_batch',
   'capture_view',
   'set_view',

@@ -25,6 +25,7 @@ import { projectSchema, validateProject } from '../services/projectValidation.js
 import { collectInsights, summarizeInsights } from '../insights/insightEngine.js';
 import { roomUses } from '../insights/roomUses.js';
 import { captureBaseline } from '../architecture/core/phases.js';
+import { createWorkPlan, workPlanSettingsSchema } from '../estimates/workPlan.js';
 
 const id = z
   .string()
@@ -105,6 +106,7 @@ export const batchSchema = z
             })
             .strict(),
           z.object({ type: z.literal('clearBaseline') }).strict(),
+          z.object({ type: z.literal('updateWorkPlan'), patch: workPlanSettingsSchema }).strict(),
           z
             .object({
               type: z.literal('setDismissedInsights'),
@@ -248,6 +250,7 @@ const capabilities = [
   'insights',
   'proposals',
   'phases',
+  'workPlan',
 ];
 export function getProjectSchema() {
   return {
@@ -296,6 +299,7 @@ export function proposalFootprint(project, operations) {
       if (operation.type === 'setDismissedInsights') return project.insights ?? null;
       if (['captureBaseline', 'clearBaseline'].includes(operation.type))
         return project.baseline ?? null;
+      if (operation.type === 'updateWorkPlan') return project.workPlan ?? null;
       return null;
     }),
   );
@@ -316,6 +320,16 @@ export function prepareBatch(input, project, catalog, materials) {
     }
     if (operation.type === 'clearBaseline') {
       delete next.baseline;
+      continue;
+    }
+    if (operation.type === 'updateWorkPlan') {
+      const { status, ...patch } = operation.patch;
+      next.workPlan = {
+        ...next.workPlan,
+        ...patch,
+        ...(status ? { status: { ...next.workPlan?.status, ...status } } : {}),
+      };
+      if (next.workPlan.startDate === null) delete next.workPlan.startDate;
       continue;
     }
     if (operation.type === 'setDismissedInsights') {
@@ -521,6 +535,9 @@ export function createEditorApi({
         catalog: getCatalog(),
         revision: getRevision(),
       });
+    },
+    get_work_plan() {
+      return { revision: getRevision(), ...createWorkPlan(getState(), { catalog: getCatalog() }) };
     },
     get_project_schema: getProjectSchema,
     apply_batch(input) {

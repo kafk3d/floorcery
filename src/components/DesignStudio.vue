@@ -23,7 +23,7 @@
         class="studio-tabs flex gap-0.5 rounded-lg bg-ink/[0.05] p-0.5 [&_.active]:bg-paper! [&_.active]:text-ink! [&_.active]:shadow-sm [&_button]:h-7! [&_button]:min-w-0 [&_button]:flex-1 [&_button]:truncate [&_button]:border-0! [&_button]:bg-transparent [&_button]:px-1.5! [&_button]:text-[12px]! [&_button]:whitespace-nowrap [&_button]:text-mute"
       >
         <button
-          v-for="item in ['3D / Materials', 'Plans / Versions', 'Estimate / Export']"
+          v-for="item in ['3D / Materials', 'Plans / Versions', 'Estimate / Export', 'Work plan']"
           :key="item"
           :class="{ active: tab === item }"
           @click="tab = item"
@@ -34,7 +34,9 @@
                 ? 'ui.studio.materials'
                 : item === 'Plans / Versions'
                   ? 'ui.studio.versions'
-                  : 'ui.studio.export',
+                  : item === 'Work plan'
+                    ? 'ui.studio.workplan'
+                    : 'ui.studio.export',
             )
           }}
         </button>
@@ -192,6 +194,9 @@
           {{ $t('ui.studio.version.delete') }}
         </button>
       </template>
+      <template v-if="tab === 'Work plan'">
+        <WorkPlanPanel />
+      </template>
       <template v-if="tab === 'Estimate / Export'">
         <EstimatePanel />
         <button @click="exportEstimate">{{ $t('ui.estimate.export.csv') }}</button>
@@ -218,6 +223,7 @@ import { getEditorHost } from '../services/editorHost.js';
 import { quoteRowName } from '../services/quoteLabels.js';
 import EstimatePanel from './EstimatePanel.vue';
 import PhasePanel from './PhasePanel.vue';
+import WorkPlanPanel from './WorkPlanPanel.vue';
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
 import { authorizeExport } from '../services/exportAccess.js';
 import {

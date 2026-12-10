@@ -1,4 +1,5 @@
 import { baselineSchema } from '../architecture/core/phases.js';
+import { workPlanSettingsSchema } from '../estimates/workPlan.js';
 import { z } from 'zod';
 import { projectFinishesSchema } from '../materials/projectFinishes.js';
 import { createProjectQuote } from '../estimates/quoteEngine.js';
@@ -108,6 +109,7 @@ export const projectSchema = z
       .passthrough()
       .optional(),
     baseline: baselineSchema.optional(),
+    workPlan: workPlanSettingsSchema.optional(),
   })
   .passthrough();
 export function validateProject(input) {

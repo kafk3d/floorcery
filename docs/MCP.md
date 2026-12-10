@@ -30,6 +30,7 @@ The bridge accepts authenticated loopback traffic, validates the host and browse
 | `diagnostics`        | Inspect advisory collision, clearance, and walkway findings                |
 | `get_insights`       | Read suggestions with ready fixes, room types and proposal status          |
 | `propose_batch`      | Queue a validated batch for the user to approve or reject                  |
+| `get_work_plan`      | Read ordered trade packages, durations, dates and rooms out of use         |
 | `set_view`           | Switch the open editor to `2d` or `3d`                                     |
 | `capture_view`       | Read the current canvas as a PNG image                                     |
 | `undo_agent_batch`   | Undo the latest agent batch if the project has not changed since it        |
@@ -104,6 +105,8 @@ Diagnostics identify possible overlaps, insufficient clearances, and narrow pass
 `get_insights` returns the current revision, the rule pack, each room's detected `use` and its `source` (`explicit`, `name` or `fixtures`), active suggestions, a summary and your proposals. Each suggestion has a stable `id`, `rule`, `severity` (`warning`, `advice` or `info`), English `summary`, affected `furnitureIds` and `roomId`, and an optional `fix` whose `operations` can be sent to `apply_batch` or `propose_batch` unchanged. Suggestions are general planning guidance and do not certify building-code, accessibility or safety compliance.
 
 Use `propose_batch` for anything the user did not explicitly ask for. It takes the `apply_batch` arguments plus a `rationale` of up to 600 characters that the user reads before deciding. The batch is validated immediately, so invalid operations are rejected at once, but the project does not change until the user approves it in the editor. Approval creates one undo step and returns a revision usable with `undo_agent_batch`. Statuses are `pending`, `approved`, `rejected` and `stale`; a proposal becomes stale only if an object it changes (furniture, room, wall, opening, or the architecture, finishes or estimate settings it replaces) is edited before approval. Approval re-validates the batch against the current project. At most five proposals can be pending (`PROPOSAL_LIMIT`). Agents cannot approve proposals.
+
+`get_work_plan` returns the renovation as ordered packages with quantities, durations in working days, day ranges and dates when a start date is set, affected room IDs, status and known cost, plus the total, finish date and each room's out-of-use days. `updateWorkPlan` takes a `patch` with `startDate` (`YYYY-MM-DD` or `null`), `excluded` package IDs and a partial `status` map (`todo`, `doing`, `done`). Durations are rough single-crew estimates.
 
 `captureBaseline` (optional `label`) stores the current walls and openings as the existing condition, and `clearBaseline` removes it. Later edits are then compared with it: `get_estimate` with `renovation: true` reports demolition from removed walls, a `renovation:partitions` line for new walls with `drywallSheets` and `studs`, and a `renovation.phases` summary. Capture the existing condition before planning a renovation, and do not recapture it after edits unless the user asks; recapturing makes the current design the new existing condition.
 

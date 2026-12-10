@@ -160,6 +160,13 @@ register(
   readOnly,
 );
 register(
+  'get_work_plan',
+  'Read work plan',
+  'Read the renovation as ordered trade packages for one crew on weekdays: demolition, new walls and drywall, services rough-in, tiling, painting, flooring, skirting and furniture. Each package has quantities, a rough duration in working days, day range and calendar dates when a start date is set, affected room IDs, status and known cost. Also returns the total duration, finish date and the days each room is out of use. Set the start date, excluded packages and statuses with the updateWorkPlan batch operation. Changes nothing.',
+  {},
+  readOnly,
+);
+register(
   'propose_batch',
   'Propose edit batch',
   'Queue edits for the user to approve instead of applying them. Takes the same operations as apply_batch plus a short rationale shown to the user. The batch is validated now but changes nothing until the user approves it in the editor; approval creates one undo step. At most five proposals can wait at once, and a proposal becomes stale only if an object it changes is edited first. Check the outcome with get_insights.',
