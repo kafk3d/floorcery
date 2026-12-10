@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "Un appartement meublé avec trois chambres et deux salles de bain",
   "ui.plans.template.layout.4": "Un appartement meublé avec quatre chambres",
   "ui.plans.save.failed": "Le plan ouvert n’a pas pu être enregistré ; il reste donc ouvert. Exportez-le en JSON pour en garder une copie.",
-  "ui.plans.unavailable": "Ce navigateur ne peut pas stocker de plans. Votre travail actuel reste enregistré ; exportez-le en JSON pour en garder une copie."
+  "ui.plans.unavailable": "Ce navigateur ne peut pas stocker de plans. Votre travail actuel reste enregistré ; exportez-le en JSON pour en garder une copie.",
+  "ui.template.studio.flat": "Studio",
+  "ui.template.studio.flat.description": "Un studio de 31 m² avec espace séjour et nuit, kitchenette, salle d'eau et entrée.",
+  "ui.template.one.bed.open.plan": "Deux-pièces ouvert",
+  "ui.template.one.bed.open.plan.description": "Un appartement de 47 m² avec une chambre, cuisine ouverte sur le séjour, salle de bains, couloir et balcon.",
+  "ui.template.two.bed.family": "Trois-pièces familial",
+  "ui.template.two.bed.family.description": "Un appartement de 70 m² avec deux chambres, cuisine séparée, salle de bains, WC séparé et cellier.",
+  "ui.template.three.bed.two.bath": "Trois chambres, deux salles de bains",
+  "ui.template.three.bed.two.bath.description": "Un appartement de 97 m² avec trois chambres, suite parentale avec salle d'eau, salle de bains familiale, cuisine-salle à manger ouverte et buanderie.",
+  "ui.template.townhouse.ground.floor": "Rez-de-chaussée de maison de ville",
+  "ui.template.townhouse.ground.floor.description": "Le rez-de-chaussée de 58 m² d'une maison de ville avec hall d'entrée, salon, cuisine-salle à manger ouverte sur le jardin, WC et escalier.",
+  "ui.template.loft.office": "Loft avec bureau",
+  "ui.template.loft.office.description": "Un loft ouvert de 65 m² avec coin bureau, îlot de cuisine, espace nuit derrière une cloison et salle d'eau."
 }

@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "Un appartamento arredato con tre camere e due bagni",
   "ui.plans.template.layout.4": "Un appartamento arredato con quattro camere",
   "ui.plans.save.failed": "Non è stato possibile salvare il progetto aperto, quindi resta aperto. Esportalo in JSON per conservarne una copia.",
-  "ui.plans.unavailable": "Questo browser non può archiviare i progetti. Il lavoro attuale resta salvato; esportalo in JSON per conservarne una copia."
+  "ui.plans.unavailable": "Questo browser non può archiviare i progetti. Il lavoro attuale resta salvato; esportalo in JSON per conservarne una copia.",
+  "ui.template.studio.flat": "Monolocale",
+  "ui.template.studio.flat.description": "Un monolocale di 31 m² con zona giorno e notte, angolo cottura, bagno con doccia e ingresso.",
+  "ui.template.one.bed.open.plan": "Bilocale open space",
+  "ui.template.one.bed.open.plan.description": "Un appartamento di 47 m² con una camera, cucina a vista sul soggiorno, bagno, corridoio e balcone.",
+  "ui.template.two.bed.family": "Trilocale per famiglia",
+  "ui.template.two.bed.family.description": "Un appartamento di 70 m² con due camere, cucina separata, bagno, WC separato e ripostiglio.",
+  "ui.template.three.bed.two.bath": "Tre camere, due bagni",
+  "ui.template.three.bed.two.bath.description": "Un appartamento di 97 m² con tre camere, camera padronale con bagno privato, bagno principale, cucina-pranzo a vista e lavanderia.",
+  "ui.template.townhouse.ground.floor": "Piano terra di casa a schiera",
+  "ui.template.townhouse.ground.floor.description": "Il piano terra di 58 m² di una casa a schiera con ingresso, soggiorno, cucina-pranzo con porta-finestra sul giardino, WC e scala.",
+  "ui.template.loft.office": "Loft con studio",
+  "ui.template.loft.office.description": "Un loft open space di 65 m² con angolo studio, isola cucina, zona notte dietro una parete divisoria e bagno."
 }

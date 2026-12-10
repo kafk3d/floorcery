@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "A furnished three-bedroom apartment with two bathrooms",
   "ui.plans.template.layout.4": "A furnished four-bedroom apartment",
   "ui.plans.save.failed": "The open plan couldn’t be saved, so it stays open. Export it as JSON to keep a copy.",
-  "ui.plans.unavailable": "Plans can’t be stored in this browser. Your current work is still saved; export it as JSON to keep a copy."
+  "ui.plans.unavailable": "Plans can’t be stored in this browser. Your current work is still saved; export it as JSON to keep a copy.",
+  "ui.template.studio.flat": "Studio flat",
+  "ui.template.studio.flat.description": "A 31 m² studio with a living and sleeping area, kitchenette, shower room and entry.",
+  "ui.template.one.bed.open.plan": "One-bedroom open plan",
+  "ui.template.one.bed.open.plan.description": "A 47 m² one-bedroom flat with an open-plan kitchen and living room, bathroom, hallway and balcony.",
+  "ui.template.two.bed.family": "Two-bedroom family flat",
+  "ui.template.two.bed.family.description": "A 70 m² two-bedroom flat with a separate kitchen, bathroom, separate WC and storage room.",
+  "ui.template.three.bed.two.bath": "Three-bedroom, two-bath",
+  "ui.template.three.bed.two.bath.description": "A 97 m² three-bedroom flat with an en-suite main bedroom, family bathroom, open kitchen-dining and utility room.",
+  "ui.template.townhouse.ground.floor": "Townhouse ground floor",
+  "ui.template.townhouse.ground.floor.description": "The 58 m² ground floor of a townhouse with an entrance hall, living room, kitchen-dining with garden doors, WC and staircase.",
+  "ui.template.loft.office": "Loft with home office",
+  "ui.template.loft.office.description": "A 65 m² open loft with a home office corner, kitchen island, sleeping area behind a partition and bathroom."
 }

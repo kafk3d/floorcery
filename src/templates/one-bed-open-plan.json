@@ -1,0 +1,800 @@
+{
+  "template": {
+    "id": "one-bed-open-plan",
+    "nameKey": "ui.template.one.bed.open.plan",
+    "descriptionKey": "ui.template.one.bed.open.plan.description",
+    "tags": ["apartment", "open-plan", "balcony", "bedrooms:1"]
+  },
+  "project": {
+    "furniture": [
+      {
+        "id": "front-door",
+        "type": "doorentry",
+        "name": "Front door",
+        "cx": 2750,
+        "cy": 5725,
+        "w": 900,
+        "d": 250,
+        "rot": 0,
+        "wallId": "south",
+        "color": "#c8ab8d"
+      },
+      {
+        "id": "bedroom-door",
+        "type": "dooropen",
+        "name": "Bedroom door",
+        "cx": 2750,
+        "cy": 3450,
+        "w": 800,
+        "d": 100,
+        "rot": 0,
+        "wallId": "bedroom-south",
+        "color": "#c8ab8d"
+      },
+      {
+        "id": "bathroom-door",
+        "type": "dooropen",
+        "name": "Bathroom door",
+        "cx": 2150,
+        "cy": 4000,
+        "w": 700,
+        "d": 100,
+        "rot": 270,
+        "wallId": "bathroom-east",
+        "color": "#c8ab8d"
+      },
+      {
+        "id": "balcony-door",
+        "type": "doorglass",
+        "name": "Balcony door",
+        "cx": 7100,
+        "cy": -125,
+        "w": 1400,
+        "d": 250,
+        "rot": 0,
+        "wallId": "north",
+        "color": "#c8ab8d"
+      },
+      {
+        "id": "bedroom-window",
+        "type": "windowbuilt",
+        "name": "Bedroom window",
+        "cx": 1650,
+        "cy": -125,
+        "w": 1400,
+        "d": 250,
+        "rot": 0,
+        "wallId": "north",
+        "sillHeight": 850,
+        "windowHeight": 1550,
+        "sections": 2,
+        "color": "#bae6fd"
+      },
+      {
+        "id": "living-window",
+        "type": "windowbuilt",
+        "name": "Living window",
+        "cx": 4300,
+        "cy": -125,
+        "w": 1400,
+        "d": 250,
+        "rot": 0,
+        "wallId": "north",
+        "sillHeight": 600,
+        "windowHeight": 1800,
+        "sections": 2,
+        "color": "#bae6fd"
+      },
+      {
+        "id": "dining-window",
+        "type": "windowbuilt",
+        "name": "Dining window",
+        "cx": 5400,
+        "cy": 5725,
+        "w": 1200,
+        "d": 250,
+        "rot": 0,
+        "wallId": "south",
+        "sillHeight": 850,
+        "windowHeight": 1550,
+        "sections": 2,
+        "color": "#bae6fd"
+      },
+      {
+        "id": "bathroom-window",
+        "type": "windowbuilt",
+        "name": "Bathroom window",
+        "cx": -125,
+        "cy": 4450,
+        "w": 600,
+        "d": 250,
+        "rot": 90,
+        "wallId": "west",
+        "sillHeight": 1500,
+        "windowHeight": 800,
+        "sections": 1,
+        "color": "#bae6fd"
+      },
+      {
+        "id": "bed",
+        "type": "bed",
+        "name": "Double Bed 1.5m",
+        "cx": 1000,
+        "cy": 1500,
+        "w": 1500,
+        "d": 2000,
+        "rot": 270,
+        "catalogItemId": "floorcery:variant:00002",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00002:procedural-v1",
+        "color": "#f4efe8"
+      },
+      {
+        "id": "nightstand-1",
+        "type": "nightstand",
+        "name": "Nightstand",
+        "cx": 225,
+        "cy": 475,
+        "w": 450,
+        "d": 450,
+        "rot": 270,
+        "catalogItemId": "floorcery:variant:00005",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00005:procedural-v1",
+        "color": "#d8bea2"
+      },
+      {
+        "id": "nightstand-2",
+        "type": "nightstand",
+        "name": "Nightstand",
+        "cx": 225,
+        "cy": 2525,
+        "w": 450,
+        "d": 450,
+        "rot": 270,
+        "catalogItemId": "floorcery:variant:00005",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00005:procedural-v1",
+        "color": "#d8bea2"
+      },
+      {
+        "id": "wardrobe",
+        "type": "wardrobe",
+        "name": "Wardrobe",
+        "cx": 3000,
+        "cy": 1100,
+        "w": 1800,
+        "d": 600,
+        "rot": 90,
+        "catalogItemId": "floorcery:variant:00006",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00006:procedural-v1",
+        "color": "#dfcbba"
+      },
+      {
+        "id": "bedroom-plant",
+        "type": "plant",
+        "name": "Plant",
+        "cx": 2350,
+        "cy": 300,
+        "w": 500,
+        "d": 500,
+        "rot": 0,
+        "catalogItemId": "floorcery:variant:00025",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00025:procedural-v1",
+        "color": "#5c8766"
+      },
+      {
+        "id": "bathtub",
+        "type": "bathtub",
+        "name": "Bathtub",
+        "cx": 850,
+        "cy": 5225,
+        "w": 1700,
+        "d": 750,
+        "rot": 180,
+        "catalogItemId": "floorcery:variant:00043",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00043:procedural-v1",
+        "color": "#ffffff"
+      },
+      {
+        "id": "toilet",
+        "type": "toilet",
+        "name": "Toilet",
+        "cx": 350,
+        "cy": 3900,
+        "w": 400,
+        "d": 700,
+        "rot": 270,
+        "catalogItemId": "floorcery:variant:00038",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00038:procedural-v1",
+        "color": "#ffffff"
+      },
+      {
+        "id": "vanity",
+        "type": "vanity",
+        "name": "Vanity",
+        "cx": 1100,
+        "cy": 3725,
+        "w": 600,
+        "d": 450,
+        "rot": 0,
+        "catalogItemId": "floorcery:variant:00040",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00040:procedural-v1",
+        "color": "#ffffff"
+      },
+      {
+        "id": "shoe-cabinet",
+        "type": "shoecab",
+        "name": "Shoe Cabinet",
+        "cx": 3125,
+        "cy": 4375,
+        "w": 850,
+        "d": 350,
+        "rot": 90,
+        "catalogItemId": "floorcery:variant:00022",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00022:procedural-v1",
+        "color": "#d8bea2"
+      },
+      {
+        "id": "tv-stand",
+        "type": "tvstand",
+        "name": "TV Stand",
+        "cx": 3600,
+        "cy": 1600,
+        "w": 1800,
+        "d": 400,
+        "rot": 270,
+        "catalogItemId": "floorcery:variant:00020",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00020:procedural-v1",
+        "color": "#d8bea2"
+      },
+      {
+        "id": "tv",
+        "type": "tv",
+        "name": "55-inch TV",
+        "cx": 3460,
+        "cy": 1600,
+        "w": 1230,
+        "d": 80,
+        "rot": 270,
+        "catalogItemId": "floorcery:variant:00048",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00048:procedural-v1",
+        "color": "#1d1d1f"
+      },
+      {
+        "id": "rug",
+        "type": "rug",
+        "name": "Rug",
+        "cx": 4950,
+        "cy": 1600,
+        "w": 2400,
+        "d": 1700,
+        "rot": 90,
+        "catalogItemId": "floorcery:variant:00021",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00021:procedural-v1",
+        "color": "#ede7dc"
+      },
+      {
+        "id": "coffee-table",
+        "type": "coffeetable",
+        "name": "Coffee Table",
+        "cx": 4700,
+        "cy": 1600,
+        "w": 1200,
+        "d": 600,
+        "rot": 90,
+        "catalogItemId": "floorcery:variant:00018",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00018:procedural-v1",
+        "color": "#d8bea2"
+      },
+      {
+        "id": "sofa",
+        "type": "sofa",
+        "name": "3-Seat Sofa",
+        "cx": 5900,
+        "cy": 1600,
+        "w": 2200,
+        "d": 900,
+        "rot": 90,
+        "catalogItemId": "floorcery:variant:00013",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00013:procedural-v1",
+        "color": "#ede8df"
+      },
+      {
+        "id": "floor-lamp",
+        "type": "floorlamp",
+        "name": "Floor Lamp",
+        "cx": 6650,
+        "cy": 450,
+        "w": 450,
+        "d": 450,
+        "rot": 0,
+        "catalogItemId": "floorcery:variant:00024",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00024:procedural-v1",
+        "color": "#fff6dd"
+      },
+      {
+        "id": "living-plant",
+        "type": "plant",
+        "name": "Large Plant",
+        "cx": 3800,
+        "cy": 2950,
+        "w": 700,
+        "d": 700,
+        "rot": 0,
+        "catalogItemId": "floorcery:variant:00026",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00026:procedural-v1",
+        "color": "#4d7557"
+      },
+      {
+        "id": "dining-table",
+        "type": "table",
+        "name": "Dining Table",
+        "cx": 5400,
+        "cy": 4300,
+        "w": 1400,
+        "d": 800,
+        "rot": 90,
+        "catalogItemId": "floorcery:variant:00027",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00027:procedural-v1",
+        "color": "#d8bea2"
+      },
+      {
+        "id": "chair-1",
+        "type": "chair",
+        "name": "Dining Chair",
+        "cx": 4700,
+        "cy": 4000,
+        "w": 500,
+        "d": 500,
+        "rot": 270,
+        "catalogItemId": "floorcery:variant:00030",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00030:procedural-v1",
+        "color": "#b9a58c"
+      },
+      {
+        "id": "chair-2",
+        "type": "chair",
+        "name": "Dining Chair",
+        "cx": 4700,
+        "cy": 4600,
+        "w": 500,
+        "d": 500,
+        "rot": 270,
+        "catalogItemId": "floorcery:variant:00030",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00030:procedural-v1",
+        "color": "#b9a58c"
+      },
+      {
+        "id": "chair-3",
+        "type": "chair",
+        "name": "Dining Chair",
+        "cx": 6100,
+        "cy": 4000,
+        "w": 500,
+        "d": 500,
+        "rot": 90,
+        "catalogItemId": "floorcery:variant:00030",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00030:procedural-v1",
+        "color": "#b9a58c"
+      },
+      {
+        "id": "chair-4",
+        "type": "chair",
+        "name": "Dining Chair",
+        "cx": 6100,
+        "cy": 4600,
+        "w": 500,
+        "d": 500,
+        "rot": 90,
+        "catalogItemId": "floorcery:variant:00030",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00030:procedural-v1",
+        "color": "#b9a58c"
+      },
+      {
+        "id": "counter",
+        "type": "counter",
+        "name": "Kitchen Counter",
+        "cx": 7700,
+        "cy": 3750,
+        "w": 2300,
+        "d": 600,
+        "rot": 90,
+        "catalogItemId": "floorcery:variant:00033",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00033:procedural-v1",
+        "color": "#f8f8f7",
+        "uppers": true
+      },
+      {
+        "id": "fridge",
+        "type": "fridge",
+        "name": "Fridge",
+        "cx": 7650,
+        "cy": 5250,
+        "w": 700,
+        "d": 700,
+        "rot": 90,
+        "catalogItemId": "floorcery:variant:00036",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00036:procedural-v1",
+        "color": "#d5d9dd"
+      },
+      {
+        "id": "balcony-bench",
+        "type": "bench",
+        "name": "Garden Bench",
+        "cx": 6600,
+        "cy": -1250,
+        "w": 1600,
+        "d": 500,
+        "rot": 0,
+        "catalogItemId": "floorcery:variant:00140",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00140:procedural-v1",
+        "h": 850,
+        "color": "#a38b6c"
+      },
+      {
+        "id": "balcony-planter",
+        "type": "largeplanter",
+        "name": "Large Planter",
+        "cx": 7700,
+        "cy": -1000,
+        "w": 650,
+        "d": 650,
+        "rot": 0,
+        "catalogItemId": "floorcery:variant:00224",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00224:procedural-v1",
+        "h": 1100,
+        "color": "#a4937d"
+      },
+      {
+        "id": "balcony-plant",
+        "type": "plant",
+        "name": "Plant",
+        "cx": 5950,
+        "cy": -600,
+        "w": 500,
+        "d": 500,
+        "rot": 0,
+        "catalogItemId": "floorcery:variant:00025",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00025:procedural-v1",
+        "color": "#5c8766"
+      }
+    ],
+    "layoutType": "empty",
+    "rooms": {
+      "bedroom": {
+        "name": "Bedroom",
+        "mat": "oakwhite",
+        "use": "bedroom"
+      },
+      "bathroom": {
+        "name": "Bathroom",
+        "mat": "marble",
+        "use": "bathroom"
+      },
+      "hallway": {
+        "name": "Hallway",
+        "mat": "tile800",
+        "use": "hallway"
+      },
+      "living": {
+        "name": "Kitchen and living room",
+        "mat": "oakhoney",
+        "use": "living"
+      },
+      "balcony": {
+        "name": "Balcony",
+        "mat": "phdeck",
+        "use": "balcony"
+      }
+    },
+    "architecture": {
+      "version": 2,
+      "ceilingHeight": 2700,
+      "walls": [
+        [-125, -250, 8125, 0, "e"],
+        [8000, -125, 8250, 5725, "e"],
+        [-125, 5600, 8125, 5850, "e"],
+        [-250, -125, 0, 5725, "e"],
+        [-125, 3400, 3350, 3500, "n"],
+        [3300, -125, 3400, 4500, "n"],
+        [2100, 3450, 2200, 5725, "n"],
+        [5550, -1600, 8150, -1500, "low"],
+        [8100, -1550, 8200, -250, "low"]
+      ],
+      "wallSegments": [
+        {
+          "id": "north",
+          "start": {
+            "x": -125,
+            "y": -125
+          },
+          "end": {
+            "x": 8125,
+            "y": -125
+          },
+          "thickness": 250,
+          "height": 2700,
+          "type": "exterior",
+          "loadBearing": false,
+          "materialId": null,
+          "legacyKind": "e",
+          "legacyRect": [-125, -250, 8125, 0, "e"]
+        },
+        {
+          "id": "east",
+          "start": {
+            "x": 8125,
+            "y": -125
+          },
+          "end": {
+            "x": 8125,
+            "y": 5725
+          },
+          "thickness": 250,
+          "height": 2700,
+          "type": "exterior",
+          "loadBearing": false,
+          "materialId": null,
+          "legacyKind": "e",
+          "legacyRect": [8000, -125, 8250, 5725, "e"]
+        },
+        {
+          "id": "south",
+          "start": {
+            "x": -125,
+            "y": 5725
+          },
+          "end": {
+            "x": 8125,
+            "y": 5725
+          },
+          "thickness": 250,
+          "height": 2700,
+          "type": "exterior",
+          "loadBearing": false,
+          "materialId": null,
+          "legacyKind": "e",
+          "legacyRect": [-125, 5600, 8125, 5850, "e"]
+        },
+        {
+          "id": "west",
+          "start": {
+            "x": -125,
+            "y": -125
+          },
+          "end": {
+            "x": -125,
+            "y": 5725
+          },
+          "thickness": 250,
+          "height": 2700,
+          "type": "exterior",
+          "loadBearing": false,
+          "materialId": null,
+          "legacyKind": "e",
+          "legacyRect": [-250, -125, 0, 5725, "e"]
+        },
+        {
+          "id": "bedroom-south",
+          "start": {
+            "x": -125,
+            "y": 3450
+          },
+          "end": {
+            "x": 3350,
+            "y": 3450
+          },
+          "thickness": 100,
+          "height": 2700,
+          "type": "partition",
+          "loadBearing": false,
+          "materialId": null,
+          "legacyKind": "n",
+          "legacyRect": [-125, 3400, 3350, 3500, "n"]
+        },
+        {
+          "id": "bedroom-east",
+          "start": {
+            "x": 3350,
+            "y": -125
+          },
+          "end": {
+            "x": 3350,
+            "y": 4500
+          },
+          "thickness": 100,
+          "height": 2700,
+          "type": "partition",
+          "loadBearing": false,
+          "materialId": null,
+          "legacyKind": "n",
+          "legacyRect": [3300, -125, 3400, 4500, "n"]
+        },
+        {
+          "id": "bathroom-east",
+          "start": {
+            "x": 2150,
+            "y": 3450
+          },
+          "end": {
+            "x": 2150,
+            "y": 5725
+          },
+          "thickness": 100,
+          "height": 2700,
+          "type": "partition",
+          "loadBearing": false,
+          "materialId": null,
+          "legacyKind": "n",
+          "legacyRect": [2100, 3450, 2200, 5725, "n"]
+        },
+        {
+          "id": "balcony-north",
+          "start": {
+            "x": 5550,
+            "y": -1550
+          },
+          "end": {
+            "x": 8150,
+            "y": -1550
+          },
+          "thickness": 100,
+          "height": 1100,
+          "type": "low",
+          "loadBearing": false,
+          "materialId": null,
+          "legacyKind": "low",
+          "legacyRect": [5550, -1600, 8150, -1500, "low"]
+        },
+        {
+          "id": "balcony-east",
+          "start": {
+            "x": 8150,
+            "y": -1550
+          },
+          "end": {
+            "x": 8150,
+            "y": -250
+          },
+          "thickness": 100,
+          "height": 1100,
+          "type": "low",
+          "loadBearing": false,
+          "materialId": null,
+          "legacyKind": "low",
+          "legacyRect": [8100, -1550, 8200, -250, "low"]
+        },
+        {
+          "id": "balcony-west",
+          "start": {
+            "x": 5550,
+            "y": -250
+          },
+          "end": {
+            "x": 5550,
+            "y": -1550
+          },
+          "thickness": 100,
+          "height": 1100,
+          "type": "low",
+          "loadBearing": false
+        }
+      ],
+      "angledWalls": [
+        {
+          "id": "balcony-west",
+          "start": {
+            "x": 5550,
+            "y": -250
+          },
+          "end": {
+            "x": 5550,
+            "y": -1550
+          },
+          "thickness": 100,
+          "height": 1100,
+          "type": "low",
+          "loadBearing": false
+        }
+      ],
+      "wallSchemaVersion": 1,
+      "windows": [],
+      "doors": [],
+      "slides": [],
+      "rooms": [
+        {
+          "id": "bedroom",
+          "name": "Bedroom",
+          "poly": [
+            [0, 0],
+            [3300, 0],
+            [3300, 3400],
+            [0, 3400]
+          ],
+          "mat": "oakwhite",
+          "at": [1650, 1700],
+          "use": "bedroom"
+        },
+        {
+          "id": "bathroom",
+          "name": "Bathroom",
+          "poly": [
+            [0, 3500],
+            [2100, 3500],
+            [2100, 5600],
+            [0, 5600]
+          ],
+          "mat": "marble",
+          "at": [1050, 4550],
+          "use": "bathroom"
+        },
+        {
+          "id": "hallway",
+          "name": "Hallway",
+          "poly": [
+            [2200, 3500],
+            [3300, 3500],
+            [3300, 5600],
+            [2200, 5600]
+          ],
+          "mat": "tile800",
+          "at": [2750, 4550],
+          "use": "hallway"
+        },
+        {
+          "id": "living",
+          "name": "Kitchen and living room",
+          "poly": [
+            [3400, 0],
+            [8000, 0],
+            [8000, 5600],
+            [3400, 5600]
+          ],
+          "mat": "oakhoney",
+          "at": [5700, 2800],
+          "use": "living"
+        },
+        {
+          "id": "balcony",
+          "name": "Balcony",
+          "poly": [
+            [5600, -1500],
+            [8100, -1500],
+            [8100, -250],
+            [5600, -250]
+          ],
+          "mat": "phdeck",
+          "at": [6850, -875],
+          "use": "balcony"
+        }
+      ]
+    },
+    "demolished": [],
+    "measures": [],
+    "archVersion": 1
+  }
+}

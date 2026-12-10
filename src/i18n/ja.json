@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "家具付きの3LDK（浴室2つ）",
   "ui.plans.template.layout.4": "家具付きの4LDK",
   "ui.plans.save.failed": "開いているプランを保存できなかったため、そのまま開いています。コピーを残すには JSON で書き出してください。",
-  "ui.plans.unavailable": "このブラウザーではプランを保存できません。現在の作業は保存されています。コピーを残すには JSON で書き出してください。"
+  "ui.plans.unavailable": "このブラウザーではプランを保存できません。現在の作業は保存されています。コピーを残すには JSON で書き出してください。",
+  "ui.template.studio.flat": "ワンルーム",
+  "ui.template.studio.flat.description": "31 m² のワンルーム。リビング兼寝室、ミニキッチン、シャワールーム、玄関付き。",
+  "ui.template.one.bed.open.plan": "オープンな1LDK",
+  "ui.template.one.bed.open.plan.description": "47 m² の1LDK。オープンなキッチンとリビング、浴室、廊下、バルコニー付き。",
+  "ui.template.two.bed.family": "ファミリー向け2寝室",
+  "ui.template.two.bed.family.description": "70 m² の2寝室住戸。独立キッチン、浴室、独立トイレ、収納付き。",
+  "ui.template.three.bed.two.bath": "3寝室・2浴室",
+  "ui.template.three.bed.two.bath.description": "97 m² の3寝室住戸。専用バス付き主寝室、家族用浴室、オープンなダイニングキッチン、ランドリールーム付き。",
+  "ui.template.townhouse.ground.floor": "タウンハウス1階",
+  "ui.template.townhouse.ground.floor.description": "タウンハウスの 58 m² の1階。玄関ホール、リビング、庭に出られるダイニングキッチン、トイレ、階段付き。",
+  "ui.template.loft.office": "ホームオフィス付きロフト",
+  "ui.template.loft.office.description": "65 m² のオープンなロフト。ワークスペース、キッチンアイランド、間仕切りの奥の寝室スペース、浴室付き。"
 }

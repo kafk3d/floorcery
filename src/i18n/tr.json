@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "İki banyolu eşyalı 3+1 daire",
   "ui.plans.template.layout.4": "Eşyalı 4+1 daire",
   "ui.plans.save.failed": "Açık plan kaydedilemediği için açık kalıyor. Bir kopyasını saklamak için JSON olarak dışa aktarın.",
-  "ui.plans.unavailable": "Bu tarayıcı planları saklayamıyor. Mevcut çalışmanız hâlâ kayıtlı; bir kopyasını saklamak için JSON olarak dışa aktarın."
+  "ui.plans.unavailable": "Bu tarayıcı planları saklayamıyor. Mevcut çalışmanız hâlâ kayıtlı; bir kopyasını saklamak için JSON olarak dışa aktarın.",
+  "ui.template.studio.flat": "Stüdyo daire",
+  "ui.template.studio.flat.description": "Oturma ve yatma alanı, mini mutfak, duşlu banyo ve girişi olan 31 m² stüdyo.",
+  "ui.template.one.bed.open.plan": "Açık plan 1+1",
+  "ui.template.one.bed.open.plan.description": "Bir yatak odası, açık mutfaklı salon, banyo, koridor ve balkonu olan 47 m² daire.",
+  "ui.template.two.bed.family": "2+1 aile dairesi",
+  "ui.template.two.bed.family.description": "İki yatak odası, ayrı mutfak, banyo, ayrı WC ve depo odası olan 70 m² daire.",
+  "ui.template.three.bed.two.bath": "3+1, iki banyolu",
+  "ui.template.three.bed.two.bath.description": "Ebeveyn banyolu ana yatak odası, aile banyosu, açık mutfak-yemek alanı ve çamaşır odası olan 97 m² üç yatak odalı daire.",
+  "ui.template.townhouse.ground.floor": "Sıra ev zemin katı",
+  "ui.template.townhouse.ground.floor.description": "Giriş holü, oturma odası, bahçe kapılı mutfak-yemek alanı, WC ve merdiveni olan bir sıra evin 58 m² zemin katı.",
+  "ui.template.loft.office": "Ev ofisli loft",
+  "ui.template.loft.office.description": "Ev ofisi köşesi, mutfak adası, bölmenin arkasında yatak alanı ve banyosu olan 65 m² açık loft."
 }

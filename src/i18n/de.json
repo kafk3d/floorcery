@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "Eine eingerichtete Vierzimmerwohnung mit zwei Bädern",
   "ui.plans.template.layout.4": "Eine eingerichtete Fünfzimmerwohnung",
   "ui.plans.save.failed": "Der geöffnete Plan konnte nicht gespeichert werden und bleibt deshalb geöffnet. Exportieren Sie ihn als JSON, um eine Kopie zu behalten.",
-  "ui.plans.unavailable": "Pläne können in diesem Browser nicht gespeichert werden. Ihre aktuelle Arbeit bleibt gesichert; exportieren Sie sie als JSON, um eine Kopie zu behalten."
+  "ui.plans.unavailable": "Pläne können in diesem Browser nicht gespeichert werden. Ihre aktuelle Arbeit bleibt gesichert; exportieren Sie sie als JSON, um eine Kopie zu behalten.",
+  "ui.template.studio.flat": "Studio-Apartment",
+  "ui.template.studio.flat.description": "Ein 31 m² großes Studio mit Wohn- und Schlafbereich, Küchenzeile, Duschbad und Eingang.",
+  "ui.template.one.bed.open.plan": "2-Zimmer-Wohnung, offen",
+  "ui.template.one.bed.open.plan.description": "Eine 47 m² große Wohnung mit Schlafzimmer, offener Wohnküche, Bad, Flur und Balkon.",
+  "ui.template.two.bed.family": "Familienwohnung mit zwei Schlafzimmern",
+  "ui.template.two.bed.family.description": "Eine 70 m² große Wohnung mit zwei Schlafzimmern, separater Küche, Bad, separatem WC und Abstellraum.",
+  "ui.template.three.bed.two.bath": "Drei Schlafzimmer, zwei Bäder",
+  "ui.template.three.bed.two.bath.description": "Eine 97 m² große Wohnung mit drei Schlafzimmern, Elternschlafzimmer mit eigenem Bad, Familienbad, offenem Koch- und Essbereich und Hauswirtschaftsraum.",
+  "ui.template.townhouse.ground.floor": "Reihenhaus, Erdgeschoss",
+  "ui.template.townhouse.ground.floor.description": "Das 58 m² große Erdgeschoss eines Reihenhauses mit Diele, Wohnzimmer, Wohnküche mit Gartentür, WC und Treppe.",
+  "ui.template.loft.office": "Loft mit Homeoffice",
+  "ui.template.loft.office.description": "Ein 65 m² großes offenes Loft mit Arbeitsecke, Kochinsel, Schlafbereich hinter einer Trennwand und Bad."
 }

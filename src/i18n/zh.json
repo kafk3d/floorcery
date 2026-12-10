@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "带家具的三居室（两卫）",
   "ui.plans.template.layout.4": "带家具的四居室",
   "ui.plans.save.failed": "当前方案无法保存，因此保持打开。请导出为 JSON 以保留副本。",
-  "ui.plans.unavailable": "此浏览器无法存储方案。当前作品仍已保存；请导出为 JSON 以保留副本。"
+  "ui.plans.unavailable": "此浏览器无法存储方案。当前作品仍已保存；请导出为 JSON 以保留副本。",
+  "ui.template.studio.flat": "开间公寓",
+  "ui.template.studio.flat.description": "31 m² 开间，含起居与睡眠区、小厨房、淋浴间和玄关。",
+  "ui.template.one.bed.open.plan": "开放式一居室",
+  "ui.template.one.bed.open.plan.description": "47 m² 一居室，含开放式厨房与客厅、卫生间、走廊和阳台。",
+  "ui.template.two.bed.family": "家庭两居室",
+  "ui.template.two.bed.family.description": "70 m² 两居室，含独立厨房、卫生间、独立厕所和储藏间。",
+  "ui.template.three.bed.two.bath": "三室两卫",
+  "ui.template.three.bed.two.bath.description": "97 m² 三居室，含带独立卫浴的主卧、公共卫生间、开放式厨房餐厅和洗衣房。",
+  "ui.template.townhouse.ground.floor": "联排别墅首层",
+  "ui.template.townhouse.ground.floor.description": "联排别墅 58 m² 的首层，含门厅、客厅、通往花园的厨房餐厅、卫生间和楼梯。",
+  "ui.template.loft.office": "带家庭办公区的 Loft",
+  "ui.template.loft.office.description": "65 m² 开放式 Loft，含家庭办公角、厨房岛台、隔断后的睡眠区和卫生间。"
 }

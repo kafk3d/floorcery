@@ -2967,9 +2967,6 @@ function overviewPanel() {
   <section><h3>${T('ui.room.flooring.estimate')} <small>${T('ui.room.waste')}</small></h3>
     <table>${matRows}</table>
     <div class="${totalClass}"><span>${T('ui.room.flooring.total')}</span><b>${money(cost)}</b></div></section>
-  <section><h3>${T('ui.room.bedroom.plan')}</h3>
-    <div class="${statsClass}"><div><small>${T('ui.room.selected')}</small><span class="${statValueClass}">${T(`ui.layout.name.${state.layoutType}`)}</span></div></div>
-    <div class="muted text-xs leading-relaxed text-mute">${T(`ui.room.guide.${{ 1: 'one', 2: 'two', 3: 'three', 4: 'four', empty: 'empty' }[state.layoutType] || 'one'}`)}</div></section>
   <section><h3>${T('ui.room.plan.stats')}</h3>
     <div class="${statsClass}"><div><small>${T('ui.furniture')}</small><span class="${statValueClass}">${state.furniture.length}</span></div>
       <div><small>${T('ui.room.walls.removed')}</small><span class="${statValueClass}">${fmt(demLen, 1)}</span> m</div></div>

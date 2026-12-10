@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "Apartemen tiga kamar tidur berperabot dengan dua kamar mandi",
   "ui.plans.template.layout.4": "Apartemen empat kamar tidur berperabot",
   "ui.plans.save.failed": "Denah yang terbuka tidak dapat disimpan, jadi tetap terbuka. Ekspor sebagai JSON untuk menyimpan salinan.",
-  "ui.plans.unavailable": "Browser ini tidak dapat menyimpan denah. Pekerjaan Anda saat ini tetap tersimpan; ekspor sebagai JSON untuk menyimpan salinan."
+  "ui.plans.unavailable": "Browser ini tidak dapat menyimpan denah. Pekerjaan Anda saat ini tetap tersimpan; ekspor sebagai JSON untuk menyimpan salinan.",
+  "ui.template.studio.flat": "Apartemen studio",
+  "ui.template.studio.flat.description": "Studio 31 m² dengan area duduk dan tidur, dapur kecil, kamar mandi shower, dan pintu masuk.",
+  "ui.template.one.bed.open.plan": "Satu kamar tidur konsep terbuka",
+  "ui.template.one.bed.open.plan.description": "Apartemen 47 m² dengan satu kamar tidur, dapur terbuka menyatu dengan ruang keluarga, kamar mandi, lorong, dan balkon.",
+  "ui.template.two.bed.family": "Apartemen keluarga dua kamar",
+  "ui.template.two.bed.family.description": "Apartemen 70 m² dengan dua kamar tidur, dapur terpisah, kamar mandi, WC terpisah, dan gudang.",
+  "ui.template.three.bed.two.bath": "Tiga kamar tidur, dua kamar mandi",
+  "ui.template.three.bed.two.bath.description": "Apartemen 97 m² dengan tiga kamar tidur, kamar utama dengan kamar mandi dalam, kamar mandi keluarga, dapur dan ruang makan terbuka, serta ruang cuci.",
+  "ui.template.townhouse.ground.floor": "Lantai dasar rumah deret",
+  "ui.template.townhouse.ground.floor.description": "Lantai dasar 58 m² sebuah rumah deret dengan foyer, ruang keluarga, dapur dan ruang makan berpintu ke taman, WC, dan tangga.",
+  "ui.template.loft.office": "Loft dengan kantor rumah",
+  "ui.template.loft.office.description": "Loft terbuka 65 m² dengan sudut kerja, island dapur, area tidur di balik partisi, dan kamar mandi."
 }

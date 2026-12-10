@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "Un piso amueblado de tres dormitorios con dos baños",
   "ui.plans.template.layout.4": "Un piso amueblado de cuatro dormitorios",
   "ui.plans.save.failed": "No se pudo guardar el plano abierto, así que sigue abierto. Expórtalo como JSON para conservar una copia.",
-  "ui.plans.unavailable": "Este navegador no puede guardar planos. Tu trabajo actual sigue guardado; expórtalo como JSON para conservar una copia."
+  "ui.plans.unavailable": "Este navegador no puede guardar planos. Tu trabajo actual sigue guardado; expórtalo como JSON para conservar una copia.",
+  "ui.template.studio.flat": "Estudio",
+  "ui.template.studio.flat.description": "Un estudio de 31 m² con zona de estar y dormitorio, cocina americana, baño con ducha y recibidor.",
+  "ui.template.one.bed.open.plan": "Un dormitorio, planta abierta",
+  "ui.template.one.bed.open.plan.description": "Un piso de 47 m² con un dormitorio, cocina abierta al salón, baño, pasillo y balcón.",
+  "ui.template.two.bed.family": "Piso familiar de dos dormitorios",
+  "ui.template.two.bed.family.description": "Un piso de 70 m² con dos dormitorios, cocina independiente, baño, aseo independiente y trastero.",
+  "ui.template.three.bed.two.bath": "Tres dormitorios, dos baños",
+  "ui.template.three.bed.two.bath.description": "Un piso de 97 m² con tres dormitorios, dormitorio principal con baño en suite, baño familiar, cocina-comedor abierta y lavadero.",
+  "ui.template.townhouse.ground.floor": "Planta baja de casa adosada",
+  "ui.template.townhouse.ground.floor.description": "La planta baja de 58 m² de una casa adosada con recibidor, salón, cocina-comedor con puertas al jardín, aseo y escalera.",
+  "ui.template.loft.office": "Loft con despacho",
+  "ui.template.loft.office.description": "Un loft abierto de 65 m² con rincón de despacho, isla de cocina, zona de dormir tras un tabique y baño."
 }

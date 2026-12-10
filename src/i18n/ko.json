@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "가구가 배치된 침실 3개·욕실 2개 아파트",
   "ui.plans.template.layout.4": "가구가 배치된 침실 4개 아파트",
   "ui.plans.save.failed": "열려 있는 플랜을 저장하지 못해 그대로 열어 둡니다. 사본을 보관하려면 JSON으로 내보내세요.",
-  "ui.plans.unavailable": "이 브라우저에서는 플랜을 저장할 수 없습니다. 현재 작업은 계속 저장되어 있으니 사본을 보관하려면 JSON으로 내보내세요."
+  "ui.plans.unavailable": "이 브라우저에서는 플랜을 저장할 수 없습니다. 현재 작업은 계속 저장되어 있으니 사본을 보관하려면 JSON으로 내보내세요.",
+  "ui.template.studio.flat": "원룸",
+  "ui.template.studio.flat.description": "거실 겸 침실, 간이 주방, 샤워실, 현관을 갖춘 31m² 원룸.",
+  "ui.template.one.bed.open.plan": "오픈형 원베드룸",
+  "ui.template.one.bed.open.plan.description": "침실 하나, 오픈형 주방 겸 거실, 욕실, 복도, 발코니를 갖춘 47m² 아파트.",
+  "ui.template.two.bed.family": "가족형 투베드룸",
+  "ui.template.two.bed.family.description": "침실 두 개, 독립 주방, 욕실, 별도 화장실, 창고를 갖춘 70m² 아파트.",
+  "ui.template.three.bed.two.bath": "침실 3개, 욕실 2개",
+  "ui.template.three.bed.two.bath.description": "전용 욕실이 딸린 안방, 공용 욕실, 오픈형 주방 겸 식당, 다용도실을 갖춘 97m² 아파트.",
+  "ui.template.townhouse.ground.floor": "타운하우스 1층",
+  "ui.template.townhouse.ground.floor.description": "현관 홀, 거실, 정원 문이 있는 주방 겸 식당, 화장실, 계단을 갖춘 타운하우스의 58m² 1층.",
+  "ui.template.loft.office": "홈 오피스 로프트",
+  "ui.template.loft.office.description": "홈 오피스 공간, 주방 아일랜드, 칸막이 뒤 침실 공간, 욕실을 갖춘 65m² 오픈 로프트."
 }

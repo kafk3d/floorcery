@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "Căn hộ ba phòng ngủ có nội thất và hai phòng tắm",
   "ui.plans.template.layout.4": "Căn hộ bốn phòng ngủ có nội thất",
   "ui.plans.save.failed": "Không thể lưu mặt bằng đang mở nên nó vẫn được giữ mở. Hãy xuất ra JSON để giữ một bản sao.",
-  "ui.plans.unavailable": "Trình duyệt này không thể lưu trữ mặt bằng. Công việc hiện tại vẫn được lưu; hãy xuất ra JSON để giữ một bản sao."
+  "ui.plans.unavailable": "Trình duyệt này không thể lưu trữ mặt bằng. Công việc hiện tại vẫn được lưu; hãy xuất ra JSON để giữ một bản sao.",
+  "ui.template.studio.flat": "Căn hộ studio",
+  "ui.template.studio.flat.description": "Căn studio 31 m² với khu sinh hoạt và ngủ, bếp nhỏ, phòng tắm vòi sen và lối vào.",
+  "ui.template.one.bed.open.plan": "Một phòng ngủ không gian mở",
+  "ui.template.one.bed.open.plan.description": "Căn hộ 47 m² có một phòng ngủ, bếp liền phòng khách, phòng tắm, hành lang và ban công.",
+  "ui.template.two.bed.family": "Căn hộ gia đình hai phòng ngủ",
+  "ui.template.two.bed.family.description": "Căn hộ 70 m² có hai phòng ngủ, bếp riêng, phòng tắm, nhà vệ sinh riêng và phòng chứa đồ.",
+  "ui.template.three.bed.two.bath": "Ba phòng ngủ, hai phòng tắm",
+  "ui.template.three.bed.two.bath.description": "Căn hộ 97 m² có ba phòng ngủ, phòng ngủ chính có phòng tắm riêng, phòng tắm chung, bếp liền phòng ăn và phòng giặt.",
+  "ui.template.townhouse.ground.floor": "Tầng trệt nhà phố",
+  "ui.template.townhouse.ground.floor.description": "Tầng trệt 58 m² của nhà phố với sảnh vào, phòng khách, bếp và phòng ăn có cửa ra vườn, nhà vệ sinh và cầu thang.",
+  "ui.template.loft.office": "Loft có góc làm việc",
+  "ui.template.loft.office.description": "Căn loft mở 65 m² với góc làm việc tại nhà, đảo bếp, khu ngủ sau vách ngăn và phòng tắm."
 }

@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "شقة مفروشة بثلاث غرف نوم وحمّامين",
   "ui.plans.template.layout.4": "شقة مفروشة بأربع غرف نوم",
   "ui.plans.save.failed": "تعذّر حفظ المخطط المفتوح، لذا يبقى مفتوحًا. صدّره بصيغة JSON للاحتفاظ بنسخة.",
-  "ui.plans.unavailable": "لا يمكن تخزين المخططات في هذا المتصفح. لا يزال عملك الحالي محفوظًا؛ صدّره بصيغة JSON للاحتفاظ بنسخة."
+  "ui.plans.unavailable": "لا يمكن تخزين المخططات في هذا المتصفح. لا يزال عملك الحالي محفوظًا؛ صدّره بصيغة JSON للاحتفاظ بنسخة.",
+  "ui.template.studio.flat": "شقة استوديو",
+  "ui.template.studio.flat.description": "استوديو بمساحة 31 م² يضم منطقة جلوس ونوم ومطبخًا صغيرًا وحمامًا بدُش ومدخلًا.",
+  "ui.template.one.bed.open.plan": "غرفة نوم واحدة بتصميم مفتوح",
+  "ui.template.one.bed.open.plan.description": "شقة بمساحة 47 م² تضم غرفة نوم ومطبخًا مفتوحًا على غرفة المعيشة وحمامًا وممرًا وشرفة.",
+  "ui.template.two.bed.family": "شقة عائلية بغرفتي نوم",
+  "ui.template.two.bed.family.description": "شقة بمساحة 70 م² تضم غرفتي نوم ومطبخًا منفصلًا وحمامًا ودورة مياه منفصلة وغرفة تخزين.",
+  "ui.template.three.bed.two.bath": "ثلاث غرف نوم وحمامان",
+  "ui.template.three.bed.two.bath.description": "شقة بمساحة 97 م² تضم ثلاث غرف نوم منها غرفة رئيسية بحمام خاص، وحمامًا عائليًا ومطبخًا مفتوحًا مع منطقة طعام وغرفة غسيل.",
+  "ui.template.townhouse.ground.floor": "الطابق الأرضي لمنزل متلاصق",
+  "ui.template.townhouse.ground.floor.description": "الطابق الأرضي لمنزل متلاصق بمساحة 58 م² يضم ردهة مدخل وغرفة معيشة ومطبخًا مع منطقة طعام بأبواب على الحديقة ودورة مياه ودرجًا.",
+  "ui.template.loft.office": "لوفت مع مكتب منزلي",
+  "ui.template.loft.office.description": "لوفت مفتوح بمساحة 65 م² يضم ركن مكتب منزلي وجزيرة مطبخ ومنطقة نوم خلف حاجز وحمامًا."
 }

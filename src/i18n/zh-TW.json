@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "含家具的三房兩衛",
   "ui.plans.template.layout.4": "含家具的四房",
   "ui.plans.save.failed": "目前的方案無法儲存，因此保持開啟。請匯出為 JSON 以保留副本。",
-  "ui.plans.unavailable": "此瀏覽器無法儲存方案。目前的作品仍已儲存；請匯出為 JSON 以保留副本。"
+  "ui.plans.unavailable": "此瀏覽器無法儲存方案。目前的作品仍已儲存；請匯出為 JSON 以保留副本。",
+  "ui.template.studio.flat": "開放式套房",
+  "ui.template.studio.flat.description": "31 m² 套房，含起居與睡眠區、小廚房、淋浴間和玄關。",
+  "ui.template.one.bed.open.plan": "開放式一房",
+  "ui.template.one.bed.open.plan.description": "47 m² 一房公寓，含開放式廚房與客廳、浴室、走廊和陽台。",
+  "ui.template.two.bed.family": "家庭兩房",
+  "ui.template.two.bed.family.description": "70 m² 兩房公寓，含獨立廚房、浴室、獨立廁所和儲藏室。",
+  "ui.template.three.bed.two.bath": "三房兩衛",
+  "ui.template.three.bed.two.bath.description": "97 m² 三房公寓，含附衛浴的主臥、共用浴室、開放式廚房餐廳和洗衣間。",
+  "ui.template.townhouse.ground.floor": "透天厝一樓",
+  "ui.template.townhouse.ground.floor.description": "58 m² 透天厝一樓，含玄關、客廳、通往花園的廚房餐廳、廁所和樓梯。",
+  "ui.template.loft.office": "附居家辦公的 Loft",
+  "ui.template.loft.office.description": "65 m² 開放式 Loft，含居家辦公角、廚房中島、隔間後的睡眠區和浴室。"
 }

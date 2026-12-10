@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "Umeblowane mieszkanie z trzema sypialniami i dwiema łazienkami",
   "ui.plans.template.layout.4": "Umeblowane mieszkanie z czterema sypialniami",
   "ui.plans.save.failed": "Nie udało się zapisać otwartego planu, więc pozostaje otwarty. Wyeksportuj go jako JSON, aby zachować kopię.",
-  "ui.plans.unavailable": "Ta przeglądarka nie może przechowywać planów. Bieżąca praca jest nadal zapisana; wyeksportuj ją jako JSON, aby zachować kopię."
+  "ui.plans.unavailable": "Ta przeglądarka nie może przechowywać planów. Bieżąca praca jest nadal zapisana; wyeksportuj ją jako JSON, aby zachować kopię.",
+  "ui.template.studio.flat": "Kawalerka",
+  "ui.template.studio.flat.description": "Kawalerka o powierzchni 31 m² z częścią dzienną i sypialną, aneksem kuchennym, łazienką z prysznicem i przedpokojem.",
+  "ui.template.one.bed.open.plan": "Dwupokojowe z otwartą kuchnią",
+  "ui.template.one.bed.open.plan.description": "Mieszkanie o powierzchni 47 m² z sypialnią, kuchnią otwartą na salon, łazienką, przedpokojem i balkonem.",
+  "ui.template.two.bed.family": "Rodzinne trzypokojowe",
+  "ui.template.two.bed.family.description": "Mieszkanie o powierzchni 70 m² z dwiema sypialniami, osobną kuchnią, łazienką, osobnym WC i schowkiem.",
+  "ui.template.three.bed.two.bath": "Trzy sypialnie, dwie łazienki",
+  "ui.template.three.bed.two.bath.description": "Mieszkanie o powierzchni 97 m² z trzema sypialniami, sypialnią główną z łazienką, łazienką rodzinną, otwartą kuchnią z jadalnią i pralnią.",
+  "ui.template.townhouse.ground.floor": "Parter domu szeregowego",
+  "ui.template.townhouse.ground.floor.description": "Parter domu szeregowego o powierzchni 58 m² z holem wejściowym, salonem, kuchnią z jadalnią i wyjściem do ogrodu, WC i schodami.",
+  "ui.template.loft.office": "Loft z domowym biurem",
+  "ui.template.loft.office.description": "Otwarty loft o powierzchni 65 m² z kącikiem do pracy, wyspą kuchenną, częścią sypialną za ścianką działową i łazienką."
 }

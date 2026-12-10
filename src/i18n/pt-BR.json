@@ -1486,5 +1486,17 @@
   "ui.plans.template.layout.3": "Um apartamento mobiliado de três quartos com dois banheiros",
   "ui.plans.template.layout.4": "Um apartamento mobiliado de quatro quartos",
   "ui.plans.save.failed": "Não foi possível salvar o projeto aberto, então ele continua aberto. Exporte-o como JSON para guardar uma cópia.",
-  "ui.plans.unavailable": "Este navegador não consegue armazenar projetos. Seu trabalho atual continua salvo; exporte-o como JSON para guardar uma cópia."
+  "ui.plans.unavailable": "Este navegador não consegue armazenar projetos. Seu trabalho atual continua salvo; exporte-o como JSON para guardar uma cópia.",
+  "ui.template.studio.flat": "Estúdio",
+  "ui.template.studio.flat.description": "Um estúdio de 31 m² com área de estar e de dormir, cozinha compacta, banheiro com chuveiro e entrada.",
+  "ui.template.one.bed.open.plan": "Um quarto, conceito aberto",
+  "ui.template.one.bed.open.plan.description": "Um apartamento de 47 m² com um quarto, cozinha integrada à sala, banheiro, corredor e varanda.",
+  "ui.template.two.bed.family": "Apartamento familiar de dois quartos",
+  "ui.template.two.bed.family.description": "Um apartamento de 70 m² com dois quartos, cozinha separada, banheiro, lavabo separado e depósito.",
+  "ui.template.three.bed.two.bath": "Três quartos, dois banheiros",
+  "ui.template.three.bed.two.bath.description": "Um apartamento de 97 m² com três quartos, suíte principal, banheiro social, cozinha e sala de jantar integradas e lavanderia.",
+  "ui.template.townhouse.ground.floor": "Térreo de sobrado",
+  "ui.template.townhouse.ground.floor.description": "O térreo de 58 m² de um sobrado com hall de entrada, sala de estar, cozinha e sala de jantar com portas para o jardim, lavabo e escada.",
+  "ui.template.loft.office": "Loft com escritório em casa",
+  "ui.template.loft.office.description": "Um loft aberto de 65 m² com canto de trabalho, ilha de cozinha, área de dormir atrás de uma divisória e banheiro."
 }
