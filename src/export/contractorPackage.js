@@ -1,6 +1,12 @@
 import { createProjectQuote } from '../estimates/quoteEngine.js';
 import { createWorkPlan } from '../estimates/workPlan.js';
-import { isServicePoint } from '../furniture/models/serviceTypes.js';
+import {
+  isServicePoint,
+  isWallMounted,
+  centreHeight,
+  serviceGroup,
+  serviceGroupLabel,
+} from '../furniture/models/serviceTypes.js';
 import { projectRooms, roomAt } from '../insights/geometry.js';
 import { quoteRowName } from '../services/quoteLabels.js';
 import { toCsv } from './csv.js';
@@ -124,6 +130,7 @@ function scopeLines(project, quote, rooms, t, roomLabel) {
   const roomsFor = (row) => {
     if (row.roomIds) return row.roomIds.map((id) => rooms.find((room) => room.id === id)?.name);
     if (row.instanceId) return [furnitureRoom.get(String(row.instanceId))];
+    if (row.instanceIds) return row.instanceIds.map((id) => furnitureRoom.get(String(id)));
     if (row.serviceType)
       return (project.furniture || [])
         .filter((item) => item.type === row.serviceType)
@@ -170,17 +177,12 @@ function scopeLines(project, quote, rooms, t, roomLabel) {
   }));
 }
 function pointRows(project, rooms, catalog, t) {
-  return (project.furniture || []).filter(isServicePoint).map((item, index) => {
-    const variant =
-      catalog.find((value) => value.id === item.catalogItemId) ||
-      catalog.find((value) => value.type === item.type);
-    return {
-      ref: `E${pad(index + 1)}`,
-      point: variant?.labelKey ? t(variant.labelKey) : item.type,
-      room: roomAt(rooms, { x: item.cx, y: item.cy })?.name || '',
-      height: Math.round(Number(item.elev) || 0),
-    };
-  });
+  return (project.furniture || []).filter(isServicePoint).map((item, index) => ({
+    ref: `E${pad(index + 1)}`,
+    point: serviceGroupLabel(serviceGroup(item), t),
+    room: roomAt(rooms, { x: item.cx, y: item.cy })?.name || '',
+    height: isWallMounted(item) ? centreHeight(item) : Math.round(Number(item.elev) || 0),
+  }));
 }
 function table(headers, rows, numeric = [], blank = []) {
   const cls = (index) =>
@@ -313,7 +315,7 @@ ${
       )}`
     : ''
 }
-<h2>${escape(t('ui.package.notes'))}</h2><ul><li>${escape(t('ui.package.note.quantities'))}</li><li>${escape(t('ui.package.note.duration'))}</li>${points.length ? `<li>${escape(t('ui.package.note.heights'))}</li>` : ''}${hasPhases ? '' : `<li>${escape(t('ui.package.no.phases'))}</li>`}</ul>
+<h2>${escape(t('ui.package.notes'))}</h2><ul><li>${escape(t('ui.package.note.quantities'))}</li><li>${escape(t('ui.package.note.duration'))}</li>${points.length ? `<li>${escape(t('ui.package.note.heights.centre'))}</li>` : ''}${hasPhases ? '' : `<li>${escape(t('ui.package.no.phases'))}</li>`}</ul>
 <h2>${escape(t('ui.package.form'))}</h2><table class="form"><tbody><tr><th>${escape(t('ui.package.form.name'))}</th><td class="blank"></td></tr><tr><th>${escape(t('ui.package.form.date'))}</th><td class="blank"></td></tr><tr><th>${escape(t('ui.package.form.valid'))}</th><td class="blank"></td></tr></tbody></table>
 ${sheets.length ? `<h2>${escape(t('ui.package.drawings'))}</h2>` : ''}${sheets
     .map(

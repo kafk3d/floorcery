@@ -62,3 +62,22 @@ Use `setEstimateSettings` and `saveQuote` through `apply_batch` for revision-che
 Use `search_catalog` with `representation: "mesh"` to discover the four bundled textured models, or filter by `category`, `maxWidth`, `maxDepth`, `maxHeight`, `offset` and `limit`. Dimensions and directional planning clearances are millimeters. Unspecified heights are excluded by maximum-height filters. New appliances and modular furniture have placement defaults for height, elevation and drawer fronts; adding an item applies those defaults automatically. Inspect `get_catalog_item` for provenance, rights, representation, defaults and suggested clearances. Catalog models are generic digital assets, not verified branded SKUs, and have no inferred retail price.
 
 Apply `{ "type": "setProjectFinishes", "finishes": { "wallColor": "#b5c1ac", "ceilingColor": "#f4f1eb" } }` inside a normal revision-checked batch to persist wall and ceiling paint. Set room `mat` to a material ID returned by `get_project.materials` for one of the 22 floor finishes. Finishes remain visible after reload and travel with native JSON; paint takeoff/pricing is not included in estimates yet. Do not invent model URLs or manufacturer product identities.
+
+## Electrical and plumbing points
+
+Sockets, switches, data outlets, wall lights, water points and wall wastes can be placed the way an electrician dimensions them. For "a double socket on this wall, 15 cm from the corner and 60 cm above the floor":
+
+1. Read `get_project` and find the wall in `project.architecture.wallSegments`. Its `start` and `end` points tell you which corner is `from: "start"` and which is `from: "end"`.
+2. Find the socket with `search_catalog` (`query: "double socket"`).
+3. Apply:
+
+```json
+{
+  "type": "addFurniture",
+  "catalogId": "CATALOG_ID_FROM_SEARCH",
+  "wall": { "id": "WALL_ID", "from": "start", "distance": 150, "height": 600 },
+  "properties": { "standard": "eu", "finish": "white" }
+}
+```
+
+`distance` is measured along the wall face from the inner corner to the centre of the socket, and `height` is the centre above the finished floor. The socket lands flush on the face inside the room, facing into it, and follows the wall if `updateWall` moves it. If rooms lie on both faces of the wall, add `"room": "ROOM_ID"` (or `"side": "left"`/`"right"`). Move it later with `updateFurniture` and a partial `wall`, such as `{ "height": 1100 }`. Options such as `gangs`, `usb`, `switchKind`, `lightKind`, `water` and `finish` are listed in `search_catalog` properties. Check the result with `set_view` 3D and `capture_view`; an `INVALID_PLACEMENT` error states the allowed distance or height.

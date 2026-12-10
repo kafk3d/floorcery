@@ -3,13 +3,13 @@ import { leisurePlanSymbol } from './leisureSymbols.js';
 import { servicesPlanSymbol } from './servicesSymbols.js';
 import { catalog } from '../../services/catalogIndex.js';
 import { expandedTypes } from './expandedTypes.js';
-export function expandedPlanSymbol(type, w, d, color, handDrawn = false) {
+export function expandedPlanSymbol(type, w, d, color, handDrawn = false, f = null) {
   if (!expandedTypes.includes(type)) return null;
   const everyday = everydayPlanSymbol(type, w, d, color, handDrawn);
   if (everyday) return everyday;
   const leisure = leisurePlanSymbol(type, w, d, color, handDrawn);
   if (leisure) return leisure;
-  const service = servicesPlanSymbol(type, w, d);
+  const service = servicesPlanSymbol(type, w, d, handDrawn, f);
   if (service) return service;
   const x = -w / 2,
     y = -d / 2,

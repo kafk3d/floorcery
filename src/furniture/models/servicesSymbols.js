@@ -1,29 +1,236 @@
-import { serviceMounting } from './serviceTypes.js';
+import { serviceMounting, serviceSpec, isWallMounted, centreHeight } from './serviceTypes.js';
+import { wallFrame } from './serviceWalls.js';
 
-const ink = '#3f3f46',
-  water = '#3477b6';
-export function servicesPlanSymbol(type, w, d) {
+const R = 110;
+const colors = {
+  ink: '#27272a',
+  handInk: '#3d3833',
+  water: '#1f6fb8',
+  waterFill: '#dcecfa',
+  hot: '#c2412d',
+  hotFill: '#f6d9d3',
+  body: '#ffffff',
+  light: '#fff6dc',
+};
+const n = (value) => Math.round(value * 10) / 10;
+export function servicesPlanSymbol(type, w, d, handDrawn = false, f = null) {
   const mounting = serviceMounting[type];
   if (!mounting) return null;
-  const r = Math.max(Math.min(w, d) / 2, 160),
-    stroke = Math.max(6, r * 0.12),
-    color = mounting.trade === 'plumbing' ? water : ink;
-  const line = `stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" fill="none"`;
-  const disc = (fill = '#fff') =>
-    `<ellipse cx="0" cy="0" rx="${r}" ry="${r}" fill="${fill}" stroke="${color}" stroke-width="${stroke}"/>`;
-  if (type === 'socket')
-    return `<path d="M${-r} ${r * 0.35}A${r} ${r} 0 0 1 ${r} ${r * 0.35}Z" fill="#fff" stroke="${color}" stroke-width="${stroke}"/><path d="M${-r * 0.35} ${-r * 0.15}V${r * 0.2}M${r * 0.35} ${-r * 0.15}V${r * 0.2}" ${line}/>`;
-  if (type === 'switch')
-    return `${disc()}<path d="M${-r * 0.2} ${r * 0.45}L${r * 0.85} ${-r * 1.1}H${r * 1.25}" ${line}/>`;
-  if (type === 'dataoutlet')
-    return `<path d="M0 ${-r}L${r} ${r * 0.75}H${-r}Z" fill="#fff" stroke="${color}" stroke-width="${stroke}"/><path d="M${-r * 0.35} ${r * 0.25}H${r * 0.35}" ${line}/>`;
-  if (type === 'sconce')
-    return `<path d="M${-r} ${r * 0.35}A${r} ${r} 0 0 1 ${r} ${r * 0.35}Z" fill="#fff8e6" stroke="${color}" stroke-width="${stroke}"/><path d="M${-r * 0.5} ${-r * 0.45}L${r * 0.5} ${r * 0.3}M${r * 0.5} ${-r * 0.45}L${-r * 0.5} ${r * 0.3}" ${line}/>`;
-  if (type === 'ceilinglight')
-    return `${disc('#fff8e6')}<path d="M${-r * 0.7} ${-r * 0.7}L${r * 0.7} ${r * 0.7}M${r * 0.7} ${-r * 0.7}L${-r * 0.7} ${r * 0.7}" ${line}/>`;
-  if (type === 'extractorfan')
-    return `${disc()}<path d="M0 0C${r * 0.2} ${-r * 0.7} ${r * 0.75} ${-r * 0.55} ${r * 0.55} ${-r * 0.1}M0 0C${-r * 0.2} ${r * 0.7} ${-r * 0.75} ${r * 0.55} ${-r * 0.55} ${r * 0.1}" ${line}/>`;
-  if (type === 'waterpoint')
-    return `${disc('#e8f1fa')}<path d="M${-r * 0.5} 0H${r * 0.5}M0 ${-r * 0.5}V${r * 0.5}" ${line}/>`;
-  return `${disc('#e8f1fa')}<path d="M${-r * 0.55} ${-r * 0.25}H${r * 0.55}M${-r * 0.55} ${r * 0.25}H${r * 0.55}" ${line}/>`;
+  const item = { ...f, type, w, d };
+  const spec = serviceSpec(item);
+  const plumbing = mounting.trade === 'plumbing';
+  const hot = type === 'waterpoint' && spec.water === 'hot';
+  const ink = plumbing
+    ? hot
+      ? colors.hot
+      : colors.water
+    : handDrawn
+      ? colors.handInk
+      : colors.ink;
+  const sw = 13;
+  const stroke = `stroke="${ink}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"`;
+  const line = (path, extra = '') => `<path d="${path}" fill="none" ${stroke} ${extra}/>`;
+  const shape = (path, fill = colors.body, cls = 'svc-body') =>
+    `<path class="${cls}" d="${path}" fill="${fill}" ${stroke}/>`;
+  const ring = (cx, cy, r, fill = colors.body, cls = 'svc-body') =>
+    `<circle class="${cls}" cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" fill="${fill}" ${stroke}/>`;
+  const upright = -Math.round(Number(f?.rot) || 0);
+  const text = (x, y, value, size = 62) =>
+    `<text class="svc-text" x="${n(x)}" y="${n(y)}" transform="rotate(${upright} ${n(x)} ${n(y)})" font-size="${size}" font-family="Helvetica, Arial, sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${ink}" stroke="none">${value}</text>`;
+  const cross = (cx, cy, r) => {
+    const a = r * 0.7071;
+    return line(
+      `M${n(cx - a)} ${n(cy - a)}L${n(cx + a)} ${n(cy + a)}M${n(cx + a)} ${n(cy - a)}L${n(cx - a)} ${n(cy + a)}`,
+    );
+  };
+  const y0 = -d / 2;
+  const hit = `<rect class="svc-hit" x="${n(-Math.max(w / 2, R * 1.1))}" y="${n(y0)}" width="${n(Math.max(w, R * 2.2))}" height="${n(R * 2.4)}" fill="transparent" stroke="none"/>`;
+  let body = '';
+  const wallMounted = isWallMounted(item) || (f === null && mounting.wall);
+  if (type === 'socket') {
+    const stem = spec.gangs > 1 ? R * 0.75 : R * 0.4,
+      bar = y0 + stem,
+      c = bar + R;
+    body =
+      line(`M0 ${n(y0)}V${n(bar)}M${n(-R * 0.72)} ${n(bar)}H${n(R * 0.72)}`) +
+      shape(`M${n(-R)} ${n(c)}A${R} ${R} 0 0 1 ${n(R)} ${n(c)}Z`);
+    for (let i = 0; i < (spec.gangs > 1 ? spec.gangs : 0); i++) {
+      const y = y0 + stem * ((i + 1) / (spec.gangs + 1));
+      body += line(`M${n(-R * 0.26)} ${n(y + R * 0.13)}L${n(R * 0.26)} ${n(y - R * 0.13)}`);
+    }
+    if (spec.usb) body += text(R * 1.55, c - R * 0.45, 'USB', 58);
+  } else if (type === 'switch') {
+    const r = R * 0.32,
+      lever = R * 1.35,
+      flag = R * 0.38,
+      twoWay = spec.switchKind === 'twoWay';
+    const cy = y0 + (twoWay ? R * 0.75 : r + sw / 2);
+    const point = (angle, length) => ({
+      x: Math.sin(angle) * length,
+      y: cy + Math.cos(angle) * length,
+    });
+    const arm = (angle, length = lever) => {
+      const a = point(angle, r),
+        b = point(angle, length);
+      return line(
+        `M${n(a.x)} ${n(a.y)}L${n(b.x)} ${n(b.y)}l${n(Math.cos(angle) * flag)} ${n(-Math.sin(angle) * flag)}`,
+      );
+    };
+    body = ring(0, cy, r);
+    if (twoWay)
+      body =
+        line(`M0 ${n(y0)}V${n(cy - r)}`) +
+        body +
+        arm(Math.PI / 2.6) +
+        arm(Math.PI / 2.6 + Math.PI, lever * 0.85);
+    else {
+      const spread = {
+        1: [Math.PI / 4],
+        2: [Math.PI / 5, Math.PI / 2.6],
+        3: [Math.PI / 7, Math.PI / 3.6, Math.PI / 2.3],
+      };
+      for (const angle of spec.switchKind === 'dimmer' ? spread[1] : spread[spec.gangs])
+        body += arm(angle);
+    }
+    if (spec.switchKind === 'dimmer') {
+      const tip = { x: -R * 0.62, y: cy + R * 0.7 },
+        tail = { x: R * 0.45, y: cy - R * 0.05 };
+      const ux = (tip.x - tail.x) / Math.hypot(tip.x - tail.x, tip.y - tail.y),
+        uy = (tip.y - tail.y) / Math.hypot(tip.x - tail.x, tip.y - tail.y),
+        head = R * 0.3;
+      body += line(
+        `M${n(tail.x)} ${n(tail.y)}L${n(tip.x - ux * head * 0.6)} ${n(tip.y - uy * head * 0.6)}`,
+      );
+      body += shape(
+        `M${n(tip.x)} ${n(tip.y)}L${n(tip.x - ux * head - uy * head * 0.45)} ${n(tip.y - uy * head + ux * head * 0.45)}L${n(tip.x - ux * head + uy * head * 0.45)} ${n(tip.y - uy * head - ux * head * 0.45)}Z`,
+        ink,
+        'svc-solid',
+      );
+    }
+  } else if (type === 'dataoutlet') {
+    const stem = R * 0.45,
+      bar = y0 + stem,
+      half = R * 0.8;
+    body =
+      shape(`M${n(-half)} ${n(bar + R * 0.6)}V${n(bar)}H${n(half)}V${n(bar + R * 0.6)}Z`) +
+      line(`M0 ${n(y0)}V${n(bar)}`);
+    const label = { data: 'LAN', tv: 'TV', combo: 'TV+LAN' }[spec.outletKind],
+      size = 56,
+      angle = (upright * Math.PI) / 180,
+      reach =
+        Math.abs(Math.sin(angle)) * label.length * size * 0.34 +
+        Math.abs(Math.cos(angle)) * size * 0.55;
+    body += text(0, bar + R * 0.6 + 24 + reach, label, size);
+  } else if (type === 'sconce') {
+    const r = R * 0.55,
+      cy = y0 + R * 0.4 + r;
+    body =
+      line(`M0 ${n(y0)}V${n(cy - r)}M${n(-r * 0.9)} ${n(y0 + sw / 2)}H${n(r * 0.9)}`) +
+      ring(0, cy, r, colors.light) +
+      cross(0, cy, r);
+  } else if (type === 'ceilinglight') {
+    const r = Math.max(R * 0.7, Math.min(w, d) * 0.32);
+    if (spec.lightKind === 'downlight')
+      body = ring(0, 0, R * 0.62) + ring(0, 0, R * 0.36, colors.light) + cross(0, 0, R * 0.36);
+    else if (spec.lightKind === 'pendant')
+      body =
+        `<circle cx="0" cy="0" r="${n(Math.max(r, w / 2))}" fill="none" ${stroke} stroke-width="${sw * 0.7}" stroke-dasharray="${sw * 2.4} ${sw * 2}"/>` +
+        ring(0, 0, R * 0.62, colors.light) +
+        cross(0, 0, R * 0.62) +
+        `<circle class="svc-solid" cx="0" cy="0" r="${n(R * 0.14)}" fill="${ink}" stroke="none"/>`;
+    else body = ring(0, 0, r, colors.light) + cross(0, 0, r);
+  } else if (type === 'extractorfan') {
+    const r = R * 0.8,
+      cy = wallMounted ? y0 + r + sw / 2 : 0;
+    body = ring(0, cy, r);
+    for (let i = 0; i < 3; i++) {
+      const a = (i * Math.PI * 2) / 3,
+        b = a + 0.9;
+      const p = (angle, radius) =>
+        `${n(Math.cos(angle) * radius)} ${n(cy + Math.sin(angle) * radius)}`;
+      body += shape(
+        `M${p(a, r * 0.18)}Q${p(a + 0.15, r * 0.78)} ${p(b, r * 0.76)}Q${p(b - 0.55, r * 0.42)} ${p(a + 0.25, r * 0.18)}Z`,
+        ink,
+        'svc-solid',
+      );
+    }
+    body += ring(0, cy, r * 0.17);
+  } else if (type === 'waterpoint') {
+    const fill = hot ? colors.hot : colors.waterFill,
+      v = y0 + R * 0.95,
+      t = R * 0.42;
+    body =
+      line(`M0 ${n(y0)}V${n(v - t)}`) +
+      shape(
+        `M${n(-t * 0.75)} ${n(v - t)}H${n(t * 0.75)}L${n(-t * 0.75)} ${n(v + t)}H${n(t * 0.75)}Z`,
+        fill,
+        hot ? 'svc-solid' : 'svc-body',
+      ) +
+      line(`M0 ${n(v + t)}V${n(v + t + R * 0.35)}`) +
+      ring(0, v + t + R * 0.35 + R * 0.22, R * 0.22, hot ? colors.hotFill : colors.waterFill);
+  } else if (spec.drainKind === 'wall' && (isWallMounted(item) || f)) {
+    const r = Math.max(R * 0.45, spec.diameter * 1.1),
+      cy = y0 + R * 0.35 + r;
+    body =
+      line(`M0 ${n(y0)}V${n(cy - r)}`) +
+      ring(0, cy, r, colors.waterFill) +
+      line(`M${n(-r * 0.7071)} ${n(cy + r * 0.7071)}L${n(r * 0.7071)} ${n(cy - r * 0.7071)}`) +
+      text(r + R * 0.75, cy, `Ø${spec.diameter}`, 56);
+  } else {
+    const s = Math.max(R * 1.2, Math.min(w, d));
+    body = shape(
+      `M${n(-s / 2)} ${n(-s / 2)}H${n(s / 2)}V${n(s / 2)}H${n(-s / 2)}Z`,
+      colors.waterFill,
+    );
+    body += ring(0, 0, s * 0.33);
+    for (const x of [-0.18, 0, 0.18]) body += line(`M${n(s * x)} ${n(-s * 0.26)}V${n(s * 0.26)}`);
+  }
+  return `<g class="svc" data-service="${type}">${hit}${body}</g>`;
+}
+export function serviceHeightText(f) {
+  if (!isWallMounted(f)) return '';
+  return `+${centreHeight(f)}`;
+}
+function facing(f) {
+  const angle = ((Number(f.rot) || 0) * Math.PI) / 180;
+  return { x: -Math.sin(angle), y: Math.cos(angle) };
+}
+export function serviceHeightLabel(f, size = 80, color = '#27272a', gap = 0) {
+  const label = serviceHeightText(f);
+  if (!label) return '';
+  const dir = facing(f),
+    reach = (Number(f.d) || 0) / 2 + R * 2.4 + gap + size * 0.9;
+  return `<text class="svc-height" x="${n(f.cx + dir.x * reach)}" y="${n(f.cy + dir.y * reach)}" font-size="${size}" font-family="Helvetica, Arial, sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${color}" stroke="#fff" stroke-width="${size * 0.28}" paint-order="stroke" pointer-events="none">${label}</text>`;
+}
+export function servicePrintMarkup(f, symbol) {
+  return `<g class="service-point" data-type="${f.type}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot || 0})">${symbol}</g>${serviceHeightLabel(f, 78)}`;
+}
+export function serviceSelectionMarkup(f, metrics, k) {
+  const color = '#c23a1f';
+  let markup = serviceHeightLabel(f, 13 * k, color, 26 * k);
+  if (!metrics) return markup;
+  const { wall, side, s, segment } = metrics,
+    frame = wallFrame(wall),
+    nrm = frame[side];
+  const face = frame.thickness / 2 + 26 * k;
+  const at = (along) => ({
+    x: wall.start.x + frame.ux * along + nrm.x * face,
+    y: wall.start.y + frame.uy * along + nrm.y * face,
+  });
+  const tick = 5 * k;
+  for (const [a, b] of [
+    [segment.start, s],
+    [s, segment.end],
+  ]) {
+    if (b - a < 1) continue;
+    const p = at(a),
+      q = at(b),
+      mid = at((a + b) / 2);
+    const tx = (frame.ux + nrm.x) * tick,
+      ty = (frame.uy + nrm.y) * tick;
+    markup += `<path d="M${n(p.x)} ${n(p.y)}L${n(q.x)} ${n(q.y)}M${n(p.x - tx)} ${n(p.y - ty)}L${n(p.x + tx)} ${n(p.y + ty)}M${n(q.x - tx)} ${n(q.y - ty)}L${n(q.x + tx)} ${n(q.y + ty)}" stroke="${color}" stroke-width="1.2" vector-effect="non-scaling-stroke" fill="none" pointer-events="none"/>`;
+    const label = { x: mid.x + nrm.x * 9 * k, y: mid.y + nrm.y * 9 * k };
+    markup += `<text x="${n(label.x)}" y="${n(label.y)}" font-size="${12 * k}" text-anchor="middle" dominant-baseline="central" fill="${color}" font-weight="600" stroke="#fff" stroke-width="${3 * k}" paint-order="stroke" pointer-events="none">${Math.round(b - a)}</text>`;
+  }
+  return markup;
 }

@@ -99,7 +99,7 @@ register(
 register(
   'search_catalog',
   'Search furniture catalog',
-  'Find furniture by English type, name, category, brand, series, or manufacturer article number, optionally limited by maximum dimensions. Brand products (identity "manufacturer") have dimensions from the maker\'s public product page and approximate appearance. Use the returned catalogId when adding furniture.',
+  'Find furniture by English type, name, category, brand, series, or manufacturer article number, optionally limited by maximum dimensions. Brand products (identity "manufacturer") have dimensions from the maker\'s public product page and approximate appearance. Electrical and plumbing points are found with queries such as socket, switch, dimmer, downlight, pendant, water or drain; their properties list the allowed options. Use the returned catalogId when adding furniture.',
   catalogSearchSchema.shape,
   readOnly,
 );
@@ -120,7 +120,7 @@ register(
 register(
   'apply_batch',
   'Apply edit batch',
-  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected, and repeating a requestId returns the original result.',
+  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected, and repeating a requestId returns the original result. Wall service points (sockets, switches, data outlets, wall lights, water points, wall drains) can be placed exactly with addFurniture wall: { id, from: "start" | "end", distance, height } where distance is mm from that inner corner to the point centre along the wall face and height is the centre above the finished floor; wall IDs are in project.architecture.wallSegments. Service options such as standard, gangs, usb, switchKind, lightKind, water and finish go in properties.',
   batchSchema.shape,
   edit(true),
 );

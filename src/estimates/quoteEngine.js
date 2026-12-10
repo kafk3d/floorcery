@@ -5,7 +5,7 @@ import {
   canUseAsset,
 } from '../catalog/contracts.js';
 import { renovationScope } from './renovationScope.js';
-import { isServicePoint } from '../furniture/models/serviceTypes.js';
+import { isServicePoint, serviceGroup } from '../furniture/models/serviceTypes.js';
 
 const scale = 1000000n;
 function micro(value) {
@@ -174,10 +174,18 @@ export function createProjectQuote(
         catalog.find((value) => value.id === f.catalogItemId) ||
         catalog.find((value) => value.type === f.type) ||
         {};
-      const key = item.assetId?.split(':').at(-1) || f.type;
-      const line = points.get(key) || { item, type: f.type, count: 0 };
+      const group = serviceGroup(f);
+      const line = points.get(group.key) || {
+        item,
+        group,
+        type: f.type,
+        count: 0,
+        ids: [],
+        legacy: `services:${item.assetId?.split(':').at(-1) || f.type}`,
+      };
       line.count++;
-      points.set(key, line);
+      line.ids.push(f.id);
+      points.set(group.key, line);
       continue;
     }
     rows.push({
@@ -193,22 +201,25 @@ export function createProjectQuote(
       object: f,
     });
   }
-  for (const [key, { item, type, count }] of points)
+  for (const [key, { item, group, type, count, ids, legacy }] of points)
     rows.push({
-      id: `services:${key}`,
-      name: item.name || type,
+      id: key,
+      name: group.name,
       category: 'Services',
       serviceType: type,
+      instanceIds: ids,
       catalogItemId: item.id || null,
-      labelKey: item.labelKey || null,
+      labelKey: group.labelKey,
+      labelParts: group.parts,
+      rateTargets: [...new Set([legacy, `services:${type}`])].filter((target) => target !== key),
       netQuantity: count,
       quantityUnit: 'item',
     });
   const parsedOffers = offers.map((offer) => offerSchema.parse(offer));
   for (const row of rows) {
-    let rate =
-      settings.rates.find((rate) => rate.targetId === row.id) ||
-      settings.rates.find((rate) => rate.targetId === row.catalogItemId);
+    let rate = [row.id, ...(row.rateTargets || []), row.catalogItemId]
+      .map((target) => settings.rates.find((rate) => rate.targetId === target))
+      .find(Boolean);
     if (
       !rate &&
       Number.isFinite(row.object?.estimatePrice) &&

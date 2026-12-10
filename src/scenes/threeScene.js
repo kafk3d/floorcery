@@ -1027,6 +1027,14 @@ function bayCushionHeightOffset(f) {
 let sceneCeiling = H;
 function buildFurniture(f) {
   const expanded = buildExpandedFurniture(f);
+  if (expanded?.userData.serviceType && envTex)
+    expanded.traverse((node) => {
+      const material = node.isMesh && node.material;
+      if (!material || !(material.metalness > 0 || material.roughness < 0.4)) return;
+      material.envMap = envTex;
+      material.userData.env = material.metalness > 0.5 ? 1 : 0.5;
+      material.envMapIntensity = material.userData.env * envK;
+    });
   const g = expanded || new THREE.Group(),
     w = M(f.w),
     d = M(f.d),
@@ -5036,6 +5044,41 @@ registerScene({
     return renderer.domElement.toDataURL('image/png');
   },
   editing: () => !!transformBefore,
+  serviceModels: () =>
+    (furnG?.children || [])
+      .filter((group) => group.userData.serviceType)
+      .map((group) => {
+        const box = new THREE.Box3().setFromObject(group);
+        let meshes = 0;
+        group.traverse((node) => (meshes += node.isMesh ? 1 : 0));
+        return {
+          id: group.userData.fid,
+          type: group.userData.serviceType,
+          service: { ...group.userData.service },
+          meshes,
+          min: box.min.toArray(),
+          max: box.max.toArray(),
+        };
+      }),
+  viewFurniture: (id, distance = 0.6, lift = 0.12, direction = null) => {
+    const group = furnG?.children.find((value) => value.userData.fid === id);
+    if (!active || !group) return false;
+    const center = new THREE.Box3().setFromObject(group).getCenter(new THREE.Vector3());
+    const facing = new THREE.Vector3(...(direction || [0, 0, 1]))
+      .normalize()
+      .applyQuaternion(group.quaternion);
+    anim = fly = null;
+    orbit.minDistance = Math.min(orbit.minDistance, distance * 0.8);
+    orbit.maxPolarAngle = facing.y < -0.2 ? Math.PI * 0.95 : Math.PI * 0.495;
+    orbit.target.copy(center);
+    camera.position
+      .copy(center)
+      .addScaledVector(facing, distance)
+      .add(new THREE.Vector3(0, lift, 0));
+    orbit.update();
+    renderDirty = true;
+    return true;
+  },
   flyToRoom: (id) => active && !anim && flyToRoom(id),
   walking: () => active && opt.mode === 'walk',
 });

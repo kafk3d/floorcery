@@ -150,6 +150,11 @@ const theme = `
 .fc-plan .l-furn *{fill:#fff!important;stroke:#777!important;stroke-width:.4px!important;vector-effect:non-scaling-stroke}
 .fc-plan .l-furn [data-type^="door"] *,.fc-plan .l-furn [data-type^="window"] *{stroke:#111!important;stroke-width:.6px!important}
 .fc-plan .l-furn text{fill:#666!important;stroke:none!important}
+.fc-plan .l-furn .svc *{fill:none!important;stroke:#111!important;stroke-width:.9px!important}
+.fc-plan .l-furn .svc .svc-body{fill:#fff!important}
+.fc-plan .l-furn .svc .svc-solid{fill:#111!important;stroke:none!important}
+.fc-plan .l-furn .svc text{fill:#111!important;stroke:none!important}
+.fc-plan .l-furn .svc .svc-hit{fill:transparent!important;stroke:none!important}
 .fc-plan.no-furniture .l-furn .furn:not([data-type^="door"]):not([data-type^="window"]){display:none}
 .fc-plan .l-labels text{fill:#555!important;stroke:#fff!important;opacity:1!important}
 .fc-plan .l-labels text[font-weight]{fill:#111!important}

@@ -25,7 +25,14 @@ import { projectSchema, validateProject } from '../services/projectValidation.js
 import { collectInsights, summarizeInsights } from '../insights/insightEngine.js';
 import { roomUses } from '../insights/roomUses.js';
 import { captureBaseline } from '../architecture/core/phases.js';
-import { mountServicePoint } from '../furniture/models/serviceTypes.js';
+import { mountServicePoint, serviceOptions } from '../furniture/models/serviceTypes.js';
+import {
+  activeWalls,
+  resolveWallPlacement,
+  wallMetrics,
+  WallPlacementError,
+} from '../furniture/models/serviceWalls.js';
+import { projectOpenings } from '../architecture/core/openings.js';
 import { createWorkPlan, workPlanSettingsSchema } from '../estimates/workPlan.js';
 
 const id = z
@@ -64,8 +71,71 @@ const furniturePatch = z
     handles: z.boolean().optional(),
     topColor: color.optional(),
     drawers: z.boolean().optional(),
+    finish: z
+      .enum(serviceOptions.finish)
+      .optional()
+      .describe('Service point finish. custom uses the item color.'),
+    standard: z
+      .enum(serviceOptions.standard)
+      .optional()
+      .describe('Socket or switch standard: eu (Schuko), uk (BS 1363) or us (NEMA 5-15).'),
+    gangs: z.number().int().min(1).max(3).optional(),
+    usb: z.boolean().optional(),
+    switchKind: z.enum(serviceOptions.switchKind).optional(),
+    outletKind: z.enum(serviceOptions.outletKind).optional(),
+    lightKind: z.enum(serviceOptions.lightKind).optional(),
+    drainKind: z.enum(serviceOptions.drainKind).optional(),
+    water: z.enum(serviceOptions.water).optional(),
+    mount: z.enum(serviceOptions.mount).optional(),
+    diameter: z.number().int().min(20).max(200).optional(),
+    mountingHeight: z
+      .number()
+      .int()
+      .min(0)
+      .max(6000)
+      .optional()
+      .describe(
+        'Wall-mounted service points only: height of the device centre above the finished floor in mm. Sets elev (the bottom edge) to mountingHeight - h/2.',
+      ),
   })
   .strict();
+const wallPlacement = z
+  .object({
+    id: id.optional().describe('Wall ID from get_project. Required when adding.'),
+    from: z
+      .enum(['start', 'end'])
+      .default('start')
+      .describe('Which end of the wall the distance is measured from.'),
+    distance: z
+      .number()
+      .finite()
+      .min(0)
+      .max(100000)
+      .optional()
+      .describe(
+        'Millimetres from the inner corner at that end (where the wall face meets the adjoining wall, or the bare wall end) to the centre of the point, along the wall face. Required when adding.',
+      ),
+    side: z
+      .enum(['left', 'right'])
+      .optional()
+      .describe(
+        'Wall face, seen walking from wall start to wall end. Defaults to the face inside a room, or the face toward the plan centre; required when rooms lie on both faces unless room is given.',
+      ),
+    room: id.optional().describe('Room ID whose face of the wall to use, instead of side.'),
+    height: z
+      .number()
+      .int()
+      .min(0)
+      .max(6000)
+      .optional()
+      .describe(
+        'Centre of the point above the finished floor in mm, as installers measure it. Defaults to the typical height for the type.',
+      ),
+  })
+  .strict()
+  .describe(
+    'Mount a wall service point flush on a wall face, facing into the room. Computes cx, cy and rot and stores wallId so the point follows the wall when updateWall moves it.',
+  );
 export const batchSchema = z
   .object({
     requestId: id.describe(
@@ -119,13 +189,28 @@ export const batchSchema = z
               type: z.literal('addFurniture'),
               catalogId: id,
               id: id.optional(),
-              cx: coordinate,
-              cy: coordinate,
+              cx: coordinate.optional().describe('Centre X in mm. Required unless wall is given.'),
+              cy: coordinate.optional().describe('Centre Y in mm. Required unless wall is given.'),
               rot: z.number().finite().default(0),
               color: color.optional(),
+              properties: furniturePatch
+                .optional()
+                .describe('Detailed properties applied after placement, as in updateFurniture.'),
+              wall: wallPlacement.optional(),
             })
             .strict(),
-          z.object({ type: z.literal('updateFurniture'), id, patch: furniturePatch }).strict(),
+          z
+            .object({
+              type: z.literal('updateFurniture'),
+              id,
+              patch: furniturePatch.default({}),
+              wall: wallPlacement
+                .optional()
+                .describe(
+                  'Move a wall service point along or onto a wall. Omitted fields keep the current wall, face, distance from the given corner and height.',
+                ),
+            })
+            .strict(),
           z.object({ type: z.literal('removeFurniture'), id }).strict(),
           z
             .object({
@@ -324,6 +409,39 @@ export function proposalFootprint(project, operations) {
     }),
   );
 }
+const placementWalls = (project) => activeWalls(projectWalls(project), project.demolished);
+function setProperties(item, patch, ceilingHeight) {
+  try {
+    applyFurnitureProperties(item, patch, { ceilingHeight });
+  } catch (error) {
+    throw new EditorApiError('INVALID_PROPERTY', error.message);
+  }
+}
+function placeOnWall(project, item, placement, patch = {}) {
+  if (Number.isFinite(placement.height) && ('elev' in patch || 'mountingHeight' in patch))
+    throw new EditorApiError(
+      'INVALID_PLACEMENT',
+      'Give the height once: wall.height or properties.elev/mountingHeight.',
+    );
+  try {
+    resolveWallPlacement(
+      item,
+      {
+        ...placement,
+        ceilingHeight: projectCeilingHeight(project.architecture, project.demolished),
+      },
+      {
+        walls: placementWalls(project),
+        rooms: (project.architecture?.rooms || []).filter((room) => room.poly?.length >= 3),
+        openings: projectOpenings(project),
+      },
+    );
+  } catch (error) {
+    if (error instanceof WallPlacementError)
+      throw new EditorApiError('INVALID_PLACEMENT', error.message);
+    throw error;
+  }
+}
 export function prepareBatch(input, project, catalog, materials) {
   const batch = batchSchema.parse(input);
   const next = plain(project),
@@ -373,23 +491,26 @@ export function prepareBatch(input, project, catalog, materials) {
       const objectId = operation.id || `f-${globalThis.crypto.randomUUID()}`;
       if (next.furniture.some((item) => item.id === objectId))
         throw new EditorApiError('DUPLICATE_ID', `Object already exists: ${objectId}`);
-      next.furniture.push({
+      if (!operation.wall && (operation.cx === undefined || operation.cy === undefined))
+        throw new EditorApiError('INVALID_PLACEMENT', 'Pass cx and cy, or a wall placement.');
+      const ceilingHeight = projectCeilingHeight(next.architecture, next.demolished);
+      const added = {
         id: objectId,
         type: item.type,
         ...placementProperties(item),
         name: item.name,
-        cx: operation.cx,
-        cy: operation.cy,
+        cx: operation.cx ?? 0,
+        cy: operation.cy ?? 0,
         w: item.w,
         d: item.d,
         ...(item.h ? { h: item.h } : {}),
         rot: operation.rot,
         color: operation.color || item.color,
-      });
-      mountServicePoint(
-        next.furniture.at(-1),
-        projectCeilingHeight(next.architecture, next.demolished),
-      );
+      };
+      mountServicePoint(added, ceilingHeight);
+      if (operation.properties) setProperties(added, operation.properties, ceilingHeight);
+      if (operation.wall) placeOnWall(next, added, operation.wall, operation.properties);
+      next.furniture.push(added);
       created.push(objectId);
     } else if (operation.type === 'updateRoom') {
       if (!Object.hasOwn(next.rooms, operation.id))
@@ -406,10 +527,29 @@ export function prepareBatch(input, project, catalog, materials) {
       if (index < 0) throw new EditorApiError('NOT_FOUND', `Unknown object: ${operation.id}`);
       if (operation.type === 'removeFurniture') next.furniture.splice(index, 1);
       else {
-        try {
-          applyFurnitureProperties(next.furniture[index], operation.patch);
-        } catch (error) {
-          throw new EditorApiError('INVALID_PROPERTY', error.message);
+        const ceilingHeight = projectCeilingHeight(next.architecture, next.demolished);
+        const target = next.furniture[index];
+        const before = operation.wall ? wallMetrics(target, placementWalls(next)) : null;
+        setProperties(target, operation.patch, ceilingHeight);
+        if (operation.wall) {
+          const wall = { ...operation.wall };
+          wall.id ??= before?.wall.id;
+          if (!wall.id)
+            throw new EditorApiError(
+              'INVALID_PLACEMENT',
+              `Object ${target.id} is not on a wall. Pass wall.id and wall.distance.`,
+            );
+          const same = before?.wall.id === wall.id;
+          if (same && !wall.side && !wall.room) wall.side = before.side;
+          if (wall.distance === undefined) {
+            if (!same)
+              throw new EditorApiError(
+                'INVALID_PLACEMENT',
+                'Pass wall.distance when moving a point to another wall.',
+              );
+            wall.distance = wall.from === 'end' ? before.fromEnd : before.fromStart;
+          }
+          placeOnWall(next, target, wall, operation.patch);
         }
       }
     }
@@ -532,11 +672,12 @@ export function createEditorApi({
           [...new Set(getState().furniture.map((item) => item.type))]
             .map((type) => [
               type,
-              fieldsFor({ type }).map(({ key, type, min, max }) => ({
+              fieldsFor({ type }).map(({ key, type, min, max, options }) => ({
                 key,
                 type,
                 min,
                 max,
+                ...(options ? { options: options.map((option) => option.value) } : {}),
               })),
             ])
             .filter(([, fields]) => fields.length),

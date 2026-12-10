@@ -1,5 +1,10 @@
 import { isWindow, isStandardWindow, windowSpec } from '../architecture/core/windowSpec.js';
-import { serviceMounting } from '../furniture/models/serviceTypes.js';
+import {
+  serviceMounting,
+  servicePropertyFields,
+  applyServiceProperties,
+  isServicePoint,
+} from '../furniture/models/serviceTypes.js';
 
 export const heightDefaults = {
   patiodiningset: 900,
@@ -208,6 +213,12 @@ export function furniturePropertyFields(f, { ceilingHeight = 2800 } = {}) {
         value: f.topColor || '#f8f8f7',
       },
     );
+  if (isServicePoint(f)) {
+    const service = servicePropertyFields(f);
+    if (service.some((field) => field.key === 'mountingHeight'))
+      for (const field of fields) if (field.key === 'elev') field.hidden = true;
+    fields.push(...service);
+  }
   if (f.type === 'pipe')
     for (const field of fields) {
       if (field.key === 'h') field.hidden = f.vertical === false;
@@ -216,7 +227,12 @@ export function furniturePropertyFields(f, { ceilingHeight = 2800 } = {}) {
   return fields;
 }
 export function validateFurnitureProperties(f, patch) {
-  const fields = new Map(furniturePropertyFields(f).map((field) => [field.key, field]));
+  const fields = new Map(
+    [...furniturePropertyFields({ ...f, ...patch }), ...furniturePropertyFields(f)].map((field) => [
+      field.key,
+      field,
+    ]),
+  );
   const base = new Set(['name', 'cx', 'cy', 'w', 'd', 'rot', 'color', 'frameColor']);
   for (const [key, value] of Object.entries(patch)) {
     if (base.has(key)) continue;
@@ -234,11 +250,16 @@ export function validateFurnitureProperties(f, patch) {
       throw new TypeError(`Property ${key} must be a boolean.`);
     if (field.type === 'color' && !/^#[0-9a-f]{6}$/i.test(value))
       throw new TypeError(`Property ${key} must be a hex color.`);
+    if (field.type === 'select' && !field.options.some((option) => option.value === value))
+      throw new TypeError(
+        `Property ${key} must be one of ${field.options.map((option) => option.value).join(', ')}.`,
+      );
   }
 }
 
-export function applyFurnitureProperties(f, patch) {
+export function applyFurnitureProperties(f, patch, context = {}) {
   validateFurnitureProperties(f, patch);
+  if (isServicePoint(f)) return applyServiceProperties(f, patch, context);
   if (isWindow(f) && ('sillHeight' in patch || 'windowHeight' in patch)) {
     const spec = windowSpec(f);
     f.sillHeight = spec.sill;

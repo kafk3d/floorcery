@@ -43,7 +43,20 @@ import {
 import { createEditorApi } from './editorApi.js';
 import { inferRoomUse, roomUses } from '../insights/roomUse.js';
 import { renovationScope } from '../estimates/renovationScope.js';
-import { isServicePoint, mountServicePoint } from '../furniture/models/serviceTypes.js';
+import {
+  isServicePoint,
+  isWallMounted,
+  mountServicePoint,
+} from '../furniture/models/serviceTypes.js';
+import {
+  snapServicePoint,
+  placeServiceNearWall,
+  serviceWallFields,
+  moveServiceAlongWall,
+  serviceSelection,
+  serviceSchedule,
+  servicePrintMarkup,
+} from './serviceEditing.js';
 import { phaseChanges, phaseMarkup } from '../architecture/core/phases.js';
 import { registerEditorApi, isManualInteraction } from '../services/agentConnection.js';
 import { refreshModelCatalog } from '../furniture/models/modelStore.js';
@@ -2221,7 +2234,7 @@ function defaultFurnSVG(t, w, d, c, f = null) {
 function furnSVG(t, w, d, c, f = null) {
   const textured = texturedPlanSymbol(t, w, d, c, f);
   if (textured) return textured;
-  const expanded = expandedPlanSymbol(t, w, d, c, editorPreferences.renderStyle === 'handDrawn');
+  const expanded = expandedPlanSymbol(t, w, d, c, editorPreferences.renderStyle === 'handDrawn', f);
   if (expanded) return expanded;
   if (editorPreferences.renderStyle === 'handDrawn') {
     return handDrawnFurnSVG(t, w, d, c, f);
@@ -2582,6 +2595,7 @@ function renderSel() {
       const { hh } = aabb(f);
       s += `<text x="${f.cx}" y="${f.cy + hh + 24 * k}" font-size="${12 * k}" text-anchor="middle" fill="#c23a1f" font-weight="600" pointer-events="none"
         stroke="#fff" stroke-width="${3 * k}" paint-order="stroke">${f.w} × ${f.d}</text>`;
+      s += serviceSelection(state, f, k);
     }
   } else if (ui.sel?.kind === 'window') {
     const r = WINS[ui.sel.index];
@@ -3235,9 +3249,12 @@ function extraFurnFields(f) {
         return `<label class="col-span-full flex-row! items-center! gap-2! rounded-lg border border-line p-2 text-graphite! [&_input]:size-4! [&_input]:shrink-0! [&_input]:rounded! [&_input]:p-0!"><input type="checkbox" data-furniture-property="${field.key}" ${field.value ? 'checked' : ''}>${label}</label>`;
       if (field.type === 'color')
         return `<label>${label}<input type="color" data-furniture-property="${field.key}" value="${esc(field.value)}"></label>`;
-      return `<label>${label}${['sections', 'count'].includes(field.key) ? '' : ' (mm)'}<input type="number" data-furniture-property="${field.key}" value="${field.value}" min="${field.min}" max="${field.max}" step="${field.step}"></label>`;
+      if (field.type === 'select')
+        return `<label>${label}<select data-furniture-property="${field.key}">${field.options.map((option) => `<option value="${esc(option.value)}" ${option.value === field.value ? 'selected' : ''}>${esc(T(option.label))}</option>`).join('')}</select></label>`;
+      return `<label>${label}${['sections', 'count', 'gangs'].includes(field.key) ? '' : ' (mm)'}<input type="number" data-furniture-property="${field.key}" value="${field.value}" min="${field.min}" max="${field.max}" step="${field.step}"></label>`;
     })
-    .join('');
+    .join('')
+    .concat(serviceWallFields(state, f, T));
 }
 function bindFurnPanel(f) {
   const upd = (fn) =>
@@ -3262,9 +3279,34 @@ function bindFurnPanel(f) {
         if (!Number.isFinite(value)) return;
         value = Math.max(field.min, Math.min(field.max, Math.round(value)));
       }
-      upd((g) => applyFurnitureProperties(g, { [field.key]: value }));
+      upd((g) =>
+        applyFurnitureProperties(
+          g,
+          { [field.key]: value },
+          { ceilingHeight: projectCeilingHeight(state.architecture, state.demolished) },
+        ),
+      );
     };
   }
+  document.querySelectorAll('[data-service-wall="left"],[data-service-wall="right"]').forEach(
+    (input) =>
+      (input.onchange = (event) => {
+        let problem = null;
+        upd((g) => {
+          problem = moveServiceAlongWall(
+            state,
+            g,
+            input.dataset.serviceWall,
+            Math.round(Number(event.target.value)),
+            T,
+          );
+        });
+        if (problem) {
+          toast(problem);
+          renderPanel();
+        }
+      }),
+  );
   $('#fName').onchange = (e) => upd((g) => (g.name = e.target.value.trim() || g.name));
   num('#fW', (g, v) => (g.w = Math.max(50, Math.round(v))));
   num('#fD', (g, v) => (g.d = Math.max(50, Math.round(v))));
@@ -3587,7 +3629,7 @@ function addItem(it, x, y) {
       f.rot = pos.rot;
       if (!['windowbay', 'windowproject'].includes(f.type)) f.d = Math.max(50, pos.depth);
     }
-  } else pushOut(f);
+  } else if (!(isWallMounted(f) && placeServiceNearWall(state, f, 900))) pushOut(f);
   ui.sel = { kind: 'furn', id: f.id };
   mutate(() => (type === 'rug' ? state.furniture.unshift(f) : state.furniture.push(f)));
   toast(tr('ui.editor.added.value1.value2.value3', { value1: nm(name), value2: w, value3: d }));
@@ -3958,6 +4000,18 @@ function syncLayerButtons() {
 function snapMove(f, cx, cy) {
   const nx = Math.round(cx / grid()) * grid(),
     ny = Math.round(cy / grid()) * grid();
+  if (isWallMounted(f)) {
+    const snapped =
+      ui.layers.wallSnap && snapServicePoint(state, f, cx, cy, Math.max(250, 24 / view.s));
+    clearFurnitureGuides();
+    if (snapped) {
+      f.rot = snapped.rot;
+      f.wallId = snapped.wallId;
+      return [snapped.cx, snapped.cy];
+    }
+    delete f.wallId;
+    return [nx, ny];
+  }
   if (isOpening(f)) {
     clearFurnitureGuides();
     if (ui.layers.wallSnap) {
@@ -5156,25 +5210,18 @@ function printSource() {
 function printServices() {
   const points = state.furniture.filter(isServicePoint);
   if (!points.length) return null;
-  const counts = new Map();
-  for (const f of points) {
-    const item =
-      catalog.find((value) => value.id === f.catalogItemId) ||
-      catalog.find((value) => value.type === f.type);
-    const label = item?.labelKey ? T(item.labelKey) : f.type;
-    counts.set(label, (counts.get(label) || 0) + 1);
-  }
   const openings = state.furniture.filter((f) => /^(door|window)/.test(f.type));
   const holder = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-  holder.innerHTML = [...openings, ...points]
-    .map(
+  holder.innerHTML = [
+    ...openings.map(
       (f) =>
-        `<g class="${isServicePoint(f) ? 'service-point' : 'service-opening'}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot || 0})">${furnSVG(f.type, f.w, f.d, f.color, f)}</g>`,
-    )
-    .join('');
+        `<g class="service-opening" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot || 0})">${furnSVG(f.type, f.w, f.d, f.color, f)}</g>`,
+    ),
+    ...points.map((f) => servicePrintMarkup(f, furnSVG(f.type, f.w, f.d, f.color, f))),
+  ].join('');
   return {
     markup: holder.innerHTML,
-    schedule: [...counts].map(([label, count]) => [label, String(count)]),
+    schedule: serviceSchedule(points, T),
     total: String(points.length),
   };
 }

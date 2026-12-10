@@ -70,7 +70,7 @@ Read the current project revision and search the catalog before writing. Use the
 }
 ```
 
-Furniture updates support `name`, `cx`, `cy`, `w`, `d`, `rot`, `color`, and `frameColor`. Additions require a catalog ID; an omitted object ID is generated and returned. Removal uses `{ "type": "removeFurniture", "id": "OBJECT_ID" }`.
+Furniture updates support `name`, `cx`, `cy`, `w`, `d`, `rot`, `color`, and `frameColor`, plus the detailed properties below. Additions require a catalog ID; an omitted object ID is generated and returned. Removal uses `{ "type": "removeFurniture", "id": "OBJECT_ID" }`.
 
 Detailed fields depend on the object type. `search_catalog` returns its supported properties, current defaults, and numeric limits; `get_project.propertyDefinitions` describes types already in the design. Supported fields include `h`, `elev`, window `sillHeight`, `windowHeight`, `sections`, `sillProjection`, `sillThickness`, and `sillExtend`; pipe `count` and `vertical`; refrigerator `integrated`; shower `enclosure`; stove `hood`; and counter `uppers`, `fixtures`, `handles`, and `topColor`. Numeric dimensions use millimetres. Unsupported fields and invalid ranges reject the whole batch. Changing a window's sill preserves its opening height, and changing its opening height preserves its sill.
 
@@ -106,7 +106,25 @@ Diagnostics identify possible overlaps, insufficient clearances, and narrow pass
 
 Use `propose_batch` for anything the user did not explicitly ask for. It takes the `apply_batch` arguments plus a `rationale` of up to 600 characters that the user reads before deciding. The batch is validated immediately, so invalid operations are rejected at once, but the project does not change until the user approves it in the editor. Approval creates one undo step and returns a revision usable with `undo_agent_batch`. Statuses are `pending`, `approved`, `rejected` and `stale`; a proposal becomes stale only if an object it changes (furniture, room, wall, opening, or the architecture, finishes or estimate settings it replaces) is edited before approval. Approval re-validates the batch against the current project. At most five proposals can be pending (`PROPOSAL_LIMIT`). Agents cannot approve proposals.
 
-Service points are catalog furniture: search for `socket`, `switch`, `ceiling light`, `extractor fan`, `water supply` or `drain` and add them with `addFurniture`; `elev` and `h` default to typical mounting heights. They do not collide with furniture, appear in `get_estimate` as `services:<type>` lines and count toward the work plan's services package.
+### Electrical and plumbing points
+
+Service points are catalog furniture: search for `socket`, `switch`, `dimmer`, `data`, `wall light`, `downlight`, `pendant`, `extractor fan`, `water` or `drain` and add them with `addFurniture`. `elev` is the bottom of the item above the finished floor, as for all furniture; `mountingHeight` is the centre height installers measure. Both default to typical heights (socket centre 300 mm, switch 1050 mm, wall light 1800 mm, water point 500 mm; ceiling points hang from the ceiling). Points do not collide with furniture, appear in `get_estimate` as `services:<type>[:options]` lines and count toward the work plan's services package.
+
+Pass detailed options in `addFurniture.properties` or `updateFurniture.patch`: `finish` (`white`, `black`, `anthracite`, `steel`, `chrome`, `brass`, `custom` using `color`), `standard` (`eu` Schuko, `uk` BS 1363, `us` NEMA 5-15) and `gangs` (1–3) for sockets and switches, `usb` for sockets, `switchKind` (`oneWay`, `twoWay`, `dimmer`), `outletKind` (`data`, `tv`, `combo`), `lightKind` (`surface`, `downlight`, `pendant`), `mount` (`ceiling`, `wall`) for extractor fans, `water` (`cold`, `hot`), `drainKind` (`floor`, `wall`) and `diameter` (mm) for wall wastes, and `mountingHeight`. Changing the standard or gang count resizes the plate to its real size and keeps the centre height. `search_catalog` and `get_project.propertyDefinitions` list the allowed values.
+
+Mount wall points exactly with `wall` instead of `cx`/`cy`:
+
+```json
+{
+  "type": "addFurniture",
+  "catalogId": "floorcery:variant:00319",
+  "id": "kitchen-socket-1",
+  "wall": { "id": "WALL_ID", "from": "start", "distance": 150, "height": 600 },
+  "properties": { "finish": "anthracite" }
+}
+```
+
+Wall IDs are in `get_project.project.architecture.wallSegments` (`start`, `end`, `thickness`). `distance` is millimetres along the wall face from the inner corner at `from` (where the face meets the adjoining wall, or the bare wall end) to the centre of the point; `height` is the centre above the finished floor. The point is placed flush on the face inside the room, rotated to face into it, and keeps `wallId` so `updateWall` moves it with the wall. `side` (`left` or `right`, seen walking from wall start to end) or `room` (a room ID) chooses the face; a wall with rooms on both faces needs one of them, and `room` also picks the right stretch of a face that a partition splits. `updateFurniture` accepts the same `wall` object; omitted fields keep the current wall, face, distance from the given corner and height, so `{ "type": "updateFurniture", "id": "kitchen-socket-1", "wall": { "height": 1100 } }` only raises the point. Placement errors are `INVALID_PLACEMENT` with the allowed range, for example when the plate would run past a corner, leave the wall height or sit inside a door or window opening. Only wall-mounted types accept `wall`; use `cx`/`cy` for ceiling lights, ceiling fans and floor drains.
 
 `get_work_plan` returns the renovation as ordered packages with quantities, durations in working days, day ranges and dates when a start date is set, affected room IDs, status and known cost, plus the total, finish date and each room's out-of-use days. `updateWorkPlan` takes a `patch` with `startDate` (`YYYY-MM-DD` or `null`), `excluded` package IDs and a partial `status` map (`todo`, `doing`, `done`). Durations are rough single-crew estimates.
 

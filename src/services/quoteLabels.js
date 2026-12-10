@@ -1,7 +1,10 @@
 import { catalogLabelKey } from './catalogIndex.js';
+import { serviceGroupLabel } from '../furniture/models/serviceTypes.js';
 import { LIB, MATS } from '../data/catalog.js';
 export function quoteRowName(row, translate) {
   if (row.scopeKey) return translate(`ui.quote.row.${row.scopeKey.replace('-', '.')}`);
+  if (row.labelParts)
+    return serviceGroupLabel({ labelKey: row.labelKey, ...row, parts: row.labelParts }, translate);
   if (row.labelKey) return translate(row.labelKey);
   if (row.materialId && Object.hasOwn(MATS, row.materialId))
     return translate(`ui.materials.floor.${row.materialId}`);
