@@ -16,7 +16,7 @@ test('service points come from the library and print on their own schedule sheet
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search furniture', exact: true }).fill('socket');
-  await expect(page.locator('#lib .item:visible')).toHaveCount(2);
+  await expect(page.locator('#lib .item:visible')).toHaveCount(4);
   await page.locator('#lib .item:visible').first().click();
   await expect(page.locator('#gFurn [data-type="socket"]')).toHaveCount(1);
   await page.evaluate(async () => {
@@ -40,6 +40,132 @@ test('service points come from the library and print on their own schedule sheet
   await expect(sheet).toContainText('Points schedule');
   await expect(sheet).toContainText('Ceiling light point');
   await expect(sheet).toContainText('Total points');
+  expect(errors).toEqual([]);
+});
+
+test('agents mount a socket on a wall by corner distance and height, in 2D and 3D', async ({
+  page,
+}) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/');
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
+  const socket = await page.evaluate(async () => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    const { catalog } = await import('/src/services/catalogIndex.js');
+    await host.applyBatch({
+      requestId: 'wall-socket',
+      expectedRevision: host.getRevision(),
+      operations: [
+        {
+          type: 'setFloorPlan',
+          preserveFurniture: false,
+          floorPlan: {
+            ceilingHeight: 2600,
+            walls: [
+              {
+                id: 'n',
+                start: { x: 0, y: 0 },
+                end: { x: 4000, y: 0 },
+                thickness: 200,
+                height: 2600,
+              },
+              {
+                id: 'e',
+                start: { x: 4000, y: 0 },
+                end: { x: 4000, y: 3000 },
+                thickness: 200,
+                height: 2600,
+              },
+              {
+                id: 's',
+                start: { x: 0, y: 3000 },
+                end: { x: 4000, y: 3000 },
+                thickness: 200,
+                height: 2600,
+              },
+              {
+                id: 'w',
+                start: { x: 0, y: 0 },
+                end: { x: 0, y: 3000 },
+                thickness: 200,
+                height: 2600,
+              },
+            ],
+            rooms: [
+              {
+                id: 'room',
+                name: 'Room',
+                mat: 'wood',
+                poly: [
+                  [100, 100],
+                  [3900, 100],
+                  [3900, 2900],
+                  [100, 2900],
+                ],
+              },
+            ],
+            openings: [],
+          },
+        },
+        {
+          type: 'addFurniture',
+          catalogId: catalog.find((item) => item.name === 'Double Socket').id,
+          id: 'wall-socket',
+          wall: { id: 's', from: 'start', distance: 150, height: 600 },
+          properties: { finish: 'anthracite' },
+        },
+      ],
+    });
+    return host.getProject().furniture.find((item) => item.id === 'wall-socket');
+  });
+  expect([socket.cx, socket.cy, socket.rot, socket.elev, socket.wallId]).toEqual([
+    250,
+    2880,
+    180,
+    560,
+    's',
+  ]);
+  const symbol = page.locator('#gFurn [data-fid="wall-socket"]');
+  await expect(symbol.locator('.svc[data-service="socket"]')).toHaveCount(1);
+  await expect(symbol).toHaveAttribute('transform', 'translate(250 2880) rotate(180)');
+  const wallFace = await symbol.evaluate((node) => {
+    const { y, height } = node.querySelector('.svc').getBBox();
+    return { y, height };
+  });
+  expect(wallFace.y).toBeCloseTo(-20, 0);
+  expect(wallFace.y + wallFace.height).toBeGreaterThan(200);
+  await page.evaluate(async () => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    await host.focus({ furnitureIds: ['wall-socket'] });
+  });
+  await expect(page.locator('#gSel .svc-height')).toHaveText('+600');
+  const panel = page.locator('#panel');
+  await expect(panel.locator('[data-furniture-property="mountingHeight"]')).toHaveValue('600');
+  await expect(panel.locator('[data-service-wall="right"]')).toHaveValue('150');
+  await expect(panel.locator('[data-service-wall="left"]')).toHaveValue('3650');
+  await panel.locator('[data-furniture-property="mountingHeight"]').fill('1100');
+  await panel.locator('[data-furniture-property="mountingHeight"]').press('Enter');
+  await panel.locator('[data-service-wall="left"]').fill('1000');
+  await panel.locator('[data-service-wall="left"]').press('Enter');
+  const moved = await page.evaluate(async () => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    return host.getProject().furniture.find((item) => item.id === 'wall-socket');
+  });
+  expect([moved.cx, moved.cy, moved.elev]).toEqual([2900, 2880, 1060]);
+  const models = await page.evaluate(async () => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    await host.setView('3d');
+    const { sceneController } = await import('/src/services/sceneController.js');
+    return sceneController.serviceModels();
+  });
+  const model = models.find((item) => item.id === 'wall-socket');
+  expect(model.type).toBe('socket');
+  expect(model.service).toMatchObject({ gangs: 2, finish: 'anthracite', standard: 'eu' });
+  expect(model.meshes).toBeGreaterThan(10);
+  expect((model.min[1] + model.max[1]) / 2).toBeCloseTo(1.1, 2);
+  expect(model.max[1] - model.min[1]).toBeCloseTo(0.08, 2);
+  expect(model.max[0] - model.min[0]).toBeGreaterThan(0.14);
   expect(errors).toEqual([]);
 });
 

@@ -6,6 +6,7 @@ import {
   legacyWallToSegment,
 } from '../architecture/adapters/legacyLayoutAdapter.js';
 import { roomUses } from '../insights/roomUses.js';
+import { activeWalls, attachedToWall, followWall } from '../furniture/models/serviceWalls.js';
 
 export const entityId = z
   .string()
@@ -300,11 +301,17 @@ export function applyGeometryOperation(project, op, materials, created) {
     const openings = project.furniture.filter(
       (f) => f.wallId === op.id && /^(door|window)/.test(f.type),
     );
+    const services = attachedToWall(
+      project.furniture,
+      op.id,
+      activeWalls(walls, project.demolished),
+    );
     if (op.type === 'removeWall') {
       if (openings.length && !op.removeOpenings)
         throw new Error('Remove the attached openings first or set removeOpenings to true.');
       project.furniture = project.furniture.filter((f) => !openings.includes(f));
       walls.splice(index, 1);
+      for (const { item } of services) delete item.wallId;
     } else {
       const descriptors = openings.map((f) => readOpening(f, walls));
       walls[index] = { ...walls[index], ...op.patch };
@@ -313,6 +320,7 @@ export function applyGeometryOperation(project, op, materials, created) {
           openings.find((f) => f.id === opening.id),
           positionOpening(opening, walls),
         );
+      followWall(services, walls[index]);
     }
     const demolished = new Set(project.demolished || []);
     const demolishedIds = projectWalls(project)

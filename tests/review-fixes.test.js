@@ -232,14 +232,14 @@ test('wall type changes count as phase changes and double sockets get their own 
   assert.equal(phaseChanges(project).totals.removedWalls, 1);
   const { catalog } = await import('../src/services/catalogIndex.js');
   const { createProjectQuote } = await import('../src/estimates/quoteEngine.js');
-  const [single, double] = catalog.filter((item) => item.type === 'socket');
+  const [single, twin] = catalog.filter((item) => item.type === 'socket');
   project = prepareBatch(
     {
       requestId: 'sockets',
       expectedRevision: 0,
       operations: [
         { type: 'addFurniture', catalogId: single.id, cx: 5000, cy: 150 },
-        { type: 'addFurniture', catalogId: double.id, cx: 6000, cy: 150 },
+        { type: 'addFurniture', catalogId: twin.id, cx: 6000, cy: 150 },
       ],
     },
     preset(),
@@ -250,5 +250,20 @@ test('wall type changes count as phase changes and double sockets get their own 
     .rows.filter((row) => row.category === 'Services')
     .map((row) => row.id)
     .sort();
-  assert.deepEqual(ids, ['services:socket', 'services:socket-double']);
+  assert.deepEqual(ids, ['services:socket', 'services:socket:2-gang']);
+  project.estimateSettings = {
+    currency: 'EUR',
+    rates: [
+      {
+        targetId: 'services:socket-double',
+        money: { amountMinor: 6000, currency: 'EUR' },
+        unit: 'item',
+        source: { kind: 'manual', label: 'Legacy double socket rate' },
+      },
+    ],
+  };
+  const double = createProjectQuote(project, { catalog }).rows.find(
+    (row) => row.id === 'services:socket:2-gang',
+  );
+  assert.equal(double.amountMinor, 6000);
 });

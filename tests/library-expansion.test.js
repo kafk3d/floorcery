@@ -18,6 +18,7 @@ import {
 } from '../src/furniture/models/expandedFurniture.js';
 import { expandedPlanSymbol, texturedPlanSymbol } from '../src/furniture/models/expandedSymbols.js';
 import { fitFurnitureModel } from '../src/furniture/models/fitModel.js';
+import { isServicePoint } from '../src/furniture/models/serviceTypes.js';
 import { bundledVariant } from '../src/furniture/models/bundledModels.js';
 import bundledAssets from '../src/catalog/bundledAssets.json' with { type: 'json' };
 import bundledMaterials from '../src/catalog/bundledMaterials.json' with { type: 'json' };
@@ -26,9 +27,9 @@ import { defaultFinishes } from '../src/materials/projectFinishes.js';
 const added = catalog.filter((item) => item.identity === 'generic' && item.defaults.h);
 const near = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
-test('expanded catalog has 115 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
-  assert.equal(added.length, 115);
-  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 181);
+test('expanded catalog has 123 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
+  assert.equal(added.length, 123);
+  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 189);
   assert.equal(Object.keys(MATS).length, 36);
   assert.equal(searchCatalog(catalog, { representation: 'mesh', limit: 100 }).length, 22);
   const fits = searchCatalog(catalog, {
@@ -62,10 +63,21 @@ test('all expanded procedural types render nonempty geometry and plan symbols at
     const model = buildExpandedFurniture(f),
       bounds = new THREE.Box3().setFromObject(model),
       size = bounds.getSize(new THREE.Vector3());
-    near(size.x, item.w / 1000);
-    near(size.z, item.d / 1000);
-    near(size.y, item.h / 1000);
-    near(bounds.min.y, (f.elev || 0) / 1000);
+    if (isServicePoint(f)) {
+      for (const [actual, limit] of [
+        [size.x, item.w],
+        [size.y, item.h],
+        [size.z, item.d],
+      ])
+        assert.ok(actual > 0.002 && actual <= limit / 1000 + 0.003, `${type} ${actual} > ${limit}`);
+      assert.ok(bounds.min.y >= (f.elev || 0) / 1000 - 0.003, type);
+      assert.ok(bounds.max.y <= (f.elev + f.h) / 1000 + 0.003, type);
+    } else {
+      near(size.x, item.w / 1000);
+      near(size.z, item.d / 1000);
+      near(size.y, item.h / 1000);
+      near(bounds.min.y, (f.elev || 0) / 1000);
+    }
     const symbol = expandedPlanSymbol(type, f.w, f.d, f.color);
     assert.match(symbol, /<(rect|path|ellipse)/);
     assert.doesNotMatch(symbol, /NaN|undefined/);

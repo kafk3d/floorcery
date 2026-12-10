@@ -1,4 +1,12 @@
 import { isServicePoint } from '../../furniture/models/serviceTypes.js';
+import {
+  activeWalls,
+  resolveWallPlacement,
+  snapToWall,
+  wallMetrics,
+} from '../../furniture/models/serviceWalls.js';
+import { projectWalls } from '../../editor/projectGeometry.js';
+import { projectOpenings } from '../../architecture/core/openings.js';
 import { localFrame, pointInPolygon } from '../geometry.js';
 import { furnitureInRoom } from '../roomUse.js';
 import { finding, label, roomOf } from '../context.js';
@@ -6,6 +14,37 @@ import { finding, label, roomOf } from '../context.js';
 export const catalogFor = (context, type) =>
   context.catalog.find((item) => item.type === type && item.identity === 'generic');
 const counters = new Set(['counter', 'basecabinet']);
+function wallSocket(context, socket, place) {
+  const walls = activeWalls(projectWalls(context.project), context.project.demolished);
+  const item = {
+    type: 'socket',
+    w: socket.w,
+    d: socket.d,
+    h: socket.h,
+    elev: socket.defaults.elev,
+  };
+  const snapped = snapToWall(item, place.x, place.y, walls, 450);
+  if (!snapped) return null;
+  const metrics = wallMetrics({ ...item, ...snapped }, walls);
+  if (!metrics || !projectWalls(context.project).some((wall) => wall.id === metrics.wall.id))
+    return null;
+  const wall = {
+    id: metrics.wall.id,
+    side: metrics.side,
+    from: 'start',
+    distance: Math.round(metrics.fromStart),
+  };
+  try {
+    resolveWallPlacement({ ...item }, wall, {
+      walls,
+      rooms: [],
+      openings: projectOpenings(context.project),
+    });
+  } catch {
+    return null;
+  }
+  return { type: 'addFurniture', catalogId: socket.id, wall };
+}
 export function servicesRules(context) {
   if (!context.furniture.some(isServicePoint)) return [];
   const results = [];
@@ -42,7 +81,7 @@ export function servicesRules(context) {
             params: { item: label(bed) },
             summary: `Add a socket beside ${label(bed)}.`,
             operations: [
-              {
+              wallSocket(context, socket, place) || {
                 type: 'addFurniture',
                 catalogId: socket.id,
                 cx: Math.round(place.x),
