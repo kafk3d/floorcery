@@ -1,7 +1,8 @@
 <template>
   <aside
     ref="aside"
-    class="relative row-start-2 flex min-h-0 w-full min-w-0 flex-col border-line bg-paper max-[1100px]:z-30"
+    class="relative row-start-2 flex min-h-0 w-full min-w-0 flex-col border-line bg-paper max-[1100px]:z-40"
+    data-layer="sidebar"
     :class="[
       side === 'left' ? 'lib col-start-1 border-r' : 'right col-start-3 border-l',
       !collapsed && 'open max-[1100px]:w-[min(320px,calc(100vw-64px))] max-[1100px]:shadow-float',
@@ -55,7 +56,7 @@
         :key="index"
         type="button"
         data-tooltip-disabled
-        class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-mute transition-colors hover:bg-ink/[0.05] hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-600 aria-expanded:bg-studio-50 aria-expanded:text-studio-700"
+        class="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-mute transition-colors hover:bg-ink/[0.05] hover:text-ink aria-expanded:bg-studio-50 aria-expanded:text-studio-700"
         :aria-label="section.label"
         :aria-expanded="flyoutOpen && activeIndex === index"
         :aria-controls="flyoutId"
@@ -85,7 +86,8 @@
         data-panel-flyout
         ref="floating"
         :style="floatingStyles"
-        class="z-40 flex max-h-[min(640px,calc(100dvh-24px))] w-[min(320px,calc(100vw-64px))] flex-col overflow-hidden rounded-xl border border-line bg-paper shadow-float"
+        data-layer="popover"
+        class="z-[60] flex max-h-[min(640px,calc(100dvh-24px))] w-[min(320px,calc(100vw-64px))] flex-col overflow-hidden rounded-xl border border-line bg-paper shadow-float"
         role="region"
         tabindex="-1"
         :aria-label="activeSection?.label || title"
@@ -151,7 +153,12 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useId, watch } from 'vue';
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue';
 import { t } from '../i18n/index.js';
-import { isPanelCollapsed, setPanelOpen } from '../stores/sidebarState.js';
+import {
+  claimSurface,
+  isPanelCollapsed,
+  setPanelOpen,
+  sidebarState,
+} from '../stores/sidebarState.js';
 import AppIcon from './AppIcon.vue';
 import BrandLogo from './BrandLogo.vue';
 import { brandLogos } from '../data/brandLogos.js';
@@ -215,7 +222,15 @@ function show(button, index) {
   cancelClose();
   reference.value = button;
   activeIndex.value = index;
+  if (sidebarState.narrow || matchMedia('(pointer: coarse)').matches)
+    claimSurface(`${props.side}-flyout`);
 }
+watch(
+  () => sidebarState.surface,
+  (surface) => {
+    if (surface !== `${props.side}-flyout` && activeIndex.value !== null) close();
+  },
+);
 function hover(event, index) {
   if (event.pointerType !== 'touch') show(event.currentTarget, index);
 }

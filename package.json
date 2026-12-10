@@ -13,6 +13,7 @@
     "test:i18n:english": "node scripts/check-english-regression.mjs",
     "test": "npm run check:source && npm run test:architecture && npm run test:i18n && npm run test:i18n:english",
     "test:e2e": "playwright test",
+    "audit:layout": "node scripts/layout-audit.mjs",
     "mcp": "node mcp/server.mjs",
     "agent:bridge": "node mcp/bridge.mjs",
     "format": "oxfmt --write .",

@@ -1369,5 +1369,19 @@
   "ui.package.category.demolition": "Demolition",
   "ui.package.category.construction": "Drywall and framing",
   "ui.package.category.services": "Electrical and plumbing",
-  "ui.package.labels": "Room names and item labels are included exactly as you wrote them, so check them before sending."
+  "ui.package.labels": "Room names and item labels are included exactly as you wrote them, so check them before sending.",
+  "ui.studio.short": "Studio",
+  "ui.more": "More",
+  "ui.insights.section.approval": "Waiting for your approval",
+  "ui.insights.section.warning": "Warnings",
+  "ui.insights.section.advice": "Tips",
+  "ui.insights.section.info": "Notes",
+  "ui.insights.summary.approval": "To approve",
+  "ui.insights.all.clear": "All clear",
+  "ui.insights.empty.title": "Nothing to fix right now",
+  "ui.insights.empty.hint": "Suggestions update as you edit.",
+  "ui.insights.previous": "Previous suggestion",
+  "ui.insights.next": "Next suggestion",
+  "ui.insights.list": "All suggestions",
+  "ui.insights.resolved": "Resolved"
 }

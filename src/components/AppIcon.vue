@@ -109,6 +109,12 @@ import {
   LoaderCircle,
   Star,
   Clock,
+  Ellipsis,
+  CircleCheck,
+  Info,
+  List,
+  Package,
+  CircleAlert,
 } from '@lucide/vue';
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 18 } });
 const icons = {
@@ -211,5 +217,11 @@ const icons = {
   loader: LoaderCircle,
   star: Star,
   clock: Clock,
+  more: Ellipsis,
+  'check-circle': CircleCheck,
+  info: Info,
+  list: List,
+  package: Package,
+  'alert-circle': CircleAlert,
 };
 </script>

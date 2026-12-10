@@ -2,7 +2,7 @@
   <Teleport to="body">
     <div
       v-if="open"
-      class="fixed inset-0 z-[150110] flex bg-ink/40 p-3 backdrop-blur-[2px] max-sm:p-0"
+      class="fixed inset-0 z-[70] flex bg-ink/40 p-3 backdrop-blur-[2px] max-sm:p-0"
       @click.self="close"
     >
       <section
@@ -53,7 +53,7 @@
               <select
                 v-model="options.phase"
                 :class="inputClass"
-                class="pr-7"
+                class="pe-7"
                 data-testid="print-phase"
               >
                 <option value="proposed">{{ t('ui.print.phase.proposed') }}</option>
@@ -75,7 +75,7 @@
                 <select
                   v-model="options.paper"
                   :class="inputClass"
-                  class="pr-7"
+                  class="pe-7"
                 >
                   <option
                     v-for="name in Object.keys(papers)"
@@ -91,7 +91,7 @@
                 <select
                   v-model="options.scale"
                   :class="inputClass"
-                  class="pr-7 font-mono"
+                  class="pe-7 font-mono"
                 >
                   <option value="auto">{{ t('ui.print.auto') }}</option>
                   <option
@@ -314,7 +314,12 @@ function keydown(event) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'p' && !event.altKey) {
     event.preventDefault();
     if (open.value) print();
-    else show();
+    else if (
+      ![...document.querySelectorAll('[aria-modal="true"]')].some(
+        (element) => element.getClientRects().length,
+      )
+    )
+      show();
     return;
   }
   if (event.key === 'Escape' && open.value) {

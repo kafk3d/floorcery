@@ -72,6 +72,7 @@ import { editorPreferences, resolveAreaDisplay } from '../services/editorPrefere
 import {
   actionsClass,
   btnClass,
+  btnIconClass,
   btnNarrowClass,
   formClass,
   statValueClass,
@@ -2868,11 +2869,20 @@ function renderFab() {
     fab.classList.remove('show');
     return;
   }
+  const action = (name, icon, label, extra = '') =>
+    `<button type="button" class="${btnIconClass} ${extra}" data-a="${name}" data-icon="${icon}" aria-label="${esc(label)}">${iconMarkup(icon)}</button>`;
+  const divider = (extra = '') =>
+    `<span class="sep mx-0.5 my-1.5 w-px self-stretch bg-line ${extra}"></span>`;
+  const name = `<span class="name min-w-0 max-w-40 truncate px-2 text-[13px] font-medium text-ink @max-md/stage:hidden">${esc(nm(f ? f.name : state.rooms[r.id].name))}</span>`;
+  const properties = action(
+    'prop',
+    'sliders',
+    T('ui.properties'),
+    'hidden! max-[1100px]:inline-flex!',
+  );
   fab.innerHTML = f
-    ? `<span class="name max-w-36 truncate px-2 text-sm font-medium">${esc(nm(f.name))}</span><button class="${btnClass}" data-a="rotL">↺</button><button class="${btnClass}" data-a="rotR">↻ ${T('ui.prop.rotate')}</button>
-       <button class="${btnClass}" data-a="dup">${T('ui.keyboard.copy.description')}</button><button class="${btnClass} danger" data-a="del">${T('ui.keyboard.delete.description')}</button><span class="sep mx-1 my-1 w-px self-stretch bg-zinc-200"></span>
-       <button class="${btnNarrowClass}" data-a="prop">${T('ui.properties')}</button><button class="${btnClass}" data-a="done">${T('ui.guide.done')}</button>`
-    : `<span class="name max-w-36 truncate px-2 text-sm font-medium">${esc(nm(state.rooms[r.id].name))}</span><button class="${btnNarrowClass}" data-a="prop">${tr('ui.editor.floor.properties')}</button><button class="${btnClass}" data-a="done">${T('ui.guide.done')}</button>`;
+    ? `${name}${divider('@max-md/stage:hidden')}${action('rotL', 'rotate-left', `${T('ui.prop.rotate')} −90°`)}${action('rotR', 'rotate-right', `${T('ui.prop.rotate')} +90°`)}${action('dup', 'copy', T('ui.keyboard.copy.description'))}${action('del', 'trash', T('ui.keyboard.delete.description'), 'danger')}${divider()}${properties}${action('done', 'check', T('ui.guide.done'))}`
+    : `${name}${divider('@max-md/stage:hidden')}${properties}${action('done', 'check', T('ui.guide.done'))}`;
   fab.classList.add('show');
   fab.querySelectorAll('[data-a]').forEach(
     (b) =>
@@ -3744,10 +3754,14 @@ function applyView() {
 function fitView() {
   const [x, y, x1, y1] = houseBounds(ROOMS);
   BOUNDS = { x: x - 1850, y: y - 1750, w: x1 - x + 3700, h: y1 - y + 3500 };
-  const W = svg.clientWidth,
+  const rail = $('#tools')?.getBoundingClientRect(),
+    frame = svg.getBoundingClientRect();
+  const left =
+    rail?.width && !is3D() ? Math.max(0, Math.min(rail.right - frame.left, frame.width / 3)) : 0;
+  const W = svg.clientWidth - left,
     H = svg.clientHeight;
   view.s = Math.min(W / BOUNDS.w, H / BOUNDS.h);
-  view.x0 = BOUNDS.x - (W / view.s - BOUNDS.w) / 2;
+  view.x0 = BOUNDS.x - (W / view.s - BOUNDS.w) / 2 - left / view.s;
   view.y0 = BOUNDS.y - (H / view.s - BOUNDS.h) / 2;
   applyView();
 }
@@ -4500,7 +4514,14 @@ svg.addEventListener('contextmenu', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.target.matches('input,select,textarea')) return;
+  if (e.target.matches('input,select,textarea') || e.target.closest('[role="tablist"]')) return;
+  if (
+    e.key.startsWith('Arrow') &&
+    e.target.closest(
+      '[data-layer="panel"], [data-layer="popover"], [role="toolbar"], [role="dialog"]',
+    )
+  )
+    return;
   if (sceneController?.walking()) return;
   const mod = e.metaKey || e.ctrlKey,
     k = e.key.toLowerCase();
@@ -4585,6 +4606,17 @@ function readLibraryIds(key) {
 }
 let libraryFavorites = readLibraryIds(favoriteStorageKey),
   libraryRecent = readLibraryIds(recentStorageKey).slice(0, 12);
+const iconCache = new Map();
+function iconMarkup(name, size = 16) {
+  const key = `${name}:${size}`;
+  if (!iconCache.has(key)) {
+    const host = document.createElement('span');
+    render(h(AppIcon, { name, size }), host);
+    iconCache.set(key, host.innerHTML);
+    render(null, host);
+  }
+  return iconCache.get(key);
+}
 const libraryStarIcon = (() => {
   const host = document.createElement('span');
   render(h(AppIcon, { name: 'star', size: 12 }), host);
@@ -4854,7 +4886,7 @@ $('#lib').addEventListener('click', (event) => {
 });
 
 function libraryGroupMarkup(c, ci, open) {
-  return `<details class="lib-accordion group/section border-b border-line" data-group="${ci}" data-section-index="${ci}" ${c.icon ? `data-icon="${c.icon}"` : ''} ${c.brand ? `data-brand="${esc(c.brand)}"` : ''} ${open ? 'open' : ''}><summary class="lib-accordion-header flex h-10 list-none cursor-pointer items-center gap-2.5 bg-paper px-4 text-[13px] font-medium text-ink transition-colors hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="lib-accordion-arrow inline-block size-1.5 -rotate-45 border-r border-b border-faint transition-transform group-open/section:rotate-45 motion-reduce:transition-none" aria-hidden="true"></span>${brandLogos[c.brand] ? `${brandLogoMarkup(c.brand, 'h-4 w-14 shrink-0')}<span class="flex-1"></span>` : ''}<span class="lib-accordion-title min-w-0 ${brandLogos[c.brand] ? 'sr-only' : 'flex-1'}">${esc(c.labelKey ? T(c.labelKey) : nm(c.cat))}</span><span class="lib-accordion-count font-mono text-[11px] text-faint tabular-nums">${c.items.length}</span></summary><div class="lib-grid grid grid-cols-2 gap-1.5 px-3 pt-0.5 pb-3 max-[1100px]:grid-cols-3"></div></details>`;
+  return `<details class="lib-accordion group/section border-b border-line" data-group="${ci}" data-section-index="${ci}" ${c.icon ? `data-icon="${c.icon}"` : ''} ${c.brand ? `data-brand="${esc(c.brand)}"` : ''} ${open ? 'open' : ''}><summary class="lib-accordion-header flex h-10 list-none cursor-pointer items-center gap-2.5 bg-paper px-4 text-[13px] font-medium text-ink transition-colors hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="lib-accordion-arrow inline-block size-1.5 -rotate-45 border-r border-b border-faint transition-transform group-open/section:rotate-45 motion-reduce:transition-none" aria-hidden="true"></span>${brandLogos[c.brand] ? `${brandLogoMarkup(c.brand, 'h-4 w-14 shrink-0')}<span class="flex-1"></span>` : ''}<span class="lib-accordion-title min-w-0 truncate ${brandLogos[c.brand] ? 'sr-only' : 'flex-1'}">${esc(c.labelKey ? T(c.labelKey) : nm(c.cat))}</span><span class="lib-accordion-count font-mono text-[11px] text-faint tabular-nums">${c.items.length}</span></summary><div class="lib-grid grid grid-cols-2 gap-1.5 px-3 pt-0.5 pb-3 max-[1100px]:grid-cols-3"></div></details>`;
 }
 function createLibraryGroup(element, items) {
   return {
@@ -4896,13 +4928,13 @@ function buildLib() {
     </div>
   `;
   const glbBtn = `
-    <button type="button" class="f5-manager-btn mx-3 mb-3 inline-flex h-8 w-[calc(100%-24px)] items-center justify-center gap-2 rounded-lg border border-dashed border-rule bg-paper px-3 text-[12px] font-medium text-graphite transition-colors hover:border-studio-600 hover:bg-studio-50 hover:text-studio-700" aria-label="${T('ui.import.manage.glb.models')}">
+    <button type="button" class="f5-manager-btn mx-3 mb-3 inline-flex h-8 w-[calc(100%-24px)] min-w-0 items-center justify-center gap-2 rounded-lg border border-dashed border-rule bg-paper px-3 text-[12px] font-medium text-graphite transition-colors hover:border-studio-600 hover:bg-studio-50 hover:text-studio-700" aria-label="${T('ui.import.manage.glb.models')}">
       <svg class="f5-manager-icon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
         <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
         <line x1="12" y1="22.08" x2="12" y2="12"></line>
       </svg>
-      <span>${T('ui.import.manage.glb.models')}</span>
+      <span class="min-w-0 truncate">${T('ui.import.manage.glb.models')}</span>
     </button>
   `;
   $('#lib').innerHTML =
@@ -4964,7 +4996,7 @@ addEventListener('pointermove', (e) => {
     const g = (libDrag.ghost = document.createElement('div'));
     g.id = 'ghost';
     g.className =
-      'pointer-events-none fixed top-0 left-0 z-50 -translate-x-1/2 -translate-y-1/2 opacity-90 drop-shadow-lg [&_svg]:block [&_svg]:size-full [&_svg]:overflow-visible';
+      'pointer-events-none fixed top-0 left-0 z-[60] -translate-x-1/2 -translate-y-1/2 opacity-90 drop-shadow-lg [&_svg]:block [&_svg]:size-full [&_svg]:overflow-visible';
     g.innerHTML = `<svg viewBox="${-it[2] / 2} ${-it[3] / 2} ${it[2]} ${it[3]}">${furnSVG(it[0], it[2], it[3], it[4])}</svg>`;
     document.body.appendChild(g);
     libDrag.el.classList.add('dragging');
@@ -5649,24 +5681,59 @@ const {
   ...agentTools
 } = editorApi;
 registerEditorApi(agentTools);
-async function focusPlanPoint({ furnitureIds = [], roomId = null, at = null } = {}) {
+let focusTimer,
+  focusRequest = 0;
+async function focusPlanPoint({ furnitureIds = [], roomId = null, at = null, inset = {} } = {}) {
+  const request = ++focusRequest;
   if (is3D()) await setView('2d');
-  const f = furnitureIds.map((id) => getF(id)).find(Boolean);
+  if (request !== focusRequest) return;
+  const items = furnitureIds.map((id) => getF(id)).filter(Boolean);
+  const f = items[0];
   const room = roomId ? ROOMS.find((r) => r.id === roomId) : null;
   if (f) select({ kind: 'furn', id: f.id });
   else if (room) select({ kind: 'room', id: room.id });
-  const [x, y] = f
-    ? [f.cx, f.cy]
-    : Array.isArray(at)
-      ? at
-      : room?.at || [
-          (room?.poly || []).reduce((sum, p) => sum + p[0], 0) / (room?.poly?.length || 1),
-          (room?.poly || []).reduce((sum, p) => sum + p[1], 0) / (room?.poly?.length || 1),
-        ];
-  if (Number.isFinite(x) && Number.isFinite(y)) {
-    view.x0 = x - svg.clientWidth / (2 * view.s);
-    view.y0 = y - svg.clientHeight / (2 * view.s);
+  let box = null;
+  if (f) {
+    const boxes = items.map((item) => {
+      const radius = Math.hypot(item.w, item.d) / 2;
+      return [item.cx - radius, item.cy - radius, item.cx + radius, item.cy + radius];
+    });
+    box = [
+      Math.min(...boxes.map((b) => b[0])),
+      Math.min(...boxes.map((b) => b[1])),
+      Math.max(...boxes.map((b) => b[2])),
+      Math.max(...boxes.map((b) => b[3])),
+    ];
+  } else if (room?.poly?.length) {
+    const xs = room.poly.map((p) => p[0]),
+      ys = room.poly.map((p) => p[1]);
+    box = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+  } else if (Array.isArray(at) && at.every(Number.isFinite))
+    box = [at[0] - 300, at[1] - 300, at[0] + 300, at[1] + 300];
+  if (box) {
+    const pad = (value) => Math.max(0, Number(value) || 0);
+    const W = svg.clientWidth,
+      H = svg.clientHeight,
+      left = pad(inset.left),
+      right = pad(inset.right),
+      top = pad(inset.top),
+      bottom = pad(inset.bottom);
+    const visibleW = Math.max(80, W - left - right),
+      visibleH = Math.max(80, H - top - bottom);
+    const width = box[2] - box[0],
+      height = box[3] - box[1];
+    const fits = Math.min((visibleW * 0.8) / width, (visibleH * 0.8) / height);
+    if (fits < view.s) view.s = Math.max(0.005, fits);
+    const [x, y] =
+      Array.isArray(at) && !f && !room ? at : [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+    view.x0 = x - (left + visibleW / 2) / view.s;
+    view.y0 = y - (top + visibleH / 2) / view.s;
     applyView();
+    const ring = $('#gFocus');
+    const margin = 10 / view.s;
+    ring.innerHTML = `<rect x="${box[0] - margin}" y="${box[1] - margin}" width="${width + margin * 2}" height="${height + margin * 2}" rx="${14 / view.s}" fill="rgb(71 102 87 / 0.08)" stroke="#476657" stroke-width="${2 / view.s}"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.75;1" dur="1.8s" fill="freeze"/></rect>`;
+    clearTimeout(focusTimer);
+    focusTimer = setTimeout(() => (ring.innerHTML = ''), 1900);
   }
   renderAll();
 }

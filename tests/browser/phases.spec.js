@@ -15,7 +15,7 @@ test('an existing condition drives the change overlay, estimate and phase drawin
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
   await page.locator('.studio-toggle').click();
-  await page.getByRole('button', { name: 'Plans / Versions', exact: true }).click();
+  await page.getByRole('tab', { name: 'Plans / Versions', exact: true }).click();
   const phases = page.getByTestId('phase-panel');
   await phases.getByRole('button', { name: 'Mark current plan as existing' }).click();
   await expect(phases.getByTestId('phase-summary')).toHaveText(

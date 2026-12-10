@@ -2,13 +2,13 @@
   <Teleport to="body">
     <div
       v-if="tourOpen && currentRect"
-      class="fp-tour-highlight pointer-events-none fixed z-[150100] rounded-lg ring-2 ring-studio-600 ring-offset-2 ring-offset-paper transition-all duration-200"
+      class="fp-tour-highlight pointer-events-none fixed z-[65] rounded-lg ring-2 ring-studio-600 ring-offset-2 ring-offset-paper transition-all duration-200"
       :style="currentRect"
       aria-hidden="true"
     ></div>
     <section
       v-if="tourOpen"
-      class="fp-guide-card fixed right-4 bottom-10 z-[150101] w-[min(380px,calc(100vw-24px))] overflow-hidden rounded-xl border border-line bg-paper text-sm shadow-float max-sm:right-3 max-sm:bottom-3"
+      class="fp-guide-card fixed right-4 bottom-10 z-[65] w-[min(380px,calc(100vw-24px))] overflow-hidden rounded-xl border border-line bg-paper text-sm shadow-float max-sm:right-3 max-sm:bottom-3"
       role="dialog"
       aria-modal="false"
       :aria-label="t('ui.guide.tour.title')"
@@ -77,7 +77,7 @@
     </section>
     <div
       v-if="helpOpen || settingsOpen"
-      class="fp-help-backdrop fixed inset-0 z-[150110] grid place-items-center overflow-auto bg-ink/40 p-4 backdrop-blur-[2px] max-sm:p-2"
+      class="fp-help-backdrop fixed inset-0 z-[70] grid place-items-center overflow-auto bg-ink/40 p-4 backdrop-blur-[2px] max-sm:p-2"
       @click.self="closeDialogs"
     >
       <section
@@ -121,7 +121,7 @@
               <select
                 id="settingsLanguage"
                 :class="inputClass"
-                class="pr-7"
+                class="pe-7"
                 :value="localeState.locale"
                 @change="setLocale($event.target.value)"
               >

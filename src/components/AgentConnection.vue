@@ -4,36 +4,32 @@
     class="agent-control relative"
     @keydown.esc="open = false"
   >
-    <button
+    <ToolButton
+      :icon="agentConnection.status === 'connected' ? 'plug' : 'unplug'"
+      variant="outline"
+      collapse="agents"
+      data-agent-button
       :class="[
-        'inline-flex h-8 items-center gap-2 rounded-lg border border-line bg-paper px-2.5 text-[13px] font-medium text-graphite transition-colors hover:border-rule hover:text-ink',
-        agentConnection.status === 'connected' && 'border-studio-100 bg-studio-50 text-studio-700',
+        collapse.agentsMenu.hide,
+        agentConnection.status === 'connected' &&
+          'border-studio-100! bg-studio-50! text-studio-700!',
       ]"
-      :aria-label="
-        agentConnection.status === 'connected'
-          ? $t('ui.editor.agents.connected')
-          : $t('ui.editor.connect.agents')
-      "
       :aria-expanded="open"
       aria-controls="agent-popover"
       @click="open = !open"
     >
-      <AppIcon
-        :name="agentConnection.status === 'connected' ? 'plug' : 'unplug'"
-        :size="15"
-      />
-      <span class="agent-button-label max-xl:hidden">
-        {{
-          agentConnection.status === 'connected'
-            ? $t('ui.editor.agents.connected')
-            : $t('ui.editor.connect.agents')
-        }}
-      </span>
-    </button>
+      {{
+        agentConnection.status === 'connected'
+          ? $t('ui.editor.agents.connected')
+          : $t('ui.editor.connect.agents')
+      }}
+    </ToolButton>
     <section
       v-if="open"
       id="agent-popover"
-      class="absolute top-full right-0 z-50 mt-2 w-80 rounded-xl border border-line bg-paper p-4 shadow-float"
+      class="fixed top-[52px] right-2 w-[min(320px,calc(100vw-16px))] rounded-xl border border-line bg-paper p-4 shadow-float"
+      :class="layer.popover"
+      data-layer="popover"
       :aria-label="$t('ui.editor.agent.connection')"
     >
       <div class="mb-2 flex items-center justify-between">
@@ -118,6 +114,8 @@
 <script setup>
 import { onMounted, onUnmounted, ref } from 'vue';
 import AppIcon from './AppIcon.vue';
+import ToolButton from './ToolButton.vue';
+import { collapse, layer } from './ui.js';
 import {
   agentConnection,
   connectAgent,

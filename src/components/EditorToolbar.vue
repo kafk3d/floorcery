@@ -1,9 +1,15 @@
 <template>
   <header
+    ref="header"
     data-tour="topbar"
-    class="office-ribbon relative z-40 col-span-full flex min-w-0 items-center gap-1 border-b border-line bg-paper px-2 sm:gap-2 sm:px-3"
+    data-layer="header"
+    class="office-ribbon relative col-span-full flex min-w-0 items-center gap-1 border-b border-line bg-paper px-2 sm:gap-2 sm:px-3"
+    :class="layer.header"
   >
-    <div class="flex min-w-0 flex-1 items-center gap-1">
+    <div
+      ref="start"
+      class="flex min-w-0 flex-1 basis-0 items-center gap-1 overflow-hidden"
+    >
       <a
         :href="homeUrl"
         class="flex shrink-0 items-center gap-2 rounded-lg py-1 pr-1.5 pl-1 transition-colors hover:bg-ink/[0.05]"
@@ -18,27 +24,26 @@
         />
         <b
           id="brandTitle"
-          class="text-[14px] font-semibold tracking-tight max-md:hidden"
+          class="text-[14px] font-semibold tracking-tight"
+          :class="collapse.brand.hide"
         >
           Floorcery
         </b>
       </a>
-      <span
-        :class="dividerClass"
-        class="max-md:hidden"
-      ></span>
+      <span :class="[dividerClass, collapse.brand.hide]"></span>
       <RoomLayoutPicker home />
       <ToolButton
         id="houseSettings"
         icon="compass"
         variant="icon"
-        class="max-sm:hidden!"
+        :class="collapse.secondary.hide"
       >
         {{ $t('ui.house.dimensions.blank.layout') }}
       </ToolButton>
       <span
         id="subtitle"
-        class="ml-1 min-w-0 truncate font-mono text-[11px] text-faint max-2xl:hidden"
+        class="ml-1 min-w-0 truncate font-mono text-[11px] whitespace-nowrap text-faint"
+        :class="collapse.subtitle.hide"
       >
         {{ $t('ui.editor.interior.design.studio') }}
       </span>
@@ -55,17 +60,14 @@
         id="redo"
         icon="redo"
         variant="icon"
-        class="max-sm:hidden!"
+        :class="collapse.redo.hide"
       >
         {{ $t('ui.redo') }}
       </ToolButton>
-      <span
-        :class="dividerClass"
-        class="max-sm:hidden"
-      ></span>
+      <span :class="dividerClass"></span>
       <div
         id="viewSeg"
-        class="grp seg flex items-center gap-0.5 rounded-lg bg-ink/[0.05] p-0.5 in-[body.busy]:pointer-events-none [&_.btn]:h-7 [&_.btn]:px-2.5 [&_.btn]:text-mute [&_.pill]:hidden max-sm:[&_.ribbon-button-text]:hidden not-in-[body.m3d]:[&_[data-view='2d']]:bg-paper not-in-[body.m3d]:[&_[data-view='2d']]:text-ink not-in-[body.m3d]:[&_[data-view='2d']]:shadow-sm in-[body.m3d]:[&_[data-view='3d']]:bg-paper in-[body.m3d]:[&_[data-view='3d']]:text-ink in-[body.m3d]:[&_[data-view='3d']]:shadow-sm"
+        class="grp seg flex items-center gap-0.5 rounded-lg bg-ink/[0.05] p-0.5 in-[body.busy]:pointer-events-none [&_.btn]:h-7 [&_.btn]:px-2.5 [&_.btn]:text-mute pointer-coarse:[&_.btn]:h-9 [&_.pill]:hidden not-in-[body.m3d]:[&_[data-view='2d']]:bg-paper not-in-[body.m3d]:[&_[data-view='2d']]:text-ink not-in-[body.m3d]:[&_[data-view='2d']]:shadow-sm in-[body.m3d]:[&_[data-view='3d']]:bg-paper in-[body.m3d]:[&_[data-view='3d']]:text-ink in-[body.m3d]:[&_[data-view='3d']]:shadow-sm"
         :title="$t('ui.editor.switch.2d.3d.t')"
         data-en-title="Switch 2D / 3D (T)"
       >
@@ -73,19 +75,24 @@
         <ToolButton
           data-view="2d"
           icon="map"
+          collapse="view"
         >
           {{ $t('ui.two.d.plan') }}
         </ToolButton>
         <ToolButton
           data-view="3d"
           icon="box"
+          collapse="view"
         >
           {{ $t('ui.three.d.scene') }}
         </ToolButton>
       </div>
     </div>
-    <div class="flex min-w-0 flex-1 items-center justify-end gap-1">
-      <span class="relative inline-flex">
+    <div
+      ref="end"
+      class="flex min-w-max flex-1 basis-0 items-center justify-end gap-1"
+    >
+      <span class="relative inline-flex shrink-0">
         <ToolButton
           id="insightsToggle"
           icon="lightbulb"
@@ -93,7 +100,7 @@
           :class="{ on: insightsState.open }"
           :aria-expanded="insightsState.open"
           aria-controls="insightsPanel"
-          @click="insightsState.open = !insightsState.open"
+          @click="toggleInsights"
         >
           {{ $t('ui.insights.title') }}
         </ToolButton>
@@ -101,7 +108,7 @@
           v-if="insightsState.count"
           aria-hidden="true"
           data-testid="insights-count"
-          class="pointer-events-none absolute -top-0.5 -right-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 font-mono text-[10px] leading-none text-paper"
+          class="pointer-events-none absolute -top-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full bg-ink px-1 font-mono text-[10px] leading-none text-paper ring-2 ring-paper"
         >
           {{ insightsState.count }}
         </span>
@@ -112,6 +119,7 @@
         icon="folder"
         :label="$t('ui.file')"
         show-label
+        collapse="file"
         close-on-select
         panel-class="w-64"
       >
@@ -164,12 +172,13 @@
       </MenuPopover>
       <div
         id="langSel"
-        class="grp max-md:hidden"
+        class="grp"
+        :class="collapse.secondary.hide"
         role="group"
         :aria-label="$t('ui.language')"
       >
         <select
-          class="locale-select h-8 max-w-[120px] rounded-lg border border-line bg-paper py-0 pr-7 pl-2.5 text-[12px] text-graphite transition-colors hover:border-rule"
+          class="locale-select h-8 max-w-[120px] rounded-lg border border-line bg-paper py-0 ps-2.5 pe-7 text-[12px] text-graphite transition-colors hover:border-rule"
           :value="localeState.locale"
           @change="setLocale($event.target.value)"
           :aria-label="$t('ui.language')"
@@ -184,7 +193,8 @@
         </select>
       </div>
       <ToolButton
-        class="ribbon-help-button max-sm:hidden!"
+        class="ribbon-help-button"
+        :class="collapse.secondary.hide"
         icon="book"
         variant="icon"
         @click="openHelp"
@@ -193,6 +203,7 @@
       </ToolButton>
       <ToolButton
         class="ribbon-help-button"
+        :class="collapse.secondary.hide"
         icon="settings"
         variant="icon"
         @click="openGuideSettings"
@@ -203,11 +214,54 @@
         id="fullscreen"
         icon="maximize"
         variant="icon"
-        class="max-sm:hidden!"
+        :class="collapse.secondary.hide"
         :title="$t('ui.view.fullscreen.tooltip')"
       >
         {{ $t('ui.view.fullscreen') }}
       </ToolButton>
+      <MenuPopover
+        name="more"
+        icon="more"
+        :label="$t('ui.more')"
+        :class="collapse.secondary.show"
+        close-on-select
+        panel-class="w-64"
+      >
+        <label class="flex items-center gap-2 px-2.5 py-1.5 text-[13px] text-graphite">
+          <AppIcon
+            name="globe"
+            :size="16"
+            class="text-mute"
+          />
+          <span class="sr-only">{{ $t('ui.language') }}</span>
+          <select
+            class="h-8 min-w-0 flex-1 rounded-lg border border-line bg-paper py-0 ps-2.5 pe-7 text-[13px] text-graphite"
+            :value="localeState.locale"
+            :aria-label="$t('ui.language')"
+            @click.stop
+            @change="setLocale($event.target.value)"
+          >
+            <option
+              v-for="item in locales"
+              :key="item.code"
+              :value="item.code"
+            >
+              {{ item.name }}
+            </option>
+          </select>
+        </label>
+        <span class="mx-1 my-1 h-px shrink-0 bg-line"></span>
+        <ToolButton
+          v-for="item in overflow"
+          :key="item.icon"
+          :icon="item.icon"
+          variant="row"
+          :class="item.only"
+          @click="item.run"
+        >
+          {{ $t(item.label) }}
+        </ToolButton>
+      </MenuPopover>
     </div>
     <div class="hidden">
       <RoomLayoutPicker />
@@ -228,13 +282,67 @@ import MenuPopover from './MenuPopover.vue';
 import AgentConnection from './AgentConnection.vue';
 import RoomLayoutPicker from './RoomLayoutPicker.vue';
 import HouseSettings from './HouseSettings.vue';
-import { nextTick, onMounted, watch } from 'vue';
+import AppIcon from './AppIcon.vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { locales, localeState, setLocale } from '../i18n/index.js';
-import { dividerClass } from './ui.js';
+import { collapse, dividerClass, layer } from './ui.js';
+import { agentConnection } from '../services/agentConnection.js';
 import { insightsState } from '../stores/insightsState.js';
 
 const homeUrl = import.meta.env.VITE_FLOORCERY_HOME || 'https://floorcery.app/';
 
+const header = ref(null),
+  start = ref(null),
+  end = ref(null),
+  collapsed = ref([]);
+const steps = ['subtitle', 'secondary', 'brand', 'agents', 'file', 'view', 'redo', 'agentsMenu'];
+const press = (id) => () => document.getElementById(id)?.click();
+const overflow = computed(() =>
+  [
+    { icon: 'compass', label: 'ui.house.dimensions.blank.layout', run: press('houseSettings') },
+    collapsed.value.includes('redo') && { icon: 'redo', label: 'ui.redo', run: press('redo') },
+    collapsed.value.includes('agentsMenu') && {
+      icon: 'plug',
+      label:
+        agentConnection.status === 'connected'
+          ? 'ui.editor.agents.connected'
+          : 'ui.editor.connect.agents',
+      run: () => document.querySelector('.agent-control button, [data-agent-button]')?.click(),
+    },
+    { icon: 'book', label: 'ui.user.guide', run: openHelp },
+    { icon: 'settings', label: 'ui.tutorial.settings.2', run: openGuideSettings },
+    { icon: 'maximize', label: 'ui.view.fullscreen', run: press('fullscreen') },
+  ].filter(Boolean),
+);
+function overflowing() {
+  return (
+    header.value.scrollWidth > header.value.clientWidth + 1 ||
+    start.value.scrollWidth > start.value.clientWidth + 1
+  );
+}
+let measured = '';
+function fit(force = false) {
+  const element = header.value;
+  if (!element?.isConnected) return;
+  const key = `${element.clientWidth}:${localeState.locale}`;
+  if (!force && key === measured) return;
+  measured = key;
+  let level = 0;
+  element.dataset.collapse = '';
+  while (overflowing() && level < steps.length)
+    element.dataset.collapse = steps.slice(0, ++level).join(' ');
+  const next = steps.slice(0, level);
+  if (next.join() !== collapsed.value.join()) collapsed.value = next;
+}
+let observer;
+function toggleInsights(event) {
+  if (insightsState.focusId) {
+    insightsState.focusId = null;
+    insightsState.open = true;
+  } else insightsState.open = !insightsState.open;
+  if (insightsState.open && event?.detail === 0)
+    setTimeout(() => document.getElementById('insightsPanel')?.focus(), 50);
+}
 function contractorPackage() {
   window.dispatchEvent(new Event('floorcery:contractor-package'));
 }
@@ -257,7 +365,26 @@ function syncTooltipLabels() {
 }
 watch(
   () => localeState.locale,
-  () => nextTick(syncTooltipLabels),
+  () =>
+    nextTick(() => {
+      syncTooltipLabels();
+      fit(true);
+    }),
 );
-onMounted(syncTooltipLabels);
+watch(
+  () => [agentConnection.status, insightsState.count],
+  () =>
+    nextTick(() => {
+      syncTooltipLabels();
+      fit(true);
+    }),
+);
+onMounted(() => {
+  syncTooltipLabels();
+  fit(true);
+  observer = new ResizeObserver(() => fit());
+  observer.observe(header.value);
+  document.fonts?.ready.then(() => fit(true));
+});
+onUnmounted(() => observer?.disconnect());
 </script>

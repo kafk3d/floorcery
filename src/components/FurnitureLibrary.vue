@@ -60,7 +60,7 @@
           <select
             v-model="source"
             :aria-label="$t('ui.catalog.source')"
-            class="h-8 w-24 min-w-0 rounded-lg border border-line bg-sheet px-1.5 text-[11px] text-graphite outline-none focus:border-studio-600 focus:ring-2 focus:ring-studio-600/15"
+            class="h-8 w-28 min-w-0 truncate rounded-lg border border-line bg-sheet ps-2 pe-6 text-[11px] text-graphite outline-none focus:border-studio-600 focus:ring-2 focus:ring-studio-600/15"
           >
             <option value="">{{ $t('ui.catalog.source.all') }}</option>
             <option value="generic">{{ $t('ui.catalog.source.generic') }}</option>
@@ -120,10 +120,7 @@
         v-show="!floating"
         class="only3d not-in-[body.m3d]:hidden!"
       >
-        <h4
-          class="px-4 pb-2 font-mono text-[10.5px] tracking-wide text-faint uppercase"
-          data-en="Rooms · click to fly there"
-        >
+        <h4 class="px-4 pb-2 font-mono text-[10.5px] tracking-wide text-faint uppercase">
           {{ $t('ui.editor.rooms.select.to.focus') }}
         </h4>
         <div

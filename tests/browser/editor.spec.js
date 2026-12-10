@@ -561,7 +561,7 @@ test('quote controls persist pack prices and frozen snapshots with editor and MC
     await host.flush();
   });
   await page.locator('.studio-toggle').click();
-  await page.getByRole('button', { name: 'Estimate / Export', exact: true }).click();
+  await page.getByRole('tab', { name: 'Estimate / Export', exact: true }).click();
   const panel = page.getByTestId('estimate-panel');
   await expect(panel).toContainText('Unpriced lines: 1 / 1');
   await panel.getByLabel('Currency', { exact: true }).selectOption('EUR');
@@ -595,7 +595,7 @@ test('quote controls persist pack prices and frozen snapshots with editor and MC
   expect(persisted.q.market).toBe('DE');
   expect(persisted.snapshot).toEqual(saved.snapshot);
   await page.locator('.studio-toggle').click();
-  await page.getByRole('button', { name: 'Estimate / Export', exact: true }).click();
+  await page.getByRole('tab', { name: 'Estimate / Export', exact: true }).click();
   await panel.getByTestId('estimate-renovation').check();
   await expect(panel).toContainText('Unpriced lines: 3 / 4');
   await panel.getByLabel('Item', { exact: true }).selectOption('renovation:wall-paint');

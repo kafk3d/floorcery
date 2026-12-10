@@ -1,107 +1,95 @@
 # Floorcery
 
-An open-source interior design studio. Plan in 2D, explore in 3D, and let an agent work on your live design through MCP.
+Open-source floor planner and renovation planner that runs in your browser.
 
-Built with Vue 3, Three.js, Tailwind CSS, and Lucide. Projects stay in your browser; no account or cloud backend is required.
+[![CI](https://github.com/kafk3d/floorcery/actions/workflows/ci.yml/badge.svg)](https://github.com/kafk3d/floorcery/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-[Open Floorcery](https://app.floorcery.app) · [Website](https://floorcery.app) · [Agent setup](https://floorcery.app/agents/)
+[Open the app](https://app.floorcery.app) · [Website](https://floorcery.app) · [Documentation](#documentation) · [MCP](docs/MCP.md)
 
-| 2D floor planning                                    | 3D interior preview                                  |
-| ---------------------------------------------------- | ---------------------------------------------------- |
-| ![Floorcery 2D editor](docs/assets/floorcery-2d.png) | ![Floorcery 3D editor](docs/assets/floorcery-3d.png) |
+![Floorcery 2D plan editor](docs/assets/floorcery-2d.png)
 
-<details>
-<summary>Compact workspace, walkthrough, and mobile previews</summary>
+Draw a plan, furnish it in 3D, and turn it into a priced renovation scope that contractors can quote against. Projects stay in your browser. No account or backend is required.
 
-![Floorcery compact rails with a category flyout](docs/assets/floorcery-compact.png)
+## Features
 
-![Floorcery walkthrough](docs/assets/floorcery-walk.png)
+**Design**
 
-<img src="docs/assets/floorcery-mobile.png" width="320" alt="Floorcery mobile editor">
+- 2D plan editing with walls, doors, windows, dimensions and snapping.
+- 3D view with walkthrough, materials, lighting and custom GLB models.
+- Searchable library of generic furniture, CC0 textured models, IKEA and Samsung products by article number, floor finishes and paint colours.
+- An electrical and plumbing group: sockets, switches, light points, extractor fans, water points and drains at typical mounting heights.
 
-</details>
+**Review**
 
-## Start
+- Suggestions that flag overlaps, blocked door swings, cramped beds, kitchen layout, windowless bathrooms and missing sockets, each with a one-click fix you can undo.
+
+**Renovate**
+
+- Takeoff for wall and ceiling paint, tiling, skirting, demolition and new partitions, with priced estimates.
+- Existing and proposed phases: mark the current plan as existing, then print demolition and new work drawings.
+- A work plan that orders trade packages, estimates durations and schedules working days.
+- Scale print sheets from 1:20 to 1:1000 on A4, A3, A2, Letter or Tabloid, saved as PDF or SVG.
+- A contractor package: one ZIP with a request for quotation, bill of quantities, CSV schedules and drawings. Prices are never included.
+
+**Work your way**
+
+- A local MCP server lets any agent read the plan and propose changes that you approve or reject.
+- 20 interface languages.
+- Project JSON import and export, local saves, recovery backups and design versions.
+- Builds to static files you can host anywhere.
+
+## Quick start
+
+Requires Node 22.12 or newer. `.nvmrc` selects Node 24.
 
 ```sh
+git clone https://github.com/kafk3d/floorcery.git
+cd floorcery
 nvm install
 npm ci
 npm run dev
 ```
 
-Open the Local URL printed by Vite. Node 24 is selected by `.nvmrc`; Node 22.12 or newer is required. For static hosting, run `npm run build` and serve `dist/`.
+Open the local URL printed by Vite. To build for production, run `npm run build` and serve `dist/` from any static web server. See [self-hosting](docs/SELF_HOSTING.md).
 
-## Features
+## Connect an AI agent (MCP)
 
-- 2D layouts, wall and opening tools, dimensions, and snapping.
-- Searchable furniture, precise properties, grouping, and resizable panels with compact icon rails and section flyouts.
-- 3D editing, walkthroughs, materials, lighting, and custom GLB models.
-- Configurable windows and sills, project-aware wall heights, detailed furniture options, radiators, pipes, and access panels.
-- Live MCP tools for furnishing, floor finishes, diagnostics, screenshots, and undo.
-- Suggestions that catch overlaps, blocked door swings, cramped beds, kitchen layout issues and windowless bathrooms, with one-click undoable fixes. Agents can propose changes that you approve or reject. Bring any model through MCP; see [AI and agents](docs/AI.md).
-- Local saves, recovery backups, design versions, and project/image exports.
-- Black-and-white plan sheets printed to exact scale (1:20 to 1:1000) on A4, A3, A2, Letter, or Tabloid, with dimensions, a room schedule, a north arrow, and a title block. Save as PDF or SVG.
-- Multilingual UI, accessible tooltips, and a quiet, canvas-focused workspace.
+Floorcery ships a local stdio MCP server, so Claude Code, Codex, Cursor or a client running a local model can work on your open plan. The browser stays in charge of the project, history and saving.
 
-## Connect an agent
+1. Run `npm run dev` and choose **Connect agents** to enable access for one tab.
+2. For Codex, run `npm run mcp:setup`. For other clients, register `mcp/server.mjs` by its absolute path.
+3. The agent reads the plan, suggestions and estimate, then edits or queues proposals for you to approve. Every change is one undo step.
 
-### Remote MCP, nothing to install
-
-Save a plan as a cloud project at [app.floorcery.app](https://app.floorcery.app), then add `https://app.floorcery.app/mcp` as a remote MCP connector in Claude, ChatGPT, Cursor, VS Code, Gemini CLI, or any client that supports Streamable HTTP with OAuth. Step-by-step setup for each client is on the [agent guide](https://floorcery.app/agents/).
-
-Claude Code can install it as a plugin:
-
-```text
-/plugin install floorcery --marketplace kafk3d/floorcery
-```
-
-Or add the server directly with `claude mcp add --transport http --scope user floorcery https://app.floorcery.app/mcp`, then run `/mcp` to sign in.
-
-### Local MCP for a self-hosted editor
-
-Start the local app, choose **Connect agents**, and enable access for the intended tab. For a trusted Codex project:
-
-```sh
-npm run mcp:setup
-```
-
-Reconnect MCP or open a new Codex session. Other MCP clients can launch `mcp/server.mjs` directly using its absolute path and a supported Node executable. Live agent access requires the local dev server.
-
-See [MCP setup and tools](docs/MCP.md) for client configuration and examples. Floorcery is listed on Glama as a [local server](https://glama.ai/mcp/servers/kafk3d/floorcery) and a [hosted connector](https://glama.ai/mcp/connectors/io.github.kafk3d/floorcery), where you can browse its tools, check its quality score, and try it in the [MCP Inspector](https://glama.ai/mcp/inspector).
-
-[![kafk3d/floorcery MCP server](https://glama.ai/mcp/servers/kafk3d/floorcery/badges/card.svg)](https://glama.ai/mcp/servers/kafk3d/floorcery)
-
-The public app includes [agent instructions](https://app.floorcery.app/agents.md) and an [llms.txt index](https://app.floorcery.app/llms.txt). Live MCP edits require the local editor.
+Floorcery contains no model code or API keys. See [MCP setup and tools](docs/MCP.md) and the [agent guide](docs/AGENT_GUIDE.md). For the hosted app, see [floorcery.app/agents](https://floorcery.app/agents/).
 
 ## Development
 
 ```sh
-npm run format
-npm run format:check
-npm test
+npm run format        # format with Oxfmt, including Tailwind class order
+npm test              # source checks, unit tests and translation checks
 npm run build
 npx playwright install chromium
-npm run test:e2e
+npm run test:e2e      # browser and MCP tests, for UI, persistence or MCP changes
 ```
 
-Oxfmt handles formatting and Tailwind class order. CI checks source conventions, translations, tests, and builds. See [contributing](CONTRIBUTING.md) and [architecture](docs/ARCHITECTURE.md).
+CI runs `npm run format:check`, `npm test`, `npm run build` and `npm run test:e2e`.
 
-Build a static app with `npm run build`. See [self-hosting](docs/SELF_HOSTING.md).
+## Documentation
 
-This repository contains the editor and the local MCP server, MIT licensed and free to use, change, and self-host. Accounts, cloud projects, and the remote MCP run as a separate hosted service, which is also free.
+- [Architecture](docs/ARCHITECTURE.md): editing boundary, agent bridge, suggestions, phases, work plan
+- [MCP](docs/MCP.md): tools, coordinates, batches, revisions and proposals
+- [Agent guide](docs/AGENT_GUIDE.md): the recommended agent workflow
+- [AI and agents](docs/AI.md): bring your own model and the host contract
+- [Catalog and quotes](docs/CATALOG.md): library, asset rights, quantities and prices
+- [Product references](docs/PRODUCT_REFERENCES.md): manufacturer article data
+- [Roadmap](docs/ROADMAP.md): renovation milestones
+- [Self-hosting](docs/SELF_HOSTING.md)
 
-Floorcery is meant to stay free and to grow through contributions. The only paid option being considered is built-in AI features, priced just to cover the AI services they run on. Everything in this repository stays MIT licensed.
+## Contributing
 
-## Support
+Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for conventions: English source, no source comments, inline Tailwind utilities, and compatibility with existing project files and saved designs.
 
-[![Support Floorcery on Ko-fi](https://anycrap.shop/kofi.gif)](https://ko-fi.com/kafk)
+## License
 
-## Attribution
-
-Floorcery is a fork of [ecy88214/FloorPlan-3D-OpenSource](https://github.com/ecy88214/FloorPlan-3D-OpenSource), originally inspired by [wy51ai/floorplan-3d](https://github.com/wy51ai/floorplan-3d). The original [MIT license](LICENSE) and copyright notice are preserved. Third-party assets retain their own licenses.
-
-Catalog identities, asset rights and purchase estimates: [catalog and quote guide](docs/CATALOG.md).
-
-The library includes **172 generic furniture variants**, including 22 textured CC0 models from Poly Haven, **278 real IKEA and Samsung products** listed by article number with their published sizes, **36 floor and wall finishes** and a paint palette. Search by dimensions through MCP, place kitchen and appliance modules with height/elevation defaults, and keep model references and finishes in the project. [Asset credits](public/catalog/ATTRIBUTION.md).
-
-![Expanded library with textured models and scanned flooring](docs/assets/floorcery-library.png)
+[MIT](LICENSE). Floorcery is a fork of [wy51ai/floorplan-3d](https://github.com/wy51ai/floorplan-3d). The original MIT license and copyright notice are preserved. Third-party assets retain their own licenses; see [asset credits](public/catalog/ATTRIBUTION.md).

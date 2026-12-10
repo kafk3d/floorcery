@@ -33,7 +33,7 @@
     </button>
     <div
       id="hint3d"
-      class="pointer-events-none absolute top-16 left-1/2 z-10 -translate-x-1/2 rounded-full bg-ink/85 px-3.5 py-1.5 text-xs whitespace-nowrap text-paper shadow-float backdrop-blur in-[.animating]:opacity-0"
+      class="pointer-events-none absolute top-16 left-1/2 z-10 w-max max-w-[min(520px,calc(100%-24px))] -translate-x-1/2 rounded-lg bg-ink/80 px-3 py-1.5 text-center text-[12px] leading-snug text-balance text-paper shadow-float backdrop-blur-sm transition-opacity empty:hidden in-[.animating]:opacity-0 @max-2xl/stage:hidden"
     ></div>
   </div>
 </template>

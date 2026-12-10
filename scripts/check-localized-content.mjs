@@ -38,6 +38,14 @@ const acceptedSharedValues = new Set([
   'ping',
   'Latitude',
   'Longitude',
+  'Details',
+  'Orbit',
+  'Standard',
+  'Item',
+  'File',
+  'Home',
+  'Password',
+  'Radiator',
 ]);
 let failures = 0;
 

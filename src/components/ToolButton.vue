@@ -3,7 +3,7 @@
     type="button"
     :data-icon="icon"
     :data-tooltip-placement="tooltip"
-    :class="classes[variant]"
+    :class="[classes[variant], collapse && collapseClasses[collapse]?.button]"
   >
     <AppIcon
       :name="icon"
@@ -11,7 +11,7 @@
     />
     <span
       class="ribbon-button-text"
-      :class="labelClasses[variant]"
+      :class="[labelClasses[variant], collapse && collapseClasses[collapse]?.label]"
     >
       <slot />
     </span>
@@ -28,20 +28,33 @@
 </template>
 <script setup>
 import AppIcon from './AppIcon.vue';
-import { btnClass, btnIconClass, btnRowClass, btnToggleClass } from './ui.js';
+import {
+  btnClass,
+  btnGhostClass,
+  btnIconClass,
+  btnOutlineClass,
+  btnRowClass,
+  btnToggleClass,
+  collapse as collapseClasses,
+} from './ui.js';
 defineProps({
   icon: { type: String, required: true },
   variant: { type: String, default: 'label' },
   tooltip: { type: String, default: undefined },
+  collapse: { type: String, default: undefined },
 });
 const classes = {
   label: btnClass,
+  outline: btnOutlineClass,
+  ghost: btnGhostClass,
   icon: btnIconClass,
   row: btnRowClass,
   toggle: btnToggleClass,
 };
 const labelClasses = {
-  label: 'text-[13px]',
+  label: 'min-w-0 truncate text-[13px]',
+  outline: 'min-w-0 truncate text-[13px]',
+  ghost: 'min-w-0 truncate',
   icon: 'sr-only',
   row: 'min-w-0 flex-1 truncate text-left',
   toggle: 'min-w-0 flex-1 truncate text-left',

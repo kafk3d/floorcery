@@ -13,7 +13,7 @@ test('the work plan schedules packages, keeps statuses and survives reload', asy
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
   await page.locator('.studio-toggle').click();
-  await page.getByRole('button', { name: 'Work plan', exact: true }).click();
+  await page.getByRole('tab', { name: 'Work plan', exact: true }).click();
   const plan = page.getByTestId('work-plan');
   await expect(plan.locator('[data-package="painting"]')).toBeVisible();
   await expect(plan.locator('[data-package="tiling"]')).toBeVisible();
@@ -29,7 +29,7 @@ test('the work plan schedules packages, keeps statuses and survives reload', asy
   await page.reload();
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
   await page.locator('.studio-toggle').click();
-  await page.getByRole('button', { name: 'Work plan', exact: true }).click();
+  await page.getByRole('tab', { name: 'Work plan', exact: true }).click();
   await expect(plan.getByLabel('Status: Wall tiling')).toHaveValue('doing');
   await expect(plan.locator('[data-package="furnishing"]')).toHaveClass(/excluded/);
   await expect(plan.getByTestId('work-start')).toHaveValue('2026-12-14');

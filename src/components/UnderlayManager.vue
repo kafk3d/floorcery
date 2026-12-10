@@ -2,7 +2,7 @@
   <Teleport to="body">
     <div
       v-if="open"
-      class="ul-overlay fixed inset-0 z-[150110] grid place-items-center overflow-auto bg-ink/40 p-4"
+      class="ul-overlay fixed inset-0 z-[70] grid place-items-center overflow-auto bg-ink/40 p-4"
       @click.self="close"
     >
       <section
@@ -247,7 +247,7 @@
     </div>
     <div
       v-if="calibrating"
-      class="ul-calibration-banner fixed top-3 left-1/2 z-50 -translate-x-1/2 rounded-xl border border-line bg-paper p-4 text-sm shadow-lg"
+      class="ul-calibration-banner fixed top-3 left-1/2 z-[60] -translate-x-1/2 rounded-xl border border-line bg-paper p-4 text-sm shadow-lg"
     >
       {{
         tr('ui.editor.click.point.value1.on.plan.for.calibration.esc.to.cancel', {

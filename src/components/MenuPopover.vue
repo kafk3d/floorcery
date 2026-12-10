@@ -10,7 +10,12 @@
       :aria-label="label"
       :aria-expanded="open"
       :aria-controls="panelId"
-      :class="[showLabel ? btnClass : btnIconClass, open && 'bg-ink/[0.05] text-ink', triggerClass]"
+      :class="[
+        showLabel ? btnClass : btnIconClass,
+        open && 'bg-ink/[0.05] text-ink',
+        collapse && collapseClasses[collapse]?.button,
+        triggerClass,
+      ]"
       @click="toggle"
     >
       <AppIcon
@@ -19,7 +24,8 @@
       />
       <span
         v-if="showLabel"
-        class="max-lg:hidden"
+        class="min-w-0 truncate"
+        :class="collapse ? collapseClasses[collapse]?.label : labelClass"
       >
         {{ label }}
       </span>
@@ -27,7 +33,8 @@
         v-if="showLabel"
         name="chevron-down"
         :size="14"
-        class="-mr-1 text-faint max-lg:hidden"
+        class="-mr-1 text-faint"
+        :class="collapse ? collapseClasses[collapse]?.label : labelClass"
       />
     </button>
     <Teleport to="body">
@@ -36,14 +43,17 @@
         :id="panelId"
         ref="panel"
         role="group"
+        data-layer="popover"
         :aria-label="label"
         :style="floatingStyles"
         :class="[
           floatingClass,
-          'z-50 flex max-h-[calc(100dvh-80px)] flex-col overflow-y-auto p-1.5',
+          layer.popover,
+          'flex max-h-[calc(100dvh-80px)] flex-col overflow-y-auto overscroll-contain p-1.5',
           panelClass,
         ]"
         @click="selected"
+        @keydown="panelKeydown"
       >
         <slot />
       </div>
@@ -51,10 +61,10 @@
   </div>
 </template>
 <script setup>
-import { onMounted, onUnmounted, ref, useId } from 'vue';
-import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue';
+import { nextTick, onMounted, onUnmounted, ref, useId } from 'vue';
+import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/vue';
 import AppIcon from './AppIcon.vue';
-import { btnClass, btnIconClass, floatingClass } from './ui.js';
+import { btnClass, btnIconClass, collapse as collapseClasses, floatingClass, layer } from './ui.js';
 
 const props = defineProps({
   name: { type: String, required: true },
@@ -65,6 +75,8 @@ const props = defineProps({
   closeOnSelect: { type: Boolean, default: false },
   triggerClass: { type: String, default: '' },
   panelClass: { type: String, default: 'w-60' },
+  collapse: { type: String, default: undefined },
+  labelClass: { type: String, default: 'max-lg:hidden' },
 });
 const root = ref(null),
   trigger = ref(null),
@@ -74,15 +86,43 @@ const panelId = useId();
 const { floatingStyles } = useFloating(trigger, panel, {
   placement: props.placement,
   strategy: 'fixed',
-  middleware: [offset(6), flip(), shift({ padding: 8 })],
+  middleware: [
+    offset(6),
+    flip({ padding: 8 }),
+    shift({ padding: 8 }),
+    size({
+      padding: 8,
+      apply({ availableHeight, availableWidth, elements }) {
+        elements.floating.style.maxHeight = `${Math.max(160, availableHeight)}px`;
+        elements.floating.style.maxWidth = `${availableWidth}px`;
+      },
+    }),
+  ],
   whileElementsMounted: autoUpdate,
 });
-function toggle() {
+const focusable = () =>
+  [
+    ...(panel.value?.querySelectorAll('button:not(:disabled), select, input, a[href]') || []),
+  ].filter((element) => element.getClientRects().length);
+function toggle(event) {
   open.value = !open.value;
+  if (open.value && event?.detail === 0) nextTick(() => focusable()[0]?.focus());
 }
 function selected(event) {
-  if (props.closeOnSelect && event.target.closest('.btn:not(:disabled)')) open.value = false;
+  if (!props.closeOnSelect || !event.target.closest('.btn:not(:disabled)')) return;
+  open.value = false;
+  if (event.detail === 0) trigger.value?.focus();
 }
+function panelKeydown(event) {
+  if (event.key !== 'Tab') return;
+  const items = focusable();
+  const edge = event.shiftKey ? items[0] : items.at(-1);
+  if (document.activeElement !== edge) return;
+  event.preventDefault();
+  open.value = false;
+  trigger.value?.focus();
+}
+let hiddenObserver;
 function outside(event) {
   if (open.value && !root.value?.contains(event.target) && !panel.value?.contains(event.target))
     open.value = false;
@@ -99,10 +139,15 @@ onMounted(() => {
   document.addEventListener('pointerdown', outside, true);
   document.addEventListener('keydown', keydown);
   window.addEventListener('floorplan:tour-tab', tour);
+  hiddenObserver = new ResizeObserver(() => {
+    if (open.value && !trigger.value?.getClientRects().length) open.value = false;
+  });
+  hiddenObserver.observe(trigger.value);
 });
 onUnmounted(() => {
   document.removeEventListener('pointerdown', outside, true);
   document.removeEventListener('keydown', keydown);
   window.removeEventListener('floorplan:tour-tab', tour);
+  hiddenObserver?.disconnect();
 });
 </script>

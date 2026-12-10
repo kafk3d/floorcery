@@ -9,7 +9,7 @@
     </label>
     <select
       :id="home ? 'homeLayoutType' : 'layoutType'"
-      class="h-8 max-w-[168px] min-w-0 truncate rounded-lg border-0 bg-transparent py-0 pr-7 pl-2 text-[13px] font-medium text-ink transition-colors hover:bg-ink/[0.05] max-sm:max-w-[112px]"
+      class="h-8 max-w-[168px] min-w-[4.5rem] truncate rounded-lg border-0 bg-transparent py-0 ps-2 pe-7 text-[13px] font-medium text-ink transition-colors hover:bg-ink/[0.05] max-sm:max-w-[112px]"
       :aria-label="$t('ui.room.layout.2')"
       :value="viewState.layoutType"
       @change="handleChange"

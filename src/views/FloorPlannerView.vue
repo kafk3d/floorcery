@@ -2,7 +2,7 @@
   <main
     id="stage"
     :data-sun-study="sunStudy.active"
-    class="relative isolate col-start-2 row-start-2 overflow-hidden bg-canvas"
+    class="@container/stage relative isolate col-start-2 row-start-2 overflow-hidden bg-canvas"
   >
     <Plan2DView />
     <Scene3DView />
@@ -184,6 +184,7 @@
             icon="layers"
             :label="$t('ui.view')"
             show-label
+            label-class="@max-2xl/stage:hidden"
             panel-class="w-64"
           >
             <p :class="[labelClass, 'px-2.5 pt-1.5 pb-1']">{{ $t('ui.drawing.layers') }}</p>
@@ -326,6 +327,7 @@
           icon="align-center-x"
           :label="$t('ui.editor.align')"
           show-label
+          label-class="@max-2xl/stage:hidden"
           panel-class="w-72"
         >
           <p :class="[labelClass, 'px-2.5 pt-1.5 pb-1']">{{ $t('ui.rotate.group') }}</p>
@@ -417,7 +419,7 @@
     </div>
     <div class="absolute bottom-3 left-3 z-10 flex items-end gap-2">
       <div
-        class="only2d flex items-center gap-0.5 p-1 in-[body.m3d]:hidden! max-md:hidden"
+        class="only2d flex items-center gap-0.5 p-1 in-[body.m3d]:hidden! @max-lg/stage:hidden"
         :class="floatingClass"
       >
         <ToolButton
@@ -450,7 +452,7 @@
         <button
           type="button"
           id="s60"
-          :class="scaleClass"
+          :class="[scaleClass, '@max-2xl/stage:hidden']"
           :title="$t('ui.editor.scale.1.60.original.plan.scale')"
           data-en-title="Show at 1:60 (same scale as the original plan)"
         >
@@ -459,7 +461,7 @@
         <button
           type="button"
           id="s100"
-          :class="scaleClass"
+          :class="[scaleClass, '@max-2xl/stage:hidden']"
           :title="$t('ui.editor.scale.1.100.display')"
           data-en-title="Show at 1:100"
         >
@@ -478,7 +480,7 @@
       </div>
     </div>
     <div
-      class="modehint pointer-events-none absolute top-16 left-1/2 z-10 -translate-x-1/2 rounded-full bg-ink px-3 py-1.5 text-xs text-paper opacity-0 shadow-float transition-opacity [&.show]:opacity-95"
+      class="modehint pointer-events-none absolute top-16 left-1/2 z-10 w-max max-w-[min(440px,calc(100%-96px))] -translate-x-1/2 rounded-lg bg-ink/90 px-3 py-2 text-center text-[12.5px] leading-snug text-balance text-paper opacity-0 shadow-float backdrop-blur-sm transition-opacity empty:hidden [&.show]:opacity-100"
       id="modehint"
     ></div>
     <div

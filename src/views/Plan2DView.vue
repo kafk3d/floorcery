@@ -80,5 +80,9 @@
       pointer-events="none"
     ></g>
     <g id="gSel"></g>
+    <g
+      id="gFocus"
+      pointer-events="none"
+    ></g>
   </svg>
 </template>

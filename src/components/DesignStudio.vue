@@ -1,246 +1,278 @@
 <template>
-  <aside
-    v-show="!sunStudy.active"
-    class="studio-panel fixed right-[calc(var(--inspector-width,300px)+12px)] bottom-10 z-30 max-h-[calc(100dvh-200px)] w-[min(372px,calc(100vw-28px))] overflow-auto rounded-xl border border-line bg-paper/95 text-ink shadow-float backdrop-blur-md max-[1100px]:right-[56px] max-[1100px]:w-[min(372px,calc(100vw-70px))] [&.collapsed]:w-auto"
-    :class="{ collapsed: !expanded }"
+  <Teleport
+    to="#stage"
+    defer
   >
-    <button
-      class="studio-toggle inline-flex h-9 w-full items-center justify-between gap-3 rounded-xl border-0 bg-transparent px-3.5 text-[13px] font-medium text-ink focus-visible:outline-offset-[-3px]"
-      @click="expanded = !expanded"
-      :aria-expanded="expanded"
+    <aside
+      v-show="!sunStudy.active"
+      class="studio-panel absolute right-3 bottom-3 flex max-h-[calc(100%-24px)] flex-col overflow-hidden rounded-xl border border-line bg-paper/95 text-ink shadow-float backdrop-blur-md max-sm:right-2 max-sm:bottom-2 max-sm:max-h-[calc(100%-16px)] [&.collapsed]:max-w-[calc(100%-24px)] [&:not(.collapsed)]:w-[min(380px,calc(100%-24px))] @max-md/stage:[&:not(.collapsed)]:left-2 @max-md/stage:[&:not(.collapsed)]:w-auto"
+      :class="[expanded ? layer.panel : layer.canvas, { collapsed: !expanded }]"
+      :data-layer="expanded ? 'panel' : 'canvas'"
+      :aria-label="$t('ui.studio.title')"
     >
-      {{ $t('ui.studio.title') }}
-      <AppIcon
-        :name="expanded ? 'chevron-down' : 'chevron-up'"
-        :size="16"
-      />
-    </button>
-    <div
-      v-if="expanded"
-      class="studio-body grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-line p-3.5 [&_button]:h-8 [&_button]:rounded-lg [&_button]:border [&_button]:border-line [&_button]:bg-paper [&_button]:px-3 [&_button]:text-[13px] [&_button]:transition-colors [&_button:hover]:border-rule [&_input]:h-8 [&_input]:w-full [&_input]:min-w-0 [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-paper [&_input]:px-2.5 [&_input]:text-[13px] [&_label]:grid [&_label]:gap-1 [&_label]:text-[12px] [&_label]:text-mute [&_select]:h-8 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-line [&_select]:bg-paper [&_select]:px-2.5 [&_select]:text-[13px] [&_select]:text-ink"
-    >
+      <button
+        type="button"
+        class="studio-toggle flex h-9 w-full min-w-0 shrink-0 items-center gap-2 rounded-xl px-3 text-[13px] font-medium text-ink transition-colors hover:bg-ink/[0.04] pointer-coarse:h-10"
+        :class="expanded && 'rounded-b-none border-b border-line'"
+        :aria-expanded="expanded"
+        :aria-label="$t('ui.studio.title')"
+        data-tooltip-disabled
+        @click="expanded = !expanded"
+      >
+        <AppIcon
+          name="palette"
+          :size="16"
+          class="text-studio-700"
+        />
+        <span
+          class="min-w-0 truncate"
+          :class="!expanded && '@max-sm/stage:sr-only'"
+        >
+          {{ expanded ? $t('ui.studio.title') : $t('ui.studio.short') }}
+        </span>
+        <AppIcon
+          :name="expanded ? 'chevron-down' : 'chevron-up'"
+          :size="15"
+          class="ml-auto text-faint"
+          :class="!expanded && '@max-sm/stage:hidden'"
+        />
+      </button>
       <div
-        class="studio-tabs flex gap-0.5 rounded-lg bg-ink/[0.05] p-0.5 [&_.active]:bg-paper! [&_.active]:text-ink! [&_.active]:shadow-sm [&_button]:h-7! [&_button]:min-w-0 [&_button]:flex-1 [&_button]:truncate [&_button]:border-0! [&_button]:bg-transparent [&_button]:px-1.5! [&_button]:text-[12px]! [&_button]:whitespace-nowrap [&_button]:text-mute"
+        v-if="expanded"
+        class="studio-body grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-x-hidden overflow-y-auto p-3.5 [overflow-wrap:anywhere] [&_button]:h-8 [&_button]:max-w-full [&_button]:min-w-0 [&_button]:truncate [&_button]:rounded-lg [&_button]:border [&_button]:border-line [&_button]:bg-paper [&_button]:px-3 [&_button]:text-[13px] [&_button]:whitespace-nowrap [&_button]:transition-colors [&_button:hover]:border-rule [&_input]:h-8 [&_input]:w-full [&_input]:min-w-0 [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-paper [&_input]:px-2.5 [&_input]:text-[13px] [&_label]:grid [&_label]:gap-1 [&_label]:text-[12px] [&_label]:text-mute [&_select]:h-8 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-line [&_select]:bg-paper [&_select]:ps-2.5 [&_select]:pe-7 [&_select]:text-[13px] [&_select]:text-ink"
       >
-        <button
-          v-for="item in ['3D / Materials', 'Plans / Versions', 'Estimate / Export', 'Work plan']"
-          :key="item"
-          :class="{ active: tab === item }"
-          @click="tab = item"
+        <div
+          class="studio-tabs flex gap-0.5 rounded-lg bg-ink/[0.05] p-0.5"
+          role="tablist"
+          :aria-label="$t('ui.studio.title')"
+          @keydown="tabKeydown"
         >
-          {{
-            $t(
-              item === '3D / Materials'
-                ? 'ui.studio.materials'
-                : item === 'Plans / Versions'
-                  ? 'ui.studio.versions'
-                  : item === 'Work plan'
-                    ? 'ui.studio.workplan'
-                    : 'ui.studio.export',
-            )
-          }}
-        </button>
-      </div>
-      <template v-if="tab === '3D / Materials'">
-        <label>
-          {{ $t('ui.studio.tools') }}
-          <select
-            v-model="tool"
-            @change="emit3d"
-          >
-            <option value="translate">{{ $t('ui.translate.gizmo') }}</option>
-            <option value="rotate">{{ $t('ui.rotate.gizmo') }}</option>
-            <option value="scale">{{ $t('ui.scale.gizmo') }}</option>
-            <option value="off">{{ $t('ui.disable.gizmo') }}</option>
-          </select>
-        </label>
-        <p class="studio-hint m-0 text-xs leading-relaxed text-mute">
-          {{
-            $t(
-              'ui.select.furniture.in.three.d.then.use.the.axis.controls.one.undo.step.is.recorded.when.the.ac',
-            )
-          }}
-        </p>
-        <label>
-          {{ $t('ui.studio.quality') }}
-          <select
-            v-model="quality"
-            @change="emit3d"
-          >
-            <option value="low">{{ $t('ui.power.saving') }}</option>
-            <option value="medium">{{ $t('ui.balanced') }}</option>
-            <option value="high">{{ $t('ui.high.quality') }}</option>
-          </select>
-        </label>
-        <label>
-          {{ $t('ui.studio.lighting') }}
-          <select
-            v-model="lighting"
-            @change="emit3d"
-          >
-            <option value="day">{{ $t('ui.day') }}</option>
-            <option value="evening">{{ $t('ui.evening') }}</option>
-            <option value="night">{{ $t('ui.night') }}</option>
-          </select>
-        </label>
-        <label>
-          {{ $t('ui.studio.wall.color') }}
-          <input
-            type="color"
-            v-model="wallColor"
-            @change="applyProjectFinishes({ wallColor })"
-          />
-        </label>
-        <details>
-          <summary class="cursor-pointer text-xs text-mute">
-            {{ $t('ui.materials.paint.palette') }}
-          </summary>
-          <PaintPalette
-            :model-value="wallColor"
-            @update:model-value="(value) => applyProjectFinishes({ wallColor: value })"
-          />
-        </details>
-        <label>
-          {{ $t('ui.studio.ceiling.color') }}
-          <input
-            type="color"
-            v-model="ceilingColor"
-            @change="applyProjectFinishes({ ceilingColor })"
-          />
-        </label>
-        <label>
-          {{ $t('ui.studio.furniture.color') }}
-          <input
-            type="color"
-            v-model="furnitureColor"
-          />
-        </label>
-        <button @click="applyFurnitureColor">
-          {{ $t('ui.apply.color.to.selected.furniture') }}
-        </button>
-        <label>
-          {{ tr('ui.editor.furniture.frame.wood.color') }}
-          <input
-            type="color"
-            v-model="frameColor"
-          />
-        </label>
-        <button @click="applyFrameColor">
-          {{ tr('ui.editor.apply.frame.color.to.selected') }}
-        </button>
-        <label>
-          {{ $t('ui.studio.floor.finish') }}
-          <select v-model="finish">
-            <option
-              v-for="(m, k) in FINISHES"
-              :key="k"
-              :value="k"
-            >
-              {{ $t(m.i18nKey) }}
-            </option>
-          </select>
-        </label>
-        <button @click="applyFinish">{{ $t('ui.apply.to.selected.room') }}</button>
-        <p class="studio-hint m-0 text-xs leading-relaxed text-mute">
-          {{
-            $t(
-              'ui.select.a.room.in.two.d.or.three.d.first.furniture.can.be.dragged.and.edited.using.gizmo.in.t',
-            )
-          }}
-        </p>
-      </template>
-      <template v-if="tab === 'Plans / Versions'">
-        <PhasePanel />
-        <label>
-          {{ $t('ui.studio.version.name') }}
-          <input
-            v-model.trim="versionName"
-            :placeholder="$t('ui.studio.save.example')"
-            maxlength="80"
-          />
-        </label>
-        <button @click="saveVersion">{{ $t('ui.studio.version.save') }}</button>
-        <label>
-          {{ $t('ui.studio.version.compare') }}
-          <select v-model="baseline">
-            <option value="">{{ $t('ui.studio.choose') }}</option>
-            <option
-              v-for="v in versions"
-              :key="v.id"
-              :value="v.id"
-            >
-              {{ v.name }} · {{ v.createdAt.slice(0, 10) }}
-            </option>
-          </select>
-        </label>
-        <template v-if="baseline && comparison">
-          <p>
-            {{ $t('ui.studio.rooms') }} {{ comparison.roomsA }} → {{ comparison.roomsB }};
-            {{ $t('ui.studio.furniture') }} {{ comparison.furnitureA }} →
-            {{ comparison.furnitureB }}
-          </p>
-          <p>{{ $t('ui.studio.delta') }} {{ currency(comparison.delta) }}</p>
-        </template>
-        <button
-          :disabled="!baseline"
-          @click="restoreVersion"
-        >
-          {{ $t('ui.studio.version.restore') }}
-        </button>
-        <button
-          :disabled="!baseline"
-          @click="deleteVersion"
-        >
-          {{ $t('ui.studio.version.delete') }}
-        </button>
-      </template>
-      <template v-if="tab === 'Work plan'">
-        <WorkPlanPanel />
-      </template>
-      <template v-if="tab === 'Estimate / Export'">
-        <EstimatePanel />
-        <section
-          class="grid gap-2 rounded-lg border border-line bg-sheet p-3"
-          data-testid="contractor-package"
-        >
-          <h3 class="m-0 text-[13px] font-semibold text-ink">{{ $t('ui.package.action') }}</h3>
-          <p class="m-0 text-xs leading-relaxed text-mute">{{ $t('ui.package.help') }}</p>
-          <label class="flex! items-center gap-2 text-ink!">
-            <input
-              v-model="packageProject"
-              type="checkbox"
-              class="size-4! accent-studio-600"
-            />
-            {{ $t('ui.package.project') }}
-          </label>
-          <p class="m-0 text-xs leading-relaxed text-mute">{{ $t('ui.package.labels') }}</p>
           <button
-            :class="btnOutlineClass"
-            :disabled="packaging"
-            @click="exportPackage"
+            v-for="item in tabs"
+            :key="item.id"
+            type="button"
+            role="tab"
+            class="h-7! min-w-0 justify-center border-0! bg-transparent! px-2! text-[12px]! whitespace-nowrap text-mute transition-[flex-grow,background-color] hover:text-ink [&.active]:flex-1 [&.active]:bg-paper! [&.active]:text-ink [&.active]:shadow-sm"
+            :class="['inline-flex items-center gap-1.5', { active: tab === item.id }]"
+            :aria-selected="tab === item.id"
+            :tabindex="tab === item.id ? 0 : -1"
+            :aria-label="$t(item.label)"
+            @click="tab = item.id"
           >
-            {{ $t('ui.package.download') }}
+            <AppIcon
+              :name="item.icon"
+              :size="15"
+            />
+            <span
+              v-if="tab === item.id"
+              class="min-w-0 truncate"
+            >
+              {{ $t(item.label) }}
+            </span>
           </button>
-        </section>
-        <button @click="exportEstimate">{{ $t('ui.estimate.export.csv') }}</button>
-        <button @click="exportReport">{{ $t('ui.estimate.export.html') }}</button>
-        <button @click="exportProject">{{ $t('ui.estimate.export.json') }}</button>
-        <button @click="export3dHD">{{ tr('ui.editor.export.3d.4k.hd.render') }}</button>
-      </template>
-      <p
-        v-if="message"
-        class="studio-message text-xs text-studio-700"
-        role="status"
-      >
-        {{ message }}
-      </p>
-    </div>
-  </aside>
+        </div>
+        <template v-if="tab === '3D / Materials'">
+          <label>
+            {{ $t('ui.studio.tools') }}
+            <select
+              v-model="tool"
+              @change="emit3d"
+            >
+              <option value="translate">{{ $t('ui.translate.gizmo') }}</option>
+              <option value="rotate">{{ $t('ui.rotate.gizmo') }}</option>
+              <option value="scale">{{ $t('ui.scale.gizmo') }}</option>
+              <option value="off">{{ $t('ui.disable.gizmo') }}</option>
+            </select>
+          </label>
+          <p class="studio-hint m-0 text-xs leading-relaxed text-mute">
+            {{
+              $t(
+                'ui.select.furniture.in.three.d.then.use.the.axis.controls.one.undo.step.is.recorded.when.the.ac',
+              )
+            }}
+          </p>
+          <label>
+            {{ $t('ui.studio.quality') }}
+            <select
+              v-model="quality"
+              @change="emit3d"
+            >
+              <option value="low">{{ $t('ui.power.saving') }}</option>
+              <option value="medium">{{ $t('ui.balanced') }}</option>
+              <option value="high">{{ $t('ui.high.quality') }}</option>
+            </select>
+          </label>
+          <label>
+            {{ $t('ui.studio.lighting') }}
+            <select
+              v-model="lighting"
+              @change="emit3d"
+            >
+              <option value="day">{{ $t('ui.day') }}</option>
+              <option value="evening">{{ $t('ui.evening') }}</option>
+              <option value="night">{{ $t('ui.night') }}</option>
+            </select>
+          </label>
+          <label>
+            {{ $t('ui.studio.wall.color') }}
+            <input
+              type="color"
+              v-model="wallColor"
+              @change="applyProjectFinishes({ wallColor })"
+            />
+          </label>
+          <details>
+            <summary class="cursor-pointer text-xs text-mute">
+              {{ $t('ui.materials.paint.palette') }}
+            </summary>
+            <PaintPalette
+              :model-value="wallColor"
+              @update:model-value="(value) => applyProjectFinishes({ wallColor: value })"
+            />
+          </details>
+          <label>
+            {{ $t('ui.studio.ceiling.color') }}
+            <input
+              type="color"
+              v-model="ceilingColor"
+              @change="applyProjectFinishes({ ceilingColor })"
+            />
+          </label>
+          <label>
+            {{ $t('ui.studio.furniture.color') }}
+            <input
+              type="color"
+              v-model="furnitureColor"
+            />
+          </label>
+          <button @click="applyFurnitureColor">
+            {{ $t('ui.apply.color.to.selected.furniture') }}
+          </button>
+          <label>
+            {{ tr('ui.editor.furniture.frame.wood.color') }}
+            <input
+              type="color"
+              v-model="frameColor"
+            />
+          </label>
+          <button @click="applyFrameColor">
+            {{ tr('ui.editor.apply.frame.color.to.selected') }}
+          </button>
+          <label>
+            {{ $t('ui.studio.floor.finish') }}
+            <select v-model="finish">
+              <option
+                v-for="(m, k) in FINISHES"
+                :key="k"
+                :value="k"
+              >
+                {{ $t(m.i18nKey) }}
+              </option>
+            </select>
+          </label>
+          <button @click="applyFinish">{{ $t('ui.apply.to.selected.room') }}</button>
+          <p class="studio-hint m-0 text-xs leading-relaxed text-mute">
+            {{
+              $t(
+                'ui.select.a.room.in.two.d.or.three.d.first.furniture.can.be.dragged.and.edited.using.gizmo.in.t',
+              )
+            }}
+          </p>
+        </template>
+        <template v-if="tab === 'Plans / Versions'">
+          <PhasePanel />
+          <label>
+            {{ $t('ui.studio.version.name') }}
+            <input
+              v-model.trim="versionName"
+              :placeholder="$t('ui.studio.save.example')"
+              maxlength="80"
+            />
+          </label>
+          <button @click="saveVersion">{{ $t('ui.studio.version.save') }}</button>
+          <label>
+            {{ $t('ui.studio.version.compare') }}
+            <select v-model="baseline">
+              <option value="">{{ $t('ui.studio.choose') }}</option>
+              <option
+                v-for="v in versions"
+                :key="v.id"
+                :value="v.id"
+              >
+                {{ v.name }} · {{ v.createdAt.slice(0, 10) }}
+              </option>
+            </select>
+          </label>
+          <template v-if="baseline && comparison">
+            <p>
+              {{ $t('ui.studio.rooms') }} {{ comparison.roomsA }} → {{ comparison.roomsB }};
+              {{ $t('ui.studio.furniture') }} {{ comparison.furnitureA }} →
+              {{ comparison.furnitureB }}
+            </p>
+            <p>{{ $t('ui.studio.delta') }} {{ currency(comparison.delta) }}</p>
+          </template>
+          <button
+            :disabled="!baseline"
+            @click="restoreVersion"
+          >
+            {{ $t('ui.studio.version.restore') }}
+          </button>
+          <button
+            :disabled="!baseline"
+            @click="deleteVersion"
+          >
+            {{ $t('ui.studio.version.delete') }}
+          </button>
+        </template>
+        <template v-if="tab === 'Work plan'">
+          <WorkPlanPanel />
+        </template>
+        <template v-if="tab === 'Estimate / Export'">
+          <EstimatePanel />
+          <section
+            class="grid gap-2 rounded-lg border border-line bg-sheet p-3"
+            data-testid="contractor-package"
+          >
+            <h3 class="m-0 text-[13px] font-semibold text-ink">{{ $t('ui.package.action') }}</h3>
+            <p class="m-0 text-xs leading-relaxed text-mute">{{ $t('ui.package.help') }}</p>
+            <label class="flex! items-center gap-2 text-ink!">
+              <input
+                v-model="packageProject"
+                type="checkbox"
+                class="size-4! accent-studio-600"
+              />
+              {{ $t('ui.package.project') }}
+            </label>
+            <p class="m-0 text-xs leading-relaxed text-mute">{{ $t('ui.package.labels') }}</p>
+            <button
+              :class="btnOutlineClass"
+              :disabled="packaging"
+              @click="exportPackage"
+            >
+              {{ $t('ui.package.download') }}
+            </button>
+          </section>
+          <button @click="exportEstimate">{{ $t('ui.estimate.export.csv') }}</button>
+          <button @click="exportReport">{{ $t('ui.estimate.export.html') }}</button>
+          <button @click="exportProject">{{ $t('ui.estimate.export.json') }}</button>
+          <button @click="export3dHD">{{ tr('ui.editor.export.3d.4k.hd.render') }}</button>
+        </template>
+        <p
+          v-if="message"
+          class="studio-message text-xs text-studio-700"
+          role="status"
+        >
+          {{ message }}
+        </p>
+      </div>
+    </aside>
+  </Teleport>
 </template>
 <script setup>
 import { sunStudy } from '../stores/sunStudy.js';
 import AppIcon from './AppIcon.vue';
-import { btnOutlineClass } from './ui.js';
+import { btnOutlineClass, layer } from './ui.js';
+import { claimSurface, sidebarState } from '../stores/sidebarState.js';
 import PaintPalette from './PaintPalette.vue';
 import { defaultFinishes } from '../materials/projectFinishes.js';
 import { getEditorHost } from '../services/editorHost.js';
@@ -248,7 +280,7 @@ import { quoteRowName } from '../services/quoteLabels.js';
 import EstimatePanel from './EstimatePanel.vue';
 import PhasePanel from './PhasePanel.vue';
 import WorkPlanPanel from './WorkPlanPanel.vue';
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
+import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { authorizeExport } from '../services/exportAccess.js';
 import {
   FINISHES,
@@ -262,6 +294,29 @@ import { createDesignVersions } from '../services/designVersions.js';
 import { formatCurrency } from '../i18n/currency.js';
 import { localeState, t } from '../i18n/index.js';
 let editor = null;
+const tabs = [
+  { id: '3D / Materials', icon: 'box', label: 'ui.studio.materials' },
+  { id: 'Plans / Versions', icon: 'clock', label: 'ui.studio.versions' },
+  { id: 'Estimate / Export', icon: 'package', label: 'ui.studio.export' },
+  { id: 'Work plan', icon: 'list', label: 'ui.studio.workplan' },
+];
+function tabKeydown(event) {
+  const index = tabs.findIndex((item) => item.id === tab.value);
+  const next = {
+    ArrowRight: index + 1,
+    ArrowLeft: index - 1,
+    Home: 0,
+    End: tabs.length - 1,
+  }[event.key];
+  if (next === undefined) return;
+  const list = event.currentTarget;
+  event.preventDefault();
+  event.stopPropagation();
+  const rtl = document.documentElement.dir === 'rtl' && event.key.startsWith('Arrow');
+  const target = rtl ? index - (next - index) : next;
+  tab.value = tabs[(target + tabs.length) % tabs.length].id;
+  nextTick(() => list.querySelector('[aria-selected="true"]')?.focus());
+}
 const expanded = ref(false),
   tab = ref('3D / Materials'),
   tool = ref('translate'),
@@ -303,6 +358,13 @@ onMounted(async () => {
   window.addEventListener('floorplan:project-change', update);
   window.addEventListener('floorcery:contractor-package', showPackage);
 });
+watch(expanded, (open) => open && claimSurface('studio'));
+watch(
+  () => sidebarState.surface,
+  (surface) => {
+    if (surface && surface !== 'studio') expanded.value = false;
+  },
+);
 onUnmounted(() => {
   window.removeEventListener('floorplan:project-change', update);
   window.removeEventListener('floorcery:contractor-package', showPackage);
