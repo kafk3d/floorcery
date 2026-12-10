@@ -25,6 +25,7 @@ import { projectSchema, validateProject } from '../services/projectValidation.js
 import { collectInsights, summarizeInsights } from '../insights/insightEngine.js';
 import { roomUses } from '../insights/roomUses.js';
 import { captureBaseline } from '../architecture/core/phases.js';
+import { mountServicePoint } from '../furniture/models/serviceTypes.js';
 import { createWorkPlan, workPlanSettingsSchema } from '../estimates/workPlan.js';
 
 const id = z
@@ -289,16 +290,35 @@ export function proposalFootprint(project, operations) {
       if (operation.type === 'addOpening') return furniture(operation.opening.id);
       if (['updateRoom', 'removeRoom'].includes(operation.type)) return room(operation.id);
       if (operation.type === 'addRoom') return room(operation.room.id);
-      if (['updateWall', 'removeWall'].includes(operation.type)) return wall(operation.id);
+      if (['updateWall', 'removeWall'].includes(operation.type))
+        return [
+          wall(operation.id),
+          project.furniture?.filter((item) => item.wallId === operation.id),
+        ];
       if (operation.type === 'addWall') return wall(operation.wall.id);
-      if (['setFloorPlan', 'updateArchitecture'].includes(operation.type))
+      const openings = project.furniture?.filter((item) => /^(door|window)/.test(item.type || ''));
+      if (operation.type === 'setFloorPlan')
+        return [
+          project.architecture ?? null,
+          project.rooms ?? null,
+          project.measures ?? null,
+          project.demolished ?? null,
+          operation.preserveFurniture === false ? (project.furniture ?? null) : openings,
+        ];
+      if (operation.type === 'updateArchitecture')
         return [project.architecture ?? null, project.furniture?.filter((item) => item.wallId)];
       if (operation.type === 'setMeasurements') return project.measures ?? null;
       if (operation.type === 'setProjectFinishes') return project.finishes ?? null;
       if (operation.type === 'setEstimateSettings') return project.estimateSettings ?? null;
       if (operation.type === 'setDismissedInsights') return project.insights ?? null;
-      if (['captureBaseline', 'clearBaseline'].includes(operation.type))
-        return project.baseline ?? null;
+      if (operation.type === 'captureBaseline')
+        return [
+          project.baseline ?? null,
+          project.architecture ?? null,
+          project.demolished ?? null,
+          project.furniture?.filter((item) => /^(door|window)/.test(item.type || '')),
+        ];
+      if (operation.type === 'clearBaseline') return project.baseline ?? null;
       if (operation.type === 'updateWorkPlan') return project.workPlan ?? null;
       return null;
     }),
@@ -366,6 +386,10 @@ export function prepareBatch(input, project, catalog, materials) {
         rot: operation.rot,
         color: operation.color || item.color,
       });
+      mountServicePoint(
+        next.furniture.at(-1),
+        projectCeilingHeight(next.architecture, next.demolished),
+      );
       created.push(objectId);
     } else if (operation.type === 'updateRoom') {
       if (!Object.hasOwn(next.rooms, operation.id))
@@ -431,6 +455,7 @@ export function createEditorApi({
     });
   const requests = new Map();
   const proposals = [];
+  const proposalRequests = new Set();
   let lastAgentRevision = null;
   const proposalStatus = (proposal) =>
     proposal.status === 'pending' &&
@@ -439,7 +464,7 @@ export function createEditorApi({
       ? 'stale'
       : proposal.status;
   const viewProposal = (proposal) => {
-    const { signature, footprint, ...value } = proposal;
+    const { signature, footprint, review, reviewing, ...value } = proposal;
     return { ...plain(value), status: proposalStatus(proposal) };
   };
   const publishProposals = () => onProposalsChange(proposals.map(viewProposal));
@@ -453,8 +478,13 @@ export function createEditorApi({
         { revision: getRevision() },
       );
   }
-  function commitAgent(command, kind, prepare) {
+  function commitAgent(command, kind, prepare, { agent = true, proposal = false } = {}) {
     const signature = JSON.stringify({ kind, ...command });
+    if (!proposal && proposalRequests.has(command.requestId))
+      throw new EditorApiError(
+        'REQUEST_ID_REUSED',
+        'This requestId belongs to a proposal. Use a new requestId.',
+      );
     const existing = requests.get(command.requestId);
     if (existing) {
       if (existing.signature !== signature)
@@ -466,7 +496,7 @@ export function createEditorApi({
     const changed =
         JSON.stringify(next) !== JSON.stringify(getState()) && transact(next, command.label),
       revision = getRevision();
-    if (changed) lastAgentRevision = revision;
+    if (changed) lastAgentRevision = agent ? revision : null;
     const result = Promise.resolve()
       .then(() => (changed ? flush() : undefined))
       .then(
@@ -540,10 +570,13 @@ export function createEditorApi({
       return { revision: getRevision(), ...createWorkPlan(getState(), { catalog: getCatalog() }) };
     },
     get_project_schema: getProjectSchema,
-    apply_batch(input) {
+    apply_batch(input, meta = {}) {
       const batch = batchSchema.parse(input);
-      return commitAgent(batch, 'batch', () =>
-        prepareBatch(batch, getState(), getCatalog(), materials),
+      return commitAgent(
+        batch,
+        'batch',
+        () => prepareBatch(batch, getState(), getCatalog(), materials),
+        { agent: meta.origin !== 'user' },
       );
     },
     set_floor_plan(input) {
@@ -584,7 +617,7 @@ export function createEditorApi({
           );
         return viewProposal(existing);
       }
-      if (requests.has(batch.requestId))
+      if (requests.has(batch.requestId) || proposalRequests.has(batch.requestId))
         throw new EditorApiError(
           'REQUEST_ID_REUSED',
           'Use a new requestId for a different proposal.',
@@ -607,6 +640,7 @@ export function createEditorApi({
         label: batch.label,
         rationale,
         author: author || null,
+        ...(typeof meta.review === 'function' ? { review: meta.review } : {}),
         operations: batch.operations,
         baseRevision: batch.expectedRevision,
         footprint: proposalFootprint(getState(), batch.operations),
@@ -615,9 +649,18 @@ export function createEditorApi({
         signature,
       };
       proposals.push(proposal);
+      proposalRequests.add(proposal.requestId);
       const closed = proposals.filter((value) => proposalStatus(value) !== 'pending');
       for (const value of closed.slice(0, Math.max(0, proposals.length - 20)))
         proposals.splice(proposals.indexOf(value), 1);
+      publishProposals();
+      return viewProposal(proposal);
+    },
+    withdraw_proposal(input) {
+      const { id: proposalId } = z.object({ id }).strict().parse(input);
+      const proposal = proposals.find((value) => value.id === proposalId);
+      if (!proposal || proposal.status !== 'pending') return null;
+      proposal.status = 'withdrawn';
       publishProposals();
       return viewProposal(proposal);
     },
@@ -631,10 +674,34 @@ export function createEditorApi({
       }
       if (proposal.status !== 'pending')
         throw new EditorApiError('PROPOSAL_CLOSED', `This proposal is already ${proposal.status}.`);
+      if (proposal.reviewing)
+        throw new EditorApiError('BUSY', 'This proposal is already being reviewed.');
       if (decision === 'reject') {
+        if (proposal.review) {
+          proposal.reviewing = true;
+          try {
+            await proposal.review('reject');
+          } finally {
+            proposal.reviewing = false;
+          }
+        }
         proposal.status = 'rejected';
         publishProposals();
         return viewProposal(proposal);
+      }
+      if (proposal.review) {
+        if (isBusy())
+          throw new EditorApiError('BUSY', 'Finish the current interaction before approving.');
+        proposal.reviewing = true;
+        try {
+          const result = await proposal.review('approve');
+          proposal.status = 'approved';
+          proposal.resultRevision = result?.revision ?? null;
+          publishProposals();
+          return { ...viewProposal(proposal), ...result };
+        } finally {
+          proposal.reviewing = false;
+        }
       }
       const batch = batchSchema.parse({
         requestId: proposal.requestId,
@@ -642,8 +709,11 @@ export function createEditorApi({
         label: proposal.label,
         operations: proposal.operations,
       });
-      const result = await commitAgent(batch, 'batch', () =>
-        prepareBatch(batch, getState(), getCatalog(), materials),
+      const result = await commitAgent(
+        batch,
+        'batch',
+        () => prepareBatch(batch, getState(), getCatalog(), materials),
+        { proposal: true },
       );
       proposal.status = 'approved';
       proposal.resultRevision = result.revision;

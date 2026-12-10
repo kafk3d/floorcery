@@ -1,5 +1,6 @@
 import { buildEverydayFurniture } from './everydayFurniture.js';
 import { buildLeisureFurniture } from './leisureFurniture.js';
+import { buildServicesFurniture } from './servicesFurniture.js';
 import * as THREE from 'three';
 import { expandedTypes } from './expandedTypes.js';
 import { fitFurnitureModel } from './fitModel.js';
@@ -10,6 +11,8 @@ export function buildExpandedFurniture(f) {
   if (everyday) return everyday;
   const leisure = buildLeisureFurniture(f);
   if (leisure) return leisure;
+  const service = buildServicesFurniture(f);
+  if (service) return service;
   const g = new THREE.Group(),
     w = f.w / 1000,
     d = f.d / 1000,

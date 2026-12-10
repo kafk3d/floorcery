@@ -48,6 +48,8 @@ export const leisureTypes = Object.freeze([
   'arcade',
 ]);
 
+export { serviceTypes } from './serviceTypes.js';
+import { serviceTypes } from './serviceTypes.js';
 export const expandedTypes = Object.freeze([
   'freezer',
   'chestfreezer',
@@ -66,4 +68,5 @@ export const expandedTypes = Object.freeze([
   'bathscreen',
   ...leisureTypes,
   ...everydayTypes,
+  ...serviceTypes,
 ]);

@@ -35,14 +35,12 @@ const centre = (polygon) => ({
   y: polygon.reduce((sum, point) => sum + point.y, 0) / polygon.length,
 });
 function touches(opening, polygon) {
-  const point = centre(opening.polygon);
-  if (pointInPolygon(point, polygon)) return true;
   const depth = Math.min(
     ...opening.polygon.map((p, index) =>
       length(p, opening.polygon[(index + 1) % opening.polygon.length]),
     ),
   );
-  return edgeDistance([point], polygon) <= depth / 2 + 30;
+  return edgeDistance([centre(opening.polygon)], polygon) <= depth / 2 + 30;
 }
 const below = (opening, limit) =>
   opening.width * Math.max(0, Math.min(opening.sill + opening.height, limit) - opening.sill);

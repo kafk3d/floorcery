@@ -94,3 +94,32 @@ test('suggestions apply undoable fixes, keep dismissals and let the user review 
     await client.close();
   }
 });
+
+test('the suggestions panel never scrolls sideways, even with long words and labels', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => localStorage.setItem('floorplan:locale', 'de'));
+  await page.goto('/');
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
+  await page.evaluate(async () => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    host.proposeBatch(
+      {
+        requestId: 'long-proposal',
+        expectedRevision: host.getRevision(),
+        label: 'Rearrange the living room for a better conversation area and storage',
+        rationale: `Badezimmerrenovierungsvorschlagsübersicht https://example.com/${'a'.repeat(120)}`,
+        operations: [{ type: 'updateRoom', id: 'living', patch: { name: 'Wohnzimmer' } }],
+      },
+      { author: 'A connected agent with a very long registered client name' },
+    );
+  });
+  await page.locator('#insightsToggle').click();
+  await expect(page.getByTestId('insight-proposal')).toBeVisible();
+  const widths = await page.evaluate(() => {
+    const body = document.querySelector('#insightsPanel > div');
+    return [body.scrollWidth, body.clientWidth];
+  });
+  expect(widths[0]).toBeLessThanOrEqual(widths[1]);
+});

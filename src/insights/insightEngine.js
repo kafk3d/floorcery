@@ -5,6 +5,7 @@ import { kitchenRules } from './rules/kitchen.js';
 import { bathroomRules } from './rules/bathroom.js';
 import { bedroomRules } from './rules/bedroom.js';
 import { estimateRules } from './rules/estimate.js';
+import { servicesRules } from './rules/services.js';
 
 export const insightRules = [
   layoutRules,
@@ -12,6 +13,7 @@ export const insightRules = [
   kitchenRules,
   bathroomRules,
   bedroomRules,
+  servicesRules,
   estimateRules,
 ];
 const severityOrder = { warning: 0, advice: 1, info: 2 };

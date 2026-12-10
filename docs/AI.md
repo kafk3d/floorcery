@@ -14,6 +14,6 @@ Use any MCP client with the local server: Claude Code, Codex, Cursor, VS Code, o
 
 ## Hosts
 
-Trusted application code reaches the same contracts through `getEditorHost()`: `getInsights`, `proposeBatch(input, { author })` and `reviewProposal`. The `author` label is set only by host code; MCP agents cannot set it or approve proposals. A host may replace `src/components/InsightsAssistant.vue`, the slot at the top of the Suggestions panel, with its own assistant interface at build time. In this repository the slot only points users to the agent guide.
+Trusted application code reaches the same contracts through `getEditorHost()`: `getInsights`, `proposeBatch(input, { author, review })`, `reviewProposal` and `withdrawProposal`. A `review(decision)` handler lets a host apply or reject a proposal outside the browser, for example in a server transaction, instead of committing it locally. The `author` label is set only by host code; MCP agents cannot set it or approve proposals. A host may replace `src/components/InsightsAssistant.vue`, the slot at the top of the Suggestions panel, with its own assistant interface at build time. In this repository the slot only points users to the agent guide.
 
 The hosted service at floorcery.app keeps its assistant, model configuration, quotas and credentials in its private platform and uses only these public contracts. Nothing in this repository calls a model provider.

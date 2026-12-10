@@ -220,6 +220,7 @@ export const savedQuoteSchema = z
                   'Carpentry',
                   'Demolition',
                   'Construction',
+                  'Services',
                 ]),
                 netQuantity: quantity,
                 requiredQuantity: quantity,

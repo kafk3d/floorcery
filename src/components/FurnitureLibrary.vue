@@ -20,6 +20,7 @@
       'baby',
       'dumbbell',
       'paw',
+      'plug',
       'sofa',
       'box',
     ]"

@@ -52,9 +52,52 @@ export const architectureSchema = z
   })
   .passthrough();
 const finite = z.number().finite().min(-1000000).max(1000000);
+export const safeIdPattern = /^[^<>"'&`\\]{1,120}$/;
+export const safeColorPattern =
+  /^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(,\s*[\d.]+\s*)?\))$/i;
+const materialPattern = /^[a-zA-Z0-9:_-]{1,120}$/;
+const isColorKey = (key) => key === 'color' || key.endsWith('Color');
+const safeId = z
+  .string()
+  .min(1)
+  .max(120)
+  .regex(safeIdPattern, 'IDs cannot contain markup characters.');
+const numericFields = ['cx', 'cy', 'w', 'd', 'rot', 'h', 'elev'];
+export function sanitizeProjectStrings(project) {
+  if (Array.isArray(project.furniture))
+    project.furniture = project.furniture.filter(
+      (item) =>
+        item &&
+        typeof item === 'object' &&
+        ['cx', 'cy', 'w', 'd'].every((key) => Number.isFinite(Number(item[key]))),
+    );
+  const used = new Set();
+  for (const item of project.furniture || []) {
+    for (const key of numericFields)
+      if (key in item) {
+        const value = Number(item[key]);
+        if (Number.isFinite(value)) item[key] = value;
+        else delete item[key];
+      }
+    let next = String(item.id ?? '');
+    if (!safeIdPattern.test(next)) next = next.replace(/[<>"'&`\\]/g, '_').slice(0, 120) || 'f';
+    let unique = next;
+    for (let index = 2; used.has(unique); index++) unique = `${next.slice(0, 110)}-${index}`;
+    used.add(unique);
+    item.id = unique;
+    for (const [key, value] of Object.entries(item))
+      if (isColorKey(key) && (typeof value !== 'string' || !safeColorPattern.test(value)))
+        delete item[key];
+  }
+  for (const room of Object.values(project.rooms || {}))
+    if (room && typeof room.mat === 'string' && !materialPattern.test(room.mat)) room.mat = 'wood';
+  for (const measure of project.measures || [])
+    if (measure && 'label' in measure && !Number.isFinite(measure.label)) delete measure.label;
+  return project;
+}
 const furniture = z
   .object({
-    id: z.string().min(1).max(120),
+    id: safeId,
     type: z.string().min(1).max(80),
     name: z.string().max(200).optional(),
     cx: finite,
@@ -66,7 +109,12 @@ const furniture = z
     catalogVersion: z.number().int().positive().optional(),
     representationId: identifier.optional(),
   })
-  .passthrough();
+  .passthrough()
+  .superRefine((item, context) => {
+    for (const [key, value] of Object.entries(item))
+      if (isColorKey(key) && (typeof value !== 'string' || !safeColorPattern.test(value)))
+        context.addIssue({ code: 'custom', path: [key], message: 'Colors must be CSS colors.' });
+  });
 export const siteSchema = z
   .object({
     latitude: z.number().finite().min(-90).max(90),
@@ -90,14 +138,23 @@ export const siteSchema = z
 export const projectSchema = z
   .object({
     furniture: z.array(furniture).max(10000),
+    layoutType: z
+      .string()
+      .regex(/^[a-zA-Z0-9_-]{1,40}$/)
+      .optional(),
     rooms: z.record(
-      z.string().max(120),
-      z.object({ name: z.string().max(200).optional() }).passthrough(),
+      z.string().max(120).regex(safeIdPattern),
+      z
+        .object({
+          name: z.string().max(200).optional(),
+          mat: z.string().regex(materialPattern).optional(),
+        })
+        .passthrough(),
     ),
     architecture: architectureSchema.optional(),
     demolished: z.array(z.string().max(120)).max(10000).optional(),
     measures: z
-      .array(z.object({ a: point, b: point }).passthrough())
+      .array(z.object({ a: point, b: point, label: z.number().finite().optional() }).passthrough())
       .max(2000)
       .optional(),
     site: siteSchema.optional(),

@@ -1,5 +1,6 @@
 import { everydayPlanSymbol } from './everydaySymbols.js';
 import { leisurePlanSymbol } from './leisureSymbols.js';
+import { servicesPlanSymbol } from './servicesSymbols.js';
 import { catalog } from '../../services/catalogIndex.js';
 import { expandedTypes } from './expandedTypes.js';
 export function expandedPlanSymbol(type, w, d, color, handDrawn = false) {
@@ -8,6 +9,8 @@ export function expandedPlanSymbol(type, w, d, color, handDrawn = false) {
   if (everyday) return everyday;
   const leisure = leisurePlanSymbol(type, w, d, color, handDrawn);
   if (leisure) return leisure;
+  const service = servicesPlanSymbol(type, w, d);
+  if (service) return service;
   const x = -w / 2,
     y = -d / 2,
     stroke = Math.max(5, Math.min(w, d) * 0.012),

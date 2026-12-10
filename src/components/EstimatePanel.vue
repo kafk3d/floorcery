@@ -125,7 +125,7 @@
         />
       </label>
       <div
-        v-if="row.materialId"
+        v-if="row.quantityUnit !== 'item'"
         class="grid grid-cols-2 gap-2"
       >
         <label>
@@ -134,7 +134,7 @@
             v-model="unit"
             :aria-label="$t('ui.quote.unit')"
           >
-            <option value="m2">m²</option>
+            <option :value="row.quantityUnit">{{ row.quantityUnit === 'm2' ? 'm²' : 'm' }}</option>
             <option value="pack">{{ $t('ui.quote.pack') }}</option>
           </select>
         </label>
@@ -241,7 +241,9 @@ function loadRate() {
     row.value?.unitPriceMinor != null
       ? minorToDecimal(row.value.unitPriceMinor, quote.value.currency)
       : '';
-  unit.value = rate?.unit || row.value?.quantityUnit || 'item';
+  const own = row.value?.quantityUnit || 'item';
+  unit.value =
+    rate && (rate.unit === own || (own !== 'item' && rate.unit === 'pack')) ? rate.unit : own;
   coverage.value = rate?.coveragePerPack || '';
 }
 watch(

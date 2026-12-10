@@ -46,7 +46,7 @@
           </header>
           <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
             <label
-              v-if="source?.phase"
+              v-if="source?.phase || source?.services"
               class="flex flex-col gap-1.5 text-[12px] text-mute"
             >
               {{ t('ui.print.phase') }}
@@ -57,8 +57,16 @@
                 data-testid="print-phase"
               >
                 <option value="proposed">{{ t('ui.print.phase.proposed') }}</option>
-                <option value="demolition">{{ t('ui.print.phase.demolition') }}</option>
-                <option value="construction">{{ t('ui.print.phase.construction') }}</option>
+                <template v-if="source?.phase">
+                  <option value="demolition">{{ t('ui.print.phase.demolition') }}</option>
+                  <option value="construction">{{ t('ui.print.phase.construction') }}</option>
+                </template>
+                <option
+                  v-if="source?.services"
+                  value="services"
+                >
+                  {{ t('ui.print.phase.services') }}
+                </option>
               </select>
             </label>
             <div class="grid grid-cols-2 gap-3">
@@ -255,6 +263,9 @@ const labels = computed(() => {
     construction: t('ui.print.phase.construction'),
     legendRemove: t('ui.print.legend.remove'),
     legendNew: t('ui.print.legend.new'),
+    services: t('ui.print.phase.services'),
+    servicesSchedule: t('ui.print.services.schedule'),
+    servicesTotal: t('ui.print.services.total'),
   };
 });
 const sheet = computed(() => {
@@ -274,7 +285,11 @@ async function show() {
   source.value = printSource();
   options.title = source.value.title || '';
   options.subtitle = source.value.site?.label || '';
-  if (!source.value.phase) options.phase = 'proposed';
+  if (
+    (['demolition', 'construction'].includes(options.phase) && !source.value.phase) ||
+    (options.phase === 'services' && !source.value.services)
+  )
+    options.phase = 'proposed';
   open.value = true;
 }
 function close() {

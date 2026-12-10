@@ -34,6 +34,7 @@ export const baselineSchema = z
             y: coordinate,
             width: z.number().finite().min(1).max(100000),
             height: z.number().finite().min(1).max(10000),
+            sill: z.number().finite().min(0).max(10000).optional(),
             polygon: z.array(point).min(3).max(12),
           })
           .strict(),
@@ -64,6 +65,7 @@ function openingsOf(project) {
       y: round(polygon.reduce((sum, p) => sum + p.y, 0) / polygon.length),
       width: round(opening.width),
       height: round(opening.height),
+      sill: round(opening.sill || 0),
       polygon,
     };
   });
@@ -80,24 +82,45 @@ export function captureBaseline(project, { label = 'Existing condition', now = n
 }
 const near = (a, b, tolerance) => Math.hypot(a.x - b.x, a.y - b.y) <= tolerance;
 const sameWall = (a, b) =>
+  a.type === b.type &&
   Math.abs(a.thickness - b.thickness) <= 25 &&
+  Math.abs(a.height - b.height) <= 25 &&
   ((near(a.start, b.start, 25) && near(a.end, b.end, 25)) ||
     (near(a.start, b.end, 25) && near(a.end, b.start, 25)));
 const sameOpening = (a, b) =>
-  a.kind === b.kind && near(a, b, 60) && Math.abs(a.width - b.width) <= 60;
+  a.kind === b.kind &&
+  near(a, b, 60) &&
+  Math.abs(a.width - b.width) <= 60 &&
+  Math.abs(a.height - b.height) <= 60 &&
+  Math.abs((a.sill ?? 0) - (b.sill ?? 0)) <= 60;
 const span = (wall) => Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y);
-const unmatched = (items, others, match) =>
-  items.filter((item) => !others.some((other) => match(item, other)));
+function pairUp(before, after, match) {
+  const used = new Set(),
+    kept = [];
+  for (const item of before) {
+    const index = after.findIndex((other, position) => !used.has(position) && match(item, other));
+    if (index >= 0) {
+      used.add(index);
+      kept.push(item);
+    }
+  }
+  return {
+    removed: before.filter((item) => !kept.includes(item)),
+    added: after.filter((_, position) => !used.has(position)),
+  };
+}
 const fixed = (value) => Math.round(value * 1000) / 1000;
 export function phaseChanges(project) {
   if (!project.baseline) return null;
   const baseline = baselineSchema.parse(project.baseline);
   const current = activeWalls(project),
     openings = openingsOf(project);
-  const removedWalls = unmatched(baseline.walls, current, sameWall),
-    newWalls = unmatched(current, baseline.walls, sameWall),
-    removedOpenings = unmatched(baseline.openings, openings, sameOpening),
-    newOpenings = unmatched(openings, baseline.openings, sameOpening);
+  const walls = pairUp(baseline.walls, current, sameWall),
+    doors = pairUp(baseline.openings, openings, sameOpening);
+  const removedWalls = walls.removed,
+    newWalls = walls.added,
+    removedOpenings = doors.removed,
+    newOpenings = doors.added;
   const sum = (walls, value) => fixed(walls.reduce((total, wall) => total + value(wall), 0));
   return {
     baseline: { label: baseline.label, capturedAt: baseline.capturedAt },

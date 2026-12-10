@@ -1,4 +1,5 @@
 import { isWindow, isStandardWindow, windowSpec } from '../architecture/core/windowSpec.js';
+import { serviceMounting } from '../furniture/models/serviceTypes.js';
 
 export const heightDefaults = {
   patiodiningset: 900,
@@ -86,8 +87,10 @@ export const heightDefaults = {
   ovencol: 2100,
   accesspanel: 400,
   pipe: 2800,
+  ...Object.fromEntries(Object.entries(serviceMounting).map(([type, value]) => [type, value.h])),
 };
 const minimumHeights = {
+  ...Object.fromEntries(Object.keys(serviceMounting).map((type) => [type, 5])),
   yogamat: 5,
   desk: 200,
   table: 200,
@@ -154,7 +157,8 @@ export function furniturePropertyFields(f, { ceilingHeight = 2800 } = {}) {
       'cooktop',
       'extractor',
       'bathscreen',
-    ].includes(f.type)
+    ].includes(f.type) ||
+    Object.hasOwn(serviceMounting, f.type)
   )
     fields.push(
       field(
@@ -164,19 +168,23 @@ export function furniturePropertyFields(f, { ceilingHeight = 2800 } = {}) {
         f.elev ??
           (bundledMesh
             ? 0
-            : f.type === 'radiator'
-              ? 150
-              : f.type === 'accesspanel'
-                ? 300
-                : ['uppercabinet', 'extractor'].includes(f.type)
-                  ? 1400
-                  : ['microwave', 'cooktop'].includes(f.type)
-                    ? 860
-                    : f.type === 'oven'
-                      ? 100
-                      : f.type === 'bathscreen'
-                        ? 0
-                        : 200),
+            : Object.hasOwn(serviceMounting, f.type)
+              ? serviceMounting[f.type].ceiling
+                ? Math.max(0, ceilingHeight - serviceMounting[f.type].h)
+                : serviceMounting[f.type].elev
+              : f.type === 'radiator'
+                ? 150
+                : f.type === 'accesspanel'
+                  ? 300
+                  : ['uppercabinet', 'extractor'].includes(f.type)
+                    ? 1400
+                    : ['microwave', 'cooktop'].includes(f.type)
+                      ? 860
+                      : f.type === 'oven'
+                        ? 100
+                        : f.type === 'bathscreen'
+                          ? 0
+                          : 200),
       ),
     );
   if (f.type === 'pipe')

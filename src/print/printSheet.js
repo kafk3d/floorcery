@@ -177,6 +177,7 @@ export function buildPrintSheet(source, options) {
   const phase =
     source.phase && ['demolition', 'construction'].includes(options.phase) ? options.phase : null;
   const demolition = phase === 'demolition';
+  const services = options.phase === 'services' && source.services ? source.services : null;
   const planClass = [
     'fc-plan',
     !options.furniture && 'no-furniture',
@@ -188,10 +189,12 @@ export function buildPrintSheet(source, options) {
     ['rooms', source.layers.rooms],
     ['walls', demolition ? '' : source.layers.walls],
     ['open', demolition ? '' : openings],
-    ['phase', phase ? source.phase[phase] : ''],
+    ['phase', phase ? source.phase[phase] : services ? services.markup : ''],
     [
       'furn',
-      !demolition && (options.furniture || source.layers.furniture) ? source.layers.furniture : '',
+      !demolition && !services && (options.furniture || source.layers.furniture)
+        ? source.layers.furniture
+        : '',
     ],
     ['labels', options.roomLabels ? source.layers.labels : ''],
     ['marks', demolition ? '' : marks.join('')],
@@ -205,7 +208,7 @@ export function buildPrintSheet(source, options) {
   const fields = [
     [labels.project, options.title || '—', true],
     [labels.location, options.subtitle || '—'],
-    ...(phase ? [[labels.drawing, labels[phase]]] : []),
+    ...(phase || services ? [[labels.drawing, labels[phase || 'services']]] : []),
     [labels.scale, `1:${scale}`],
     [labels.sheet, `${options.paper} ${labels[sheet.orientation] || ''}`.trim()],
     [labels.date, options.date],
@@ -239,9 +242,11 @@ export function buildPrintSheet(source, options) {
         cursor,
         panel.width - pad * 2,
         panel.y + panel.height - blockHeight - cursor - pad,
-        source.rooms,
-        source.total,
-        labels,
+        services ? services.schedule : source.rooms,
+        services ? services.total : source.total,
+        services
+          ? { ...labels, schedule: labels.servicesSchedule, area: labels.servicesTotal }
+          : labels,
       );
     side = `<line x1="${panel.x}" y1="${panel.y}" x2="${panel.x}" y2="${panel.y + panel.height}" stroke="#111" stroke-width="0.35"/>${side}`;
   } else {
@@ -265,9 +270,11 @@ export function buildPrintSheet(source, options) {
         panel.y + 18,
         leftWidth,
         panel.height - 20,
-        source.rooms,
-        source.total,
-        labels,
+        services ? services.schedule : source.rooms,
+        services ? services.total : source.total,
+        services
+          ? { ...labels, schedule: labels.servicesSchedule, area: labels.servicesTotal }
+          : labels,
       );
     side = `<line x1="${panel.x}" y1="${panel.y}" x2="${panel.x + panel.width}" y2="${panel.y}" stroke="#111" stroke-width="0.35"/>${side}`;
   }

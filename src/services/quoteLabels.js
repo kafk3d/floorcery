@@ -2,6 +2,7 @@ import { catalogLabelKey } from './catalogIndex.js';
 import { LIB, MATS } from '../data/catalog.js';
 export function quoteRowName(row, translate) {
   if (row.scopeKey) return translate(`ui.quote.row.${row.scopeKey.replace('-', '.')}`);
+  if (row.labelKey) return translate(row.labelKey);
   if (row.materialId && Object.hasOwn(MATS, row.materialId))
     return translate(`ui.materials.floor.${row.materialId}`);
   for (let ci = 0; ci < LIB.length; ci++) {

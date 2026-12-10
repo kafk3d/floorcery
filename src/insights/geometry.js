@@ -71,23 +71,68 @@ export function activeWallPolygons(project) {
     .filter((wall) => wall.polygon.length >= 3);
 }
 export function doorSwings(project, segments = 8) {
-  return (project.architecture?.doors || []).flatMap((door, index) => {
-    const [hx, hy] = door.h || [],
-      [cx, cy] = door.c || [],
-      [ox, oy] = door.o || [],
-      radius = Number(door.len);
-    if (![hx, hy, cx, cy, ox, oy, radius].every(Number.isFinite) || radius <= 0) return [];
-    const from = Math.atan2(cy, cx);
-    let sweep = Math.atan2(oy, ox) - from;
-    while (sweep > Math.PI) sweep -= 2 * Math.PI;
-    while (sweep < -Math.PI) sweep += 2 * Math.PI;
-    const polygon = [{ x: hx, y: hy }];
-    for (let i = 0; i <= segments; i++) {
-      const angle = from + (sweep * i) / segments;
-      polygon.push({ x: hx + Math.cos(angle) * radius, y: hy + Math.sin(angle) * radius });
-    }
-    return [{ id: `door${index}`, name: door.name || 'Door', polygon }];
-  });
+  return (project.architecture?.doors || [])
+    .flatMap((door, index) => {
+      const [hx, hy] = door.h || [],
+        [cx, cy] = door.c || [],
+        [ox, oy] = door.o || [],
+        radius = Number(door.len);
+      if (![hx, hy, cx, cy, ox, oy, radius].every(Number.isFinite) || radius <= 0) return [];
+      const from = Math.atan2(cy, cx);
+      let sweep = Math.atan2(oy, ox) - from;
+      while (sweep > Math.PI) sweep -= 2 * Math.PI;
+      while (sweep < -Math.PI) sweep += 2 * Math.PI;
+      const polygon = [{ x: hx, y: hy }];
+      for (let i = 0; i <= segments; i++) {
+        const angle = from + (sweep * i) / segments;
+        polygon.push({ x: hx + Math.cos(angle) * radius, y: hy + Math.sin(angle) * radius });
+      }
+      return [{ id: `door${index}`, name: door.name || 'Door', polygon }];
+    })
+    .concat(furnitureDoorSwings(project, segments));
+}
+function sector(hinge, closed, open, radius, segments) {
+  const from = Math.atan2(closed.y, closed.x);
+  let sweep = Math.atan2(open.y, open.x) - from;
+  while (sweep > Math.PI) sweep -= 2 * Math.PI;
+  while (sweep < -Math.PI) sweep += 2 * Math.PI;
+  const polygon = [hinge];
+  for (let i = 0; i <= segments; i++) {
+    const angle = from + (sweep * i) / segments;
+    polygon.push({ x: hinge.x + Math.cos(angle) * radius, y: hinge.y + Math.sin(angle) * radius });
+  }
+  return polygon;
+}
+const hingedDoors = new Set(['door', 'dooropen', 'doorentry', 'doordouble']);
+export function furnitureDoorSwings(project, segments = 8) {
+  return (project.furniture || [])
+    .filter(
+      (item) =>
+        hingedDoors.has(item.type) &&
+        Number.isFinite(item.cx) &&
+        Number.isFinite(item.cy) &&
+        item.w > 0,
+    )
+    .flatMap((item) => {
+      const at = localFrame(item),
+        angle = ((Number(item.rot) || 0) * Math.PI) / 180,
+        along = { x: Math.cos(angle), y: Math.sin(angle) },
+        front = { x: Math.sin(angle), y: -Math.cos(angle) },
+        name = item.name || 'Door';
+      const hingeY = ['door', 'doordouble'].includes(item.type) ? item.d / 2 : 0;
+      const leaves =
+        item.type === 'doordouble'
+          ? [
+              [at(-item.w / 2, hingeY), along, item.w / 2],
+              [at(item.w / 2, hingeY), { x: -along.x, y: -along.y }, item.w / 2],
+            ]
+          : [[at(-item.w / 2, hingeY), along, item.w]];
+      return leaves.map(([hinge, closed, radius], index) => ({
+        id: `${item.id}:${index}`,
+        name,
+        polygon: sector(hinge, closed, front, radius, segments),
+      }));
+    });
 }
 export function windowPolygons(project) {
   return [

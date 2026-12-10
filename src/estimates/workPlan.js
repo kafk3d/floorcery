@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { renovationScope } from './renovationScope.js';
 import { createProjectQuote } from './quoteEngine.js';
 import { phaseChanges } from '../architecture/core/phases.js';
+import { isServicePoint } from '../furniture/models/serviceTypes.js';
 import { pointInPolygon, projectRooms } from '../insights/geometry.js';
 
 export const workPackageIds = [
@@ -20,6 +20,10 @@ export const workPlanSettingsSchema = z
     startDate: z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .refine((value) => {
+        const date = new Date(`${value}T00:00:00Z`);
+        return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+      }, 'Use a real calendar date.')
       .nullable()
       .optional(),
     excluded: z.array(z.enum(workPackageIds)).max(workPackageIds.length).optional(),
@@ -30,6 +34,7 @@ export const workRates = Object.freeze({
   demolition: 15,
   partitions: 10,
   servicesRoomDays: 1,
+  servicePoints: 12,
   tiling: 8,
   painting: 60,
   flooring: 20,
@@ -82,18 +87,18 @@ export function addWorkingDays(date, days) {
 }
 export function createWorkPlan(project, { catalog = [] } = {}) {
   const settings = workPlanSettingsSchema.parse(project.workPlan || {});
-  const scope = renovationScope(project);
+  const quote = createProjectQuote(project, { catalog, renovation: true });
+  const scope = quote.renovation;
   const changes = phaseChanges(project);
   const geometry = projectRooms(project);
   const rooms = scope.rooms.map((room) => ({
     ...room,
     polygon: geometry.find((value) => value.id === room.id)?.polygon || [],
   }));
-  const quote = createProjectQuote(
-    { ...project, estimateSettings: { ...project.estimateSettings, renovation: true } },
-    { catalog },
+  const points = (project.furniture || []).filter(isServicePoint);
+  const furniture = (project.furniture || []).filter(
+    (item) => !opening(item) && !isServicePoint(item),
   );
-  const furniture = (project.furniture || []).filter((item) => !opening(item));
   const furnitureRooms = rooms
     .filter((room) =>
       furniture.some((item) => pointInPolygon({ x: item.cx, y: item.cy }, room.polygon)),
@@ -122,10 +127,18 @@ export function createWorkPlan(project, { catalog = [] } = {}) {
     },
     {
       id: 'services',
-      quantity: { value: wetRooms.length, unit: 'rooms' },
-      days: wetRooms.length * workRates.servicesRoomDays,
-      rooms: wetRooms.map((room) => room.id),
-      cost: () => false,
+      quantity: points.length
+        ? { value: points.length, unit: 'points' }
+        : { value: wetRooms.length, unit: 'rooms' },
+      days: wetRooms.length * workRates.servicesRoomDays + points.length / workRates.servicePoints,
+      rooms: rooms
+        .filter(
+          (room) =>
+            wetUses.has(room.use) ||
+            points.some((item) => pointInPolygon({ x: item.cx, y: item.cy }, room.polygon)),
+        )
+        .map((room) => room.id),
+      cost: (row) => row.category === 'Services',
     },
     {
       id: 'tiling',

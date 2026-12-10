@@ -5,7 +5,7 @@ import { brandLogoMarkup, brandLogos } from '../data/brandLogos.js';
 import { expandedFloorPatterns } from '../materials/floorPatterns.js';
 import { expandedPlanSymbol, texturedPlanSymbol } from '../furniture/models/expandedSymbols.js';
 import { registerEditorHost } from '../services/editorHost.js';
-import { validateProject } from '../services/projectValidation.js';
+import { sanitizeProjectStrings, validateProject } from '../services/projectValidation.js';
 import {
   catalog,
   describeCatalogItem,
@@ -43,6 +43,7 @@ import {
 import { createEditorApi } from './editorApi.js';
 import { inferRoomUse, roomUses } from '../insights/roomUse.js';
 import { renovationScope } from '../estimates/renovationScope.js';
+import { isServicePoint, mountServicePoint } from '../furniture/models/serviceTypes.js';
 import { phaseChanges, phaseMarkup } from '../architecture/core/phases.js';
 import { registerEditorApi, isManualInteraction } from '../services/agentConnection.js';
 import { refreshModelCatalog } from '../furniture/models/modelStore.js';
@@ -297,6 +298,7 @@ function load() {
   return null;
 }
 function fixState(s) {
+  sanitizeProjectStrings(s);
   const type = LAYOUT_GUIDES[s.layoutType] ? s.layoutType : '3';
   const shouldRefreshDefaultArchitecture = !hasArchitecture(s.architecture);
   if (!shouldRefreshDefaultArchitecture && restoreArchitecture(s.architecture)) {
@@ -2268,7 +2270,7 @@ function renderRooms() {
   let s = '';
   ROOMS.forEach(
     (r) =>
-      (s += `<polygon class="room in-[.tool-select]:hover:opacity-80" data-room="${r.id}" points="${r.poly.map((p) => p.join(',')).join(' ')}" fill="url(#m-${state.rooms[r.id].mat})"/>`),
+      (s += `<polygon class="room in-[.tool-select]:hover:opacity-80" data-room="${esc(r.id)}" points="${r.poly.map((p) => p.join(',')).join(' ')}" fill="url(#m-${state.rooms[r.id].mat})"/>`),
   );
   const sill = ([a, b, c, d]) =>
     `<rect x="${a}" y="${b}" width="${c - a}" height="${d - b}" fill="#eedecb" stroke="#c8ab8d" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
@@ -2309,7 +2311,7 @@ function renderFurn() {
       const hitArea = opening
         ? `<rect x="${-f.w / 2 - 80}" y="${-f.d / 2 - 80}" width="${f.w + 160}" height="${f.d + 160}" fill="transparent" pointer-events="all"/>`
         : '';
-      return `<g class="furn cursor-move" data-fid="${f.id}" data-type="${esc(f.type)}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">${sillBoardSVG(f)}${furnSVG(f.type, f.w, f.d, f.color, f)}${label}${hitArea}</g>`;
+      return `<g class="furn cursor-move" data-fid="${esc(f.id)}" data-type="${esc(f.type)}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">${sillBoardSVG(f)}${furnSVG(f.type, f.w, f.d, f.color, f)}${label}${hitArea}</g>`;
     })
     .join('');
   setSvgLayerMarkup('#gFurn', markup);
@@ -2772,7 +2774,7 @@ function overviewPanel() {
   const rows = ROOMS.filter((r) => r.counted !== false)
     .map((r) => {
       const st = state.rooms[r.id];
-      return `<tr class="click cursor-pointer hover:bg-sheet" data-room="${r.id}"><td><span class="sw mr-1.5 inline-block size-3 rounded-sm border border-black/10 align-middle" style="background:${MATS[st.mat].sw}"></span>${esc(nm(st.name))}${r.counted === false ? ' <span class="muted text-xs leading-relaxed text-mute">*</span>' : ''}</td>
+      return `<tr class="click cursor-pointer hover:bg-sheet" data-room="${esc(r.id)}"><td><span class="sw mr-1.5 inline-block size-3 rounded-sm border border-black/10 align-middle" style="background:${MATS[st.mat].sw}"></span>${esc(nm(st.name))}${r.counted === false ? ' <span class="muted text-xs leading-relaxed text-mute">*</span>' : ''}</td>
       <td class="r text-right">${areaUnit(area(r.poly))}</td></tr>`;
     })
     .join('');
@@ -2966,7 +2968,7 @@ function roomPanel(r) {
   <section><h3>${tr('ui.editor.flooring')}</h3><div class="mats grid grid-cols-2 gap-2">${mats}</div>
     <div class="${totalClass}"><span>${tr('ui.editor.estimated.cost')}</span><b>${money(createProjectQuote({ ...state, architecture: { ...state.architecture, rooms: [r] } }).rows.find((row) => row.materialId)?.total ?? null)}</b></div></section>
   <section><h3>${tr('ui.editor.furniture.in.room')} <small>${tr('ui.editor.value1.items', { value1: inside.length })}</small></h3>
-    <table>${inside.map((f) => `<tr class="click cursor-pointer hover:bg-sheet" data-fid="${f.id}"><td>${esc(nm(f.name))}</td><td class="r muted text-right text-xs leading-relaxed text-mute">${f.w}×${f.d}</td></tr>`).join('') || `<tr><td class="muted text-xs leading-relaxed text-mute">${tr('ui.editor.none')}</td></tr>`}</table>
+    <table>${inside.map((f) => `<tr class="click cursor-pointer hover:bg-sheet" data-fid="${esc(f.id)}"><td>${esc(nm(f.name))}</td><td class="r muted text-right text-xs leading-relaxed text-mute">${f.w}×${f.d}</td></tr>`).join('') || `<tr><td class="muted text-xs leading-relaxed text-mute">${tr('ui.editor.none')}</td></tr>`}</table>
     <div class="${actionsClass}">${r.zone ? `<button class="${btnClass} danger" id="removeZone">${tr('ui.editor.delete.this.space.and.its.preset.furniture')}</button>` : ''}<button class="${btnClass}" id="back">${tr('ui.editor.back.to.overview')}</button></div></section>`;
 }
 function bindRoomPanel() {
@@ -3499,6 +3501,7 @@ function addItem(it, x, y) {
     f = F(type, name, Math.round(x / 10) * 10, Math.round(y / 10) * 10, w, d, 0, color);
   if (type === 'customglb') f.modelAssetId = modelAssetId;
   else if (modelAssetId?.id) Object.assign(f, placementProperties(describeCatalogItem(it, '')));
+  mountServicePoint(f, projectCeilingHeight(state.architecture, state.demolished));
   if (balconyPresets[type]) {
     const preset = balconyPresets[type],
       id = uid(),
@@ -5099,6 +5102,30 @@ function printSource() {
     site: state.site || null,
     title: T(`ui.layout.name.${state.layoutType}`),
     phase: printPhases(),
+    services: printServices(),
+  };
+}
+function printServices() {
+  const points = state.furniture.filter(isServicePoint);
+  if (!points.length) return null;
+  const counts = new Map();
+  for (const f of points) {
+    const item =
+      catalog.find((value) => value.id === f.catalogItemId) ||
+      catalog.find((value) => value.type === f.type);
+    const label = item?.labelKey ? T(item.labelKey) : f.type;
+    counts.set(label, (counts.get(label) || 0) + 1);
+  }
+  const openings = state.furniture.filter((f) => /^(door|window)/.test(f.type));
+  return {
+    markup: [...openings, ...points]
+      .map(
+        (f) =>
+          `<g class="${isServicePoint(f) ? 'service-point' : 'service-opening'}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot || 0})">${furnSVG(f.type, f.w, f.d, f.color, f)}</g>`,
+      )
+      .join(''),
+    schedule: [...counts].map(([label, count]) => [label, String(count)]),
+    total: String(points.length),
   };
 }
 function printPhases() {
@@ -5259,8 +5286,7 @@ $('#fileIn').onchange = (e) => {
   if (!file) return;
   file.text().then((txt) => {
     try {
-      const s = JSON.parse(txt);
-      if (!Array.isArray(s.furniture)) throw 0;
+      const s = validateProject(sanitizeProjectStrings(JSON.parse(txt)));
       const b = snap();
       replaceProject(fixState(s));
       ui.sel = null;
@@ -5607,7 +5633,11 @@ const editorApi = createEditorApi({
   onProposalsChange: (proposals) =>
     window.dispatchEvent(new CustomEvent('floorplan:proposals-change', { detail: proposals })),
 });
-const { review_proposal: reviewProposal, ...agentTools } = editorApi;
+const {
+  review_proposal: reviewProposal,
+  withdraw_proposal: withdrawProposal,
+  ...agentTools
+} = editorApi;
 registerEditorApi(agentTools);
 async function focusPlanPoint({ furnitureIds = [], roomId = null, at = null } = {}) {
   if (is3D()) await setView('2d');
@@ -5632,10 +5662,11 @@ async function focusPlanPoint({ furnitureIds = [], roomId = null, at = null } = 
 }
 
 registerEditorHost({
-  applyBatch: (input) => editorApi.apply_batch(input),
+  applyBatch: (input, meta = { origin: 'user' }) => editorApi.apply_batch(input, meta),
   getInsights: () => editorApi.get_insights(),
   proposeBatch: (input, meta) => editorApi.propose_batch(input, meta),
   reviewProposal,
+  withdrawProposal,
   focus: focusPlanPoint,
   getEstimate: (input) => editorApi.get_estimate(input),
   getProject: () => JSON.parse(JSON.stringify(state)),

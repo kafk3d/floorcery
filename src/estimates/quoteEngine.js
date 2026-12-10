@@ -5,6 +5,7 @@ import {
   canUseAsset,
 } from '../catalog/contracts.js';
 import { renovationScope } from './renovationScope.js';
+import { isServicePoint } from '../furniture/models/serviceTypes.js';
 
 const scale = 1000000n;
 function micro(value) {
@@ -166,7 +167,19 @@ export function createProjectQuote(
             : {}),
         });
   }
-  for (const f of project.furniture || [])
+  const points = new Map();
+  for (const f of project.furniture || []) {
+    if (isServicePoint(f)) {
+      const item =
+        catalog.find((value) => value.id === f.catalogItemId) ||
+        catalog.find((value) => value.type === f.type) ||
+        {};
+      const key = item.assetId?.split(':').at(-1) || f.type;
+      const line = points.get(key) || { item, type: f.type, count: 0 };
+      line.count++;
+      points.set(key, line);
+      continue;
+    }
     rows.push({
       id: `furniture:${f.id}`,
       name: f.name || f.type,
@@ -178,6 +191,18 @@ export function createProjectQuote(
       quantityUnit: 'item',
       owned: f.owned === true,
       object: f,
+    });
+  }
+  for (const [key, { item, type, count }] of points)
+    rows.push({
+      id: `services:${key}`,
+      name: item.name || type,
+      category: 'Services',
+      serviceType: type,
+      catalogItemId: item.id || null,
+      labelKey: item.labelKey || null,
+      netQuantity: count,
+      quantityUnit: 'item',
     });
   const parsedOffers = offers.map((offer) => offerSchema.parse(offer));
   for (const row of rows) {
@@ -255,7 +280,12 @@ export function createProjectQuote(
             coveragePerPack: priced && rate.unit === 'pack' ? rate.coveragePerPack : undefined,
             unit: row.quantityUnit,
           })
-        : { requiredQuantity: 1, purchaseQuantity: 1, coverageQuantity: 1, purchaseUnit: 'item' },
+        : {
+            requiredQuantity: row.netQuantity,
+            purchaseQuantity: row.netQuantity,
+            coverageQuantity: row.netQuantity,
+            purchaseUnit: 'item',
+          },
     );
     row.status = row.owned ? 'owned' : priced ? 'priced' : 'unpriced';
     row.source = rate?.source || null;

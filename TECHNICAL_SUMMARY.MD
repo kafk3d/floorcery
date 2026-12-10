@@ -58,6 +58,8 @@
 - index.html, src/main.js: entry; initLocale -> mount App; window.floorplanTranslate=t
 - src/App.vue: grid shell (toolbar 48px / main / statusbar 28px; library | canvas | inspector); mounts all panels
 - src/views/: FloorPlannerView.vue (2D/3D host, sun study), Plan2DView.vue, Scene3DView.vue
+- src/furniture/models/serviceTypes.js (+ servicesSymbols.js, servicesFurniture.js): service points (socket, switch, dataoutlet, sconce, ceilinglight, extractorfan, waterpoint, drain) with mounting heights; excluded from collisions; quote rows services:<type>; print phase 'services'
+- src/insights/proposalSummary.js: summarizeOperations for proposal cards
 - src/insights/: insightEngine.js (collectInsights, summarizeInsights), context.js (shared geometry context, findNudge, moveFix, finding ids), geometry.js, roomUse.js (inferRoomUse), roomUses.js (enum leaf), rulePack.js (thresholds, companion/fixed types), rules/{layout,access,kitchen,bathroom,bedroom,estimate}.js
 - src/components/: Vue UI (EditorToolbar, FurnitureLibrary, PropertiesPanel, EditorStatusBar, CollapsiblePanel, PanelResize, MenuPopover, GuidedHelp, DesignStudio, UnderlayManager, PrintPreview, EstimatePanel, SunStudy, HouseSettings, PaintPalette, RoomLayoutPicker, RotateFurnitureDialog, AgentConnection, InsightsPanel (suggestions + proposal inbox), InsightsAssistant (host-replaceable slot; public = MCP hint), EditorTooltips, BrandLogo, AppIcon, ToolButton, ui.js)
 - src/editor/: planEditor.js (5.5k LOC legacy core: state, tools, SVG plan, persistence wiring, exports globals), editorApi.js (agent/declarative API + zod schemas), commandSystem.js (transaction boundary), historyManager.js (undo/redo), projectGeometry.js (floor plan schema + geometry ops), planDiagnostics.js, planMetrics.js, pointerController.js, selectionManager.js, svgRendering.js
@@ -99,8 +101,9 @@
 - CollapsiblePanel: narrow rail when collapsed; Floating UI flyouts; Teleport preserves bindings/IDs
 - legacy markup: semantic classes/IDs are behavior hooks, not style selectors
 - suggestions: deterministic insight engine recomputed after edits (200ms debounce) -> InsightsPanel; fix = apply_batch ops; badge = warnings + pending proposals; nothing auto-opens
+- security: validateProject rejects unsafe furniture IDs/room keys/colours/materials/measure labels (SVG string rendering); sanitizeProjectStrings repairs them in fixState for file imports and stored projects
 - ai boundary: NO model/provider code or keys in this repo (docs/AI.md); hosted assistant lives in the private platform repository and replaces InsightsAssistant.vue via vite alias; self-hosters bring models via MCP
-- proposals: propose_batch(input, meta{author}) validates via prepareBatch; author settable only by host code, stores in-memory (page lifetime, <=5 pending, <=20 kept); user approves in InsightsPanel -> review_proposal -> commitAgent (one undo step); stale only when an object it touches changes (proposalFootprint); approval re-validates on current revision; review_proposal withheld from agentConnection + bridge allowlist
+- proposals: propose_batch(input, meta{author, review}) validates via prepareBatch; author/review settable only by host code; withdraw_proposal host-only; proposal requestIds reserved; host applyBatch(origin user) not undoable by undo_agent_batch; stores in-memory (page lifetime, <=5 pending, <=20 kept); user approves in InsightsPanel -> review_proposal -> commitAgent (one undo step); stale only when an object it touches changes (proposalFootprint); approval re-validates on current revision; review_proposal withheld from agentConnection + bridge allowlist
 - events: floorplan:project-change (also fired on undo/redo restore), floorplan:proposals-change, floorplan:panel-section-activated, floorplan:library-search, floorplan:library-search-result, floorplan:catalog-change
 
 ## DATA_MODEL

@@ -166,6 +166,7 @@ const day = (date) =>
 function quantity({ value, unit }) {
   if (unit === 'rooms') return t('ui.work.unit.rooms', { value });
   if (unit === 'items') return t('ui.work.unit.items', { value });
+  if (unit === 'points') return t('ui.work.unit.points', { value });
   return `${Number(value.toFixed(1)).toLocaleString(localeState.locale)} ${unit === 'm2' ? 'm²' : unit}`;
 }
 function roomNames(ids) {

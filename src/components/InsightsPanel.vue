@@ -24,11 +24,13 @@
         {{ $t('ui.insights.close') }}
       </ToolButton>
     </header>
-    <div class="grid min-h-0 gap-2 overflow-auto p-3">
+    <div
+      class="grid min-h-0 grid-cols-[minmax(0,1fr)] gap-2 overflow-x-hidden overflow-y-auto p-3 [overflow-wrap:anywhere]"
+    >
       <InsightsAssistant />
       <section
         v-if="proposals.length"
-        class="grid gap-2"
+        class="grid grid-cols-[minmax(0,1fr)] gap-2"
       >
         <h3 class="m-0 text-[11.5px] font-medium tracking-wide text-mute uppercase">
           {{ $t('ui.insights.proposals') }}
@@ -36,7 +38,7 @@
         <article
           v-for="proposal in proposals"
           :key="proposal.id"
-          class="grid gap-2 rounded-lg border border-studio-100 bg-studio-50/60 p-3"
+          class="grid grid-cols-[minmax(0,1fr)] gap-2 rounded-lg border border-studio-100 bg-studio-50/60 p-3"
           data-testid="insight-proposal"
         >
           <div class="flex items-center gap-2">
@@ -48,12 +50,30 @@
             <b class="min-w-0 flex-1 truncate text-[13px]">{{ proposal.label }}</b>
             <span
               v-if="proposal.author"
-              class="shrink-0 text-[11px] text-studio-700"
+              class="max-w-[45%] shrink-0 truncate text-[11px] text-studio-700"
             >
               {{ proposal.author }}
             </span>
           </div>
           <p class="m-0 text-[12.5px] leading-relaxed text-graphite">{{ proposal.rationale }}</p>
+          <ul
+            class="m-0 grid list-none gap-0.5 p-0 text-[12px]"
+            data-testid="proposal-summary"
+          >
+            <li
+              v-for="line in summarizeOperations(proposal.operations)"
+              :key="line.key"
+              class="flex items-center gap-1.5 text-graphite [&.destructive]:font-medium [&.destructive]:text-red-700"
+              :class="{ destructive: line.destructive }"
+            >
+              <AppIcon
+                :name="line.destructive ? 'warning' : 'check'"
+                :size="12"
+                class="shrink-0"
+              />
+              {{ $t(`ui.proposal.${line.key}`, { count: line.count }) }}
+            </li>
+          </ul>
           <div class="flex flex-wrap gap-1.5">
             <ToolButton
               icon="check"
@@ -76,7 +96,7 @@
       <article
         v-for="insight in insights"
         :key="insight.id"
-        class="grid gap-1.5 rounded-lg border border-line bg-paper p-3"
+        class="grid grid-cols-[minmax(0,1fr)] gap-1.5 rounded-lg border border-line bg-paper p-3"
         :data-insight="insight.rule"
         data-testid="insight"
       >
@@ -97,7 +117,7 @@
           <ToolButton
             v-if="insight.fix"
             icon="wand"
-            class="primary"
+            class="primary max-w-full [&_.ribbon-button-text]:min-w-0 [&_.ribbon-button-text]:truncate"
             :disabled="pending"
             @click="applyFix(insight)"
           >
@@ -135,7 +155,7 @@
       <ToolButton
         v-if="summary.dismissed"
         icon="refresh"
-        class="justify-self-start"
+        class="max-w-full justify-self-start [&_.ribbon-button-text]:min-w-0 [&_.ribbon-button-text]:truncate"
         :disabled="pending"
         @click="setDismissed([])"
       >
@@ -149,6 +169,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import InsightsAssistant from './InsightsAssistant.vue';
+import { summarizeOperations } from '../insights/proposalSummary.js';
 import { getEditorHost } from '../services/editorHost.js';
 import { insightsState } from '../stores/insightsState.js';
 import { t } from '../i18n/index.js';
@@ -199,15 +220,15 @@ async function run(task) {
     refresh();
   }
 }
-const batch = (label, operations) =>
+const batch = (label, operations, expectedRevision = host.getRevision()) =>
   host.applyBatch({
     requestId: crypto.randomUUID(),
-    expectedRevision: host.getRevision(),
+    expectedRevision,
     label,
     operations,
   });
 function applyFix(insight) {
-  return run(() => batch('Apply suggestion', insight.fix.operations));
+  return run(() => batch('Apply suggestion', insight.fix.operations, data.value.revision));
 }
 function setDismissed(ids) {
   return run(() => batch('Update dismissed suggestions', [{ type: 'setDismissedInsights', ids }]));

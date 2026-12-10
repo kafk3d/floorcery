@@ -1,8 +1,10 @@
 import { heightDefaults, furnitureHeight } from '../../models/furnitureSpec.js';
+import { isServicePoint } from '../models/serviceTypes.js';
 const EPS = 1e-7;
 export const excludedFurniture = (f) =>
   /^(window|door|wall)/.test(f.type || '') ||
-  ['rug', 'carpet', 'flooring', 'plant', 'floorlamp', 'accesspanel'].includes(f.type);
+  ['rug', 'carpet', 'flooring', 'plant', 'floorlamp', 'accesspanel'].includes(f.type) ||
+  isServicePoint(f);
 const dot = (p, a) => p.x * a.x + p.y * a.y;
 export function polygonForFurniture(f, expansion = 0) {
   const w = Math.max(0, Number(f.w) || 0) / 2 + expansion,

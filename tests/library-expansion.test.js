@@ -26,9 +26,9 @@ import { defaultFinishes } from '../src/materials/projectFinishes.js';
 const added = catalog.filter((item) => item.identity === 'generic' && item.defaults.h);
 const near = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
-test('expanded catalog has 106 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
-  assert.equal(added.length, 106);
-  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 172);
+test('expanded catalog has 115 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
+  assert.equal(added.length, 115);
+  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 181);
   assert.equal(Object.keys(MATS).length, 36);
   assert.equal(searchCatalog(catalog, { representation: 'mesh', limit: 100 }).length, 22);
   const fits = searchCatalog(catalog, {
@@ -55,7 +55,7 @@ test('expanded catalog has 106 dimensioned expansion variants, distinct renderer
   }
 });
 test('all expanded procedural types render nonempty geometry and plan symbols at their declared dimensions', () => {
-  assert.equal(expandedTypes.length, 59);
+  assert.equal(expandedTypes.length, 67);
   for (const type of expandedTypes) {
     const item = added.find((item) => item.type === type),
       f = { ...item, ...placementProperties(item) };

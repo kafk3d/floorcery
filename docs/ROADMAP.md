@@ -22,9 +22,9 @@ The **Work plan** studio tab turns the scope into ordered trade packages for one
 
 Still open: room-by-room sequencing to keep more rooms usable, multiple crews and drying times.
 
-## 5. Services layer
+## 5. Services layer (shipped)
 
-Sockets, switches, lights, extractor fans and plumbing points as typed catalog items with mounting heights, a schedule sheet for electricians and plumbers, and suggestions such as a bed side without a socket or a windowless bathroom without a fan.
+The **Electrical and plumbing** library group adds sockets, double sockets, switches, data outlets, wall lights, ceiling light points, extractor fans, water supply points and drains with mounting heights. They never collide with furniture, are priced per point as `services:<type>` estimate lines, count toward the work plan's services package, and print on their own **Electrical and plumbing plan** with a points schedule. Once a plan contains service points, suggestions flag beds without a socket near the head and kitchens with too few sockets for their counter length; windowless bathrooms are fixed by adding an extractor fan.
 
 ## 6. Contractor package
 
