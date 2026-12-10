@@ -105,6 +105,12 @@
         })
       }}
     </p>
+    <p
+      v-if="row?.drywallSheets"
+      class="m-0 text-xs text-mute"
+    >
+      {{ $t('ui.quote.partitions.detail', { sheets: row.drywallSheets, studs: row.studs }) }}
+    </p>
     <form
       v-if="row"
       class="grid gap-2"

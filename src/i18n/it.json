@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "Battiscopa",
   "ui.quote.row.demolition": "Demolizione tramezzi",
   "ui.quote.paint.liters": "Circa {value1} L di pittura per {value2} mani",
-  "ui.property.wall.paint": "Pareti da tinteggiare {paint} m² · piastrellate {tile} m² · battiscopa {skirting} m (soffitto {height} m, porte e finestre escluse)"
+  "ui.property.wall.paint": "Pareti da tinteggiare {paint} m² · piastrellate {tile} m² · battiscopa {skirting} m (soffitto {height} m, porte e finestre escluse)",
+  "ui.phase.title": "Stato di fatto",
+  "ui.phase.help": "Salva la pianta così com'è oggi, poi progetta le modifiche. Floorcery segna i muri da demolire e da costruire, stima demolizioni e nuove pareti e stampa tavole separate di demolizione e di nuova costruzione.",
+  "ui.phase.capture": "Imposta la pianta attuale come stato di fatto",
+  "ui.phase.update": "Aggiorna alla pianta attuale",
+  "ui.phase.clear": "Cancella stato di fatto",
+  "ui.phase.saved": "Salvato il {value1}",
+  "ui.phase.summary": "{removed} muri da demolire · {added} nuovi muri · {openings} modifiche a porte e finestre",
+  "ui.phase.layer": "Modifiche rispetto allo stato di fatto",
+  "ui.phase.layer.help": "Mostra i muri demoliti e costruiti dal salvataggio dello stato di fatto",
+  "ui.print.phase": "Tavola",
+  "ui.print.phase.proposed": "Progetto",
+  "ui.print.phase.demolition": "Tavola delle demolizioni",
+  "ui.print.phase.construction": "Tavola delle nuove opere",
+  "ui.print.legend.remove": "Esistente da demolire",
+  "ui.print.legend.new": "Nuova costruzione",
+  "ui.quote.row.partitions": "Nuovi tramezzi",
+  "ui.quote.partitions.detail": "Circa {sheets} lastre di cartongesso e {studs} montanti"
 }

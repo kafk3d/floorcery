@@ -10,11 +10,11 @@ Room types, deterministic suggestions with one-click undoable fixes, dismissals 
 
 Opt-in estimate lines for wall and ceiling painting with paint litres, wet-room and backsplash tiling, skirting and wall demolition, priced per m², metre or pack with the existing currency and missing-price rules. The room inspector shows paintable, tiled and skirting quantities per room. See [catalog and quote contracts](CATALOG.md#quantities-and-prices).
 
-Still open: new partitions (drywall sheets and studs), which need the existing-versus-proposed phases below, and door and window lines for architecture drawn with the legacy door tools.
+Still open: door and window lines for architecture drawn with the legacy door tools.
 
-## 3. Existing and proposed phases
+## 3. Existing and proposed phases (shipped)
 
-Mark a saved design version as the existing condition. The difference between it and the current design yields removal and new-construction drawings in the print sheet, using the standard dashed-removal and hatched-new conventions.
+**Mark current plan as existing** in Plans / Versions stores the existing condition in the project. The editor compares later edits against it: the **Changes from existing** view layer shows removed walls and openings dashed red and new ones in sage, the estimate takes demolition from removed walls and prices new partitions with drywall sheet and stud counts, and Print offers demolition and new work sheets with dashed-removal and hatched-new conventions.
 
 ## 4. Work plan
 

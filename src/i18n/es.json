@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "Rodapiés",
   "ui.quote.row.demolition": "Demolición de tabiques",
   "ui.quote.paint.liters": "Unos {value1} L de pintura para {value2} manos",
-  "ui.property.wall.paint": "Paredes a pintar {paint} m² · alicatado {tile} m² · rodapié {skirting} m (techo de {height} m, puertas y ventanas descontadas)"
+  "ui.property.wall.paint": "Paredes a pintar {paint} m² · alicatado {tile} m² · rodapié {skirting} m (techo de {height} m, puertas y ventanas descontadas)",
+  "ui.phase.title": "Estado actual",
+  "ui.phase.help": "Guarda el plano tal como está hoy y luego diseña los cambios. Floorcery marca los muros a derribar y a construir, presupuesta la demolición y los muros nuevos e imprime planos separados de demolición y de obra nueva.",
+  "ui.phase.capture": "Marcar el plano actual como existente",
+  "ui.phase.update": "Actualizar al plano actual",
+  "ui.phase.clear": "Borrar estado actual",
+  "ui.phase.saved": "Guardado {value1}",
+  "ui.phase.summary": "{removed} muros a derribar · {added} muros nuevos · {openings} cambios en puertas y ventanas",
+  "ui.phase.layer": "Cambios respecto al estado actual",
+  "ui.phase.layer.help": "Muestra los muros derribados y construidos desde que se guardó el estado actual",
+  "ui.print.phase": "Plano",
+  "ui.print.phase.proposed": "Plano propuesto",
+  "ui.print.phase.demolition": "Plano de demolición",
+  "ui.print.phase.construction": "Plano de obra nueva",
+  "ui.print.legend.remove": "Existente a derribar",
+  "ui.print.legend.new": "Obra nueva",
+  "ui.quote.row.partitions": "Tabiques nuevos",
+  "ui.quote.partitions.detail": "Unas {sheets} placas de yeso y {studs} montantes"
 }

@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "걸레받이",
   "ui.quote.row.demolition": "벽 철거",
   "ui.quote.paint.liters": "{value2}회 도장에 페인트 약 {value1} L",
-  "ui.property.wall.paint": "도장 벽면 {paint} m² · 타일 {tile} m² · 걸레받이 {skirting} m (천장 {height} m, 문과 창 제외)"
+  "ui.property.wall.paint": "도장 벽면 {paint} m² · 타일 {tile} m² · 걸레받이 {skirting} m (천장 {height} m, 문과 창 제외)",
+  "ui.phase.title": "기존 상태",
+  "ui.phase.help": "오늘 상태의 평면도를 저장한 뒤 변경을 설계하세요. Floorcery가 철거할 벽과 새로 지을 벽을 표시하고, 철거와 신규 벽을 견적하며, 철거도와 신축도를 따로 인쇄합니다.",
+  "ui.phase.capture": "현재 평면도를 기존 상태로 지정",
+  "ui.phase.update": "현재 평면도로 업데이트",
+  "ui.phase.clear": "기존 상태 지우기",
+  "ui.phase.saved": "{value1}에 저장됨",
+  "ui.phase.summary": "철거할 벽 {removed} · 새 벽 {added} · 문과 창 변경 {openings}",
+  "ui.phase.layer": "기존 대비 변경 사항",
+  "ui.phase.layer.help": "기존 상태 저장 이후 철거되고 새로 지은 벽 표시",
+  "ui.print.phase": "도면",
+  "ui.print.phase.proposed": "계획 평면도",
+  "ui.print.phase.demolition": "철거 평면도",
+  "ui.print.phase.construction": "신축 평면도",
+  "ui.print.legend.remove": "기존 철거",
+  "ui.print.legend.new": "신축",
+  "ui.quote.row.partitions": "새 칸막이벽",
+  "ui.quote.partitions.detail": "석고보드 약 {sheets}장, 스터드 {studs}개"
 }

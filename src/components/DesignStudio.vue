@@ -148,6 +148,7 @@
         </p>
       </template>
       <template v-if="tab === 'Plans / Versions'">
+        <PhasePanel />
         <label>
           {{ $t('ui.studio.version.name') }}
           <input
@@ -216,6 +217,7 @@ import { defaultFinishes } from '../materials/projectFinishes.js';
 import { getEditorHost } from '../services/editorHost.js';
 import { quoteRowName } from '../services/quoteLabels.js';
 import EstimatePanel from './EstimatePanel.vue';
+import PhasePanel from './PhasePanel.vue';
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue';
 import { authorizeExport } from '../services/exportAccess.js';
 import {

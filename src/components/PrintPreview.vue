@@ -45,6 +45,22 @@
             </button>
           </header>
           <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
+            <label
+              v-if="source?.phase"
+              class="flex flex-col gap-1.5 text-[12px] text-mute"
+            >
+              {{ t('ui.print.phase') }}
+              <select
+                v-model="options.phase"
+                :class="inputClass"
+                class="pr-7"
+                data-testid="print-phase"
+              >
+                <option value="proposed">{{ t('ui.print.phase.proposed') }}</option>
+                <option value="demolition">{{ t('ui.print.phase.demolition') }}</option>
+                <option value="construction">{{ t('ui.print.phase.construction') }}</option>
+              </select>
+            </label>
             <div class="grid grid-cols-2 gap-3">
               <label class="flex flex-col gap-1.5 text-[12px] text-mute">
                 {{ t('ui.print.paper') }}
@@ -208,6 +224,7 @@ const options = reactive({
   roomLabels: true,
   schedule: true,
   north: true,
+  phase: 'proposed',
   title: '',
   subtitle: '',
 });
@@ -233,6 +250,11 @@ const labels = computed(() => {
     area: t('ui.print.field.area'),
     landscape: t('ui.print.landscape'),
     portrait: t('ui.print.portrait'),
+    drawing: t('ui.print.phase'),
+    demolition: t('ui.print.phase.demolition'),
+    construction: t('ui.print.phase.construction'),
+    legendRemove: t('ui.print.legend.remove'),
+    legendNew: t('ui.print.legend.new'),
   };
 });
 const sheet = computed(() => {
@@ -252,6 +274,7 @@ async function show() {
   source.value = printSource();
   options.title = source.value.title || '';
   options.subtitle = source.value.site?.label || '';
+  if (!source.value.phase) options.phase = 'proposed';
   open.value = true;
 }
 function close() {

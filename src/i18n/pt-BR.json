@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "Rodapés",
   "ui.quote.row.demolition": "Demolição de paredes",
   "ui.quote.paint.liters": "Cerca de {value1} L de tinta para {value2} demãos",
-  "ui.property.wall.paint": "Paredes para pintar {paint} m² · revestidas {tile} m² · rodapé {skirting} m (pé-direito {height} m, portas e janelas descontadas)"
+  "ui.property.wall.paint": "Paredes para pintar {paint} m² · revestidas {tile} m² · rodapé {skirting} m (pé-direito {height} m, portas e janelas descontadas)",
+  "ui.phase.title": "Situação existente",
+  "ui.phase.help": "Salve a planta como ela é hoje e depois projete as mudanças. A Floorcery marca as paredes a demolir e a construir, orça a demolição e as paredes novas e imprime pranchas separadas de demolição e de obra nova.",
+  "ui.phase.capture": "Marcar planta atual como existente",
+  "ui.phase.update": "Atualizar para a planta atual",
+  "ui.phase.clear": "Limpar situação existente",
+  "ui.phase.saved": "Salvo em {value1}",
+  "ui.phase.summary": "{removed} paredes a demolir · {added} paredes novas · {openings} alterações em portas e janelas",
+  "ui.phase.layer": "Mudanças em relação ao existente",
+  "ui.phase.layer.help": "Mostra as paredes demolidas e construídas desde que a situação existente foi salva",
+  "ui.print.phase": "Prancha",
+  "ui.print.phase.proposed": "Planta proposta",
+  "ui.print.phase.demolition": "Planta de demolição",
+  "ui.print.phase.construction": "Planta de obra nova",
+  "ui.print.legend.remove": "Existente a demolir",
+  "ui.print.legend.new": "Construção nova",
+  "ui.quote.row.partitions": "Paredes divisórias novas",
+  "ui.quote.partitions.detail": "Cerca de {sheets} placas de drywall e {studs} montantes"
 }

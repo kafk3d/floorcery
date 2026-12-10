@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "Plint",
   "ui.quote.row.demolition": "Pembongkaran dinding",
   "ui.quote.paint.liters": "Sekitar {value1} L cat untuk {value2} lapis",
-  "ui.property.wall.paint": "Dinding dicat {paint} m² · berkeramik {tile} m² · plint {skirting} m (plafon {height} m, pintu dan jendela dikurangi)"
+  "ui.property.wall.paint": "Dinding dicat {paint} m² · berkeramik {tile} m² · plint {skirting} m (plafon {height} m, pintu dan jendela dikurangi)",
+  "ui.phase.title": "Kondisi eksisting",
+  "ui.phase.help": "Simpan denah seperti hari ini, lalu rancang perubahannya. Floorcery menandai dinding yang dibongkar dan dibangun, menghitung biaya pembongkaran dan dinding baru, serta mencetak gambar pembongkaran dan pekerjaan baru secara terpisah.",
+  "ui.phase.capture": "Tandai denah saat ini sebagai eksisting",
+  "ui.phase.update": "Perbarui ke denah saat ini",
+  "ui.phase.clear": "Hapus kondisi eksisting",
+  "ui.phase.saved": "Disimpan {value1}",
+  "ui.phase.summary": "{removed} dinding dibongkar · {added} dinding baru · {openings} perubahan pintu dan jendela",
+  "ui.phase.layer": "Perubahan dari eksisting",
+  "ui.phase.layer.help": "Tampilkan dinding yang dibongkar dan dibangun sejak kondisi eksisting disimpan",
+  "ui.print.phase": "Gambar",
+  "ui.print.phase.proposed": "Denah usulan",
+  "ui.print.phase.demolition": "Denah pembongkaran",
+  "ui.print.phase.construction": "Denah pekerjaan baru",
+  "ui.print.legend.remove": "Eksisting dibongkar",
+  "ui.print.legend.new": "Konstruksi baru",
+  "ui.quote.row.partitions": "Dinding partisi baru",
+  "ui.quote.partitions.detail": "Sekitar {sheets} lembar gipsum dan {studs} rangka"
 }

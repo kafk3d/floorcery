@@ -43,6 +43,7 @@ import {
 import { createEditorApi } from './editorApi.js';
 import { inferRoomUse, roomUses } from '../insights/roomUse.js';
 import { renovationScope } from '../estimates/renovationScope.js';
+import { phaseChanges, phaseMarkup } from '../architecture/core/phases.js';
 import { registerEditorApi, isManualInteraction } from '../services/agentConnection.js';
 import { refreshModelCatalog } from '../furniture/models/modelStore.js';
 const openModelManager = async (options) =>
@@ -404,6 +405,7 @@ try {
     'collisionWarnings',
     'customDimensions',
     'diagnostics',
+    'phases',
   ])
     if (typeof layerPrefs[key] === 'boolean') ui.layers[key] = layerPrefs[key];
 } catch {}
@@ -2653,6 +2655,7 @@ const svgRenderer = createSvgRenderer({
     renderWallDraft,
     renderCollisionWarnings,
     renderPlanDiagnostics,
+    renderPhases,
   ],
   afterRender: () => {
     renderPanel();
@@ -3838,6 +3841,25 @@ function renderCollisionWarnings() {
       )
       .join('') +
     `<circle cx="${px}" cy="${py}" r="${r}" fill="${color}"/><text x="${px}" y="${py + 4 / view.s}" font-size="${13 / view.s}" fill="white" font-weight="700" text-anchor="middle">!</text><text x="${px + 17 / view.s}" y="${py + 4 / view.s}" font-size="${12 / view.s}" fill="${color}" stroke="white" stroke-width="${3 / view.s}" paint-order="stroke">${escLabel}</text>`;
+}
+function renderPhases() {
+  const changes = ui.layers.phases && state.baseline ? phaseChanges(state) : null;
+  setSvgLayerMarkup(
+    '#gPhase',
+    changes
+      ? phaseMarkup(changes, 'removals', {
+          remove: '#cf3d38',
+          removeFill: 'rgba(207,61,56,.12)',
+          dash: '7 5',
+          stroke: 2,
+        }) +
+          phaseMarkup(changes, 'construction', {
+            build: '#476657',
+            fill: 'rgba(71,102,87,.28)',
+            stroke: 2,
+          })
+      : '',
+  );
 }
 function renderPlanDiagnostics() {
   const g = document.querySelector('#gDiagnostics');
@@ -5076,6 +5098,15 @@ function printSource() {
     total: areaUnit(counted.reduce((sum, r) => sum + area(r.poly), 0)),
     site: state.site || null,
     title: T(`ui.layout.name.${state.layoutType}`),
+    phase: printPhases(),
+  };
+}
+function printPhases() {
+  const changes = state.baseline ? phaseChanges(state) : null;
+  if (!changes) return null;
+  return {
+    demolition: phaseMarkup(changes, 'demolition', { stroke: 0.35, dash: '1.2 0.8' }),
+    construction: phaseMarkup(changes, 'construction', { stroke: 0.35, fill: 'url(#fc-new)' }),
   };
 }
 

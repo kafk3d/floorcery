@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "Skirting boards",
   "ui.quote.row.demolition": "Wall demolition",
   "ui.quote.paint.liters": "About {value1} L of paint for {value2} coats",
-  "ui.property.wall.paint": "Paintable walls {paint} m² · tiled {tile} m² · skirting {skirting} m ({height} m ceiling, doors and windows deducted)"
+  "ui.property.wall.paint": "Paintable walls {paint} m² · tiled {tile} m² · skirting {skirting} m ({height} m ceiling, doors and windows deducted)",
+  "ui.phase.title": "Existing condition",
+  "ui.phase.help": "Save the plan as it is today, then design the changes. Floorcery marks walls to remove and to build, prices demolition and new walls, and prints separate demolition and new work sheets.",
+  "ui.phase.capture": "Mark current plan as existing",
+  "ui.phase.update": "Update to current plan",
+  "ui.phase.clear": "Clear existing condition",
+  "ui.phase.saved": "Saved {value1}",
+  "ui.phase.summary": "Walls to remove: {removed} · new walls: {added} · door and window changes: {openings}",
+  "ui.phase.layer": "Changes from existing",
+  "ui.phase.layer.help": "Show walls removed and built since the existing condition was saved",
+  "ui.print.phase": "Drawing",
+  "ui.print.phase.proposed": "Proposed plan",
+  "ui.print.phase.demolition": "Demolition plan",
+  "ui.print.phase.construction": "New work plan",
+  "ui.print.legend.remove": "Existing to remove",
+  "ui.print.legend.new": "New construction",
+  "ui.quote.row.partitions": "New partition walls",
+  "ui.quote.partitions.detail": "About {sheets} drywall sheets and {studs} studs"
 }

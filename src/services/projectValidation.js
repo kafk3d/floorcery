@@ -1,3 +1,4 @@
+import { baselineSchema } from '../architecture/core/phases.js';
 import { z } from 'zod';
 import { projectFinishesSchema } from '../materials/projectFinishes.js';
 import { createProjectQuote } from '../estimates/quoteEngine.js';
@@ -106,6 +107,7 @@ export const projectSchema = z
       .object({ dismissed: z.array(z.string().min(1).max(200)).max(500).optional() })
       .passthrough()
       .optional(),
+    baseline: baselineSchema.optional(),
   })
   .passthrough();
 export function validateProject(input) {

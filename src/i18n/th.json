@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "บัวพื้น",
   "ui.quote.row.demolition": "รื้อผนัง",
   "ui.quote.paint.liters": "สีประมาณ {value1} ลิตรสำหรับ {value2} รอบ",
-  "ui.property.wall.paint": "ผนังที่ต้องทาสี {paint} m² · ปูกระเบื้อง {tile} m² · บัวพื้น {skirting} m (เพดาน {height} m หักประตูและหน้าต่างแล้ว)"
+  "ui.property.wall.paint": "ผนังที่ต้องทาสี {paint} m² · ปูกระเบื้อง {tile} m² · บัวพื้น {skirting} m (เพดาน {height} m หักประตูและหน้าต่างแล้ว)",
+  "ui.phase.title": "สภาพเดิม",
+  "ui.phase.help": "บันทึกแบบแปลนตามสภาพปัจจุบัน แล้วค่อยออกแบบการเปลี่ยนแปลง Floorcery จะระบุผนังที่ต้องรื้อและก่อใหม่ คิดราคางานรื้อและผนังใหม่ และพิมพ์แบบรื้อถอนกับแบบงานใหม่แยกกัน",
+  "ui.phase.capture": "กำหนดแบบปัจจุบันเป็นสภาพเดิม",
+  "ui.phase.update": "อัปเดตเป็นแบบปัจจุบัน",
+  "ui.phase.clear": "ล้างสภาพเดิม",
+  "ui.phase.saved": "บันทึกเมื่อ {value1}",
+  "ui.phase.summary": "รื้อผนัง {removed} · ผนังใหม่ {added} · เปลี่ยนประตูหน้าต่าง {openings}",
+  "ui.phase.layer": "การเปลี่ยนแปลงจากสภาพเดิม",
+  "ui.phase.layer.help": "แสดงผนังที่รื้อและก่อใหม่หลังบันทึกสภาพเดิม",
+  "ui.print.phase": "แบบ",
+  "ui.print.phase.proposed": "แบบที่เสนอ",
+  "ui.print.phase.demolition": "แบบรื้อถอน",
+  "ui.print.phase.construction": "แบบงานใหม่",
+  "ui.print.legend.remove": "ของเดิมที่ต้องรื้อ",
+  "ui.print.legend.new": "ก่อสร้างใหม่",
+  "ui.quote.row.partitions": "ผนังกั้นห้องใหม่",
+  "ui.quote.partitions.detail": "ยิปซัมประมาณ {sheets} แผ่น และโครง {studs} ชิ้น"
 }

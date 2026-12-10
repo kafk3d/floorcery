@@ -24,6 +24,7 @@ import {
 import { projectSchema, validateProject } from '../services/projectValidation.js';
 import { collectInsights, summarizeInsights } from '../insights/insightEngine.js';
 import { roomUses } from '../insights/roomUses.js';
+import { captureBaseline } from '../architecture/core/phases.js';
 
 const id = z
   .string()
@@ -97,6 +98,13 @@ export const batchSchema = z
           z
             .object({ type: z.literal('saveQuote'), id, label: z.string().min(1).max(120) })
             .strict(),
+          z
+            .object({
+              type: z.literal('captureBaseline'),
+              label: z.string().min(1).max(120).optional(),
+            })
+            .strict(),
+          z.object({ type: z.literal('clearBaseline') }).strict(),
           z
             .object({
               type: z.literal('setDismissedInsights'),
@@ -239,6 +247,7 @@ const capabilities = [
   'roomUse',
   'insights',
   'proposals',
+  'phases',
 ];
 export function getProjectSchema() {
   return {
@@ -285,6 +294,8 @@ export function proposalFootprint(project, operations) {
       if (operation.type === 'setProjectFinishes') return project.finishes ?? null;
       if (operation.type === 'setEstimateSettings') return project.estimateSettings ?? null;
       if (operation.type === 'setDismissedInsights') return project.insights ?? null;
+      if (['captureBaseline', 'clearBaseline'].includes(operation.type))
+        return project.baseline ?? null;
       return null;
     }),
   );
@@ -299,6 +310,14 @@ export function prepareBatch(input, project, catalog, materials) {
       continue;
     }
     if (operation.type === 'saveQuote') continue;
+    if (operation.type === 'captureBaseline') {
+      next.baseline = captureBaseline(next, { label: operation.label });
+      continue;
+    }
+    if (operation.type === 'clearBaseline') {
+      delete next.baseline;
+      continue;
+    }
     if (operation.type === 'setDismissedInsights') {
       const dismissed = [...new Set(operation.ids)];
       if (dismissed.length) next.insights = { ...next.insights, dismissed };

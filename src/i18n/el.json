@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "Σοβατεπί",
   "ui.quote.row.demolition": "Καθαίρεση τοίχων",
   "ui.quote.paint.liters": "Περίπου {value1} L χρώματος για {value2} στρώσεις",
-  "ui.property.wall.paint": "Τοίχοι για βάψιμο {paint} m² · πλακάκια {tile} m² · σοβατεπί {skirting} m (ταβάνι {height} m, χωρίς πόρτες και παράθυρα)"
+  "ui.property.wall.paint": "Τοίχοι για βάψιμο {paint} m² · πλακάκια {tile} m² · σοβατεπί {skirting} m (ταβάνι {height} m, χωρίς πόρτες και παράθυρα)",
+  "ui.phase.title": "Υφιστάμενη κατάσταση",
+  "ui.phase.help": "Αποθηκεύστε την κάτοψη όπως είναι σήμερα και μετά σχεδιάστε τις αλλαγές. Το Floorcery σημειώνει τους τοίχους προς καθαίρεση και τους νέους, κοστολογεί καθαιρέσεις και νέους τοίχους και εκτυπώνει χωριστά σχέδια καθαιρέσεων και νέων εργασιών.",
+  "ui.phase.capture": "Ορισμός τρέχουσας κάτοψης ως υφιστάμενης",
+  "ui.phase.update": "Ενημέρωση με την τρέχουσα κάτοψη",
+  "ui.phase.clear": "Διαγραφή υφιστάμενης κατάστασης",
+  "ui.phase.saved": "Αποθηκεύτηκε {value1}",
+  "ui.phase.summary": "{removed} τοίχοι προς καθαίρεση · {added} νέοι τοίχοι · {openings} αλλαγές σε πόρτες και παράθυρα",
+  "ui.phase.layer": "Αλλαγές από την υφιστάμενη",
+  "ui.phase.layer.help": "Δείχνει τους τοίχους που καθαιρέθηκαν και χτίστηκαν από την αποθήκευση της υφιστάμενης κατάστασης",
+  "ui.print.phase": "Σχέδιο",
+  "ui.print.phase.proposed": "Προτεινόμενη κάτοψη",
+  "ui.print.phase.demolition": "Σχέδιο καθαιρέσεων",
+  "ui.print.phase.construction": "Σχέδιο νέων εργασιών",
+  "ui.print.legend.remove": "Υφιστάμενο προς καθαίρεση",
+  "ui.print.legend.new": "Νέα κατασκευή",
+  "ui.quote.row.partitions": "Νέοι διαχωριστικοί τοίχοι",
+  "ui.quote.partitions.detail": "Περίπου {sheets} γυψοσανίδες και {studs} ορθοστάτες"
 }

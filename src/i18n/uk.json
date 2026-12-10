@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "Плінтус",
   "ui.quote.row.demolition": "Демонтаж стін",
   "ui.quote.paint.liters": "Близько {value1} л фарби на {value2} шари",
-  "ui.property.wall.paint": "Стіни під фарбування {paint} м² · плитка {tile} м² · плінтус {skirting} м (стеля {height} м, без дверей і вікон)"
+  "ui.property.wall.paint": "Стіни під фарбування {paint} м² · плитка {tile} м² · плінтус {skirting} м (стеля {height} м, без дверей і вікон)",
+  "ui.phase.title": "Існуючий стан",
+  "ui.phase.help": "Збережіть план у поточному вигляді, потім проєктуйте зміни. Floorcery позначить стіни під знесення та нові стіни, порахує демонтаж і перегородки та надрукує окремі листи демонтажу й монтажу.",
+  "ui.phase.capture": "Позначити поточний план як існуючий",
+  "ui.phase.update": "Оновити за поточним планом",
+  "ui.phase.clear": "Видалити існуючий стан",
+  "ui.phase.saved": "Збережено {value1}",
+  "ui.phase.summary": "Стін під знесення: {removed} · нових стін: {added} · змін дверей і вікон: {openings}",
+  "ui.phase.layer": "Зміни відносно існуючого",
+  "ui.phase.layer.help": "Показує стіни, знесені та збудовані після збереження існуючого стану",
+  "ui.print.phase": "Креслення",
+  "ui.print.phase.proposed": "Проєктний план",
+  "ui.print.phase.demolition": "План демонтажу",
+  "ui.print.phase.construction": "План монтажу",
+  "ui.print.legend.remove": "Існуюче під знесення",
+  "ui.print.legend.new": "Нове будівництво",
+  "ui.quote.row.partitions": "Нові перегородки",
+  "ui.quote.partitions.detail": "Близько {sheets} листів гіпсокартону та {studs} стійок"
 }

@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "الوزرات",
   "ui.quote.row.demolition": "هدم الجدران",
   "ui.quote.paint.liters": "نحو {value1} لتر من الدهان لعدد {value2} طبقات",
-  "ui.property.wall.paint": "جدران للدهان {paint} م² · مبلطة {tile} م² · وزرات {skirting} م (سقف {height} م، بعد خصم الأبواب والنوافذ)"
+  "ui.property.wall.paint": "جدران للدهان {paint} م² · مبلطة {tile} م² · وزرات {skirting} م (سقف {height} م، بعد خصم الأبواب والنوافذ)",
+  "ui.phase.title": "الوضع القائم",
+  "ui.phase.help": "احفظ المخطط كما هو اليوم ثم صمّم التغييرات. يحدد Floorcery الجدران المطلوب هدمها وبناؤها، ويسعّر الهدم والجدران الجديدة، ويطبع لوحتين منفصلتين للهدم والأعمال الجديدة.",
+  "ui.phase.capture": "اعتبار المخطط الحالي وضعًا قائمًا",
+  "ui.phase.update": "التحديث إلى المخطط الحالي",
+  "ui.phase.clear": "مسح الوضع القائم",
+  "ui.phase.saved": "حُفظ في {value1}",
+  "ui.phase.summary": "{removed} جدران للهدم · {added} جدران جديدة · {openings} تغييرات في الأبواب والنوافذ",
+  "ui.phase.layer": "التغييرات عن الوضع القائم",
+  "ui.phase.layer.help": "يعرض الجدران المهدومة والمبنية منذ حفظ الوضع القائم",
+  "ui.print.phase": "اللوحة",
+  "ui.print.phase.proposed": "المخطط المقترح",
+  "ui.print.phase.demolition": "مخطط الهدم",
+  "ui.print.phase.construction": "مخطط الأعمال الجديدة",
+  "ui.print.legend.remove": "قائم للهدم",
+  "ui.print.legend.new": "بناء جديد",
+  "ui.quote.row.partitions": "جدران فاصلة جديدة",
+  "ui.quote.partitions.detail": "نحو {sheets} لوح جبس و{studs} قائمًا معدنيًا"
 }

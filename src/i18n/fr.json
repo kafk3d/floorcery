@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "Plinthes",
   "ui.quote.row.demolition": "Démolition de cloisons",
   "ui.quote.paint.liters": "Environ {value1} L de peinture pour {value2} couches",
-  "ui.property.wall.paint": "Murs à peindre {paint} m² · carrelés {tile} m² · plinthes {skirting} m (plafond {height} m, portes et fenêtres déduites)"
+  "ui.property.wall.paint": "Murs à peindre {paint} m² · carrelés {tile} m² · plinthes {skirting} m (plafond {height} m, portes et fenêtres déduites)",
+  "ui.phase.title": "État existant",
+  "ui.phase.help": "Enregistrez le plan tel qu'il est aujourd'hui, puis concevez les modifications. Floorcery repère les murs à démolir et à construire, chiffre la démolition et les nouvelles cloisons, et imprime des plans séparés de démolition et de travaux neufs.",
+  "ui.phase.capture": "Définir le plan actuel comme existant",
+  "ui.phase.update": "Mettre à jour avec le plan actuel",
+  "ui.phase.clear": "Effacer l'état existant",
+  "ui.phase.saved": "Enregistré le {value1}",
+  "ui.phase.summary": "{removed} murs à démolir · {added} nouveaux murs · {openings} changements de portes et fenêtres",
+  "ui.phase.layer": "Modifications par rapport à l'existant",
+  "ui.phase.layer.help": "Affiche les murs démolis et construits depuis l'enregistrement de l'état existant",
+  "ui.print.phase": "Dessin",
+  "ui.print.phase.proposed": "Plan projeté",
+  "ui.print.phase.demolition": "Plan de démolition",
+  "ui.print.phase.construction": "Plan des travaux neufs",
+  "ui.print.legend.remove": "Existant à démolir",
+  "ui.print.legend.new": "Construction neuve",
+  "ui.quote.row.partitions": "Nouvelles cloisons",
+  "ui.quote.partitions.detail": "Environ {sheets} plaques de plâtre et {studs} montants"
 }

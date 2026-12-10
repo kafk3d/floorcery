@@ -285,6 +285,15 @@
               >
                 {{ $t('ui.space.check') }}
               </ToolButton>
+              <ToolButton
+                class="chip"
+                data-layer="phases"
+                icon="layers"
+                variant="toggle"
+                :title="$t('ui.phase.layer.help')"
+              >
+                {{ $t('ui.phase.layer') }}
+              </ToolButton>
             </div>
             <span class="mx-1 my-1 h-px shrink-0 bg-line"></span>
             <p :class="[labelClass, 'px-2.5 pt-1.5 pb-1']">{{ $t('ui.panels') }}</p>

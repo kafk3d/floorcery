@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "Sockelleisten",
   "ui.quote.row.demolition": "Wandabriss",
   "ui.quote.paint.liters": "Etwa {value1} L Farbe für {value2} Anstriche",
-  "ui.property.wall.paint": "Streichfläche {paint} m² · gefliest {tile} m² · Sockelleiste {skirting} m ({height} m Decke, Türen und Fenster abgezogen)"
+  "ui.property.wall.paint": "Streichfläche {paint} m² · gefliest {tile} m² · Sockelleiste {skirting} m ({height} m Decke, Türen und Fenster abgezogen)",
+  "ui.phase.title": "Bestand",
+  "ui.phase.help": "Speichern Sie den heutigen Grundriss und planen Sie dann die Änderungen. Floorcery markiert abzubrechende und neue Wände, kalkuliert Abriss und neue Wände und druckt getrennte Abriss- und Neubaupläne.",
+  "ui.phase.capture": "Aktuellen Plan als Bestand festlegen",
+  "ui.phase.update": "Auf aktuellen Plan aktualisieren",
+  "ui.phase.clear": "Bestand löschen",
+  "ui.phase.saved": "Gespeichert {value1}",
+  "ui.phase.summary": "{removed} Wände abbrechen · {added} neue Wände · {openings} Änderungen an Türen und Fenstern",
+  "ui.phase.layer": "Änderungen zum Bestand",
+  "ui.phase.layer.help": "Seit dem Speichern des Bestands entfernte und neue Wände anzeigen",
+  "ui.print.phase": "Zeichnung",
+  "ui.print.phase.proposed": "Entwurf",
+  "ui.print.phase.demolition": "Abrissplan",
+  "ui.print.phase.construction": "Neubauplan",
+  "ui.print.legend.remove": "Bestand, abzubrechen",
+  "ui.print.legend.new": "Neubau",
+  "ui.quote.row.partitions": "Neue Trennwände",
+  "ui.quote.partitions.detail": "Etwa {sheets} Gipskartonplatten und {studs} Ständer"
 }

@@ -1,14 +1,11 @@
-import { windowSpec } from '../architecture/core/windowSpec.js';
+import { projectOpenings } from '../architecture/core/openings.js';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.js';
 import { projectWalls } from '../editor/projectGeometry.js';
-import {
-  edgeDistance,
-  localRect,
-  pointInPolygon,
-  projectRooms,
-  rectPolygon,
-} from '../insights/geometry.js';
+import { edgeDistance, pointInPolygon, projectRooms } from '../insights/geometry.js';
 import { inferRoomUse } from '../insights/roomUse.js';
+import { phaseChanges } from '../architecture/core/phases.js';
+
+export { projectOpenings };
 
 export const renovationDefaults = Object.freeze({
   paintCoats: 2,
@@ -37,67 +34,6 @@ const centre = (polygon) => ({
   x: polygon.reduce((sum, point) => sum + point.x, 0) / polygon.length,
   y: polygon.reduce((sum, point) => sum + point.y, 0) / polygon.length,
 });
-function rectSpan([x0, y0, x1, y1]) {
-  return Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-}
-export function projectOpenings(project, settings = renovationDefaults) {
-  const architecture = project.architecture || {};
-  const doors = (architecture.doors || [])
-    .filter((door) => Array.isArray(door.rect))
-    .map((door, index) => ({
-      id: `door${index}`,
-      kind: 'door',
-      width: Number(door.len) || rectSpan(door.rect),
-      sill: 0,
-      height: settings.doorHeight,
-      polygon: rectPolygon(door.rect),
-    }));
-  const slides = (architecture.slides || [])
-    .filter((slide) => Array.isArray(slide.rect))
-    .map((slide, index) => ({
-      id: `slide${index}`,
-      kind: 'door',
-      width: rectSpan(slide.rect),
-      sill: 0,
-      height: settings.doorHeight,
-      polygon: rectPolygon(slide.rect),
-    }));
-  const windows = (architecture.windows || [])
-    .filter((rect) => Array.isArray(rect) && rect.slice(0, 4).every(Number.isFinite))
-    .map((rect, index) => {
-      const spec = windowSpec({ type: 'window' });
-      return {
-        id: `window${index}`,
-        kind: 'window',
-        width: rectSpan(rect),
-        sill: spec.sill,
-        height: spec.height,
-        polygon: rectPolygon(rect),
-      };
-    });
-  const items = (project.furniture || [])
-    .filter(
-      (item) =>
-        /^(door|window)/.test(item.type || '') &&
-        Number.isFinite(item.cx) &&
-        Number.isFinite(item.cy) &&
-        item.w > 0 &&
-        item.d > 0,
-    )
-    .map((item) => {
-      const window = item.type.startsWith('window'),
-        spec = window ? windowSpec(item) : null;
-      return {
-        id: String(item.id),
-        kind: window ? 'window' : 'door',
-        width: item.w,
-        sill: window ? spec.sill : 0,
-        height: window ? spec.height : Number(item.h) || settings.doorHeight,
-        polygon: localRect(item, -item.w / 2, -item.d / 2, item.w / 2, item.d / 2),
-      };
-    });
-  return [...doors, ...slides, ...windows, ...items];
-}
 function touches(opening, polygon) {
   const point = centre(opening.polygon);
   if (pointInPolygon(point, polygon)) return true;
@@ -176,6 +112,14 @@ export function renovationScope(project, overrides = {}) {
     },
     { walls: 0, lengthM: 0, areaM2: 0, volumeM3: 0 },
   );
+  const phases = phaseChanges(project);
+  if (phases)
+    Object.assign(demolition, {
+      walls: phases.totals.removedWalls,
+      lengthM: phases.totals.removedLengthM,
+      areaM2: phases.totals.removedAreaM2,
+      volumeM3: phases.totals.removedVolumeM3,
+    });
   const total = (key) => m2(rooms.reduce((sum, room) => sum + room[key], 0));
   return {
     settings,
@@ -194,7 +138,11 @@ export function renovationScope(project, overrides = {}) {
       areaM2: m2(demolition.areaM2),
       volumeM3: m2(demolition.volumeM3),
     },
+    phases: phases && {
+      baseline: phases.baseline,
+      ...phases.totals,
+    },
     assumptions:
-      'Wall areas use room perimeters and the project ceiling height, minus doors and windows on each room boundary. Wet-room walls are tiled to the tile height and kitchen counters get a backsplash; the rest is painted. Quantities are planning estimates, not a surveyed bill of quantities.',
+      'Wall areas use room perimeters and the project ceiling height, minus doors and windows on each room boundary. Wet-room walls are tiled to the tile height and kitchen counters get a backsplash; the rest is painted. With an existing condition saved, demolition is the walls removed since then and new walls are partitions, with drywall sheets of 1.2 × 2.4 m on both faces and studs at 600 mm centres. Quantities are planning estimates, not a surveyed bill of quantities.',
   };
 }

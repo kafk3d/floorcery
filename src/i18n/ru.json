@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "Плинтус",
   "ui.quote.row.demolition": "Демонтаж стен",
   "ui.quote.paint.liters": "Около {value1} л краски на {value2} слоя",
-  "ui.property.wall.paint": "Стены под покраску {paint} м² · плитка {tile} м² · плинтус {skirting} м (потолок {height} м, без дверей и окон)"
+  "ui.property.wall.paint": "Стены под покраску {paint} м² · плитка {tile} м² · плинтус {skirting} м (потолок {height} м, без дверей и окон)",
+  "ui.phase.title": "Существующее состояние",
+  "ui.phase.help": "Сохраните план в текущем виде, затем проектируйте изменения. Floorcery отметит стены под снос и новые стены, посчитает демонтаж и перегородки и распечатает отдельные листы демонтажа и монтажа.",
+  "ui.phase.capture": "Отметить текущий план как существующий",
+  "ui.phase.update": "Обновить по текущему плану",
+  "ui.phase.clear": "Удалить существующее состояние",
+  "ui.phase.saved": "Сохранено {value1}",
+  "ui.phase.summary": "Стен под снос: {removed} · новых стен: {added} · изменений дверей и окон: {openings}",
+  "ui.phase.layer": "Изменения относительно существующего",
+  "ui.phase.layer.help": "Показывает стены, снесённые и построенные после сохранения существующего состояния",
+  "ui.print.phase": "Чертёж",
+  "ui.print.phase.proposed": "Проектный план",
+  "ui.print.phase.demolition": "План демонтажа",
+  "ui.print.phase.construction": "План монтажа",
+  "ui.print.legend.remove": "Существующее под снос",
+  "ui.print.legend.new": "Новое строительство",
+  "ui.quote.row.partitions": "Новые перегородки",
+  "ui.quote.partitions.detail": "Около {sheets} листов гипсокартона и {studs} стоек"
 }

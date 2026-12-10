@@ -141,6 +141,7 @@ const theme = `
 .fc-plan .l-rooms rect{fill:#fff!important;stroke:#111!important;stroke-width:.5px!important;vector-effect:non-scaling-stroke}
 .fc-plan .l-walls rect,.fc-plan .l-walls polygon{fill:#111!important;stroke:none!important}
 .fc-plan .l-walls [fill="#8a8378"]{fill:url(#fc-hatch)!important;stroke:#111!important;stroke-width:.6px!important;vector-effect:non-scaling-stroke}
+.fc-plan.phase-construction .l-walls *{fill:#111!important;stroke:none!important}
 .fc-plan .l-walls [fill="#e9e3d8"]{fill:#fff!important;stroke:#777!important;stroke-width:.5px!important;vector-effect:non-scaling-stroke}
 .fc-plan .l-walls [fill^="rgba"]{fill:none!important;stroke:#888!important;stroke-dasharray:4 3;stroke-width:.5px!important;vector-effect:non-scaling-stroke}
 .fc-plan .l-open rect,.fc-plan .l-open polygon{fill:#fff!important;stroke:#111!important;stroke-width:.6px!important;vector-effect:non-scaling-stroke}
@@ -167,19 +168,33 @@ export function buildPrintSheet(source, options) {
     height = bounds.height / scale;
   const x = frame.drawing.x + (frame.drawing.width - width) / 2,
     y = frame.drawing.y + (frame.drawing.height - height) / 2;
-  const planClass = ['fc-plan', !options.furniture && 'no-furniture'].filter(Boolean).join(' ');
+
   const marks = (source.layers.openings || '').match(/<g class="entry-mark">[\s\S]*?<\/g>/g) || [];
   const openings = marks.reduce(
     (markup, mark) => markup.replace(mark, ''),
     source.layers.openings || '',
   );
+  const phase =
+    source.phase && ['demolition', 'construction'].includes(options.phase) ? options.phase : null;
+  const demolition = phase === 'demolition';
+  const planClass = [
+    'fc-plan',
+    !options.furniture && 'no-furniture',
+    phase === 'construction' && 'phase-construction',
+  ]
+    .filter(Boolean)
+    .join(' ');
   const layers = [
     ['rooms', source.layers.rooms],
-    ['walls', source.layers.walls],
-    ['open', openings],
-    ['furn', options.furniture || source.layers.furniture ? source.layers.furniture : ''],
+    ['walls', demolition ? '' : source.layers.walls],
+    ['open', demolition ? '' : openings],
+    ['phase', phase ? source.phase[phase] : ''],
+    [
+      'furn',
+      !demolition && (options.furniture || source.layers.furniture) ? source.layers.furniture : '',
+    ],
     ['labels', options.roomLabels ? source.layers.labels : ''],
-    ['marks', marks.join('')],
+    ['marks', demolition ? '' : marks.join('')],
     ['dims', options.dimensions ? source.layers.dimensions : ''],
     ['measure', options.dimensions ? source.layers.measures : ''],
   ]
@@ -190,6 +205,7 @@ export function buildPrintSheet(source, options) {
   const fields = [
     [labels.project, options.title || '—', true],
     [labels.location, options.subtitle || '—'],
+    ...(phase ? [[labels.drawing, labels[phase]]] : []),
     [labels.scale, `1:${scale}`],
     [labels.sheet, `${options.paper} ${labels[sheet.orientation] || ''}`.trim()],
     [labels.date, options.date],
@@ -255,7 +271,14 @@ export function buildPrintSheet(source, options) {
       );
     side = `<line x1="${panel.x}" y1="${panel.y}" x2="${panel.x + panel.width}" y2="${panel.y}" stroke="#111" stroke-width="0.35"/>${side}`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="fc-sheet" width="${fixed(frame.width)}mm" height="${fixed(frame.height)}mm" viewBox="0 0 ${fixed(frame.width)} ${fixed(frame.height)}"><style>${theme}</style><defs><pattern id="fc-hatch" patternUnits="userSpaceOnUse" width="90" height="90" patternTransform="rotate(45)"><rect width="90" height="90" fill="#fff"/><line x1="0" y1="0" x2="0" y2="90" stroke="#111" stroke-width="14"/></pattern></defs><rect width="${fixed(frame.width)}" height="${fixed(frame.height)}" fill="#fff"/><rect x="${frame.inner.x}" y="${frame.inner.y}" width="${fixed(frame.inner.width)}" height="${fixed(frame.inner.height)}" fill="none" stroke="#111" stroke-width="0.5"/><svg x="${fixed(frame.drawing.x)}" y="${fixed(frame.drawing.y)}" width="${fixed(frame.drawing.width)}" height="${fixed(frame.drawing.height)}" overflow="hidden"><svg x="${fixed(x - frame.drawing.x)}" y="${fixed(y - frame.drawing.y)}" width="${fixed(width)}" height="${fixed(height)}" viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}" class="${planClass}" overflow="hidden">${layers}</svg></svg>${side}</svg>`;
+  if (phase) {
+    const lx = frame.drawing.x + 3,
+      ly = frame.drawing.y + 3;
+    side += demolition
+      ? `<rect x="${lx}" y="${ly}" width="8" height="3" fill="#fff" stroke="#111" stroke-width="0.35" stroke-dasharray="1.2 0.8"/><text x="${lx + 10}" y="${ly + 2.6}" class="t-small">${esc(labels.legendRemove)}</text>`
+      : `<rect x="${lx}" y="${ly}" width="8" height="3" fill="url(#fc-new-key)" stroke="#111" stroke-width="0.35"/><text x="${lx + 10}" y="${ly + 2.6}" class="t-small">${esc(labels.legendNew)}</text>`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="fc-sheet" width="${fixed(frame.width)}mm" height="${fixed(frame.height)}mm" viewBox="0 0 ${fixed(frame.width)} ${fixed(frame.height)}"><style>${theme}</style><defs><pattern id="fc-hatch" patternUnits="userSpaceOnUse" width="90" height="90" patternTransform="rotate(45)"><rect width="90" height="90" fill="#fff"/><line x1="0" y1="0" x2="0" y2="90" stroke="#111" stroke-width="14"/></pattern><pattern id="fc-new" patternUnits="userSpaceOnUse" width="120" height="120" patternTransform="rotate(-45)"><rect width="120" height="120" fill="#fff"/><line x1="0" y1="0" x2="0" y2="120" stroke="#111" stroke-width="12"/></pattern><pattern id="fc-new-key" patternUnits="userSpaceOnUse" width="1.2" height="1.2" patternTransform="rotate(-45)"><rect width="1.2" height="1.2" fill="#fff"/><line x1="0" y1="0" x2="0" y2="1.2" stroke="#111" stroke-width="0.25"/></pattern></defs><rect width="${fixed(frame.width)}" height="${fixed(frame.height)}" fill="#fff"/><rect x="${frame.inner.x}" y="${frame.inner.y}" width="${fixed(frame.inner.width)}" height="${fixed(frame.inner.height)}" fill="none" stroke="#111" stroke-width="0.5"/><svg x="${fixed(frame.drawing.x)}" y="${fixed(frame.drawing.y)}" width="${fixed(frame.drawing.width)}" height="${fixed(frame.drawing.height)}" overflow="hidden"><svg x="${fixed(x - frame.drawing.x)}" y="${fixed(y - frame.drawing.y)}" width="${fixed(width)}" height="${fixed(height)}" viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}" class="${planClass}" overflow="hidden">${layers}</svg></svg>${side}</svg>`;
   return {
     svg,
     scale,

@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "Listwy przypodłogowe",
   "ui.quote.row.demolition": "Wyburzenie ścian",
   "ui.quote.paint.liters": "Około {value1} l farby na {value2} warstwy",
-  "ui.property.wall.paint": "Ściany do malowania {paint} m² · płytki {tile} m² · listwy {skirting} m (sufit {height} m, bez drzwi i okien)"
+  "ui.property.wall.paint": "Ściany do malowania {paint} m² · płytki {tile} m² · listwy {skirting} m (sufit {height} m, bez drzwi i okien)",
+  "ui.phase.title": "Stan istniejący",
+  "ui.phase.help": "Zapisz plan w obecnym stanie, a potem zaprojektuj zmiany. Floorcery zaznacza ściany do wyburzenia i do postawienia, wycenia wyburzenia i nowe ściany oraz drukuje osobne rysunki rozbiórki i nowych robót.",
+  "ui.phase.capture": "Ustaw obecny plan jako istniejący",
+  "ui.phase.update": "Zaktualizuj do obecnego planu",
+  "ui.phase.clear": "Wyczyść stan istniejący",
+  "ui.phase.saved": "Zapisano {value1}",
+  "ui.phase.summary": "{removed} ścian do wyburzenia · {added} nowych ścian · {openings} zmian drzwi i okien",
+  "ui.phase.layer": "Zmiany względem stanu istniejącego",
+  "ui.phase.layer.help": "Pokazuje ściany wyburzone i nowe od zapisania stanu istniejącego",
+  "ui.print.phase": "Rysunek",
+  "ui.print.phase.proposed": "Projekt",
+  "ui.print.phase.demolition": "Rysunek rozbiórki",
+  "ui.print.phase.construction": "Rysunek nowych robót",
+  "ui.print.legend.remove": "Istniejące do rozbiórki",
+  "ui.print.legend.new": "Nowa zabudowa",
+  "ui.quote.row.partitions": "Nowe ścianki działowe",
+  "ui.quote.partitions.detail": "Około {sheets} płyt g-k i {studs} profili"
 }

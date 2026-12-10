@@ -142,6 +142,14 @@ export function createProjectQuote(
       ['wall-tiles', 'Wall tiling', 'Tiling', scope.totals.wallTileM2, 'm2', true],
       ['skirting', 'Skirting boards', 'Carpentry', scope.totals.skirtingM, 'm', true],
       ['demolition', 'Wall demolition', 'Demolition', scope.demolition.areaM2, 'm2', false],
+      [
+        'partitions',
+        'New partition walls',
+        'Construction',
+        scope.phases?.newAreaM2 || 0,
+        'm2',
+        false,
+      ],
     ])
       if (quantity > 0)
         rows.push({
@@ -153,6 +161,9 @@ export function createProjectQuote(
           quantityUnit: unit,
           waste,
           ...(category === 'Painting' ? { paintLiters: liters(quantity) } : {}),
+          ...(key === 'partitions'
+            ? { drywallSheets: scope.phases.drywallSheets, studs: scope.phases.studs }
+            : {}),
         });
   }
   for (const f of project.furniture || [])
@@ -308,6 +319,7 @@ export function createProjectQuote(
             rooms: scope.rooms,
             totals: scope.totals,
             demolition: scope.demolition,
+            phases: scope.phases,
             paint: {
               coats: scope.settings.paintCoats,
               coverageM2PerLiter: scope.settings.paintCoverageM2PerLiter,

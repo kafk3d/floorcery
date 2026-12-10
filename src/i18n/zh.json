@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "踢脚线",
   "ui.quote.row.demolition": "拆除墙体",
   "ui.quote.paint.liters": "约 {value1} 升涂料，刷 {value2} 遍",
-  "ui.property.wall.paint": "可刷墙面 {paint} m² · 贴砖 {tile} m² · 踢脚线 {skirting} m（层高 {height} m，已扣除门窗）"
+  "ui.property.wall.paint": "可刷墙面 {paint} m² · 贴砖 {tile} m² · 踢脚线 {skirting} m（层高 {height} m，已扣除门窗）",
+  "ui.phase.title": "原始户型",
+  "ui.phase.help": "先把今天的平面图保存为原始户型，再设计改动。Floorcery 会标出要拆除和新建的墙体，计算拆除和新墙费用，并分别打印拆除图和新建图。",
+  "ui.phase.capture": "将当前平面图设为原始户型",
+  "ui.phase.update": "更新为当前平面图",
+  "ui.phase.clear": "清除原始户型",
+  "ui.phase.saved": "保存于 {value1}",
+  "ui.phase.summary": "拆除墙体 {removed} 道 · 新建墙体 {added} 道 · 门窗变更 {openings} 处",
+  "ui.phase.layer": "与原始户型的变化",
+  "ui.phase.layer.help": "显示保存原始户型后拆除和新建的墙体",
+  "ui.print.phase": "图纸",
+  "ui.print.phase.proposed": "方案平面图",
+  "ui.print.phase.demolition": "拆除平面图",
+  "ui.print.phase.construction": "新建平面图",
+  "ui.print.legend.remove": "原有待拆除",
+  "ui.print.legend.new": "新建",
+  "ui.quote.row.partitions": "新建隔墙",
+  "ui.quote.partitions.detail": "约 {sheets} 张石膏板和 {studs} 根龙骨"
 }

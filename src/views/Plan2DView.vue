@@ -48,6 +48,10 @@
     <g id="gOpen"></g>
     <g id="gFurn"></g>
     <g
+      id="gPhase"
+      pointer-events="none"
+    ></g>
+    <g
       id="gLabels"
       pointer-events="none"
     ></g>

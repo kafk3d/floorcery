@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "Phào chân tường",
   "ui.quote.row.demolition": "Phá dỡ tường",
   "ui.quote.paint.liters": "Khoảng {value1} L sơn cho {value2} lớp",
-  "ui.property.wall.paint": "Tường cần sơn {paint} m² · ốp gạch {tile} m² · phào {skirting} m (trần {height} m, đã trừ cửa đi và cửa sổ)"
+  "ui.property.wall.paint": "Tường cần sơn {paint} m² · ốp gạch {tile} m² · phào {skirting} m (trần {height} m, đã trừ cửa đi và cửa sổ)",
+  "ui.phase.title": "Hiện trạng",
+  "ui.phase.help": "Lưu bản vẽ như hiện tại, rồi thiết kế các thay đổi. Floorcery đánh dấu tường cần phá và tường xây mới, tính chi phí phá dỡ và tường mới, và in riêng bản vẽ phá dỡ và bản vẽ thi công mới.",
+  "ui.phase.capture": "Đặt bản vẽ hiện tại làm hiện trạng",
+  "ui.phase.update": "Cập nhật theo bản vẽ hiện tại",
+  "ui.phase.clear": "Xóa hiện trạng",
+  "ui.phase.saved": "Đã lưu {value1}",
+  "ui.phase.summary": "{removed} tường cần phá · {added} tường mới · {openings} thay đổi cửa đi và cửa sổ",
+  "ui.phase.layer": "Thay đổi so với hiện trạng",
+  "ui.phase.layer.help": "Hiển thị tường đã phá và xây mới kể từ khi lưu hiện trạng",
+  "ui.print.phase": "Bản vẽ",
+  "ui.print.phase.proposed": "Phương án đề xuất",
+  "ui.print.phase.demolition": "Bản vẽ phá dỡ",
+  "ui.print.phase.construction": "Bản vẽ thi công mới",
+  "ui.print.legend.remove": "Hiện trạng cần phá",
+  "ui.print.legend.new": "Xây mới",
+  "ui.quote.row.partitions": "Tường ngăn mới",
+  "ui.quote.partitions.detail": "Khoảng {sheets} tấm thạch cao và {studs} thanh khung"
 }

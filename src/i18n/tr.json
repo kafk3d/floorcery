@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "Süpürgelik",
   "ui.quote.row.demolition": "Duvar yıkımı",
   "ui.quote.paint.liters": "{value2} kat için yaklaşık {value1} L boya",
-  "ui.property.wall.paint": "Boyanacak duvar {paint} m² · fayans {tile} m² · süpürgelik {skirting} m ({height} m tavan, kapı ve pencereler düşüldü)"
+  "ui.property.wall.paint": "Boyanacak duvar {paint} m² · fayans {tile} m² · süpürgelik {skirting} m ({height} m tavan, kapı ve pencereler düşüldü)",
+  "ui.phase.title": "Mevcut durum",
+  "ui.phase.help": "Planı bugünkü haliyle kaydedin, sonra değişiklikleri tasarlayın. Floorcery yıkılacak ve yapılacak duvarları işaretler, yıkım ile yeni duvarları fiyatlandırır ve ayrı yıkım ve yeni iş paftaları basar.",
+  "ui.phase.capture": "Mevcut planı mevcut durum olarak işaretle",
+  "ui.phase.update": "Mevcut plana göre güncelle",
+  "ui.phase.clear": "Mevcut durumu temizle",
+  "ui.phase.saved": "Kaydedildi: {value1}",
+  "ui.phase.summary": "Yıkılacak duvar: {removed} · yeni duvar: {added} · kapı ve pencere değişikliği: {openings}",
+  "ui.phase.layer": "Mevcut duruma göre değişiklikler",
+  "ui.phase.layer.help": "Mevcut durum kaydedildikten sonra yıkılan ve yapılan duvarları gösterir",
+  "ui.print.phase": "Pafta",
+  "ui.print.phase.proposed": "Önerilen plan",
+  "ui.print.phase.demolition": "Yıkım planı",
+  "ui.print.phase.construction": "Yeni iş planı",
+  "ui.print.legend.remove": "Yıkılacak mevcut",
+  "ui.print.legend.new": "Yeni yapı",
+  "ui.quote.row.partitions": "Yeni bölme duvarlar",
+  "ui.quote.partitions.detail": "Yaklaşık {sheets} alçıpan levha ve {studs} dikme"
 }

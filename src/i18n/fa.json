@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "قرنیز",
   "ui.quote.row.demolition": "تخریب دیوار",
   "ui.quote.paint.liters": "حدود {value1} لیتر رنگ برای {value2} دست",
-  "ui.property.wall.paint": "دیوار قابل رنگ {paint} m² · کاشی {tile} m² · قرنیز {skirting} m (سقف {height} m، بدون درها و پنجره‌ها)"
+  "ui.property.wall.paint": "دیوار قابل رنگ {paint} m² · کاشی {tile} m² · قرنیز {skirting} m (سقف {height} m، بدون درها و پنجره‌ها)",
+  "ui.phase.title": "وضع موجود",
+  "ui.phase.help": "نقشه را همان‌طور که امروز هست ذخیره کنید و سپس تغییرات را طراحی کنید. Floorcery دیوارهای تخریبی و جدید را مشخص می‌کند، تخریب و دیوارهای جدید را قیمت می‌دهد و نقشه‌های جداگانه تخریب و کار جدید چاپ می‌کند.",
+  "ui.phase.capture": "نقشه فعلی را وضع موجود بگذار",
+  "ui.phase.update": "به‌روزرسانی با نقشه فعلی",
+  "ui.phase.clear": "پاک کردن وضع موجود",
+  "ui.phase.saved": "ذخیره شده در {value1}",
+  "ui.phase.summary": "{removed} دیوار برای تخریب · {added} دیوار جدید · {openings} تغییر در درها و پنجره‌ها",
+  "ui.phase.layer": "تغییرات نسبت به وضع موجود",
+  "ui.phase.layer.help": "دیوارهای تخریب‌شده و ساخته‌شده پس از ذخیره وضع موجود را نشان می‌دهد",
+  "ui.print.phase": "نقشه",
+  "ui.print.phase.proposed": "نقشه پیشنهادی",
+  "ui.print.phase.demolition": "نقشه تخریب",
+  "ui.print.phase.construction": "نقشه کار جدید",
+  "ui.print.legend.remove": "موجود برای تخریب",
+  "ui.print.legend.new": "ساخت جدید",
+  "ui.quote.row.partitions": "دیوارهای جداکننده جدید",
+  "ui.quote.partitions.detail": "حدود {sheets} ورق گچی و {studs} استاد"
 }

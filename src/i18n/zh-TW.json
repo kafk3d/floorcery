@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "踢腳板",
   "ui.quote.row.demolition": "拆除牆體",
   "ui.quote.paint.liters": "約 {value1} 公升油漆，塗 {value2} 道",
-  "ui.property.wall.paint": "可油漆牆面 {paint} m² · 貼磚 {tile} m² · 踢腳板 {skirting} m（樓高 {height} m，已扣除門窗）"
+  "ui.property.wall.paint": "可油漆牆面 {paint} m² · 貼磚 {tile} m² · 踢腳板 {skirting} m（樓高 {height} m，已扣除門窗）",
+  "ui.phase.title": "原始格局",
+  "ui.phase.help": "先把今天的平面圖儲存為原始格局，再設計變更。Floorcery 會標出要拆除與新建的牆體，計算拆除與新牆費用，並分別列印拆除圖與新作圖。",
+  "ui.phase.capture": "將目前平面圖設為原始格局",
+  "ui.phase.update": "更新為目前平面圖",
+  "ui.phase.clear": "清除原始格局",
+  "ui.phase.saved": "儲存於 {value1}",
+  "ui.phase.summary": "拆除牆體 {removed} 道 · 新建牆體 {added} 道 · 門窗變更 {openings} 處",
+  "ui.phase.layer": "與原始格局的變化",
+  "ui.phase.layer.help": "顯示儲存原始格局後拆除與新建的牆體",
+  "ui.print.phase": "圖面",
+  "ui.print.phase.proposed": "規劃平面圖",
+  "ui.print.phase.demolition": "拆除平面圖",
+  "ui.print.phase.construction": "新作平面圖",
+  "ui.print.legend.remove": "原有待拆除",
+  "ui.print.legend.new": "新建",
+  "ui.quote.row.partitions": "新作隔間牆",
+  "ui.quote.partitions.detail": "約 {sheets} 片石膏板與 {studs} 支骨架"
 }

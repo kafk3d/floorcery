@@ -1245,5 +1245,22 @@
   "ui.quote.row.skirting": "巾木",
   "ui.quote.row.demolition": "壁の解体",
   "ui.quote.paint.liters": "{value2} 回塗りで塗料 約 {value1} L",
-  "ui.property.wall.paint": "塗装壁 {paint} m² · タイル {tile} m² · 巾木 {skirting} m（天井高 {height} m、ドア・窓を除く）"
+  "ui.property.wall.paint": "塗装壁 {paint} m² · タイル {tile} m² · 巾木 {skirting} m（天井高 {height} m、ドア・窓を除く）",
+  "ui.phase.title": "既存",
+  "ui.phase.help": "今日の間取りを既存として保存してから、変更を設計します。Floorcery は撤去する壁と新設する壁を示し、解体と新設壁を見積もり、解体図と新設図を別々に印刷します。",
+  "ui.phase.capture": "現在の間取りを既存に設定",
+  "ui.phase.update": "現在の間取りで更新",
+  "ui.phase.clear": "既存をクリア",
+  "ui.phase.saved": "{value1} に保存",
+  "ui.phase.summary": "撤去する壁 {removed} · 新設する壁 {added} · ドア・窓の変更 {openings}",
+  "ui.phase.layer": "既存からの変更",
+  "ui.phase.layer.help": "既存を保存してから撤去・新設した壁を表示",
+  "ui.print.phase": "図面",
+  "ui.print.phase.proposed": "計画平面図",
+  "ui.print.phase.demolition": "解体図",
+  "ui.print.phase.construction": "新設工事図",
+  "ui.print.legend.remove": "既存撤去",
+  "ui.print.legend.new": "新設",
+  "ui.quote.row.partitions": "新しい間仕切り壁",
+  "ui.quote.partitions.detail": "石膏ボード 約 {sheets} 枚、間柱 {studs} 本"
 }
