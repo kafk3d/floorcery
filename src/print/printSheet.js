@@ -192,9 +192,11 @@ export function buildPrintSheet(source, options) {
     ['phase', phase ? source.phase[phase] : services ? services.markup : ''],
     [
       'furn',
-      !demolition && !services && (options.furniture || source.layers.furniture)
-        ? source.layers.furniture
-        : '',
+      demolition || services
+        ? ''
+        : options.furniture
+          ? source.layers.furniture
+          : source.layers.furnitureOpenings || '',
     ],
     ['labels', options.roomLabels ? source.layers.labels : ''],
     ['marks', demolition ? '' : marks.join('')],
@@ -296,6 +298,28 @@ export function buildPrintSheet(source, options) {
   };
 }
 
+export function printLabels(t) {
+  return {
+    project: t('ui.print.field.project'),
+    location: t('ui.print.field.location'),
+    scale: t('ui.print.field.scale'),
+    sheet: t('ui.print.field.sheet'),
+    date: t('ui.print.field.date'),
+    drawn: t('ui.print.field.drawn'),
+    schedule: t('ui.print.schedule'),
+    area: t('ui.print.field.area'),
+    landscape: t('ui.print.landscape'),
+    portrait: t('ui.print.portrait'),
+    drawing: t('ui.print.phase'),
+    demolition: t('ui.print.phase.demolition'),
+    construction: t('ui.print.phase.construction'),
+    legendRemove: t('ui.print.legend.remove'),
+    legendNew: t('ui.print.legend.new'),
+    services: t('ui.print.phase.services'),
+    servicesSchedule: t('ui.print.services.schedule'),
+    servicesTotal: t('ui.print.services.total'),
+  };
+}
 export function printDocument(sheet, title) {
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:${fixed(sheet.width)}mm ${fixed(sheet.height)}mm;margin:0}html,body{margin:0;padding:0;background:#fff}body>svg{display:block;width:${fixed(sheet.width)}mm;height:${fixed(sheet.height)}mm}</style></head><body>${sheet.svg}</body></html>`;
 }

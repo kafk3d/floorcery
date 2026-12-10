@@ -74,6 +74,7 @@
 - src/architecture/core/phases.js: baseline snapshot (captureBaseline), geometric diff (phaseChanges), SVG (phaseMarkup: removals|demolition|construction)
 - src/architecture/core/openings.js: door/window/slide extraction (legacy + furniture openings)
 - src/estimates/workPlan.js: createWorkPlan (trade packages, half-day durations, single-crew sequence, room occupancy, weekday dates), workPlanSettingsSchema
+- src/export/: zip.js (store-only ZIP, crc32, UTF-8 names), csv.js (BOM, CRLF, formula guard), contractorPackage.js (buildContractorPackage, shareableProject; prices/site never exported), contractorDownload.js (browser glue: A3 sheets, ZIP download; File menu + Studio)
 - src/estimates/renovationScope.js: per-room wall paint (openings deducted), ceiling, wet-room/backsplash tiles, skirting, demolition
 - src/materials/: floorPatterns.js (22 floor finishes), projectFinishes.js (wall/ceiling paint schema)
 - src/services/: agentConnection (browser WS client), editorHost (trusted in-app host API), projectStorage (IndexedDB + legacy localStorage), projectValidation (projectSchema, 5MB cap), catalogIndex (catalogSearchSchema, searchCatalog), librarySearch (shared search), designVersions, editorPreferences, underlayState, autoScaleEngine, autoTraceEngine, areaScaleEngine, capturePlan, solarPosition, sceneController (lazy 3D), modelManager (lazy), furniturePreview3d, exportAccess, quoteLabels, designStudio

@@ -26,9 +26,16 @@ Still open: room-by-room sequencing to keep more rooms usable, multiple crews an
 
 The **Electrical and plumbing** library group adds sockets, double sockets, switches, data outlets, wall lights, ceiling light points, extractor fans, water supply points and drains with mounting heights. They never collide with furniture, are priced per point as `services:<type>` estimate lines, count toward the work plan's services package, and print on their own **Electrical and plumbing plan** with a points schedule. Once a plan contains service points, suggestions flag beds without a socket near the head and kitchens with too few sockets for their counter length; windowless bathrooms are fixed by adding an extractor fan.
 
-## 6. Contractor package
+## 6. Contractor package (shipped)
 
-One export with plans, phase drawings, scope CSV, schedules and tasks, so several contractors can quote the same scope.
+**File → Contractor package** opens Studio → Estimate / Export, where one ZIP is downloaded that several contractors can price on the same basis:
+
+- `quote-request.html`: a printable request for quotation with quoting instructions, a bill of quantities with blank price columns, room and services schedules, the provisional work plan, notes, a contractor details form and the drawings.
+- `scope.csv`, `rooms.csv`, `work-plan.csv` and `services.csv`: the same schedules for spreadsheets.
+- `drawings/`: the proposed plan and, when available, the demolition, new work and electrical and plumbing plans as SVG.
+- An optional `project.floorcery.json` that contractors can open in Floorcery.
+
+Prices, rates, suppliers, saved quotes and the site location are never included.
 
 ## Out of scope here
 

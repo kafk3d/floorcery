@@ -61,7 +61,19 @@ export function projectRooms(project) {
     }));
 }
 export function roomAt(rooms, point) {
-  return rooms.find((room) => pointInPolygon(point, room.polygon)) || null;
+  return (
+    rooms
+      .filter((room) => pointInPolygon(point, room.polygon))
+      .sort((a, b) => polygonArea(a.polygon) - polygonArea(b.polygon))[0] || null
+  );
+}
+function polygonArea(polygon) {
+  return Math.abs(
+    polygon.reduce((sum, point, index) => {
+      const next = polygon[(index + 1) % polygon.length];
+      return sum + point.x * next.y - next.x * point.y;
+    }, 0) / 2,
+  );
 }
 export function activeWallPolygons(project) {
   const demolished = new Set(project.demolished || []);

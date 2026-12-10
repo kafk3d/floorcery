@@ -1,7 +1,7 @@
 <template>
   <aside
     v-show="!sunStudy.active"
-    class="studio-panel fixed right-[calc(var(--inspector-width,300px)+12px)] bottom-10 z-30 max-h-[calc(100dvh-200px)] w-[min(372px,calc(100vw-28px))] overflow-auto rounded-xl border border-line bg-paper/95 text-ink shadow-float backdrop-blur-md max-[1100px]:right-[56px] [&.collapsed]:w-auto"
+    class="studio-panel fixed right-[calc(var(--inspector-width,300px)+12px)] bottom-10 z-30 max-h-[calc(100dvh-200px)] w-[min(372px,calc(100vw-28px))] overflow-auto rounded-xl border border-line bg-paper/95 text-ink shadow-float backdrop-blur-md max-[1100px]:right-[56px] max-[1100px]:w-[min(372px,calc(100vw-70px))] [&.collapsed]:w-auto"
     :class="{ collapsed: !expanded }"
   >
     <button
@@ -17,7 +17,7 @@
     </button>
     <div
       v-if="expanded"
-      class="studio-body grid gap-3 border-t border-line p-3.5 [&_button]:h-8 [&_button]:rounded-lg [&_button]:border [&_button]:border-line [&_button]:bg-paper [&_button]:px-3 [&_button]:text-[13px] [&_button]:transition-colors [&_button:hover]:border-rule [&_input]:h-8 [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-paper [&_input]:px-2.5 [&_input]:text-[13px] [&_label]:grid [&_label]:gap-1 [&_label]:text-[12px] [&_label]:text-mute [&_select]:h-8 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-line [&_select]:bg-paper [&_select]:px-2.5 [&_select]:text-[13px] [&_select]:text-ink"
+      class="studio-body grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-line p-3.5 [&_button]:h-8 [&_button]:rounded-lg [&_button]:border [&_button]:border-line [&_button]:bg-paper [&_button]:px-3 [&_button]:text-[13px] [&_button]:transition-colors [&_button:hover]:border-rule [&_input]:h-8 [&_input]:w-full [&_input]:min-w-0 [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-paper [&_input]:px-2.5 [&_input]:text-[13px] [&_label]:grid [&_label]:gap-1 [&_label]:text-[12px] [&_label]:text-mute [&_select]:h-8 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-line [&_select]:bg-paper [&_select]:px-2.5 [&_select]:text-[13px] [&_select]:text-ink"
     >
       <div
         class="studio-tabs flex gap-0.5 rounded-lg bg-ink/[0.05] p-0.5 [&_.active]:bg-paper! [&_.active]:text-ink! [&_.active]:shadow-sm [&_button]:h-7! [&_button]:min-w-0 [&_button]:flex-1 [&_button]:truncate [&_button]:border-0! [&_button]:bg-transparent [&_button]:px-1.5! [&_button]:text-[12px]! [&_button]:whitespace-nowrap [&_button]:text-mute"
@@ -199,6 +199,29 @@
       </template>
       <template v-if="tab === 'Estimate / Export'">
         <EstimatePanel />
+        <section
+          class="grid gap-2 rounded-lg border border-line bg-sheet p-3"
+          data-testid="contractor-package"
+        >
+          <h3 class="m-0 text-[13px] font-semibold text-ink">{{ $t('ui.package.action') }}</h3>
+          <p class="m-0 text-xs leading-relaxed text-mute">{{ $t('ui.package.help') }}</p>
+          <label class="flex! items-center gap-2 text-ink!">
+            <input
+              v-model="packageProject"
+              type="checkbox"
+              class="size-4! accent-studio-600"
+            />
+            {{ $t('ui.package.project') }}
+          </label>
+          <p class="m-0 text-xs leading-relaxed text-mute">{{ $t('ui.package.labels') }}</p>
+          <button
+            :class="btnOutlineClass"
+            :disabled="packaging"
+            @click="exportPackage"
+          >
+            {{ $t('ui.package.download') }}
+          </button>
+        </section>
         <button @click="exportEstimate">{{ $t('ui.estimate.export.csv') }}</button>
         <button @click="exportReport">{{ $t('ui.estimate.export.html') }}</button>
         <button @click="exportProject">{{ $t('ui.estimate.export.json') }}</button>
@@ -217,6 +240,7 @@
 <script setup>
 import { sunStudy } from '../stores/sunStudy.js';
 import AppIcon from './AppIcon.vue';
+import { btnOutlineClass } from './ui.js';
 import PaintPalette from './PaintPalette.vue';
 import { defaultFinishes } from '../materials/projectFinishes.js';
 import { getEditorHost } from '../services/editorHost.js';
@@ -277,8 +301,21 @@ onMounted(async () => {
   editor = await import('../editor/planEditor.js');
   update();
   window.addEventListener('floorplan:project-change', update);
+  window.addEventListener('floorcery:contractor-package', showPackage);
 });
-onUnmounted(() => window.removeEventListener('floorplan:project-change', update));
+onUnmounted(() => {
+  window.removeEventListener('floorplan:project-change', update);
+  window.removeEventListener('floorcery:contractor-package', showPackage);
+});
+async function showPackage() {
+  expanded.value = true;
+  tab.value = 'Estimate / Export';
+  await nextTick();
+  document
+    .querySelector('[data-testid="contractor-package"]')
+    ?.scrollIntoView({ block: 'nearest' });
+  document.querySelector('[data-testid="contractor-package"] button')?.focus();
+}
 function emit3d() {
   window.dispatchEvent(
     new CustomEvent('floorplan:studio-3d', {
@@ -391,6 +428,17 @@ async function file(name, blob, type) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+const packageProject = ref(false),
+  packaging = ref(false);
+async function exportPackage() {
+  packaging.value = true;
+  try {
+    const { downloadContractorPackage } = await import('../export/contractorDownload.js');
+    await downloadContractorPackage({ includeProject: packageProject.value });
+  } finally {
+    packaging.value = false;
+  }
 }
 function exportEstimate() {
   file(

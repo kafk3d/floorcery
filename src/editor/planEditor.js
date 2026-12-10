@@ -5093,6 +5093,13 @@ function printSource() {
       walls: markup('#gWalls'),
       openings: markup('#gOpen'),
       furniture: markup('#gFurn'),
+      furnitureOpenings: [
+        ...document.querySelectorAll(
+          '#gFurn > [data-type^="door"], #gFurn > [data-type^="window"]',
+        ),
+      ]
+        .map((node) => node.outerHTML)
+        .join(''),
       labels: markup('#gLabels'),
       dimensions: markup('#gDims'),
       measures: markup('#gMeasure'),
@@ -5117,13 +5124,15 @@ function printServices() {
     counts.set(label, (counts.get(label) || 0) + 1);
   }
   const openings = state.furniture.filter((f) => /^(door|window)/.test(f.type));
+  const holder = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  holder.innerHTML = [...openings, ...points]
+    .map(
+      (f) =>
+        `<g class="${isServicePoint(f) ? 'service-point' : 'service-opening'}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot || 0})">${furnSVG(f.type, f.w, f.d, f.color, f)}</g>`,
+    )
+    .join('');
   return {
-    markup: [...openings, ...points]
-      .map(
-        (f) =>
-          `<g class="${isServicePoint(f) ? 'service-point' : 'service-opening'}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot || 0})">${furnSVG(f.type, f.w, f.d, f.color, f)}</g>`,
-      )
-      .join(''),
+    markup: holder.innerHTML,
     schedule: [...counts].map(([label, count]) => [label, String(count)]),
     total: String(points.length),
   };
@@ -5501,6 +5510,7 @@ function wallHeightOf(w) {
 }
 export {
   printSource,
+  nm as roomLabel,
   wallHeightOf,
   ANGLED_WALLS,
   R,

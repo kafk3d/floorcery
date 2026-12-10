@@ -131,6 +131,14 @@
           {{ $t('ui.print.menu') }}
         </ToolButton>
         <ToolButton
+          id="contractorPackage"
+          icon="folder"
+          variant="row"
+          @click="contractorPackage"
+        >
+          {{ $t('ui.package.action') }}
+        </ToolButton>
+        <ToolButton
           id="exportJson"
           icon="save"
           variant="row"
@@ -227,6 +235,9 @@ import { insightsState } from '../stores/insightsState.js';
 
 const homeUrl = import.meta.env.VITE_FLOORCERY_HOME || 'https://floorcery.app/';
 
+function contractorPackage() {
+  window.dispatchEvent(new Event('floorcery:contractor-package'));
+}
 function openPrint() {
   window.dispatchEvent(new Event('floorplan:print'));
 }

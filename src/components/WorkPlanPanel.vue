@@ -1,12 +1,13 @@
 <template>
   <div
-    class="grid gap-3"
+    class="grid grid-cols-[minmax(0,1fr)] gap-3"
     data-testid="work-plan"
   >
     <label>
       {{ $t('ui.work.start') }}
       <input
         type="date"
+        class="min-w-0"
         :value="plan.settings.startDate || ''"
         :disabled="pending"
         data-testid="work-start"
@@ -46,7 +47,7 @@
     <article
       v-for="item in plan.packages"
       :key="item.id"
-      class="grid gap-1 rounded-lg border border-line bg-paper p-2.5 [&.excluded]:opacity-55"
+      class="grid grid-cols-[minmax(0,1fr)] gap-1 rounded-lg border border-line bg-paper p-2.5 [&.excluded]:opacity-55"
       :class="{ excluded: !item.included }"
       :data-package="item.id"
     >

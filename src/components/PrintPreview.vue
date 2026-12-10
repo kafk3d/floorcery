@@ -216,7 +216,13 @@
 import { computed, onMounted, onUnmounted, reactive, ref, shallowRef } from 'vue';
 import AppIcon from './AppIcon.vue';
 import { t, localeState } from '../i18n/index.js';
-import { buildPrintSheet, papers, printDocument, scales } from '../print/printSheet.js';
+import {
+  buildPrintSheet,
+  papers,
+  printDocument,
+  printLabels,
+  scales,
+} from '../print/printSheet.js';
 import { btnClass, btnIconClass, btnOutlineClass, inputClass, labelClass } from './ui.js';
 
 const open = ref(false),
@@ -247,26 +253,7 @@ const toggles = computed(() =>
 );
 const labels = computed(() => {
   void localeState.locale;
-  return {
-    project: t('ui.print.field.project'),
-    location: t('ui.print.field.location'),
-    scale: t('ui.print.field.scale'),
-    sheet: t('ui.print.field.sheet'),
-    date: t('ui.print.field.date'),
-    drawn: t('ui.print.field.drawn'),
-    schedule: t('ui.print.schedule'),
-    area: t('ui.print.field.area'),
-    landscape: t('ui.print.landscape'),
-    portrait: t('ui.print.portrait'),
-    drawing: t('ui.print.phase'),
-    demolition: t('ui.print.phase.demolition'),
-    construction: t('ui.print.phase.construction'),
-    legendRemove: t('ui.print.legend.remove'),
-    legendNew: t('ui.print.legend.new'),
-    services: t('ui.print.phase.services'),
-    servicesSchedule: t('ui.print.services.schedule'),
-    servicesTotal: t('ui.print.services.total'),
-  };
+  return printLabels(t);
 });
 const sheet = computed(() => {
   if (!source.value) return null;

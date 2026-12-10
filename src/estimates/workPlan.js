@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { createProjectQuote } from './quoteEngine.js';
 import { phaseChanges } from '../architecture/core/phases.js';
 import { isServicePoint } from '../furniture/models/serviceTypes.js';
-import { pointInPolygon, projectRooms } from '../insights/geometry.js';
+import { pointInPolygon, projectRooms, roomAt } from '../insights/geometry.js';
 
 export const workPackageIds = [
   'demolition',
@@ -95,15 +95,19 @@ export function createWorkPlan(project, { catalog = [] } = {}) {
     ...room,
     polygon: geometry.find((value) => value.id === room.id)?.polygon || [],
   }));
+  const uncounted = new Set(
+    (project.architecture?.rooms || []).filter((room) => room.counted === false).map((r) => r.id),
+  );
+  const floorRooms = rooms.filter((room) => !uncounted.has(room.id));
+  const floorArea = floorRooms.reduce((sum, room) => sum + room.floorM2, 0);
   const points = (project.furniture || []).filter(isServicePoint);
   const furniture = (project.furniture || []).filter(
     (item) => !opening(item) && !isServicePoint(item),
   );
-  const furnitureRooms = rooms
-    .filter((room) =>
-      furniture.some((item) => pointInPolygon({ x: item.cx, y: item.cy }, room.polygon)),
-    )
-    .map((room) => room.id);
+  const holding = (items) =>
+    new Set(items.map((item) => roomAt(rooms, { x: item.cx, y: item.cy })?.id).filter(Boolean));
+  const furnitureRooms = [...holding(furniture)];
+  const pointRooms = holding(points);
   const wetRooms = rooms.filter((room) => wetUses.has(room.use));
   const paint = scope.totals.wallPaintM2 + scope.totals.ceilingPaintM2;
   const candidates = [
@@ -132,11 +136,7 @@ export function createWorkPlan(project, { catalog = [] } = {}) {
         : { value: wetRooms.length, unit: 'rooms' },
       days: wetRooms.length * workRates.servicesRoomDays + points.length / workRates.servicePoints,
       rooms: rooms
-        .filter(
-          (room) =>
-            wetUses.has(room.use) ||
-            points.some((item) => pointInPolygon({ x: item.cx, y: item.cy }, room.polygon)),
-        )
+        .filter((room) => wetUses.has(room.use) || pointRooms.has(room.id))
         .map((room) => room.id),
       cost: (row) => row.category === 'Services',
     },
@@ -156,9 +156,9 @@ export function createWorkPlan(project, { catalog = [] } = {}) {
     },
     {
       id: 'flooring',
-      quantity: { value: fixed(rooms.reduce((sum, room) => sum + room.floorM2, 0)), unit: 'm2' },
-      days: rooms.reduce((sum, room) => sum + room.floorM2, 0) / workRates.flooring,
-      rooms: rooms.filter((room) => room.floorM2 > 0).map((room) => room.id),
+      quantity: { value: fixed(floorArea), unit: 'm2' },
+      days: floorArea / workRates.flooring,
+      rooms: floorRooms.filter((room) => room.floorM2 > 0).map((room) => room.id),
       cost: (row) => row.category === 'Flooring',
     },
     {
