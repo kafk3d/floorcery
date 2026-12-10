@@ -1193,5 +1193,6 @@
   "Printer Cabinet": "ui.catalog.item.printercabinet",
   "Ironing Board": "ui.catalog.item.ironingboard",
   "Laundry Drying Rack": "ui.catalog.item.dryingrack",
-  "Clothes Rack": "ui.catalog.item.clothesrack"
+  "Clothes Rack": "ui.catalog.item.clothesrack",
+  "Guest Bathroom": "ui.guest.bathroom"
 }

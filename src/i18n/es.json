@@ -1385,5 +1385,6 @@
   "ui.insights.list": "Todas las sugerencias",
   "ui.insights.resolved": "Resuelto",
   "ui.print.view": "Vista de impresión",
-  "ui.print.view.help": "Mostrar el plano en blanco y negro sobre fondo blanco, como la hoja impresa"
+  "ui.print.view.help": "Mostrar el plano en blanco y negro sobre fondo blanco, como la hoja impresa",
+  "ui.guest.bathroom": "Baño de invitados"
 }

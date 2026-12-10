@@ -1385,5 +1385,6 @@
   "ui.insights.list": "すべての提案",
   "ui.insights.resolved": "解決済み",
   "ui.print.view": "印刷ビュー",
-  "ui.print.view.help": "印刷した図面と同じく、白い背景にモノクロで間取りを表示します"
+  "ui.print.view.help": "印刷した図面と同じく、白い背景にモノクロで間取りを表示します",
+  "ui.guest.bathroom": "来客用バスルーム"
 }

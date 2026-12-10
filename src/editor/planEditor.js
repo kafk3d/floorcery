@@ -12,7 +12,7 @@ import {
   placementProperties,
   catalogLabelKey,
 } from '../services/catalogIndex.js';
-import { sourceEnglish, localeState } from '../i18n/index.js';
+import { localeState, translateName } from '../i18n/index.js';
 import { authorizeExport } from '../services/exportAccess.js';
 import { createProjectQuote, projectQuoteSettings } from '../estimates/quoteEngine.js';
 import { formatCurrency } from '../i18n/currency.js';
@@ -150,10 +150,7 @@ let LANG = (() => {
 const tr = (text, params) => window.floorplanTranslate?.(text, params) ?? text;
 const T = (key, params) => window.floorplanTranslate?.(key, params) ?? key;
 const money = (value) => formatCurrency(value, LANG, projectQuoteSettings(state).currency);
-const nm = (value) => {
-  const source = sourceEnglish(String(value ?? ''));
-  return window.floorplanTranslate?.(source) ?? source;
-};
+const nm = (value) => translateName(value);
 
 function applyStaticLang() {
   document.documentElement.lang = LANG === 'zht' ? 'zh-TW' : LANG;

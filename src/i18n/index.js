@@ -57,6 +57,17 @@ export function t(id, params) {
     return value.replace(/\{([\w]+)\}/g, (_, param) => String(params[param] ?? `{${param}}`));
   return value;
 }
+export function translateName(value) {
+  const text = sourceEnglish(String(value ?? ''));
+  const direct = t(text);
+  if (direct !== text) return direct;
+  const numbered = text.match(/^(.*\S)\s+(\d+)$/);
+  if (numbered) {
+    const base = t(numbered[1]);
+    if (base !== numbered[1]) return `${base} ${numbered[2]}`;
+  }
+  return text;
+}
 export function missingTranslationKeys() {
   return [...missing].sort();
 }

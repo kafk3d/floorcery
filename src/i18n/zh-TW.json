@@ -1385,5 +1385,6 @@
   "ui.insights.list": "全部提示",
   "ui.insights.resolved": "已解決",
   "ui.print.view": "列印檢視",
-  "ui.print.view.help": "以白底黑白樣式顯示平面圖，與列印圖紙一致"
+  "ui.print.view.help": "以白底黑白樣式顯示平面圖，與列印圖紙一致",
+  "ui.guest.bathroom": "客用浴室"
 }

@@ -1385,5 +1385,6 @@
   "ui.insights.list": "Tutti i suggerimenti",
   "ui.insights.resolved": "Risolto",
   "ui.print.view": "Vista di stampa",
-  "ui.print.view.help": "Mostra la pianta in bianco e nero su sfondo bianco, come il foglio stampato"
+  "ui.print.view.help": "Mostra la pianta in bianco e nero su sfondo bianco, come il foglio stampato",
+  "ui.guest.bathroom": "Bagno degli ospiti"
 }

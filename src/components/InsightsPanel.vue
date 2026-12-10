@@ -330,13 +330,13 @@ import { summarizeOperations } from '../insights/proposalSummary.js';
 import { getEditorHost } from '../services/editorHost.js';
 import { insightsState } from '../stores/insightsState.js';
 import { claimSurface, releaseSurface, sidebarState } from '../stores/sidebarState.js';
-import { sourceEnglish, t } from '../i18n/index.js';
+import { t, translateName } from '../i18n/index.js';
 
 const localParams = (params = {}) =>
   Object.fromEntries(
     Object.entries(params).map(([key, value]) => [
       key,
-      typeof value === 'string' ? t(sourceEnglish(value)) : value,
+      typeof value === 'string' ? translateName(value) : value,
     ]),
   );
 const tones = {
@@ -420,7 +420,7 @@ watch(live, (insight) => {
 });
 function roomName(insight) {
   const name = insight.roomId && roomNames.value.get(insight.roomId);
-  return name ? t(sourceEnglish(name)) : '';
+  return name ? translateName(name) : '';
 }
 function refresh() {
   if (!host) return;

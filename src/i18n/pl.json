@@ -1385,5 +1385,6 @@
   "ui.insights.list": "Wszystkie sugestie",
   "ui.insights.resolved": "Rozwiązane",
   "ui.print.view": "Widok wydruku",
-  "ui.print.view.help": "Pokaż rzut w czerni i bieli na białym tle, jak na wydrukowanym arkuszu"
+  "ui.print.view.help": "Pokaż rzut w czerni i bieli na białym tle, jak na wydrukowanym arkuszu",
+  "ui.guest.bathroom": "Łazienka dla gości"
 }

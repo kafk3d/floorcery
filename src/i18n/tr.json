@@ -1385,5 +1385,6 @@
   "ui.insights.list": "Tüm öneriler",
   "ui.insights.resolved": "Çözüldü",
   "ui.print.view": "Baskı görünümü",
-  "ui.print.view.help": "Planı basılı paftadaki gibi beyaz zemin üzerinde siyah beyaz göster"
+  "ui.print.view.help": "Planı basılı paftadaki gibi beyaz zemin üzerinde siyah beyaz göster",
+  "ui.guest.bathroom": "Misafir banyosu"
 }
