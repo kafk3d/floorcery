@@ -35,7 +35,7 @@ const server = new McpServer(
   { name: 'floorcery', version: '0.1.0' },
   {
     instructions:
-      'List sessions first and explicitly choose the editor session. Read the project and catalog before editing. All dimensions are millimetres. Use apply_batch with the current revision and a unique requestId. Reuse that requestId only for an identical retry. Batches produce one undo step. Read diagnostics after edits; they are advisory. Use get_insights to see what the plan still needs, and prefer propose_batch for changes the user did not ask for: the user approves or rejects each proposal in the editor.',
+      'List sessions first and explicitly choose the editor session. The browser keeps several plans; every tool except the plan tools works on the open plan. Call list_plans to see them, and create_plan or duplicate_plan for a new home or a variant instead of overwriting the open plan unless the user asked to change it. Read the project and catalog before editing. All dimensions are millimetres. Use apply_batch with the current revision and a unique requestId. Reuse that requestId only for an identical retry. Batches produce one undo step. Read diagnostics after edits; they are advisory. Use get_insights to see what the plan still needs, and prefer propose_batch for changes the user did not ask for: the user approves or rejects each proposal in the editor.',
   },
 );
 const sessionId = z.string().min(1).describe('The editor session ID returned by list_sessions.');

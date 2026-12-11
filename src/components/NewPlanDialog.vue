@@ -102,7 +102,7 @@
             type="button"
             :class="btnClass"
             class="primary"
-            :disabled="!selected || planState.busy"
+            :disabled="!selected || planState.busy || creating"
             data-testid="create-plan"
             @click="create"
           >
@@ -126,12 +126,14 @@ import { areaShort } from '../editor/planMetrics.js';
 import { t } from '../i18n/index.js';
 
 const open = defineModel('open', { type: Boolean, default: false });
+const props = defineProps({ submit: { type: Function, default: null } });
 const dialog = ref(null),
   nameInput = ref(null),
   name = ref(''),
   edited = ref(false),
   selected = ref('layout:empty'),
-  projects = shallowRef({});
+  projects = shallowRef({}),
+  creating = ref(false);
 let returnFocus = null;
 const cards = computed(() =>
   planTemplates.map((template) => {
@@ -180,13 +182,21 @@ function trap(event) {
 }
 async function create() {
   const template = cards.value.find((item) => item.id === selected.value);
-  if (!template?.project || planState.busy) return;
+  if (!template?.project || planState.busy || creating.value) return;
   try {
-    await createPlan({
+    const plan = {
       name: name.value || t(template.nameKey),
-      project: template.project,
+      project: JSON.parse(JSON.stringify(template.project)),
       template: template.id,
-    });
+    };
+    if (props.submit) {
+      creating.value = true;
+      try {
+        await props.submit(plan);
+      } finally {
+        creating.value = false;
+      }
+    } else await createPlan(plan);
     close();
   } catch (error) {
     console.error(error);
