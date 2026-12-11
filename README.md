@@ -55,13 +55,21 @@ Open the local URL printed by Vite. To build for production, run `npm run build`
 
 ## Connect an AI agent (MCP)
 
-Floorcery ships a local stdio MCP server, so Claude Code, Codex, Cursor or a client running a local model can work on your open plan. The browser stays in charge of the project, history and saving.
+**Your cloud projects, from Claude, ChatGPT or any MCP client.** Save a plan to Cloud projects in [the app](https://app.floorcery.app), then add `https://app.floorcery.app/mcp` as a remote connector and approve the projects it may read or edit. In Claude Code, install the plugin, which also teaches the planning workflow:
+
+```text
+/plugin install floorcery --marketplace kafk3d/floorcery
+```
+
+Step-by-step setup for Claude, ChatGPT, Cursor, VS Code and Gemini CLI is at [floorcery.app/agents](https://floorcery.app/agents/).
+
+**The open-source editor on your machine.** Floorcery also ships a local stdio MCP server, so Claude Code, Codex, Cursor or a client running a local model can work on the plans open in your browser. The browser stays in charge of the project, history and saving.
 
 1. Run `npm run dev` and choose **Connect agents** to enable access for one tab.
 2. For Codex, run `npm run mcp:setup`. For other clients, register `mcp/server.mjs` by its absolute path.
-3. The agent reads the plan, suggestions and estimate, then edits or queues proposals for you to approve. Every change is one undo step.
+3. The agent reads the plan, suggestions and estimate, creates or switches plans, and edits or queues proposals for you to approve. Every change is one undo step.
 
-Floorcery contains no model code or API keys. See [MCP setup and tools](docs/MCP.md) and the [agent guide](docs/AGENT_GUIDE.md). For the hosted app, see [floorcery.app/agents](https://floorcery.app/agents/).
+Floorcery contains no model code or API keys. See [MCP setup and tools](docs/MCP.md) and the [agent guide](docs/AGENT_GUIDE.md).
 
 ## Development
 

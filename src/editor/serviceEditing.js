@@ -14,6 +14,7 @@ import {
   wallMetrics,
 } from '../furniture/models/serviceWalls.js';
 import { serviceSelectionMarkup, servicePrintMarkup } from '../furniture/models/servicesSymbols.js';
+import { compareSystems, systemNote, systemTitle } from '../furniture/models/serviceSystems.js';
 
 export const serviceWalls = (project) => activeWalls(projectWalls(project), project.demolished);
 export function snapServicePoint(project, f, x, y, tolerance) {
@@ -61,14 +62,35 @@ export function serviceSelection(project, f, k) {
   if (!isServicePoint(f)) return '';
   return serviceSelectionMarkup(f, wallMetrics(f, serviceWalls(project)), k);
 }
-export function serviceSchedule(points, translate) {
+function scheduleLines(points, translate, name) {
   const counts = new Map();
   for (const f of points) {
-    const group = serviceGroup(f),
+    const group = isServicePoint(f)
+        ? serviceGroup(f)
+        : { key: `item:${f.type}:${name(f)}`, name: name(f), parts: [] },
       line = counts.get(group.key) || { label: serviceGroupLabel(group, translate), count: 0 };
     line.count++;
     counts.set(group.key, line);
   }
   return [...counts.values()].map(({ label, count }) => [label, String(count)]);
+}
+export function serviceSchedule(points, translate, systems = [], name = (f) => f.name || f.type) {
+  if (!systems?.length) return scheduleLines(points, translate, name);
+  const rows = [],
+    known = new Set(systems.map((system) => system.id));
+  for (const system of [...systems].sort(compareSystems)) {
+    const members = points.filter((f) => f.system === system.id);
+    if (!members.length) continue;
+    rows.push([systemTitle(system), String(members.length), 'heading']);
+    const note = systemNote(system);
+    if (note) rows.push([note, '', 'note']);
+    rows.push(...scheduleLines(members, translate, name).map((row) => [...row, 'item']));
+  }
+  const loose = points.filter((f) => !known.has(f.system));
+  if (loose.length) {
+    rows.push([translate('ui.systems.unconnected'), String(loose.length), 'heading']);
+    rows.push(...scheduleLines(loose, translate, name).map((row) => [...row, 'item']));
+  }
+  return rows;
 }
 export { servicePrintMarkup };

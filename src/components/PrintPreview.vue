@@ -17,9 +17,41 @@
           <div
             v-if="sheet"
             data-print-sheet
+            :data-page="currentPage + 1"
             class="size-full [&>svg]:size-full [&>svg]:drop-shadow-[0_10px_28px_rgb(24_24_27/0.18)]"
-            v-html="sheet.svg"
+            v-html="sheet.pages[currentPage] || sheet.svg"
           ></div>
+          <div
+            v-if="sheet && sheet.pages.length > 1"
+            class="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 p-1"
+            :class="floatingClass"
+            data-testid="print-pages"
+          >
+            <ToolButton
+              icon="chevron-left"
+              variant="icon"
+              class="size-7! rtl:rotate-180"
+              :disabled="currentPage === 0"
+              @click="page = currentPage - 1"
+            >
+              {{ t('ui.print.previous') }}
+            </ToolButton>
+            <span
+              class="min-w-16 px-1 text-center font-mono text-[11.5px] text-graphite tabular-nums"
+              role="status"
+            >
+              {{ t('ui.print.page', { page: currentPage + 1, pages: sheet.pages.length }) }}
+            </span>
+            <ToolButton
+              icon="chevron-right"
+              variant="icon"
+              class="size-7! rtl:rotate-180"
+              :disabled="currentPage >= sheet.pages.length - 1"
+              @click="page = currentPage + 1"
+            >
+              {{ t('ui.print.next') }}
+            </ToolButton>
+          </div>
         </div>
         <aside
           class="flex w-[320px] shrink-0 flex-col border-l border-line max-md:max-h-[54dvh] max-md:w-full max-md:border-t max-md:border-l-0"
@@ -199,6 +231,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, shallowRef } from 'vue';
 import AppIcon from './AppIcon.vue';
 import SelectMenu from './SelectMenu.vue';
+import ToolButton from './ToolButton.vue';
 import { t, localeState } from '../i18n/index.js';
 import {
   buildPrintSheet,
@@ -207,9 +240,17 @@ import {
   printLabels,
   scales,
 } from '../print/printSheet.js';
-import { btnClass, btnIconClass, btnOutlineClass, inputClass, labelClass } from './ui.js';
+import {
+  btnClass,
+  btnIconClass,
+  btnOutlineClass,
+  floatingClass,
+  inputClass,
+  labelClass,
+} from './ui.js';
 
 const open = ref(false),
+  page = ref(0),
   source = shallowRef(null);
 const letterRegions = ['US', 'CA', 'MX', 'PH'];
 const region = () => (navigator.language || 'en-GB').split('-')[1]?.toUpperCase();
@@ -248,12 +289,16 @@ const sheet = computed(() => {
     labels: labels.value,
   });
 });
+const currentPage = computed(() =>
+  Math.min(page.value, Math.max(0, (sheet.value?.pages.length || 1) - 1)),
+);
 const fileName = () =>
   `${(options.title || 'floor-plan').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'floor-plan'}`;
 
 async function show() {
   const { printSource } = await import('../editor/planEditor.js');
   source.value = printSource();
+  page.value = 0;
   options.title = source.value.title || '';
   options.subtitle = source.value.site?.label || '';
   if (
@@ -285,12 +330,14 @@ function print() {
 }
 function downloadSvg() {
   if (!sheet.value) return;
-  const blob = new Blob([`<?xml version="1.0" encoding="UTF-8"?>\n${sheet.value.svg}`], {
-    type: 'image/svg+xml',
-  });
+  const index = currentPage.value;
+  const blob = new Blob(
+    [`<?xml version="1.0" encoding="UTF-8"?>\n${sheet.value.pages[index] || sheet.value.svg}`],
+    { type: 'image/svg+xml' },
+  );
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
-  link.download = `${fileName()}.svg`;
+  link.download = `${fileName()}${index ? `-${index + 1}` : ''}.svg`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 4000);
 }

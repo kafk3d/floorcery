@@ -8,6 +8,12 @@ import {
   projectNotesSchema,
   sanitizeNotes,
 } from '../homeRecord/notes.js';
+import {
+  checkSystems,
+  sanitizeSystems,
+  systemIdPattern,
+  systemsSchema,
+} from '../furniture/models/serviceSystems.js';
 import { estimateSettingsSchema, savedQuoteSchema, identifier } from '../catalog/contracts.js';
 import {
   coordinate,
@@ -99,6 +105,7 @@ export function sanitizeProjectStrings(project) {
   for (const measure of project.measures || [])
     if (measure && 'label' in measure && !Number.isFinite(measure.label)) delete measure.label;
   sanitizeNotes(project);
+  sanitizeSystems(project);
   return project;
 }
 const furniture = z
@@ -114,6 +121,7 @@ const furniture = z
     catalogItemId: identifier.optional(),
     catalogVersion: z.number().int().positive().optional(),
     representationId: identifier.optional(),
+    system: z.string().regex(systemIdPattern).optional(),
   })
   .passthrough()
   .superRefine((item, context) => {
@@ -175,6 +183,7 @@ export const projectSchema = z
     workPlan: workPlanSettingsSchema.optional(),
     notes: projectNotesSchema.optional(),
     attachments: projectAttachmentsSchema.optional(),
+    systems: systemsSchema.optional(),
   })
   .passthrough();
 export function validateProject(input) {
@@ -207,6 +216,7 @@ export function validateProject(input) {
   const files = value.attachments || [];
   if (new Set(files.map((file) => file.id)).size !== files.length)
     throw new Error('Attachment IDs must be unique.');
+  checkSystems(value);
   if (value.estimateSettings) createProjectQuote(value);
   return value;
 }

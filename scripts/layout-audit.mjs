@@ -43,6 +43,34 @@ async function prepare(page, scenario, width) {
       if (item) await host.focus({ furnitureIds: [item.id] });
     });
     await page.waitForTimeout(400);
+  } else if (scenario === 'systems') {
+    await page.evaluate(async () => {
+      const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+      const { catalog } = await import('/src/services/catalogIndex.js');
+      const socket = catalog.find((item) => item.type === 'socket').id;
+      await host.applyBatch({
+        requestId: `audit-systems-${Date.now()}`,
+        expectedRevision: host.getRevision(),
+        operations: [
+          { type: 'addFurniture', catalogId: socket, id: 'audit-socket', cx: 2000, cy: 2000 },
+          {
+            type: 'addSystem',
+            system: {
+              kind: 'circuit',
+              name: 'Kitchen worktop sockets and dishwasher spur',
+              label: 'C12',
+              rating: 32,
+              protection: 'RCBO 30 mA',
+              location: 'Consumer unit in the hallway cupboard behind the coats',
+            },
+            connect: ['audit-socket'],
+          },
+          { type: 'addSystem', system: { kind: 'water', name: 'Bathroom basin', label: 'W1' } },
+        ],
+      });
+      window.dispatchEvent(new CustomEvent('floorplan:systems'));
+    });
+    await page.waitForTimeout(400);
   } else if (scenario === 'menu') {
     const file = page.locator('header button[data-icon="folder"]').first();
     if (await file.isVisible()) await file.click();

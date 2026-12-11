@@ -1,7 +1,7 @@
 {
   "name": "floorcery",
-  "version": "1.1.0",
-  "description": "Connects Claude Code to your Floorcery cloud projects over remote MCP with OAuth",
+  "version": "1.2.0",
+  "description": "Plan, furnish and renovate your Floorcery homes from Claude Code: remote MCP with OAuth plus a floor-planning skill",
   "author": {
     "name": "kafk3d",
     "url": "https://github.com/kafk3d"

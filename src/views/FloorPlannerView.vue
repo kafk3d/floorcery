@@ -227,6 +227,15 @@
               </ToolButton>
               <ToolButton
                 class="chip"
+                data-layer="circuitLabels"
+                icon="zap"
+                variant="toggle"
+                :title="$t('ui.systems.labels.help')"
+              >
+                {{ $t('ui.systems.labels') }}
+              </ToolButton>
+              <ToolButton
+                class="chip"
                 data-layer="grid"
                 icon="grid"
                 variant="toggle"

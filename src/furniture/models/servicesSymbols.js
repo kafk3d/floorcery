@@ -234,3 +234,29 @@ export function serviceSelectionMarkup(f, metrics, k) {
   }
   return markup;
 }
+const escapeText = (value) =>
+  String(value ?? '').replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+  );
+export function serviceSystemTag(
+  f,
+  label,
+  { size = 120, gap = 0, color = '#27272a', attrs = '' } = {},
+) {
+  if (!label) return '';
+  const width = String(label).length * size * 0.62 + size * 0.9,
+    height = size * 1.5;
+  let x = f.cx,
+    y = f.cy;
+  if (isWallMounted(f)) {
+    const dir = facing(f),
+      reach = (Number(f.d) || 0) / 2 + R * 2.4 + gap + size * 0.9;
+    x += dir.x * reach;
+    y += dir.y * reach;
+  } else if (serviceMounting[f.type]) {
+    x += R * 1.25 + width / 2;
+    y -= R * 1.25;
+  }
+  return `<g class="svc-tag" data-system-tag="${escapeText(f.id)}" pointer-events="none" ${attrs}><rect x="${n(x - width / 2)}" y="${n(y - height / 2)}" width="${n(width)}" height="${n(height)}" rx="${n(height / 2)}" fill="#fff" stroke="${color}" stroke-width="${n(size * 0.09)}"/><text x="${n(x)}" y="${n(y)}" font-size="${size}" font-family="Helvetica, Arial, sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${color}">${escapeText(label)}</text></g>`;
+}

@@ -66,6 +66,19 @@ import {
   servicePrintMarkup,
 } from './serviceEditing.js';
 import { phaseChanges, phaseMarkup } from '../architecture/core/phases.js';
+import {
+  bindSystemField,
+  captureWallServices,
+  carryWallServices,
+  clearSystemDraft,
+  systemFieldMarkup,
+  systemTagMarkup,
+} from './systemEditing.js';
+import { isConnectable } from '../furniture/models/serviceSystems.js';
+import {
+  legacyWallToSegment,
+  signatureOfWall,
+} from '../architecture/adapters/legacyLayoutAdapter.js';
 import { registerEditorApi, isManualInteraction } from '../services/agentConnection.js';
 import { refreshModelCatalog } from '../furniture/models/modelStore.js';
 const openModelManager = async (options) =>
@@ -412,6 +425,7 @@ const ui = {
     customDimensions: true,
     diagnostics: false,
     printView: false,
+    circuitLabels: false,
   },
   construction: false,
   savedLayers: null,
@@ -448,6 +462,7 @@ try {
     'diagnostics',
     'phases',
     'printView',
+    'circuitLabels',
   ])
     if (typeof layerPrefs[key] === 'boolean') ui.layers[key] = layerPrefs[key];
 } catch {}
@@ -472,6 +487,7 @@ function syncMultiSelection() {
   selectionManager.reconcile(ui.sel);
 }
 function selectFurniture(id, additive = false) {
+  if (ui.sel?.id !== id) clearSystemDraft();
   ui.sel = selectionManager.selectFurniture(id, { additive, groupIds: includeFurnitureGroup(id) });
   svgRenderer.invalidate([8, 10]);
   svgRenderer.renderDirty();
@@ -2378,6 +2394,18 @@ function renderFurn() {
     })
     .join('');
   setSvgLayerMarkup('#gFurn', markup);
+  renderSystemTags();
+}
+function renderSystemTags() {
+  const g = $('#gSystemTags');
+  if (!g) return;
+  const size = Math.min(260, 11 / view.s);
+  setSvgLayerMarkup(
+    g,
+    ui.layers.circuitLabels && ui.layers.furn && state?.systems?.length
+      ? state.furniture.map((f) => systemTagMarkup(state, f, { size })).join('')
+      : '',
+  );
 }
 
 function renderWalls() {
@@ -3323,12 +3351,14 @@ function bindAngledWallPanel(index) {
     if (![a.x, a.y, b.x, b.y].every(Number.isFinite) || segmentLength(a, b) < 100)
       return toast(tr('ui.editor.wall.length.cannot.be.less.than.100.mm'));
     mutate(() => {
+      const services = captureWallServices(state);
       moveConnectedAngledEndpoints(w.start, a, index);
       moveConnectedAngledEndpoints(w.end, b, index);
       w.start = a;
       w.end = b;
       w.thickness = Math.max(50, +$('#at').value || 180);
       w.height = Math.max(100, +$('#ah').value || 2800);
+      carryWallServices(services, liveWalls());
       state.archVersion++;
     });
   };
@@ -3357,7 +3387,8 @@ function bindWallPanel(index) {
   const edit = () =>
     mutate(() => {
       const w = WALLS[index],
-        before = structuredClone(w);
+        before = structuredClone(w),
+        services = captureWallServices(state);
       ['wx0', 'wy0', 'wx1', 'wy1'].forEach((id, i) => {
         const v = +$('#' + id).value;
         if (Number.isFinite(v)) w[i] = v;
@@ -3368,6 +3399,8 @@ function bindWallPanel(index) {
       else w[2] = w[0] + Math.sign(w[2] - w[0] || 1) * thick;
       w[4] = $('#wType').value;
       updateRoomsForMovedWall(before, w);
+      keepWallIdentity(before, index);
+      carryWallServices(services, liveWalls());
       state.archVersion = (state.archVersion || 0) + 1;
     });
   ['#wx0', '#wy0', '#wx1', '#wy1', '#wThick', '#wType'].forEach((id) => ($(id).onchange = edit));
@@ -3437,7 +3470,7 @@ function extraFurnFields(f) {
       return `<label>${label}${['sections', 'count', 'gangs'].includes(field.key) ? '' : ' (mm)'}<input type="number" data-furniture-property="${field.key}" value="${field.value}" min="${field.min}" max="${field.max}" step="${field.step}"></label>`;
     })
     .join('')
-    .concat(serviceWallFields(state, f, T));
+    .concat(serviceWallFields(state, f, T), systemFieldMarkup(state, f, T));
 }
 function bindFurnPanel(f) {
   const upd = (fn) =>
@@ -3490,6 +3523,13 @@ function bindFurnPanel(f) {
         }
       }),
   );
+  bindSystemField(f, {
+    project: () => state,
+    translate: T,
+    mutate,
+    getF,
+    refresh: renderPanel,
+  });
   $('#fName').onchange = (e) => upd((g) => (g.name = e.target.value.trim() || g.name));
   num('#fW', (g, v) => (g.w = Math.max(50, Math.round(v))));
   num('#fD', (g, v) => (g.d = Math.max(50, Math.round(v))));
@@ -3576,6 +3616,22 @@ function splitRoomsByWall(w) {
     ROOMS.push(copy);
   }
 }
+const liveWallGeometry = { id: 'live' };
+function liveWalls() {
+  return [...WALLS.map((w) => legacyWallToSegment(w, liveWallGeometry)), ...ANGLED_WALLS];
+}
+function keepWallIdentity(before, index) {
+  const signature = signatureOfWall(before);
+  const segment = WALL_SEGMENTS.find(
+    (value) => value.legacyRect && signatureOfWall(value.legacyRect) === signature,
+  );
+  if (segment && WALLS[index]) segment.legacyRect = [...WALLS[index]];
+}
+function carryServices(services) {
+  if (!services.length) return;
+  carryWallServices(services, liveWalls());
+  renderFurn();
+}
 function updateRoomsForMovedWall(before, after) {
   const oldV = Math.abs(before[2] - before[0]) <= Math.abs(before[3] - before[1]);
   const newV = Math.abs(after[2] - after[0]) <= Math.abs(after[3] - after[1]);
@@ -3642,6 +3698,7 @@ function select(sel) {
     selectFurniture(sel.id, false);
     return;
   }
+  clearSystemDraft();
   ui.sel = selectionManager.select(sel);
   renderSel();
   renderCollisionWarnings();
@@ -3981,6 +4038,7 @@ function applyView() {
   renderSel();
   renderMeasure();
   renderNotes();
+  renderSystemTags();
 }
 function fitView() {
   const [x, y, x1, y1] = houseBounds(ROOMS);
@@ -4296,6 +4354,7 @@ function endDrag(cancel) {
     }
     if (d.moved) {
       updateRoomsForMovedWall(d.wall, WALLS[d.index]);
+      keepWallIdentity(d.wall, d.index);
       state.archVersion = (state.archVersion || 0) + 1;
       commit(d.before, d.kind);
     }
@@ -4308,6 +4367,7 @@ function endDrag(cancel) {
     }
     if (d.moved) {
       updateRoomsForMovedWall(d.wall, WALLS[d.index]);
+      keepWallIdentity(d.wall, d.index);
       state.archVersion = (state.archVersion || 0) + 1;
       commit(d.before, d.kind);
     }
@@ -4403,6 +4463,7 @@ const onEditorPointerDown = (e) => {
       kind: 'angledMove',
       index,
       wall: structuredClone(ANGLED_WALLS[index]),
+      services: captureWallServices(state),
       origin: p,
       sx: e.clientX,
       sy: e.clientY,
@@ -4423,6 +4484,7 @@ const onEditorPointerDown = (e) => {
       kind: 'wallMove',
       index,
       wall: [...WALLS[index]],
+      services: captureWallServices(state),
       origin: p,
       sx: e.clientX,
       sy: e.clientY,
@@ -4456,6 +4518,7 @@ const onEditorPointerDown = (e) => {
       index,
       end: +t.closest('[data-angled-end]').dataset.angledEnd,
       wall: structuredClone(ANGLED_WALLS[index]),
+      services: captureWallServices(state),
       sx: e.clientX,
       sy: e.clientY,
       before: snap(),
@@ -4486,6 +4549,7 @@ const onEditorPointerDown = (e) => {
       index,
       end: +t.closest('[data-wall-end]').dataset.wallEnd,
       wall: [...wall],
+      services: captureWallServices(state),
       minEnd: Math.max(wall[axis], ...openings.map((r) => r[axis + 2])),
       maxStart: Math.min(wall[axis + 2], ...openings.map((r) => r[axis])),
       sx: e.clientX,
@@ -4628,6 +4692,7 @@ const onEditorPointerMove = (e) => {
         w[key] = candidate;
       }
     }
+    carryServices(drag.services);
     renderWalls();
     renderSel();
     return;
@@ -4640,6 +4705,7 @@ const onEditorPointerMove = (e) => {
     const w = WALLS[drag.index],
       o = drag.wall;
     for (let i = 0; i < 4; i++) w[i] = o[i] + (i % 2 ? dy : dx);
+    carryServices(drag.services);
     renderWalls();
     renderDims();
     renderSel();
@@ -4660,6 +4726,7 @@ const onEditorPointerMove = (e) => {
     w[end] = drag.end
       ? Math.max(w[axis] + minimum, drag.minEnd, value)
       : Math.min(w[axis + 2] - minimum, drag.maxStart, value);
+    carryServices(drag.services);
     renderWalls();
     renderOpenings();
     renderDims();
@@ -5421,7 +5488,9 @@ function printSource() {
   };
 }
 function printServices() {
-  const points = state.furniture.filter(isServicePoint);
+  const points = state.furniture.filter(
+    (f) => isServicePoint(f) || (isConnectable(f) && state.systems?.some((s) => s.id === f.system)),
+  );
   if (!points.length) return null;
   const openings = state.furniture.filter((f) => /^(door|window)/.test(f.type));
   const holder = document.createElementNS('http://www.w3.org/2000/svg', 'g');
@@ -5431,10 +5500,11 @@ function printServices() {
         `<g class="service-opening" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot || 0})">${furnSVG(f.type, f.w, f.d, f.color, f)}</g>`,
     ),
     ...points.map((f) => servicePrintMarkup(f, furnSVG(f.type, f.w, f.d, f.color, f))),
+    ...points.map((f) => systemTagMarkup(state, f, { size: 78, gap: 150, color: '#111' })),
   ].join('');
   return {
     markup: holder.innerHTML,
-    schedule: serviceSchedule(points, T),
+    schedule: serviceSchedule(points, T, state.systems, (f) => nm(f.name || f.type)),
     total: String(points.length),
   };
 }
@@ -5975,15 +6045,23 @@ registerEditorApi({
 });
 let focusTimer,
   focusRequest = 0;
-async function focusPlanPoint({ furnitureIds = [], roomId = null, at = null, inset = {} } = {}) {
+async function focusPlanPoint({
+  furnitureIds = [],
+  roomId = null,
+  at = null,
+  inset = {},
+  select: choose = true,
+  rings = false,
+  duration = 1800,
+} = {}) {
   const request = ++focusRequest;
   if (is3D()) await setView('2d');
   if (request !== focusRequest) return;
   const items = furnitureIds.map((id) => getF(id)).filter(Boolean);
   const f = items[0];
   const room = roomId ? ROOMS.find((r) => r.id === roomId) : null;
-  if (f) select({ kind: 'furn', id: f.id });
-  else if (room) select({ kind: 'room', id: room.id });
+  if (f && choose) select({ kind: 'furn', id: f.id });
+  else if (room && choose) select({ kind: 'room', id: room.id });
   let box = null;
   if (f) {
     const boxes = items.map((item) => {
@@ -6023,9 +6101,18 @@ async function focusPlanPoint({ furnitureIds = [], roomId = null, at = null, ins
     applyView();
     const ring = $('#gFocus');
     const margin = 10 / view.s;
-    ring.innerHTML = `<rect x="${box[0] - margin}" y="${box[1] - margin}" width="${width + margin * 2}" height="${height + margin * 2}" rx="${14 / view.s}" fill="rgb(232 73 43 / 0.07)" stroke="#e8492b" stroke-width="${2 / view.s}"><animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.15;0.75;1" dur="1.8s" fill="freeze"/></rect>`;
+    const fade = `<animate attributeName="opacity" values="0;1;1;0" keyTimes="${rings ? '0;0.08;0.85;1' : '0;0.15;0.75;1'}" dur="${duration / 1000}s" fill="freeze"/>`;
+    ring.innerHTML =
+      rings && items.length
+        ? `<g data-focus-rings>${items
+            .map(
+              (item) =>
+                `<circle cx="${item.cx}" cy="${item.cy}" r="${Math.max(Math.hypot(item.w, item.d) / 2 + 60, 16 / view.s)}" fill="rgb(232 73 43 / 0.1)" stroke="#e8492b" stroke-width="${2 / view.s}"/>`,
+            )
+            .join('')}${fade}</g>`
+        : `<rect x="${box[0] - margin}" y="${box[1] - margin}" width="${width + margin * 2}" height="${height + margin * 2}" rx="${14 / view.s}" fill="rgb(232 73 43 / 0.07)" stroke="#e8492b" stroke-width="${2 / view.s}">${fade}</rect>`;
     clearTimeout(focusTimer);
-    focusTimer = setTimeout(() => (ring.innerHTML = ''), 1900);
+    focusTimer = setTimeout(() => (ring.innerHTML = ''), duration + 100);
   }
   renderAll();
 }

@@ -133,6 +133,13 @@ import {
   Link2Off,
   Download,
   ArchiveRestore,
+  Zap,
+  Droplet,
+  WavesArrowDown,
+  Flame,
+  Network,
+  Wind,
+  Cable,
 } from '@lucide/vue';
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 18 } });
 const icons = {
@@ -259,5 +266,12 @@ const icons = {
   unlinked: Link2Off,
   download: Download,
   'archive-restore': ArchiveRestore,
+  zap: Zap,
+  droplet: Droplet,
+  waves: WavesArrowDown,
+  flame: Flame,
+  network: Network,
+  wind: Wind,
+  cable: Cable,
 };
 </script>

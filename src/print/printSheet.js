@@ -101,20 +101,94 @@ function northArrow(cx, cy, north) {
   return `<g transform="translate(${fixed(cx)} ${fixed(cy)}) rotate(${fixed(north)})"><circle r="6" fill="none" stroke="#111" stroke-width="0.25"/><path d="M0 -5.2 L2.6 3.4 L0 1.8 L-2.6 3.4 Z" fill="#111"/><text y="-7.2" text-anchor="middle" class="t-label" transform="rotate(${fixed(-north)} 0 -8.4)">N</text></g>`;
 }
 
-function schedule(x, y, width, height, rows, total, labels) {
-  const rowHeight = 4.2,
-    room = Math.max(0, Math.floor((height - 12) / rowHeight));
-  const visible = rows.slice(0, room);
-  let markup = `<text x="${x}" y="${y + 3}" class="t-label">${esc(labels.schedule)}</text><line x1="${x}" y1="${y + 5}" x2="${fixed(x + width)}" y2="${y + 5}" stroke="#111" stroke-width="0.25"/>`;
-  visible.forEach(([name, area], i) => {
-    const rowY = fixed(y + 9 + i * rowHeight);
-    markup += `<text x="${x}" y="${rowY}" class="t-body">${esc(name)}</text><text x="${fixed(x + width)}" y="${rowY}" class="t-body t-num" text-anchor="end">${esc(area)}</text>`;
-  });
-  const totalY = fixed(y + 9 + visible.length * rowHeight + 1.4);
-  markup += `<line x1="${x}" y1="${fixed(totalY - 3.4)}" x2="${fixed(x + width)}" y2="${fixed(totalY - 3.4)}" stroke="#111" stroke-width="0.2"/><text x="${x}" y="${totalY}" class="t-strong">${esc(labels.area)}</text><text x="${fixed(x + width)}" y="${totalY}" class="t-strong t-num" text-anchor="end">${esc(total)}</text>`;
+const ROW = 4.2;
+const clip = (value, width, size) => {
+  const text = String(value ?? ''),
+    max = Math.max(4, Math.floor(width / (size * 0.52)));
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+};
+function scheduleRow(x, y, width, [name, value, kind], rule = true) {
+  const indent = kind === 'item' ? 2.4 : 0,
+    numeric = value ? 10 : 0;
+  const size = kind === 'note' ? 2.2 : 2.6,
+    cls = kind === 'heading' ? 't-strong' : kind === 'note' ? 't-small t-note' : 't-body';
+  let markup =
+    kind === 'heading' && rule
+      ? `<line x1="${x}" y1="${fixed(y - 3.3)}" x2="${fixed(x + width)}" y2="${fixed(y - 3.3)}" stroke="#bbb" stroke-width="0.15"/>`
+      : '';
+  markup += `<text x="${fixed(x + indent)}" y="${fixed(y)}" class="${cls}">${esc(clip(name, width - indent - numeric, size))}</text>`;
+  if (value)
+    markup += `<text x="${fixed(x + width)}" y="${fixed(y)}" class="${kind === 'heading' ? 't-strong' : 't-body'} t-num" text-anchor="end">${esc(value)}</text>`;
   return markup;
 }
-
+function scheduleTotal(x, y, width, total, labels) {
+  return `<line x1="${x}" y1="${fixed(y - 3.4)}" x2="${fixed(x + width)}" y2="${fixed(y - 3.4)}" stroke="#111" stroke-width="0.2"/><text x="${x}" y="${fixed(y)}" class="t-strong">${esc(labels.area)}</text><text x="${fixed(x + width)}" y="${fixed(y)}" class="t-strong t-num" text-anchor="end">${esc(total)}</text>`;
+}
+const opensGroup = (row) => row?.[2] === 'heading' || row?.[2] === 'note';
+export function scheduleCapacity(height) {
+  return Math.max(0, Math.floor((height - 12) / ROW));
+}
+function schedule(x, y, width, height, rows, total, labels, more = 0) {
+  const visible = more ? rows : rows.slice(0, scheduleCapacity(height));
+  let markup = `<text x="${x}" y="${y + 3}" class="t-label">${esc(labels.schedule)}</text><line x1="${x}" y1="${y + 5}" x2="${fixed(x + width)}" y2="${y + 5}" stroke="#111" stroke-width="0.25"/>`;
+  visible.forEach((row, i) => {
+    markup += scheduleRow(x, y + 9 + i * ROW, width, row, i > 0);
+  });
+  const endY = fixed(y + 9 + visible.length * ROW + 1.4);
+  markup += more
+    ? `<text x="${x}" y="${endY}" class="t-small t-note">${esc(
+        `${labels.continued || '…'} → ${String(labels.page || '')
+          .replace('{page}', 2)
+          .replace('{pages}', more + 1)}`,
+      )}</text>`
+    : scheduleTotal(x, endY, width, total, labels);
+  return markup;
+}
+function continuationSheets(frame, rows, total, labels, title) {
+  const pad = 6,
+    columnGap = 8,
+    top = frame.inner.y + 16;
+  const columns = Math.max(
+    1,
+    Math.floor((frame.inner.width - pad * 2 + columnGap) / (88 + columnGap)),
+  );
+  const columnWidth = (frame.inner.width - pad * 2 - columnGap * (columns - 1)) / columns;
+  const perColumn = Math.max(
+    1,
+    Math.floor((frame.inner.y + frame.inner.height - pad - top - 6) / ROW),
+  );
+  const perPage = perColumn * columns,
+    entries = [...rows, null],
+    pages = [];
+  for (let start = 0; start < entries.length;) {
+    let end = Math.min(entries.length, start + perPage);
+    while (end < entries.length && end - start > 1 && opensGroup(entries[end - 1])) end--;
+    pages.push(entries.slice(start, end));
+    start = end;
+  }
+  return pages.map((pageRows, pageIndex) => {
+    let markup = `<text x="${frame.inner.x + pad}" y="${frame.inner.y + 9}" class="t-title">${esc(labels.schedule)}</text><text x="${fixed(frame.inner.x + frame.inner.width - pad)}" y="${frame.inner.y + 9}" class="t-small" text-anchor="end">${esc(
+      [
+        title,
+        labels.continued,
+        String(labels.page || '')
+          .replace('{page}', pageIndex + 2)
+          .replace('{pages}', pages.length + 1),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    )}</text><line x1="${frame.inner.x + pad}" y1="${frame.inner.y + 12}" x2="${fixed(frame.inner.x + frame.inner.width - pad)}" y2="${frame.inner.y + 12}" stroke="#111" stroke-width="0.25"/>`;
+    pageRows.forEach((row, index) => {
+      const column = Math.floor(index / perColumn),
+        x = frame.inner.x + pad + column * (columnWidth + columnGap),
+        y = top + (index % perColumn) * ROW;
+      markup += row
+        ? scheduleRow(x, y, columnWidth, row, index % perColumn > 0)
+        : scheduleTotal(x, y + 1.4, columnWidth, total, labels);
+    });
+    return sheetSvg(frame, markup);
+  });
+}
 function titleBlock(x, y, width, height, fields) {
   const rows = fields.length,
     rowHeight = height / rows;
@@ -136,6 +210,7 @@ const theme = `
 .fc-sheet .t-strong{font-size:2.6px;font-weight:700}
 .fc-sheet .t-title{font-size:3.8px;font-weight:700}
 .fc-sheet .t-num{font-variant-numeric:tabular-nums}
+.fc-sheet .t-note{fill:#555}
 .fc-plan *{filter:none!important}
 .fc-plan .l-rooms polygon{fill:#fff!important;stroke:none!important}
 .fc-plan .l-rooms rect{fill:#fff!important;stroke:#111!important;stroke-width:.5px!important;vector-effect:non-scaling-stroke}
@@ -249,6 +324,20 @@ export function buildPrintSheet(source, options) {
     [labels.date, options.date],
     [labels.drawn, 'floorcery.app'],
   ];
+  const rows = (services ? services.schedule : source.rooms) || [],
+    total = services ? services.total : source.total,
+    scheduleLabels = services
+      ? { ...labels, schedule: labels.servicesSchedule, area: labels.servicesTotal }
+      : labels;
+  let extra = [];
+  const listing = (x, top, width, height) => {
+    const room = scheduleCapacity(height);
+    if (rows.length <= room) return schedule(x, top, width, height, rows, total, scheduleLabels);
+    let cut = Math.max(0, room - 1);
+    while (cut > 1 && opensGroup(rows[cut - 1])) cut--;
+    extra = continuationSheets(frame, rows.slice(cut), total, scheduleLabels, options.title);
+    return schedule(x, top, width, height, rows.slice(0, cut), total, scheduleLabels, extra.length);
+  };
   let side = '';
   if (frame.side === 'right') {
     const blockHeight = 66;
@@ -272,16 +361,11 @@ export function buildPrintSheet(source, options) {
     );
     cursor += 20;
     if (options.schedule)
-      side += schedule(
+      side += listing(
         panel.x + pad,
         cursor,
         panel.width - pad * 2,
         panel.y + panel.height - blockHeight - cursor - pad,
-        services ? services.schedule : source.rooms,
-        services ? services.total : source.total,
-        services
-          ? { ...labels, schedule: labels.servicesSchedule, area: labels.servicesTotal }
-          : labels,
       );
     side = `<line x1="${panel.x}" y1="${panel.y}" x2="${panel.x}" y2="${panel.y + panel.height}" stroke="#111" stroke-width="0.35"/>${side}`;
   } else {
@@ -299,18 +383,7 @@ export function buildPrintSheet(source, options) {
     side += scaleBar(left, panel.y + 8, Math.min(60, leftWidth - 18), scale);
     if (options.north && source.site)
       side += northArrow(left + leftWidth - 8, panel.y + 9, source.site.north || 0);
-    if (options.schedule)
-      side += schedule(
-        left,
-        panel.y + 18,
-        leftWidth,
-        panel.height - 20,
-        services ? services.schedule : source.rooms,
-        services ? services.total : source.total,
-        services
-          ? { ...labels, schedule: labels.servicesSchedule, area: labels.servicesTotal }
-          : labels,
-      );
+    if (options.schedule) side += listing(left, panel.y + 18, leftWidth, panel.height - 20);
     side = `<line x1="${panel.x}" y1="${panel.y}" x2="${panel.x + panel.width}" y2="${panel.y}" stroke="#111" stroke-width="0.35"/>${side}`;
   }
   if (phase) {
@@ -320,15 +393,22 @@ export function buildPrintSheet(source, options) {
       ? `<rect x="${lx}" y="${ly}" width="8" height="3" fill="#fff" stroke="#111" stroke-width="0.35" stroke-dasharray="1.2 0.8"/><text x="${lx + 10}" y="${ly + 2.6}" class="t-small">${esc(labels.legendRemove)}</text>`
       : `<rect x="${lx}" y="${ly}" width="8" height="3" fill="url(#fc-new-key)" stroke="#111" stroke-width="0.35"/><text x="${lx + 10}" y="${ly + 2.6}" class="t-small">${esc(labels.legendNew)}</text>`;
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="fc-sheet" width="${fixed(frame.width)}mm" height="${fixed(frame.height)}mm" viewBox="0 0 ${fixed(frame.width)} ${fixed(frame.height)}"><style>${theme}</style><defs>${hatchPattern}<pattern id="fc-new" patternUnits="userSpaceOnUse" width="120" height="120" patternTransform="rotate(-45)"><rect width="120" height="120" fill="#fff"/><line x1="0" y1="0" x2="0" y2="120" stroke="#111" stroke-width="12"/></pattern><pattern id="fc-new-key" patternUnits="userSpaceOnUse" width="1.2" height="1.2" patternTransform="rotate(-45)"><rect width="1.2" height="1.2" fill="#fff"/><line x1="0" y1="0" x2="0" y2="1.2" stroke="#111" stroke-width="0.25"/></pattern></defs><rect width="${fixed(frame.width)}" height="${fixed(frame.height)}" fill="#fff"/><rect x="${frame.inner.x}" y="${frame.inner.y}" width="${fixed(frame.inner.width)}" height="${fixed(frame.inner.height)}" fill="none" stroke="#111" stroke-width="0.5"/><svg x="${fixed(frame.drawing.x)}" y="${fixed(frame.drawing.y)}" width="${fixed(frame.drawing.width)}" height="${fixed(frame.drawing.height)}" overflow="hidden"><svg x="${fixed(x - frame.drawing.x)}" y="${fixed(y - frame.drawing.y)}" width="${fixed(width)}" height="${fixed(height)}" viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}" class="${planClass}" overflow="hidden">${layers}</svg></svg>${side}</svg>`;
+  const svg = sheetSvg(
+    frame,
+    `<svg x="${fixed(frame.drawing.x)}" y="${fixed(frame.drawing.y)}" width="${fixed(frame.drawing.width)}" height="${fixed(frame.drawing.height)}" overflow="hidden"><svg x="${fixed(x - frame.drawing.x)}" y="${fixed(y - frame.drawing.y)}" width="${fixed(width)}" height="${fixed(height)}" viewBox="${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}" class="${planClass}" overflow="hidden">${layers}</svg></svg>${side}`,
+  );
   return {
     svg,
+    pages: [svg, ...extra],
     scale,
     fits: sheet.fits,
     orientation: sheet.orientation,
     width: frame.width,
     height: frame.height,
   };
+}
+function sheetSvg(frame, content) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="fc-sheet" width="${fixed(frame.width)}mm" height="${fixed(frame.height)}mm" viewBox="0 0 ${fixed(frame.width)} ${fixed(frame.height)}"><style>${theme}</style><defs>${hatchPattern}<pattern id="fc-new" patternUnits="userSpaceOnUse" width="120" height="120" patternTransform="rotate(-45)"><rect width="120" height="120" fill="#fff"/><line x1="0" y1="0" x2="0" y2="120" stroke="#111" stroke-width="12"/></pattern><pattern id="fc-new-key" patternUnits="userSpaceOnUse" width="1.2" height="1.2" patternTransform="rotate(-45)"><rect width="1.2" height="1.2" fill="#fff"/><line x1="0" y1="0" x2="0" y2="1.2" stroke="#111" stroke-width="0.25"/></pattern></defs><rect width="${fixed(frame.width)}" height="${fixed(frame.height)}" fill="#fff"/><rect x="${frame.inner.x}" y="${frame.inner.y}" width="${fixed(frame.inner.width)}" height="${fixed(frame.inner.height)}" fill="none" stroke="#111" stroke-width="0.5"/>${content}</svg>`;
 }
 
 export function printLabels(t) {
@@ -351,8 +431,10 @@ export function printLabels(t) {
     services: t('ui.print.phase.services'),
     servicesSchedule: t('ui.print.services.schedule'),
     servicesTotal: t('ui.print.services.total'),
+    continued: t('ui.print.continued'),
+    page: t('ui.print.page'),
   };
 }
 export function printDocument(sheet, title) {
-  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:${fixed(sheet.width)}mm ${fixed(sheet.height)}mm;margin:0}html,body{margin:0;padding:0;background:#fff}body>svg{display:block;width:${fixed(sheet.width)}mm;height:${fixed(sheet.height)}mm}</style></head><body>${sheet.svg}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:${fixed(sheet.width)}mm ${fixed(sheet.height)}mm;margin:0}html,body{margin:0;padding:0;background:#fff}body>svg{display:block;width:${fixed(sheet.width)}mm;height:${fixed(sheet.height)}mm;break-after:page}body>svg:last-child{break-after:auto}</style></head><body>${(sheet.pages || [sheet.svg]).join('')}</body></html>`;
 }
