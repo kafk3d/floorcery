@@ -56,6 +56,10 @@
       pointer-events="none"
     ></g>
     <g
+      id="gSystemTags"
+      pointer-events="none"
+    ></g>
+    <g
       id="gDims"
       pointer-events="none"
     ></g>

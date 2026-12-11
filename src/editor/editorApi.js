@@ -34,6 +34,16 @@ import {
 } from '../furniture/models/serviceWalls.js';
 import { projectOpenings } from '../architecture/core/openings.js';
 import { createWorkPlan, workPlanSettingsSchema } from '../estimates/workPlan.js';
+import { systemConnections } from '../furniture/models/serviceSystems.js';
+import {
+  applySystemOperation,
+  connectToSystem,
+  describeSystems,
+  systemFootprint,
+  systemOperations,
+  systemOperationTypes,
+  SystemOperationError,
+} from './systemOperations.js';
 
 const id = z
   .string()
@@ -97,6 +107,12 @@ const furniturePatch = z
       .describe(
         'Wall-mounted service points only: height of the device centre above the finished floor in mm. Sets elev (the bottom edge) to mountingHeight - h/2.',
       ),
+    system: id
+      .nullable()
+      .optional()
+      .describe(
+        'Connect a service point to a system from project.systems (socket to a circuit, water point to a water branch, drain to drainage, radiator to a heating zone, data outlet to a data port). null disconnects it.',
+      ),
   })
   .strict();
 const wallPlacement = z
@@ -158,6 +174,7 @@ export const batchSchema = z
       .array(
         z.discriminatedUnion('type', [
           ...geometryOperations,
+          ...systemOperations,
           z
             .object({ type: z.literal('setProjectFinishes'), finishes: projectFinishesSchema })
             .strict(),
@@ -337,6 +354,7 @@ const capabilities = [
   'proposals',
   'phases',
   'workPlan',
+  'systems',
 ];
 export function getProjectSchema() {
   return {
@@ -348,6 +366,7 @@ export function getProjectSchema() {
     batch: z.toJSONSchema(batchSchema),
     project: z.toJSONSchema(projectSchema),
     capabilities,
+    systemConnections,
   };
 }
 
@@ -373,6 +392,7 @@ export function proposalFootprint(project, operations) {
       if (['updateOpening', 'removeOpening'].includes(operation.type))
         return furniture(operation.id);
       if (operation.type === 'addOpening') return furniture(operation.opening.id);
+      if (systemOperationTypes.includes(operation.type)) return systemFootprint(project, operation);
       if (['updateRoom', 'removeRoom'].includes(operation.type)) return room(operation.id);
       if (operation.type === 'addRoom') return room(operation.room.id);
       if (['updateWall', 'removeWall'].includes(operation.type))
@@ -415,6 +435,14 @@ function setProperties(item, patch, ceilingHeight) {
     applyFurnitureProperties(item, patch, { ceilingHeight });
   } catch (error) {
     throw new EditorApiError('INVALID_PROPERTY', error.message);
+  }
+}
+function systemStep(run) {
+  try {
+    return run();
+  } catch (error) {
+    if (error instanceof SystemOperationError) throw new EditorApiError(error.code, error.message);
+    throw error;
   }
 }
 function placeOnWall(project, item, placement, patch = {}) {
@@ -484,6 +512,7 @@ export function prepareBatch(input, project, catalog, materials) {
       continue;
     }
     if (applyGeometryOperation(next, operation, materials, created)) continue;
+    if (systemStep(() => applySystemOperation(next, operation, created))) continue;
     if (operation.type === 'addFurniture') {
       const item = resolveCatalogItem(catalog, operation.catalogId);
       if (!item)
@@ -508,8 +537,10 @@ export function prepareBatch(input, project, catalog, materials) {
         color: operation.color || item.color,
       };
       mountServicePoint(added, ceilingHeight);
-      if (operation.properties) setProperties(added, operation.properties, ceilingHeight);
-      if (operation.wall) placeOnWall(next, added, operation.wall, operation.properties);
+      const { system, ...properties } = operation.properties || {};
+      if (operation.properties) setProperties(added, properties, ceilingHeight);
+      if (operation.wall) placeOnWall(next, added, operation.wall, properties);
+      if (system !== undefined) systemStep(() => connectToSystem(next, added, system));
       next.furniture.push(added);
       created.push(objectId);
     } else if (operation.type === 'updateRoom') {
@@ -530,7 +561,9 @@ export function prepareBatch(input, project, catalog, materials) {
         const ceilingHeight = projectCeilingHeight(next.architecture, next.demolished);
         const target = next.furniture[index];
         const before = operation.wall ? wallMetrics(target, placementWalls(next)) : null;
-        setProperties(target, operation.patch, ceilingHeight);
+        const { system, ...patch } = operation.patch;
+        setProperties(target, patch, ceilingHeight);
+        if (system !== undefined) systemStep(() => connectToSystem(next, target, system));
         if (operation.wall) {
           const wall = { ...operation.wall };
           wall.id ??= before?.wall.id;
@@ -550,7 +583,7 @@ export function prepareBatch(input, project, catalog, materials) {
               );
             wall.distance = wall.from === 'end' ? before.fromEnd : before.fromStart;
           }
-          placeOnWall(next, target, wall, operation.patch);
+          placeOnWall(next, target, wall, patch);
         }
       }
     }
@@ -712,6 +745,9 @@ export function createEditorApi({
       return { revision: getRevision(), ...createWorkPlan(getState(), { catalog: getCatalog() }) };
     },
     get_project_schema: getProjectSchema,
+    get_systems() {
+      return { revision: getRevision(), ...describeSystems(getState()) };
+    },
     apply_batch(input, meta = {}) {
       const batch = batchSchema.parse(input);
       return commitAgent(

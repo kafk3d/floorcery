@@ -10,6 +10,7 @@ import {
 import { projectRooms, roomAt } from '../insights/geometry.js';
 import { quoteRowName } from '../services/quoteLabels.js';
 import { toCsv } from './csv.js';
+import { systemTitle } from '../furniture/models/serviceSystems.js';
 
 export const packageLimitBytes = 40 * 1024 * 1024;
 const categories = {
@@ -27,6 +28,11 @@ const sheetFiles = {
   demolition: '02-demolition-plan.svg',
   construction: '03-new-work-plan.svg',
   services: '04-electrical-and-plumbing-plan.svg',
+};
+const sheetFile = (id) => {
+  const [, base, page] = String(id).match(/^(.*?)(?:-(\d+))?$/);
+  if (!sheetFiles[base]) return `${id}.svg`;
+  return page ? sheetFiles[base].replace(/\.svg$/, `-${page}.svg`) : sheetFiles[base];
 };
 const escape = (value) =>
   String(value ?? '').replace(
@@ -177,11 +183,13 @@ function scopeLines(project, quote, rooms, t, roomLabel) {
   }));
 }
 function pointRows(project, rooms, catalog, t) {
+  const systems = new Map((project.systems || []).map((system) => [system.id, system]));
   return (project.furniture || []).filter(isServicePoint).map((item, index) => ({
     ref: `E${pad(index + 1)}`,
     point: serviceGroupLabel(serviceGroup(item), t),
     room: roomAt(rooms, { x: item.cx, y: item.cy })?.name || '',
     height: isWallMounted(item) ? centreHeight(item) : Math.round(Number(item.elev) || 0),
+    system: systems.has(item.system) ? systemTitle(systems.get(item.system)) : '',
   }));
 }
 function table(headers, rows, numeric = [], blank = []) {
@@ -288,8 +296,14 @@ export function buildContractorPackage({
 ${
   points.length
     ? `<h2>${escape(t('ui.package.points'))}</h2>${table(
-        [t('ui.package.ref'), t('ui.package.point'), t('ui.package.room'), t('ui.package.height')],
-        points.map((point) => [point.ref, point.point, point.room, point.height]),
+        [
+          t('ui.package.ref'),
+          t('ui.package.point'),
+          t('ui.package.room'),
+          t('ui.package.height'),
+          t('ui.package.system'),
+        ],
+        points.map((point) => [point.ref, point.point, point.room, point.height, point.system]),
         [3],
       )}`
     : ''
@@ -400,14 +414,20 @@ ${sheets.length ? `<h2>${escape(t('ui.package.drawings'))}</h2>` : ''}${sheets
           {
             name: 'services.csv',
             content: toCsv([
-              ['Ref', 'Point', 'Room', 'Height above floor mm'],
-              ...points.map((point) => [point.ref, point.point, point.room, point.height]),
+              ['Ref', 'Point', 'Room', 'Height above floor mm', 'System'],
+              ...points.map((point) => [
+                point.ref,
+                point.point,
+                point.room,
+                point.height,
+                point.system,
+              ]),
             ]),
           },
         ]
       : []),
     ...sheets.map((sheet) => ({
-      name: `drawings/${sheetFiles[sheet.id] || `${sheet.id}.svg`}`,
+      name: `drawings/${sheetFile(sheet.id)}`,
       content: `<?xml version="1.0" encoding="UTF-8"?>\n${xmlSafe(sheet.svg)}`,
     })),
     {
@@ -420,7 +440,7 @@ ${sheets.length ? `<h2>${escape(t('ui.package.drawings'))}</h2>` : ''}${sheets
         '',
         'quote-request.html, scope.csv, rooms.csv, work-plan.csv',
         points.length ? 'services.csv' : '',
-        sheets.length ? `drawings/: ${sheets.map((sheet) => sheetFiles[sheet.id]).join(', ')}` : '',
+        sheets.length ? `drawings/: ${sheets.map((sheet) => sheetFile(sheet.id)).join(', ')}` : '',
         includeProject ? 'project.floorcery.json' : '',
         '',
         'Floorcery · https://floorcery.app',

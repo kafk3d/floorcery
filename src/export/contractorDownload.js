@@ -16,10 +16,9 @@ export async function contractorPackageFiles({ includeProject = false, date = ne
     ...(source.phase ? ['demolition', 'construction'] : []),
     ...(source.services ? ['services'] : []),
   ];
-  const sheets = modes.map((mode) => ({
-    id: mode,
-    title: mode === 'proposed' ? t('ui.print.phase.proposed') : labels[mode],
-    svg: buildPrintSheet(source, {
+  const sheets = modes.flatMap((mode) => {
+    const title = mode === 'proposed' ? t('ui.print.phase.proposed') : labels[mode];
+    const { pages } = buildPrintSheet(source, {
       paper: 'A3',
       orientation: 'auto',
       scale: 'auto',
@@ -33,8 +32,13 @@ export async function contractorPackageFiles({ includeProject = false, date = ne
       phase: mode,
       labels,
       date: date.toLocaleDateString(localeState.locale),
-    }).svg,
-  }));
+    });
+    return pages.map((svg, index) => ({
+      id: index ? `${mode}-${index + 1}` : mode,
+      title: index ? `${title} (${index + 1})` : title,
+      svg,
+    }));
+  });
   return buildContractorPackage({
     project: host.getProject(),
     catalog,

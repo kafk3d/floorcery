@@ -307,3 +307,11 @@ export function followWall(points, wall) {
     });
   }
 }
+export function carryWithWall(points, before, after, fixedEnd = 'start') {
+  const was = wallFrame(before).length,
+    now = wallFrame(after).length;
+  followWall(
+    points.map((point) => ({ ...point, s: fixedEnd === 'end' ? now - (was - point.s) : point.s })),
+    after,
+  );
+}
