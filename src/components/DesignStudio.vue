@@ -229,6 +229,9 @@
         <template v-if="tab === 'Work plan'">
           <WorkPlanPanel />
         </template>
+        <template v-if="tab === 'Systems'">
+          <SystemsPanel :focus-id="systemFocus" />
+        </template>
         <template v-if="tab === 'Estimate / Export'">
           <EstimatePanel />
           <section
@@ -283,6 +286,7 @@ import { quoteRowName } from '../services/quoteLabels.js';
 import EstimatePanel from './EstimatePanel.vue';
 import PhasePanel from './PhasePanel.vue';
 import WorkPlanPanel from './WorkPlanPanel.vue';
+import SystemsPanel from './SystemsPanel.vue';
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { authorizeExport } from '../services/exportAccess.js';
 import {
@@ -302,6 +306,7 @@ const tabs = [
   { id: 'Plans / Versions', icon: 'clock', label: 'ui.studio.versions' },
   { id: 'Estimate / Export', icon: 'package', label: 'ui.studio.export' },
   { id: 'Work plan', icon: 'list', label: 'ui.studio.workplan' },
+  { id: 'Systems', icon: 'cable', label: 'ui.studio.systems' },
 ];
 const choices = (...items) => items.map(([value, key]) => ({ value, label: t(key) }));
 function tabKeydown(event) {
@@ -335,6 +340,7 @@ const expanded = ref(false),
   baseline = ref(''),
   message = ref(''),
   revision = ref(0),
+  systemFocus = ref(null),
   versions = ref([]);
 const tr = (text, params) => t(text, params);
 const manager = createDesignVersions();
@@ -361,6 +367,7 @@ onMounted(async () => {
   update();
   window.addEventListener('floorplan:project-change', update);
   window.addEventListener('floorcery:contractor-package', showPackage);
+  window.addEventListener('floorplan:systems', showSystems);
 });
 watch(expanded, (open) => open && claimSurface('studio'));
 watch(
@@ -372,7 +379,14 @@ watch(
 onUnmounted(() => {
   window.removeEventListener('floorplan:project-change', update);
   window.removeEventListener('floorcery:contractor-package', showPackage);
+  window.removeEventListener('floorplan:systems', showSystems);
 });
+function showSystems(event) {
+  expanded.value = true;
+  tab.value = 'Systems';
+  systemFocus.value = null;
+  nextTick(() => (systemFocus.value = event.detail?.id || null));
+}
 async function showPackage() {
   expanded.value = true;
   tab.value = 'Estimate / Export';

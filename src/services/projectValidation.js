@@ -3,6 +3,12 @@ import { workPlanSettingsSchema } from '../estimates/workPlan.js';
 import { z } from 'zod';
 import { projectFinishesSchema } from '../materials/projectFinishes.js';
 import { createProjectQuote } from '../estimates/quoteEngine.js';
+import {
+  checkSystems,
+  sanitizeSystems,
+  systemIdPattern,
+  systemsSchema,
+} from '../furniture/models/serviceSystems.js';
 import { estimateSettingsSchema, savedQuoteSchema, identifier } from '../catalog/contracts.js';
 import {
   coordinate,
@@ -93,6 +99,7 @@ export function sanitizeProjectStrings(project) {
     if (room && typeof room.mat === 'string' && !materialPattern.test(room.mat)) room.mat = 'wood';
   for (const measure of project.measures || [])
     if (measure && 'label' in measure && !Number.isFinite(measure.label)) delete measure.label;
+  sanitizeSystems(project);
   return project;
 }
 const furniture = z
@@ -108,6 +115,7 @@ const furniture = z
     catalogItemId: identifier.optional(),
     catalogVersion: z.number().int().positive().optional(),
     representationId: identifier.optional(),
+    system: z.string().regex(systemIdPattern).optional(),
   })
   .passthrough()
   .superRefine((item, context) => {
@@ -167,6 +175,7 @@ export const projectSchema = z
       .optional(),
     baseline: baselineSchema.optional(),
     workPlan: workPlanSettingsSchema.optional(),
+    systems: systemsSchema.optional(),
   })
   .passthrough();
 export function validateProject(input) {
@@ -194,6 +203,7 @@ export function validateProject(input) {
   const rooms = value.architecture?.rooms || [];
   if (new Set(rooms.map((r) => r.id)).size !== rooms.length)
     throw new Error('Room IDs must be unique.');
+  checkSystems(value);
   if (value.estimateSettings) createProjectQuote(value);
   return value;
 }

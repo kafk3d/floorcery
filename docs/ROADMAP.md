@@ -37,6 +37,12 @@ The **Electrical and plumbing** library group adds sockets, double sockets, swit
 
 Prices, rates, suppliers, saved quotes and the site location are never included.
 
+## 7. Service connections (shipped)
+
+Studio → **Systems** records how the home's services are connected: electrical circuits with their breaker label, rating and RCD/RCBO, water branches and manifold ports, drainage, heating zones, data ports and ventilation, each with where it starts. A point joins a system from **Connected to** in its properties, where a new circuit or zone can be created inline; only compatible kinds are offered. Selecting a system rings its points on the plan, **View → Circuit labels** writes the label beside each point, and the electrical and plumbing sheet groups its points schedule by system and continues on further sheets instead of cutting it off. The contractor package lists each point's system. Agents read everything with `get_systems` and edit it with `addSystem`, `updateSystem`, `removeSystem` and `updateFurniture` `patch.system`. Dragging a wall now carries its wall-mounted points with it.
+
+Still open: cable and pipe routes, load calculations and per-circuit consumer unit schedules.
+
 ## Out of scope here
 
 Phone LiDAR capture needs native apps. Live retailer prices need a supplier feed and rights review; the offer contract in [the catalog guide](CATALOG.md) is ready for it. Hosted language models that watch projects and draft proposals belong in the private platform and use the `getEditorHost` contract.

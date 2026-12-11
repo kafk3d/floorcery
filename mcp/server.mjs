@@ -121,7 +121,7 @@ register(
 register(
   'apply_batch',
   'Apply edit batch',
-  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected, and repeating a requestId returns the original result. Wall service points (sockets, switches, data outlets, wall lights, water points, wall drains) can be placed exactly with addFurniture wall: { id, from: "start" | "end", distance, height } where distance is mm from that inner corner to the point centre along the wall face and height is the centre above the finished floor; wall IDs are in project.architecture.wallSegments. Service options such as standard, gangs, usb, switchKind, lightKind, water and finish go in properties.',
+  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected, and repeating a requestId returns the original result. Wall service points (sockets, switches, data outlets, wall lights, water points, wall drains) can be placed exactly with addFurniture wall: { id, from: "start" | "end", distance, height } where distance is mm from that inner corner to the point centre along the wall face and height is the centre above the finished floor; wall IDs are in project.architecture.wallSegments. Service options such as standard, gangs, usb, switchKind, lightKind, water and finish go in properties. Record service connections with addSystem { system: { kind, name, label, location }, connect: [object IDs] }, updateSystem, removeSystem and updateFurniture patch.system (see get_systems).',
   batchSchema.shape,
   edit(true),
 );
@@ -206,6 +206,13 @@ register(
   'get_work_plan',
   'Read work plan',
   'Read the renovation as ordered trade packages for one crew on weekdays: demolition, new walls and drywall, services rough-in, tiling, painting, flooring, skirting and furniture. Each package has quantities, a rough duration in working days, day range and calendar dates when a start date is set, affected room IDs, status and known cost. Also returns the total duration, finish date and the days each room is out of use. Set the start date, excluded packages and statuses with the updateWorkPlan batch operation. Changes nothing.',
+  {},
+  readOnly,
+);
+register(
+  'get_systems',
+  'Read service connections',
+  'Read how the home\'s services are connected: electrical circuits (breaker or fuse label, rating, RCD/RCBO, location of the consumer unit), water branches and manifold ports, drainage, heating zones, data ports and ventilation, each with its connected points (object ID, type, room, wall face and distances, centre height). Also lists points not yet connected, grouped by the kind of system they need. Use it to answer questions such as "which breaker do I switch off for the kitchen sockets?". Only endpoints and membership are recorded, never cable or pipe routes. Create and edit systems with addSystem, updateSystem and removeSystem, and connect a point with updateFurniture patch.system. Changes nothing.',
   {},
   readOnly,
 );

@@ -31,6 +31,7 @@ The bridge accepts authenticated loopback traffic, validates the host and browse
 | `get_insights`       | Read suggestions with ready fixes, room types and proposal status          |
 | `propose_batch`      | Queue a validated batch for the user to approve or reject                  |
 | `get_work_plan`      | Read ordered trade packages, durations, dates and rooms out of use         |
+| `get_systems`        | Read circuits, water, drainage, heating and data systems and their points  |
 | `set_view`           | Switch the open editor to `2d` or `3d`                                     |
 | `capture_view`       | Read the current canvas as a PNG image                                     |
 | `undo_agent_batch`   | Undo the latest agent batch if the project has not changed since it        |
@@ -135,6 +136,36 @@ Mount wall points exactly with `wall` instead of `cx`/`cy`:
 ```
 
 Wall IDs are in `get_project.project.architecture.wallSegments` (`start`, `end`, `thickness`). `distance` is millimetres along the wall face from the inner corner at `from` (where the face meets the adjoining wall, or the bare wall end) to the centre of the point; `height` is the centre above the finished floor. The point is placed flush on the face inside the room, rotated to face into it, and keeps `wallId` so `updateWall` moves it with the wall. `side` (`left` or `right`, seen walking from wall start to end) or `room` (a room ID) chooses the face; a wall with rooms on both faces needs one of them, and `room` also picks the right stretch of a face that a partition splits. `updateFurniture` accepts the same `wall` object; omitted fields keep the current wall, face, distance from the given corner and height, so `{ "type": "updateFurniture", "id": "kitchen-socket-1", "wall": { "height": 1100 } }` only raises the point. Placement errors are `INVALID_PLACEMENT` with the allowed range, for example when the plate would run past a corner, leave the wall height or sit inside a door or window opening. Only wall-mounted types accept `wall`; use `cx`/`cy` for ceiling lights, ceiling fans and floor drains.
+
+## Service connections
+
+`project.systems` records how the home's services are connected: which circuit feeds a socket, which water branch or manifold port serves a tap, which heating zone a radiator belongs to and which patch-panel port a data outlet ends at. Each system is `{ id, kind, name, label?, location?, notes? }` with `kind` one of `circuit`, `water`, `drainage`, `heating`, `data` or `ventilation`. `label` is the short reference written on the board or valve (`C12`, `W3`, `Z1`, `P14`) and `location` says where the system starts, for example "Consumer unit in hallway cupboard". Circuits may also carry `rating` (amperes) and `protection` (the RCD or RCBO, for example "RCD 1"). A point joins a system through its `system` field. Only compatible kinds connect, and `get_project_schema.systemConnections` lists them: sockets, switches, wall and ceiling lights and air conditioners to circuits; extractor fans to circuits or ventilation; data outlets to data; water points to water; drains to drainage; radiators to heating; water heaters to water or circuits.
+
+```json
+{
+  "operations": [
+    {
+      "type": "addSystem",
+      "system": {
+        "id": "circuit-kitchen",
+        "kind": "circuit",
+        "name": "Kitchen sockets",
+        "label": "C12",
+        "rating": 20,
+        "location": "Consumer unit in hallway cupboard"
+      },
+      "connect": ["kitchen-socket-1", "kitchen-socket-2"]
+    },
+    {
+      "type": "updateFurniture",
+      "id": "kitchen-socket-3",
+      "patch": { "system": "circuit-kitchen" }
+    }
+  ]
+}
+```
+
+`updateSystem` changes `name`, `label`, `location`, `notes`, `rating` or `protection` (`null` clears an optional field), and `removeSystem` deletes a system and disconnects its points in the same undo step. `updateFurniture` `patch.system: null` disconnects one point; `addFurniture` accepts `properties.system`. Connecting a point to an incompatible or unknown system fails with `INVALID_SYSTEM` or `NOT_FOUND`. `get_systems` answers questions such as "which breaker do I switch off for the kitchen sockets?": it returns each system with `pointCount` and its points (object ID, type, name, room, wall ID, face and distances from both inner corners, centre height), points not yet connected grouped by the kind they need, and the connection rules. Systems store endpoints and membership only, never cable or pipe routes, so they are no substitute for isolating and testing before work.
 
 `get_work_plan` returns the renovation as ordered packages with quantities, durations in working days, day ranges and dates when a start date is set, affected room IDs, status and known cost, plus the total, finish date and each room's out-of-use days. `updateWorkPlan` takes a `patch` with `startDate` (`YYYY-MM-DD` or `null`), `excluded` package IDs and a partial `status` map (`todo`, `doing`, `done`). Durations are rough single-crew estimates.
 

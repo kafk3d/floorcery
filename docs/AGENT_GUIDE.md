@@ -83,3 +83,25 @@ Sockets, switches, data outlets, wall lights, water points and wall wastes can b
 ```
 
 `distance` is measured along the wall face from the inner corner to the centre of the socket, and `height` is the centre above the finished floor. The socket lands flush on the face inside the room, facing into it, and follows the wall if `updateWall` moves it. If rooms lie on both faces of the wall, add `"room": "ROOM_ID"` (or `"side": "left"`/`"right"`). Move it later with `updateFurniture` and a partial `wall`, such as `{ "height": 1100 }`. Options such as `gangs`, `usb`, `switchKind`, `lightKind`, `water` and `finish` are listed in `search_catalog` properties. Check the result with `set_view` 3D and `capture_view`; an `INVALID_PLACEMENT` error states the allowed distance or height.
+
+## Service connections
+
+Record which circuit, water branch, drainage run, heating zone, data port or ventilation run feeds each point in `project.systems`, so the household can answer "which breaker do I switch off for the kitchen sockets?" years later. Read `get_systems` first: it lists each system with its `label` (breaker, valve, zone or port reference), `location` (where it starts, such as the consumer unit), circuit `rating` and `protection`, and its points with room, wall face, corner distances and centre height, plus the points not yet connected grouped by the kind they need.
+
+Use what the user tells you or what is written on the board; never guess breaker numbers or invent routes. To record a circuit and connect sockets in one undo step:
+
+```json
+{
+  "type": "addSystem",
+  "system": {
+    "kind": "circuit",
+    "name": "Kitchen sockets",
+    "label": "C12",
+    "rating": 20,
+    "location": "Consumer unit in hallway cupboard"
+  },
+  "connect": ["SOCKET_ID_1", "SOCKET_ID_2"]
+}
+```
+
+Connect or disconnect one point with `updateFurniture` `patch: { "system": "SYSTEM_ID" }` or `null`. Kinds must match: sockets, switches and lights connect to circuits, data outlets to data, water points to water, drains to drainage, radiators to heating, and extractor fans to a circuit or ventilation (`get_project_schema.systemConnections`). `updateSystem` edits the label, name, location, notes, rating or protection, and `removeSystem` deletes a system and leaves its points unconnected. Answer isolation questions with the label and location, and remind the user to isolate and test before working on services; the plan records endpoints, not cable or pipe routes.
