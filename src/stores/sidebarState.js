@@ -14,7 +14,7 @@ export const sidebarState = reactive({
   surface: null,
 });
 
-const canvasSurfaces = new Set(['studio', 'insights']);
+const canvasSurfaces = new Set(['studio', 'insights', 'record']);
 export function claimSurface(name) {
   if (sidebarState.narrow || canvasSurfaces.has(name) || name?.endsWith('-flyout'))
     sidebarState.surface = name;

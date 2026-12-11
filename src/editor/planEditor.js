@@ -12,7 +12,7 @@ import {
   placementProperties,
   catalogLabelKey,
 } from '../services/catalogIndex.js';
-import { localeState, translateName } from '../i18n/index.js';
+import { localeState, sourceEnglish, translateName } from '../i18n/index.js';
 import { authorizeExport } from '../services/exportAccess.js';
 import { createProjectQuote, projectQuoteSettings } from '../estimates/quoteEngine.js';
 import { formatCurrency } from '../i18n/currency.js';
@@ -121,6 +121,8 @@ import { houseBounds, resizeArchitecture } from '../models/houseGeometry.js';
 import { balconyPresets } from '../data/balconyPresets.js';
 import { completeCatalog } from '../data/completeCatalog.js';
 import { subtractZone } from '../models/roomZones.js';
+import { noteAnchors } from '../homeRecord/notes.js';
+import { homeRecordState } from '../stores/homeRecordState.js';
 setAreaDisplay(resolveAreaDisplay(localeState.locale));
 const WALLS = [],
   WINS = [],
@@ -2821,6 +2823,7 @@ const svgRenderer = createSvgRenderer({
     renderCollisionWarnings,
     renderPlanDiagnostics,
     renderPhases,
+    renderNotes,
   ],
   afterRender: () => {
     renderPanel();
@@ -2887,7 +2890,46 @@ const esc = (s) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
   );
 
+function wallSegmentOf(w) {
+  const key = w.slice(0, 5).join(':');
+  return WALL_SEGMENTS.find(
+    (seg) => seg.legacyRect && seg.legacyRect.slice(0, 5).join(':') === key,
+  );
+}
+function syncNoteTarget() {
+  const sel = ui.sel;
+  let target = null;
+  if (sel?.kind === 'furn')
+    target = multiFurniture.size > 1 ? false : { kind: 'furniture', id: sel.id };
+  else if (sel?.kind === 'room') target = { kind: 'room', id: sel.id };
+  else if (sel?.kind === 'wall') {
+    const id = WALLS[sel.index] && wallSegmentOf(WALLS[sel.index])?.id;
+    target = id ? { kind: 'wall', id } : false;
+  } else if (sel?.kind === 'angledWall') {
+    const id = ANGLED_WALLS[sel.index]?.id;
+    target = id ? { kind: 'wall', id } : false;
+  } else if (sel) target = false;
+  if (JSON.stringify(target) !== JSON.stringify(homeRecordState.target))
+    homeRecordState.target = target;
+}
+function renderNotes() {
+  const anchors = state.notes?.length ? noteAnchors(state) : [];
+  const r = 4.5 / view.s,
+    ring = 1.5 / view.s,
+    inset = 14 / view.s;
+  setSvgLayerMarkup(
+    '#gNotes',
+    anchors
+      .filter((a) => a.kind !== 'furniture' || ui.layers.furn)
+      .map(
+        (a) =>
+          `<circle data-note-badge="${esc(a.kind)}:${esc(a.id)}" cx="${Math.round(a.inset ? a.x - inset : a.x)}" cy="${Math.round(a.inset ? a.y + inset : a.y)}" r="${r.toFixed(1)}" fill="${a.issue ? '#d97706' : '#3f3f46'}" stroke="#ffffff" stroke-width="${ring.toFixed(1)}"/>`,
+      )
+      .join(''),
+  );
+}
 function renderPanel() {
+  syncNoteTarget();
   renderFab();
   const p = $('#panel');
   if (ui.sel?.kind === 'furn' && multiFurniture.size > 1) {
@@ -3938,6 +3980,7 @@ function applyView() {
   syncZoomGates();
   renderSel();
   renderMeasure();
+  renderNotes();
 }
 function fitView() {
   const [x, y, x1, y1] = houseBounds(ROOMS);
@@ -5297,6 +5340,7 @@ function exportPlanPNG(construction = false) {
   clone.setAttribute('width', W);
   clone.setAttribute('height', H);
   clone.querySelector('#gSel').innerHTML = '';
+  clone.querySelector('#gNotes').innerHTML = '';
   clone
     .querySelectorAll('[data-zoom-hidden]')
     .forEach((node) => node.removeAttribute('data-zoom-hidden'));
@@ -5541,11 +5585,13 @@ document.addEventListener('pointerdown', (e) => {
 });
 drawer(null);
 $('#exportPng').onclick = exportPNG;
-$('#exportJson').onclick = () =>
-  download(
+$('#exportJson').onclick = async () => {
+  await download(
     'floor-plan-design' + '.json',
     new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }),
   );
+  if (state.attachments?.length) toast(T('ui.notes.json.files.excluded'));
+};
 window.addEventListener('floorplan:toast', (event) => toast(String(event.detail || '')));
 $('#importJson').onclick = () => $('#fileIn').click();
 $('#fileIn').onchange = (e) => {
@@ -5568,8 +5614,11 @@ $('#fileIn').onchange = (e) => {
 };
 $('#reset').onclick = () => {
   if (confirm(tr('ui.editor.reset.to.the.default.design.undoable'))) {
-    const b = snap();
+    const b = snap(),
+      kept = { notes: state.notes, attachments: state.attachments };
     replaceProject(defaultState());
+    for (const [key, value] of Object.entries(kept))
+      if (value) state[key] = JSON.parse(JSON.stringify(value));
     ui.sel = null;
     commit(b);
     renderAll();
@@ -5707,6 +5756,7 @@ function switchRoomLayout(next) {
   const previous = JSON.parse(before);
   try {
     const nextProject = makeState(next);
+    for (const key of ['notes', 'attachments']) if (previous[key]) nextProject[key] = previous[key];
     replaceProject(nextProject);
     if (!restoreArchitecture(state.architecture))
       throw new Error('Could not restore layout architecture');
@@ -5764,9 +5814,7 @@ fitView();
 renderAll();
 
 function wallHeightOf(w) {
-  const key = w.slice(0, 5).join(':');
-  return WALL_SEGMENTS.find((seg) => seg.legacyRect && seg.legacyRect.slice(0, 5).join(':') === key)
-    ?.height;
+  return wallSegmentOf(w)?.height;
 }
 export {
   printSource,
@@ -5902,6 +5950,7 @@ const editorApi = createEditorApi({
   setView,
   onProposalsChange: (proposals) =>
     window.dispatchEvent(new CustomEvent('floorplan:proposals-change', { detail: proposals })),
+  label: sourceEnglish,
 });
 const {
   review_proposal: reviewProposal,
@@ -5981,7 +6030,23 @@ async function focusPlanPoint({ furnitureIds = [], roomId = null, at = null, ins
   renderAll();
 }
 
+async function focusNoteTarget(target, inset) {
+  if (target?.kind === 'furniture') return focusPlanPoint({ furnitureIds: [target.id], inset });
+  if (target?.kind === 'room') return focusPlanPoint({ roomId: target.id, inset });
+  if (target?.kind !== 'wall') return;
+  const angled = ANGLED_WALLS.findIndex((w) => w.id === target.id);
+  const index = WALLS.findIndex((w) => wallSegmentOf(w)?.id === target.id);
+  const wall = angled >= 0 ? ANGLED_WALLS[angled] : WALL_SEGMENTS.find((w) => w.id === target.id);
+  if (!wall) return;
+  await focusPlanPoint({
+    at: [(wall.start.x + wall.end.x) / 2, (wall.start.y + wall.end.y) / 2],
+    inset,
+  });
+  if (angled >= 0) select({ kind: 'angledWall', index: angled });
+  else if (index >= 0) select({ kind: 'wall', index });
+}
 registerEditorHost({
+  focusNote: focusNoteTarget,
   applyBatch: (input, meta = { origin: 'user' }) => editorApi.apply_batch(input, meta),
   getInsights: () => editorApi.get_insights(),
   proposeBatch: (input, meta) => editorApi.propose_batch(input, meta),

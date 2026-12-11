@@ -44,6 +44,7 @@
 - icons: Lucide via src/components/AppIcon.vue; buttons via ToolButton.vue; shared class helpers src/components/ui.js
 - ui system: ui.js `layer` tokens + `data-layer` (canvas < panel < sidebar < header < popover < guide < dialog < tooltip < toast); Studio/Suggestions/focus bar teleport into #stage (`@container/stage` queries); sidebarState.claimSurface = one overlay at a time (always for studio/insights, ≤1100px for sidebars/flyouts); toolbar self-measures and collapses via header `data-collapse` tokens (subtitle → secondary/More → brand → agents → file → view → redo → agentsMenu), ToolButton/MenuPopover `collapse` prop; inset keyboard-only focus ring; truncated buttons get tooltips; never wrap labels
 - plans: services/planLibrary.js (IDB docs plan:<id>, localStorage index floorcery:plans:v1 + floorcery:current-plan:v1), services/planSession.js (migration, debounced save on floorplan:project-saved, open/create/rename/duplicate/delete), host.openProject (no undo, history cleared) + host.newProjectFromLayout; components PlanSwitcher (toolbar), NewPlanDialog (template gallery), PlanThumb; templates in src/templates/*.json ({template, project}; studio-flat, one-bed-open-plan, two-bed-family, three-bed-two-bath, townhouse-ground-floor, loft-office; checked by tests/templates.test.js); hosted app aliases PlanSwitcher to cloud projects
+- home record: src/homeRecord/notes.js (schemas, addNote/updateNote/removeNote + editor-only addAttachment, findNotes, target resolver, badge anchors), archive.js (README/CSV/zip build + readHomeArchive), attachmentStore.js (IDB 'documents' key attachment:<id>, 2400px JPEG downscale, 15MB, sha256), homeArchive.js (export/import as new plan), recordStore.js; UI NotesSection (Properties), NoteCard, NoteEditor, AttachmentTile, HomeRecordPanel (toolbar #homeRecordToggle); stores/homeRecordState.js {target, open, filter}; #gNotes badges (not printed); detached notes kept; MCP find_notes
 - layout QA: scripts/layout-audit.mjs (npm run audit:layout -- --url=…) runs tests/browser/layoutChecks.js over 20 locales × 6 widths × 6 states; tests/browser/layout.spec.js is the CI subset
 - palette: charcoal + orange-red accent shared with the website (selection, focus, links, active); sage = second accent for positive states only; red = demolition/destructive; subtle gradients; preserve dotted plan canvas
 - preserve: upstream MIT attribution, project JSON compat, legacy storage keys, undo behavior, user work
@@ -118,7 +119,7 @@
   - furniture[] (<=10000): id, type, name?, cx, cy, w, d, rot?, catalogItemId?, catalogVersion?, representationId?, + type props (h, elev, color, frameColor, sillHeight, windowHeight, sections, sillProjection, sillThickness, sillExtend, count, vertical, integrated, enclosure, hood, uppers, fixtures, handles, topColor)
   - rooms: record<id, {name?, mat?, use? (living|bedroom|kitchen|bathroom|toilet|hallway|entry|dining|office|storage|laundry|balcony|other), ...}>
   - architecture?: version, ceilingHeight (1000-10000), walls (rect tuples, type b|e|n|low), wallSegments, angledWalls, windows, doors {rect,h,c,o,len}, slides {rect,v}, rooms
-  - demolished?, measures? [{a,b}], site?, finishes? {wallColor, ceilingColor}, estimateSettings? (+ renovation, paintCoats, paintCoverageM2PerLiter, wetWallTileHeight; rate units m2|m|item|pack), quoteSnapshots? (<=10), insights? {dismissed: string[] <=500}, baseline? (existing condition: walls, openings, ceilingHeight), workPlan? {startDate, excluded[], status{}}
+  - demolished?, measures? [{a,b}], site?, finishes? {wallColor, ceilingColor}, estimateSettings? (+ renovation, paintCoats, paintCoverageM2PerLiter, wetWallTileHeight; rate units m2|m|item|pack), quoteSnapshots? (<=10), insights? {dismissed: string[] <=500}, baseline? (existing condition: walls, openings, ceilingHeight), workPlan? {startDate, excluded[], status{}}, notes? (<=2000: id, target {kind furniture|room|wall|project, id?}, kind, text<=4000, source measured|document|installer|occupant|inferred, date?, status?, attachments[ids<=20], createdAt, updatedAt), attachments? (file metadata: id, name, type jpeg|png|webp|heic|heif|pdf, size<=15MB, createdAt, sha256?, width?, height?)
   - layoutType (preset id)
 - floorPlan (projectGeometry.floorPlanSchema): ceilingHeight, walls [{id,start{x,y},end{x,y},thickness,height,type partition|exterior|structural|low}], rooms [{id,name,poly[[x,y]],mat,at?,use?}], openings [{id,wallId,offset,width,type,...window opts}]
 - catalog: stable versioned asset identities; identity generic|manufacturer; representation procedural|mesh; rights records; missing price = null (never 0)
@@ -131,10 +132,11 @@
 - get_insights: readOnly; {revision, rulePack, advisory, rooms[{id,name,use,source}], insights[{id,rule,category,severity warning|advice|info,title,detail,params,summary,furnitureIds,roomId,at,fix?{label,params,summary,operations}}], summary, proposals}
 - propose_batch(apply_batch args + rationale<=600): queues, never commits; statuses pending|approved|rejected|stale
 - get_work_plan: readOnly; packages, totalDays, finishDate, rooms out of use
+- find_notes(query?, kind?, source?, status?, targetKind?, targetId?, roomId?, detached?, limit<=100): readOnly; {revision, total, notes[{note, object{kind,id,exists,type,name,room,position,...}, attachments[meta]}]}
 - prompt: review_my_plan(focus?)
 - undo_agent_batch(expectedRevision): only if no later edit (works for approved proposals)
 - set_view(mode 2d|3d): display only
-- batch ops: addFurniture, updateFurniture, removeFurniture, updateRoom, setProjectFinishes, setEstimateSettings, saveQuote (<=1/batch), setDismissedInsights, captureBaseline, clearBaseline, updateWorkPlan, updateRoom patch.use (enum|null), addWall, updateWall, removeWall (removeOpenings?), addRoom, removeRoom, addOpening, updateOpening, removeOpening, updateArchitecture, setMeasurements, setFloorPlan
+- batch ops: addFurniture, updateFurniture, removeFurniture, updateRoom, setProjectFinishes, setEstimateSettings, saveQuote (<=1/batch), setDismissedInsights, captureBaseline, clearBaseline, updateWorkPlan, updateRoom patch.use (enum|null), addWall, updateWall, removeWall (removeOpenings?), addRoom, removeRoom, addOpening, updateOpening, removeOpening, updateArchitecture, setMeasurements, setFloorPlan, addNote, updateNote, removeNote (addAttachment: editor origin only)
 - error codes (EditorApiError): BUSY, REVISION_CONFLICT, REQUEST_ID_REUSED, NOT_FOUND, DUPLICATE_ID, INVALID_MATERIAL, INVALID_PROPERTY, INVALID_QUOTE, UNDO_CONFLICT, PROPOSAL_LIMIT, PROPOSAL_CLOSED, INVALID_VIEW, INVALID_REQUEST
 - result persistence: saved|unchanged|failed (save failure does not roll back)
 - requestId cache: per page lifetime only
@@ -150,6 +152,7 @@
 ## PERSISTENCE (legacy keys must be preserved)
 
 - IndexedDB 'floorplan-projects-v2' store 'documents': keys project:latest, project:backup ({version:2, updatedAt, value})
+- IndexedDB 'floorplan-projects-v2' store 'documents' also holds plan:<id> documents and attachment:<id> files ({version:1, meta, bytes})
 - IndexedDB 'floorplan-custom-models-v1': custom GLB models
 - localStorage: huxing-design-v1 (legacy project), huxing-lang (legacy locale, zh-TW->'zht'), floorplan:locale, floorplan:render-style, floorplan:area-units, floorplan:design-versions-v3, floorplan-layer-prefs-v2, floorplan:library-favorites:v1, floorplan:library-recent:v1, floorcery:left-width, floorcery:right-width, sidebar/guided-help keys
 - favorites/recent/prefs outside project JSON, revisions, undo
@@ -170,5 +173,5 @@
 - docs/PRODUCT_REFERENCES.md: manufacturer article data policy
 - docs/SELF_HOSTING.md: static dist/ hosting; keep /assets/, /agents/, /agents.md, /docs/mcp.md, /llms.txt
 - docs/AI.md: AI boundary, bring-your-own-model via MCP, host contract
-- docs/ROADMAP.md: milestones (scope takeoff, phase plans, work plan, services layer, contractor package)
+- docs/ROADMAP.md: milestones (scope takeoff, phase plans, work plan, services layer, contractor package, home record)
 - docs/BRAND.md, docs/PATCH_REVIEW.md

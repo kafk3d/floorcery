@@ -36,6 +36,28 @@ Before building a new home or a variant, call `list_plans`. Create a separate pl
 
 Use `undo_agent_batch` only for the latest unchanged agent batch. It refuses to erase intervening manual work. Disconnecting or reloading a tab revokes access until the user enables it again.
 
+## Home record
+
+Floorcery keeps a record of the home next to the plan: notes on furniture, service points, rooms, walls or the whole home, such as model and serial numbers, manuals, warranties, paint and tile codes, measurements, issues, items to keep before demolition and maintenance. Use `find_notes` to answer questions about the home, for example `query: "ventilation filter"` for "which filter does the ventilation unit take?". Quote the note, its `source` and its date in the answer so the user can judge it, and say so when no note answers the question.
+
+| Tool or operation | Use                                                                           |
+| ----------------- | ----------------------------------------------------------------------------- |
+| `find_notes`      | Search notes by words, kind, source, status, object, room or detached state   |
+| `get_project`     | Read every note in `project.notes` and file metadata in `project.attachments` |
+| `addNote`         | Record a fact on an object, room, wall or the whole home with a `source`      |
+| `updateNote`      | Correct a note, mark it `outdated` or change its target                       |
+| `removeNote`      | Delete a note the user asked to remove                                        |
+
+Provenance rules:
+
+- `source` is required. Use `measured` only for values measured on site, `document` for a plan, manual or invoice the user showed you, `installer` and `occupant` for what those people said, and `inferred` for anything you deduced, including from photos, catalog items or typical values.
+- Never upgrade an inferred fact to `measured` or `document`. When a fact is confirmed later, update the note's `source` and `date`.
+- Unknown stays unknown: do not invent model numbers, serials, dates or paint codes. Leave a field out rather than guess it.
+- Mark superseded facts `status: "outdated"` instead of deleting them, so the history of the home stays readable.
+- Prefer `propose_batch` for notes the user did not dictate.
+
+Agents cannot upload or read files. Photos and PDFs stay in the user's browser; `find_notes` returns their names, types and sizes only. Notes whose object was removed remain as detached notes and are still found.
+
 ## Design review
 
 Measure clearances from the actual project, not from example notes. Walkway widths, bed access, door swings, and radiator clearances depend on the layout and object placement. Diagnostics provide advisory collision and clearance findings; they do not certify room connectivity, building regulations, or construction readiness.

@@ -120,6 +120,19 @@ import {
   Archive,
   LampFloor,
   Trees,
+  StickyNote,
+  Barcode,
+  FileText,
+  ShieldCheck,
+  PaintBucket,
+  Camera,
+  Recycle,
+  Wrench,
+  Paperclip,
+  NotebookPen,
+  Link2Off,
+  Download,
+  ArchiveRestore,
 } from '@lucide/vue';
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 18 } });
 const icons = {
@@ -233,5 +246,18 @@ const icons = {
   archive: Archive,
   lamp: LampFloor,
   trees: Trees,
+  'sticky-note': StickyNote,
+  barcode: Barcode,
+  'file-text': FileText,
+  'shield-check': ShieldCheck,
+  'paint-bucket': PaintBucket,
+  camera: Camera,
+  recycle: Recycle,
+  wrench: Wrench,
+  paperclip: Paperclip,
+  notebook: NotebookPen,
+  unlinked: Link2Off,
+  download: Download,
+  'archive-restore': ArchiveRestore,
 };
 </script>

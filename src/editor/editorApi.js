@@ -34,6 +34,15 @@ import {
 } from '../furniture/models/serviceWalls.js';
 import { projectOpenings } from '../architecture/core/openings.js';
 import { createWorkPlan, workPlanSettingsSchema } from '../estimates/workPlan.js';
+import {
+  applyNoteOperation,
+  attachmentOperation,
+  findNotes,
+  NoteError,
+  noteOperations,
+  noteOperationTypes,
+  pruneAttachments,
+} from '../homeRecord/notes.js';
 
 const id = z
   .string()
@@ -136,106 +145,105 @@ const wallPlacement = z
   .describe(
     'Mount a wall service point flush on a wall face, facing into the room. Computes cx, cy and rot and stores wallId so the point follows the wall when updateWall moves it.',
   );
-export const batchSchema = z
-  .object({
-    requestId: id.describe(
-      'Unique ID for this edit. Retrying with the same requestId and payload returns the original result instead of applying it twice.',
-    ),
-    expectedRevision: z
-      .number()
-      .int()
-      .nonnegative()
-      .describe(
-        'Current project revision from get_project. The edit is rejected if the project has changed since.',
+const operationSchemas = [
+  ...geometryOperations,
+  z.object({ type: z.literal('setProjectFinishes'), finishes: projectFinishesSchema }).strict(),
+  z
+    .object({
+      type: z.literal('setEstimateSettings'),
+      settings: estimateSettingsWriteSchema,
+    })
+    .strict(),
+  z.object({ type: z.literal('saveQuote'), id, label: z.string().min(1).max(120) }).strict(),
+  z
+    .object({
+      type: z.literal('captureBaseline'),
+      label: z.string().min(1).max(120).optional(),
+    })
+    .strict(),
+  z.object({ type: z.literal('clearBaseline') }).strict(),
+  z.object({ type: z.literal('updateWorkPlan'), patch: workPlanSettingsSchema }).strict(),
+  z
+    .object({
+      type: z.literal('setDismissedInsights'),
+      ids: z.array(z.string().min(1).max(200)).max(500),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('addFurniture'),
+      catalogId: id,
+      id: id.optional(),
+      cx: coordinate.optional().describe('Centre X in mm. Required unless wall is given.'),
+      cy: coordinate.optional().describe('Centre Y in mm. Required unless wall is given.'),
+      rot: z.number().finite().default(0),
+      color: color.optional(),
+      properties: furniturePatch
+        .optional()
+        .describe('Detailed properties applied after placement, as in updateFurniture.'),
+      wall: wallPlacement.optional(),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('updateFurniture'),
+      id,
+      patch: furniturePatch.default({}),
+      wall: wallPlacement
+        .optional()
+        .describe(
+          'Move a wall service point along or onto a wall. Omitted fields keep the current wall, face, distance from the given corner and height.',
+        ),
+    })
+    .strict(),
+  z.object({ type: z.literal('removeFurniture'), id }).strict(),
+  z
+    .object({
+      type: z.literal('updateRoom'),
+      id,
+      patch: z
+        .object({
+          name: z.string().min(1).max(120).optional(),
+          mat: id.optional(),
+          poly: z.array(pair).min(3).max(500).optional(),
+          at: pair.optional(),
+          use: z.enum(roomUses).nullable().optional(),
+        })
+        .strict(),
+    })
+    .strict(),
+  ...noteOperations,
+];
+const batchOf = (operations) =>
+  z
+    .object({
+      requestId: id.describe(
+        'Unique ID for this edit. Retrying with the same requestId and payload returns the original result instead of applying it twice.',
       ),
-    label: z
-      .string()
-      .min(1)
-      .max(120)
-      .default('Agent edit')
-      .describe('Short name for this edit in the undo history.'),
-    operations: z
-      .array(
-        z.discriminatedUnion('type', [
-          ...geometryOperations,
-          z
-            .object({ type: z.literal('setProjectFinishes'), finishes: projectFinishesSchema })
-            .strict(),
-          z
-            .object({
-              type: z.literal('setEstimateSettings'),
-              settings: estimateSettingsWriteSchema,
-            })
-            .strict(),
-          z
-            .object({ type: z.literal('saveQuote'), id, label: z.string().min(1).max(120) })
-            .strict(),
-          z
-            .object({
-              type: z.literal('captureBaseline'),
-              label: z.string().min(1).max(120).optional(),
-            })
-            .strict(),
-          z.object({ type: z.literal('clearBaseline') }).strict(),
-          z.object({ type: z.literal('updateWorkPlan'), patch: workPlanSettingsSchema }).strict(),
-          z
-            .object({
-              type: z.literal('setDismissedInsights'),
-              ids: z.array(z.string().min(1).max(200)).max(500),
-            })
-            .strict(),
-          z
-            .object({
-              type: z.literal('addFurniture'),
-              catalogId: id,
-              id: id.optional(),
-              cx: coordinate.optional().describe('Centre X in mm. Required unless wall is given.'),
-              cy: coordinate.optional().describe('Centre Y in mm. Required unless wall is given.'),
-              rot: z.number().finite().default(0),
-              color: color.optional(),
-              properties: furniturePatch
-                .optional()
-                .describe('Detailed properties applied after placement, as in updateFurniture.'),
-              wall: wallPlacement.optional(),
-            })
-            .strict(),
-          z
-            .object({
-              type: z.literal('updateFurniture'),
-              id,
-              patch: furniturePatch.default({}),
-              wall: wallPlacement
-                .optional()
-                .describe(
-                  'Move a wall service point along or onto a wall. Omitted fields keep the current wall, face, distance from the given corner and height.',
-                ),
-            })
-            .strict(),
-          z.object({ type: z.literal('removeFurniture'), id }).strict(),
-          z
-            .object({
-              type: z.literal('updateRoom'),
-              id,
-              patch: z
-                .object({
-                  name: z.string().min(1).max(120).optional(),
-                  mat: id.optional(),
-                  poly: z.array(pair).min(3).max(500).optional(),
-                  at: pair.optional(),
-                  use: z.enum(roomUses).nullable().optional(),
-                })
-                .strict(),
-            })
-            .strict(),
-        ]),
-      )
-      .min(1)
-      .max(100)
-      .describe(
-        'Between 1 and 100 operations applied in order as one undo step. Read get_project_schema for every operation type.',
-      ),
-  })
-  .strict();
+      expectedRevision: z
+        .number()
+        .int()
+        .nonnegative()
+        .describe(
+          'Current project revision from get_project. The edit is rejected if the project has changed since.',
+        ),
+      label: z
+        .string()
+        .min(1)
+        .max(120)
+        .default('Agent edit')
+        .describe('Short name for this edit in the undo history.'),
+      operations: z
+        .array(z.discriminatedUnion('type', operations))
+        .min(1)
+        .max(100)
+        .describe(
+          'Between 1 and 100 operations applied in order as one undo step. Read get_project_schema for every operation type.',
+        ),
+    })
+    .strict();
+export const batchSchema = batchOf(operationSchemas);
+export const editorBatchSchema = batchOf([...operationSchemas, attachmentOperation]);
 export const proposalSchema = batchSchema.extend({
   rationale: z
     .string()
@@ -337,6 +345,7 @@ const capabilities = [
   'proposals',
   'phases',
   'workPlan',
+  'notes',
 ];
 export function getProjectSchema() {
   return {
@@ -348,6 +357,8 @@ export function getProjectSchema() {
     batch: z.toJSONSchema(batchSchema),
     project: z.toJSONSchema(projectSchema),
     capabilities,
+    notes:
+      'project.notes records facts about furniture, service points, rooms, walls or the whole home, each with a kind, a source (provenance) and optional date, status and attachment IDs. project.attachments lists file metadata only; files stay in the browser and cannot be uploaded by agents. Notes whose object was removed stay in the project as detached notes.',
   };
 }
 
@@ -405,6 +416,8 @@ export function proposalFootprint(project, operations) {
         ];
       if (operation.type === 'clearBaseline') return project.baseline ?? null;
       if (operation.type === 'updateWorkPlan') return project.workPlan ?? null;
+      if (['addNote', 'updateNote', 'removeNote'].includes(operation.type))
+        return project.notes?.find((note) => note.id === operation.id) ?? null;
       return null;
     }),
   );
@@ -442,11 +455,22 @@ function placeOnWall(project, item, placement, patch = {}) {
     throw error;
   }
 }
-export function prepareBatch(input, project, catalog, materials) {
-  const batch = batchSchema.parse(input);
+export function prepareBatch(input, project, catalog, materials, options = {}) {
+  const batch = (options.editor ? editorBatchSchema : batchSchema).parse(input);
   const next = plain(project),
-    created = [];
+    created = [],
+    now = options.now || new Date().toISOString();
   for (const operation of batch.operations) {
+    if (noteOperationTypes.has(operation.type)) {
+      try {
+        const noteId = applyNoteOperation(next, operation, { now });
+        if (noteId) created.push(noteId);
+      } catch (error) {
+        if (error instanceof NoteError) throw new EditorApiError(error.code, error.message);
+        throw error;
+      }
+      continue;
+    }
     if (operation.type === 'setProjectFinishes') {
       next.finishes = operation.finishes;
       continue;
@@ -575,6 +599,8 @@ export function prepareBatch(input, project, catalog, materials) {
     ].slice(-10);
     created.push(save.id);
   }
+  if (batch.operations.some((operation) => noteOperationTypes.has(operation.type)))
+    pruneAttachments(next);
   return { batch, next: validateProject(next), created };
 }
 export function createEditorApi({
@@ -589,6 +615,7 @@ export function createEditorApi({
   capture,
   setView,
   onProposalsChange = () => {},
+  label = (value) => value,
 }) {
   const fieldsFor = (f) =>
     furniturePropertyFields(f, {
@@ -713,13 +740,17 @@ export function createEditorApi({
     },
     get_project_schema: getProjectSchema,
     apply_batch(input, meta = {}) {
-      const batch = batchSchema.parse(input);
+      const editor = meta.origin === 'user';
+      const batch = (editor ? editorBatchSchema : batchSchema).parse(input);
       return commitAgent(
         batch,
         'batch',
-        () => prepareBatch(batch, getState(), getCatalog(), materials),
-        { agent: meta.origin !== 'user' },
+        () => prepareBatch(batch, getState(), getCatalog(), materials, { editor }),
+        { agent: !editor },
       );
+    },
+    find_notes(input = {}) {
+      return { revision: getRevision(), ...findNotes(getState(), input, { label }) };
     },
     set_floor_plan(input) {
       const { floorPlan, preserveFurniture, ...batch } = setFloorPlanSchema.parse(input);

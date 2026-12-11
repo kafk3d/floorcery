@@ -114,6 +114,17 @@
           {{ insightsState.count }}
         </span>
       </span>
+      <ToolButton
+        id="homeRecordToggle"
+        icon="notebook"
+        variant="icon"
+        :class="[{ on: homeRecordState.open }, collapse.secondary.hide]"
+        :aria-expanded="homeRecordState.open"
+        aria-controls="homeRecordPanel"
+        @click="toggleRecord"
+      >
+        {{ $t('ui.notes.title') }}
+      </ToolButton>
       <AgentConnection />
       <MenuPopover
         name="file"
@@ -160,6 +171,23 @@
           variant="row"
         >
           {{ $t('ui.file.import.plan') }}
+        </ToolButton>
+        <span class="mx-1 my-1 h-px shrink-0 bg-line"></span>
+        <ToolButton
+          id="exportHomeArchive"
+          icon="archive"
+          variant="row"
+          @click="exportArchive"
+        >
+          {{ $t('ui.notes.archive.export') }}
+        </ToolButton>
+        <ToolButton
+          id="importHomeArchive"
+          icon="archive-restore"
+          variant="row"
+          @click="archiveInput?.click()"
+        >
+          {{ $t('ui.notes.archive.import') }}
         </ToolButton>
         <span class="mx-1 my-1 h-px shrink-0 bg-line"></span>
         <ToolButton
@@ -261,6 +289,14 @@
       accept=".json,application/json"
       hidden
     />
+    <input
+      ref="archiveInput"
+      type="file"
+      accept=".zip,application/zip"
+      hidden
+      data-testid="archive-input"
+      @change="importArchive"
+    />
   </header>
 </template>
 <script setup>
@@ -278,12 +314,14 @@ import { locales, localeState, setLocale } from '../i18n/index.js';
 import { collapse, dividerClass, layer } from './ui.js';
 import { agentConnection } from '../services/agentConnection.js';
 import { insightsState } from '../stores/insightsState.js';
+import { homeRecordState } from '../stores/homeRecordState.js';
 
 const homeUrl = import.meta.env.VITE_FLOORCERY_HOME || 'https://floorcery.app/';
 
 const header = ref(null),
   start = ref(null),
   end = ref(null),
+  archiveInput = ref(null),
   collapsed = ref([]);
 const languageOptions = locales.map((item) => ({ value: item.code, label: item.name }));
 const steps = [
@@ -301,6 +339,7 @@ const press = (id) => () => document.getElementById(id)?.click();
 const overflow = computed(() =>
   [
     { icon: 'compass', label: 'ui.house.dimensions.blank.layout', run: press('houseSettings') },
+    { icon: 'notebook', label: 'ui.notes.title', run: toggleRecord },
     collapsed.value.includes('redo') && { icon: 'redo', label: 'ui.redo', run: press('redo') },
     collapsed.value.includes('agentsMenu') && {
       icon: 'plug',
@@ -343,6 +382,23 @@ function toggleInsights(event) {
   } else insightsState.open = !insightsState.open;
   if (insightsState.open && event?.detail === 0)
     setTimeout(() => document.getElementById('insightsPanel')?.focus(), 50);
+}
+function toggleRecord(event) {
+  homeRecordState.open = !homeRecordState.open;
+  if (homeRecordState.open) homeRecordState.filter = '';
+  if (homeRecordState.open && event?.detail === 0)
+    setTimeout(() => document.getElementById('homeRecordPanel')?.focus(), 50);
+}
+async function exportArchive() {
+  const { exportHomeArchive } = await import('../homeRecord/homeArchive.js');
+  await exportHomeArchive();
+}
+async function importArchive(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file) return;
+  const { importHomeArchive } = await import('../homeRecord/homeArchive.js');
+  await importHomeArchive(file);
 }
 function contractorPackage() {
   window.dispatchEvent(new Event('floorcery:contractor-package'));
