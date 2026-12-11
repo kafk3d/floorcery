@@ -16,6 +16,7 @@ import {
   archiveReadme,
   attachmentPath,
   buildHomeArchive,
+  markdownText,
   notesCsv,
   readHomeArchive,
 } from '../src/homeRecord/archive.js';
@@ -430,6 +431,18 @@ test('README and CSV describe the home record in plain language', () => {
   assert.ok(lines[1].includes('"Kitchen"'));
 });
 
+test('README escapes Markdown in names written by the user', () => {
+  assert.equal(markdownText('Hall\\'), 'Hall\\\\');
+  assert.equal(markdownText('A|B\\|C'), 'A\\|B\\\\\\|C');
+  assert.equal(markdownText('**Loft** [x](y)\n#1'), '\\*\\*Loft\\*\\* \\[x\\](y) \\#1');
+  const project = sample();
+  project.rooms.kitchen = { ...project.rooms.kitchen, name: 'Kitchen | Pantry\\' };
+  project.attachments[0].name = 'plate`]x.jpg';
+  const readme = archiveReadme(project, { t, missing: new Set() });
+  assert.match(readme, /\| Kitchen \\\| Pantry\\\\ \| 9\.0 m² \|/);
+  assert.ok(readme.includes('[plate\\`\\]x.jpg]('));
+  assert.ok(!attachmentPath(project.attachments[0]).includes('`'));
+});
 test('home archives round-trip the project and its files through a zip', async () => {
   const project = sample();
   const bytes = new Uint8Array([1, 2, 3, 4]);

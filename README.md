@@ -93,6 +93,7 @@ CI runs `npm run format:check`, `npm test`, `npm run build` and `npm run test:e2
 - [Product references](docs/PRODUCT_REFERENCES.md): manufacturer article data
 - [Roadmap](docs/ROADMAP.md): renovation milestones
 - [Self-hosting](docs/SELF_HOSTING.md)
+- [Security policy](SECURITY.md): report vulnerabilities privately
 
 ## Contributing
 
