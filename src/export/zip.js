@@ -98,3 +98,82 @@ export function createZip(files, now = new Date()) {
   u16(0);
   return bytes;
 }
+const decoder = new TextDecoder();
+async function inflate(data, limit) {
+  const reader = new Blob([data])
+    .stream()
+    .pipeThrough(new DecompressionStream('deflate-raw'))
+    .getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > limit) {
+      await reader.cancel();
+      throw new Error('A file in the archive is too large.');
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return out;
+}
+export function readZip(input, { maxEntries = 10000, maxEntryBytes = 64 * 1024 * 1024 } = {}) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const fail = (message = 'This is not a valid zip archive.') => {
+    throw new Error(message);
+  };
+  let end = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 0xffff); i--)
+    if (view.getUint32(i, true) === 0x06054b50) {
+      end = i;
+      break;
+    }
+  if (end < 0) fail();
+  const count = view.getUint16(end + 10, true),
+    directory = view.getUint32(end + 16, true);
+  if (count === 0xffff || directory === 0xffffffff) fail('ZIP64 archives are not supported.');
+  if (count > maxEntries) fail('The archive has too many files.');
+  const entries = [];
+  let p = directory;
+  for (let index = 0; index < count; index++) {
+    if (p + 46 > bytes.length || view.getUint32(p, true) !== 0x02014b50) fail();
+    const flags = view.getUint16(p + 8, true),
+      method = view.getUint16(p + 10, true),
+      crc = view.getUint32(p + 16, true),
+      compressed = view.getUint32(p + 20, true),
+      size = view.getUint32(p + 24, true),
+      nameLength = view.getUint16(p + 28, true),
+      extraLength = view.getUint16(p + 30, true),
+      commentLength = view.getUint16(p + 32, true),
+      local = view.getUint32(p + 42, true);
+    const name = decoder.decode(bytes.subarray(p + 46, p + 46 + nameLength));
+    p += 46 + nameLength + extraLength + commentLength;
+    if (name.endsWith('/')) continue;
+    if (flags & 1) fail('Encrypted archives are not supported.');
+    if (![0, 8].includes(method)) fail('The archive uses an unsupported compression method.');
+    if (size > maxEntryBytes) fail('A file in the archive is too large.');
+    if (local + 30 > bytes.length || view.getUint32(local, true) !== 0x04034b50) fail();
+    const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+    if (start + compressed > bytes.length) fail();
+    const data = bytes.subarray(start, start + compressed);
+    entries.push({
+      name,
+      size,
+      async read() {
+        const content = method === 0 ? data : await inflate(data, maxEntryBytes);
+        if (content.length !== size || crc32(content) !== crc)
+          fail(`The archive entry ${name} is damaged.`);
+        return content;
+      },
+    });
+  }
+  return entries;
+}

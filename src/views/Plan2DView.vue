@@ -83,6 +83,10 @@
       id="gDiagnostics"
       pointer-events="none"
     ></g>
+    <g
+      id="gNotes"
+      pointer-events="none"
+    ></g>
     <g id="gSel"></g>
     <g
       id="gFocus"

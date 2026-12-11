@@ -43,6 +43,18 @@ Studio → **Systems** records how the home's services are connected: electrical
 
 Still open: cable and pipe routes, load calculations and per-circuit consumer unit schedules.
 
+## 8. Home record (shipped)
+
+Notes and files attached to things in the plan, so Floorcery stays useful after the renovation: open it to find a replacement filter, or next year to plan the next job.
+
+- **Notes & files** in Properties for any furniture item or service point, room or wall, and whole-home notes when nothing is selected. A note has a kind (model and serial, manual, warranty, finish, measurement, photo, issue, keep or salvage, maintenance), a source that shows how much to trust it (measured, document, installer, occupant, inferred), an optional date and status, and photos or PDFs.
+- **Home record** panel with search and a kind filter; clicking a note shows its object on the plan. A small dot marks objects with notes in 2D, and amber marks open issues.
+- Notes survive the removal of their object as detached notes, and edits are undoable.
+- **File → Export home archive** writes a ZIP with the project, the files, a plain-language `README.md` and `notes.csv`; **Import home archive** (also in the plan switcher) opens it as a new plan.
+- Agents search the record with `find_notes` and record facts with `addNote`, `updateNote` and `removeNote`, with honest provenance.
+
+Still open: syncing files across devices (hosted), reminders for maintenance dates, and notes on legacy doors and windows drawn with the old door tools.
+
 ## Out of scope here
 
 Phone LiDAR capture needs native apps. Live retailer prices need a supplier feed and rights review; the offer contract in [the catalog guide](CATALOG.md) is ready for it. Hosted language models that watch projects and draft proposals belong in the private platform and use the `getEditorHost` contract.

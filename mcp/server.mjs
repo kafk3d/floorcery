@@ -11,6 +11,7 @@ import {
 import { catalogSearchSchema } from '../src/services/catalogIndex.js';
 import { planToolSchemas } from '../src/services/planToolSchemas.js';
 import { quoteReadSchema } from '../src/catalog/contracts.js';
+import { findNotesSchema } from '../src/homeRecord/notes.js';
 import { configPath } from './bridge.mjs';
 
 async function bridgeRequest(path, body) {
@@ -35,7 +36,7 @@ const server = new McpServer(
   { name: 'floorcery', version: '0.1.0' },
   {
     instructions:
-      'List sessions first and explicitly choose the editor session. The browser keeps several plans; every tool except the plan tools works on the open plan. Call list_plans to see them, and create_plan or duplicate_plan for a new home or a variant instead of overwriting the open plan unless the user asked to change it. Read the project and catalog before editing. All dimensions are millimetres. Use apply_batch with the current revision and a unique requestId. Reuse that requestId only for an identical retry. Batches produce one undo step. Read diagnostics after edits; they are advisory. Use get_insights to see what the plan still needs, and prefer propose_batch for changes the user did not ask for: the user approves or rejects each proposal in the editor.',
+      'List sessions first and explicitly choose the editor session. The browser keeps several plans; every tool except the plan tools works on the open plan. Call list_plans to see them, and create_plan or duplicate_plan for a new home or a variant instead of overwriting the open plan unless the user asked to change it. Read the project and catalog before editing. All dimensions are millimetres. Use apply_batch with the current revision and a unique requestId. Reuse that requestId only for an identical retry. Batches produce one undo step. Read diagnostics after edits; they are advisory. Use get_insights to see what the plan still needs, and prefer propose_batch for changes the user did not ask for: the user approves or rejects each proposal in the editor. Use find_notes to answer questions about the home from its recorded notes, and record facts with addNote with an honest source: never mark an inferred fact as measured, and leave unknown facts out.',
   },
 );
 const sessionId = z.string().min(1).describe('The editor session ID returned by list_sessions.');
@@ -93,7 +94,7 @@ function register(name, title, description, schema, annotations) {
 register(
   'get_project',
   'Read project',
-  'Read the current project, revision, rooms, stable object IDs, coordinate conventions and available floor materials. Use the returned revision as expectedRevision for edits.',
+  'Read the current project, revision, rooms, stable object IDs, coordinate conventions and available floor materials. Use the returned revision as expectedRevision for edits. project.notes is the home record (facts with a kind, a source and attachment IDs, attached to objects, rooms, walls or the whole home) and project.attachments lists file metadata; use find_notes to search it.',
   {},
   readOnly,
 );
@@ -121,7 +122,7 @@ register(
 register(
   'apply_batch',
   'Apply edit batch',
-  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected, and repeating a requestId returns the original result. Wall service points (sockets, switches, data outlets, wall lights, water points, wall drains) can be placed exactly with addFurniture wall: { id, from: "start" | "end", distance, height } where distance is mm from that inner corner to the point centre along the wall face and height is the centre above the finished floor; wall IDs are in project.architecture.wallSegments. Service options such as standard, gangs, usb, switchKind, lightKind, water and finish go in properties. Record service connections with addSystem { system: { kind, name, label, location }, connect: [object IDs] }, updateSystem, removeSystem and updateFurniture patch.system (see get_systems).',
+  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected, and repeating a requestId returns the original result. Wall service points (sockets, switches, data outlets, wall lights, water points, wall drains) can be placed exactly with addFurniture wall: { id, from: "start" | "end", distance, height } where distance is mm from that inner corner to the point centre along the wall face and height is the centre above the finished floor; wall IDs are in project.architecture.wallSegments. Service options such as standard, gangs, usb, switchKind, lightKind, water and finish go in properties. Record service connections with addSystem { system: { kind, name, label, location }, connect: [object IDs] }, updateSystem, removeSystem and updateFurniture patch.system (see get_systems). addNote, updateNote and removeNote record facts about an object, room, wall or the whole home with a kind and an honest source.',
   batchSchema.shape,
   edit(true),
 );
@@ -207,6 +208,13 @@ register(
   'Read work plan',
   'Read the renovation as ordered trade packages for one crew on weekdays: demolition, new walls and drywall, services rough-in, tiling, painting, flooring, skirting and furniture. Each package has quantities, a rough duration in working days, day range and calendar dates when a start date is set, affected room IDs, status and known cost. Also returns the total duration, finish date and the days each room is out of use. Set the start date, excluded packages and statuses with the updateWorkPlan batch operation. Changes nothing.',
   {},
+  readOnly,
+);
+register(
+  'find_notes',
+  'Find home notes',
+  'Search the home record: notes attached to furniture, electrical and plumbing points, rooms, walls or the whole home, such as model and serial numbers, manuals, warranties, paint and tile codes, measurements, issues, items to keep and maintenance (which part was fitted and when). Filter by words, kind, source, status, object, room or detached notes whose object was removed. Each result has the note with its source (measured, document, installer, occupant or inferred: report it so the user can judge trust), its object (type, name, room and position in mm) and attachment metadata (file name, type, size, no file contents). Example: query "ventilation filter" to answer which filter the ventilation unit takes. Record new facts with addNote in apply_batch. Changes nothing.',
+  findNotesSchema.shape,
   readOnly,
 );
 register(

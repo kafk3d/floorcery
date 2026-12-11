@@ -4,6 +4,11 @@ import { z } from 'zod';
 import { projectFinishesSchema } from '../materials/projectFinishes.js';
 import { createProjectQuote } from '../estimates/quoteEngine.js';
 import {
+  projectAttachmentsSchema,
+  projectNotesSchema,
+  sanitizeNotes,
+} from '../homeRecord/notes.js';
+import {
   checkSystems,
   sanitizeSystems,
   systemIdPattern,
@@ -99,6 +104,7 @@ export function sanitizeProjectStrings(project) {
     if (room && typeof room.mat === 'string' && !materialPattern.test(room.mat)) room.mat = 'wood';
   for (const measure of project.measures || [])
     if (measure && 'label' in measure && !Number.isFinite(measure.label)) delete measure.label;
+  sanitizeNotes(project);
   sanitizeSystems(project);
   return project;
 }
@@ -175,6 +181,8 @@ export const projectSchema = z
       .optional(),
     baseline: baselineSchema.optional(),
     workPlan: workPlanSettingsSchema.optional(),
+    notes: projectNotesSchema.optional(),
+    attachments: projectAttachmentsSchema.optional(),
     systems: systemsSchema.optional(),
   })
   .passthrough();
@@ -203,6 +211,11 @@ export function validateProject(input) {
   const rooms = value.architecture?.rooms || [];
   if (new Set(rooms.map((r) => r.id)).size !== rooms.length)
     throw new Error('Room IDs must be unique.');
+  if (new Set((value.notes || []).map((note) => note.id)).size !== (value.notes || []).length)
+    throw new Error('Note IDs must be unique.');
+  const files = value.attachments || [];
+  if (new Set(files.map((file) => file.id)).size !== files.length)
+    throw new Error('Attachment IDs must be unique.');
   checkSystems(value);
   if (value.estimateSettings) createProjectQuote(value);
   return value;

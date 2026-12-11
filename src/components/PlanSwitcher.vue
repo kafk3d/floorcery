@@ -177,7 +177,7 @@
       <input
         ref="fileInput"
         type="file"
-        accept=".json,application/json"
+        accept=".json,application/json,.zip,application/zip"
         hidden
         @change="imported"
       />
@@ -314,6 +314,11 @@ async function imported(event) {
   const file = event.target.files?.[0];
   event.target.value = '';
   if (!file) return;
+  if (/\.zip$/i.test(file.name)) {
+    const { importHomeArchive } = await import('../homeRecord/homeArchive.js');
+    if (await importHomeArchive(file)) close(true);
+    return;
+  }
   let project;
   try {
     project = validateProject(sanitizeProjectStrings(JSON.parse(await file.text())));

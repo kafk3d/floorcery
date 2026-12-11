@@ -31,6 +31,7 @@ The bridge accepts authenticated loopback traffic, validates the host and browse
 | `get_insights`       | Read suggestions with ready fixes, room types and proposal status          |
 | `propose_batch`      | Queue a validated batch for the user to approve or reject                  |
 | `get_work_plan`      | Read ordered trade packages, durations, dates and rooms out of use         |
+| `find_notes`         | Search the home record: notes, their objects and attachment metadata       |
 | `get_systems`        | Read circuits, water, drainage, heating and data systems and their points  |
 | `set_view`           | Switch the open editor to `2d` or `3d`                                     |
 | `capture_view`       | Read the current canvas as a PNG image                                     |
@@ -174,6 +175,39 @@ Wall IDs are in `get_project.project.architecture.wallSegments` (`start`, `end`,
 Set `updateRoom` `patch.use` to one of `living`, `bedroom`, `kitchen`, `bathroom`, `toilet`, `hallway`, `entry`, `dining`, `office`, `storage`, `laundry`, `balcony` or `other`, or `null` for automatic detection. `setDismissedInsights` replaces the list of dismissed suggestion IDs.
 
 The `review_my_plan` prompt asks an agent to read the project and suggestions and propose at most three changes for approval.
+
+## Home record
+
+`get_project` returns `project.notes` and `project.attachments`. A note records one fact about a furniture item or service point, a room, a wall or the whole home:
+
+```json
+{
+  "id": "note-vent-filter",
+  "target": { "kind": "furniture", "id": "kitchen-extractor" },
+  "kind": "maintenance",
+  "text": "Filter replaced with G4 250x250.",
+  "source": "installer",
+  "date": "2026-09-01",
+  "status": "installed",
+  "attachments": ["att-…"],
+  "createdAt": "2026-09-02T08:00:00.000Z",
+  "updatedAt": "2026-09-02T08:00:00.000Z"
+}
+```
+
+`target.kind` is `furniture`, `room`, `wall` (an ID from `architecture.wallSegments`) or `project` (no `id`). `kind` is `note`, `model` (make, model, serial), `manual`, `warranty`, `finish` (paint colour or code, tile), `measurement`, `photo`, `issue`, `keep` (keep or salvage before demolition) or `maintenance` (part fitted and when). `source` is required and says how the fact was obtained: `measured` on site, `document` (a plan, manual or invoice), `installer`, `occupant` or `inferred`. `status` is optional: `recorded`, `proposed`, `installed` or `outdated`. Text is limited to 4000 characters, a project to 2000 notes and a note to 20 attachments.
+
+`apply_batch` and `propose_batch` accept three note operations:
+
+- `{ "type": "addNote", "id"?, "target", "kind"?, "text", "source", "date"?, "status"?, "attachments"? }` adds a note; the target must exist and the generated ID is returned in `created`.
+- `{ "type": "updateNote", "id", "patch": { … } }` changes any of `target`, `kind`, `text`, `source`, `date`, `status` and `attachments`; pass `null` to clear `date` or `status`.
+- `{ "type": "removeNote", "id" }` removes a note.
+
+A note needs text or an attachment. Notes stay in the project when their object is removed, and `find_notes` reports them with `object.exists: false`. Attachments are photos and PDFs the user added in the editor; their bytes stay in the browser. Agents can link an existing attachment ID from `project.attachments` to another note, but cannot upload files: the editor-only `addAttachment` operation is not part of the agent batch schema.
+
+`find_notes` takes `query` (words), `kind` (one kind or a list), `source`, `status`, `targetKind`, `targetId`, `roomId` (notes on the room or on objects and walls in or along it), `detached` and `limit` (default 20, at most 100). It ranks by how many rare query words appear in the note text and, with less weight, in the object name and type, room names, kind and file names. Each result has the `note`, its `object` (`kind`, `id`, `exists`, `type`, `name`, `room`, `position` in millimetres, and for walls `rooms`, `wallType` and `lengthMm`) and `attachments` metadata (`name`, `type`, `size`, `sha256`; `missing: true` when only the ID is known). To answer "which filter does the ventilation unit take?", call `find_notes` with `query: "ventilation filter"` and report the note with its source and date.
+
+Record facts honestly. Use the source that matches how the fact was learned, keep `inferred` for anything deduced from a photo, a catalog item or general knowledge, and never mark an inferred fact as `measured`. Leave unknown facts out instead of guessing a model number or a date, and prefer `propose_batch` when recording something the user did not state.
 
 ## Catalog rights and estimates
 
