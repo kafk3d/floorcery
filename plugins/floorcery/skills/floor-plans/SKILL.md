@@ -24,8 +24,13 @@ If Floorcery tools fail with an authentication error, ask the user to run `/mcp`
 
 Place sockets, switches, lights, water points and drains on a wall with `wall: { id, from: "start" | "end", distance, height }`, where `distance` is measured along the wall face to the centre of the point and `height` is the centre above the finished floor. Pass `side` or `room` when both faces of a wall are rooms.
 
+## The home record
+
+Questions such as "which filter does the ventilation unit take?" or "which breaker is the kitchen on?" are answered from what the household recorded: `find_notes` searches notes on objects, rooms and walls (models, manuals, paint codes, measurements, issues, maintenance), and `get_systems` lists circuits, water branches, heating zones and data ports with their connected points. Quote the note's source and date. Record new facts with `addNote`, and link points to systems with `addSystem` or `updateFurniture` patch `system`, inside `apply_batch`. If nothing is recorded, say so instead of guessing.
+
 ## Honesty
 
 - Report measurements from the project, not from memory or typical values.
+- Give every recorded fact an honest source: never mark an inferred fact as measured.
 - Suggestions are general guidance, not building-code compliance. Hidden cables and pipes must be verified on site by a qualified person before drilling or cutting.
 - Never claim a change is saved until the tool result says so.

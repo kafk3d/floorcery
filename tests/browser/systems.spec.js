@@ -156,6 +156,23 @@ test('dragging a wall carries its sockets along in one undo step', async ({ page
   await kitchen(page);
   const before = await point(page, 's1');
   const tap = await point(page, 'tap');
+  await page.evaluate(async (wallId) => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    await host.applyBatch({
+      requestId: 'wall-note',
+      expectedRevision: host.getRevision(),
+      operations: [
+        {
+          type: 'addNote',
+          id: 'wall-note',
+          target: { kind: 'wall', id: wallId },
+          kind: 'finish',
+          text: 'Kitchen wall paint',
+          source: 'document',
+        },
+      ],
+    });
+  }, before.wallId);
   await page.locator('#tools [data-tool="wallMove"]').click();
   const north = await page.evaluate(() => {
     const rect = [...document.querySelectorAll('#gWalls [data-wall]')].find(
@@ -179,6 +196,9 @@ test('dragging a wall carries its sockets along in one undo step', async ({ page
   expect(after.rot).toBe(before.rot);
   const walls = (await project(page)).architecture.wallSegments;
   expect(walls.some((wall) => wall.id === after.wallId)).toBe(true);
+  expect((await project(page)).notes.find((note) => note.id === 'wall-note').target.id).toBe(
+    after.wallId,
+  );
   expect((await point(page, 's2')).cy).toBeCloseTo(after.cy, 3);
   expect(await point(page, 'tap')).toEqual(tap);
   await page.keyboard.press('ControlOrMeta+z');
