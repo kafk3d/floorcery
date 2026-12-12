@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {
   serviceMounting,
   serviceSpec,
+  socketCells,
   serviceFinish,
   isCeilingMounted,
   isWallMounted,
@@ -114,21 +115,18 @@ function wallModel(f, add, m, frame) {
   };
   const gangX = (index, count, width) => -width / 2 + (width * (index + 0.5)) / count;
   frame.service = spec;
+  const cells = f.type === 'socket' ? socketCells(spec, w, h) : [];
   if (f.type === 'socket' && spec.standard === 'eu') {
-    const pitch = Math.min(0.071, w / spec.gangs),
-      span = pitch * spec.gangs;
     framePlate(
       0.0045,
-      Array.from({ length: spec.gangs }, (_, i) =>
-        rectHole(0.0555, 0.0555, gangX(i, spec.gangs, span), 0, 0.005),
-      ),
+      cells.map(({ x, y }) => rectHole(0.0555, 0.0555, x, y, 0.005)),
     );
-    for (let i = 0; i < spec.gangs; i++) {
-      const x = gangX(i, spec.gangs, span);
+    for (const [i, { x, y }] of cells.entries()) {
       const usb = spec.usb && i === spec.gangs - 1,
-        cy = usb ? -0.0045 : 0,
+        offset = usb ? -0.0045 : 0,
+        cy = y + offset,
         r = usb ? 0.0182 : 0.0195;
-      const insert = roundedRect(0.053, 0.053, 0.0045, 0, 0);
+      const insert = roundedRect(0.053, 0.053, 0.0045, 0, y);
       insert.holes.push(circle(r, 0, cy));
       extrude(insert, 0.0102, 0.0008, m.insert, 0.0007, x);
       cylinder(r + 0.0001, 0.0085, 0.0018, m.insert, x, cy, 48, true);
@@ -136,32 +134,30 @@ function wallModel(f, add, m, frame) {
       for (const dx of [-0.0095, 0.0095]) disc(0.0025, 0.0021, m.hole, x + dx, cy, 24);
       for (const dy of [-r + 0.0023, r - 0.0023])
         box(0.007, 0.0026, 0.0075, x, cy + dy, 0.002, m.chrome);
-      if (usb) usbPorts(x, 0.0205, 0.0112);
+      if (usb) usbPorts(x, y + 0.0205, 0.0112);
     }
   } else if (f.type === 'socket' && spec.standard === 'uk') {
-    const cell = w / spec.gangs;
     const holes = [];
-    for (let i = 0; i < spec.gangs; i++) {
-      const x = gangX(i, spec.gangs, w) - cell * 0.12;
+    for (const { x, y, width } of cells) {
+      const centre = x - width * 0.12;
       holes.push(
-        rectHole(0.0042, 0.0085, x, 0.012),
-        rectHole(0.0075, 0.0045, x - 0.0112, -0.0105),
-        rectHole(0.0075, 0.0045, x + 0.0112, -0.0105),
+        rectHole(0.0042, 0.0085, centre, y + 0.012),
+        rectHole(0.0075, 0.0045, centre - 0.0112, y - 0.0105),
+        rectHole(0.0075, 0.0045, centre + 0.0112, y - 0.0105),
       );
     }
     const plate = framePlate(0.0095, holes, 0.004);
     plate.userData.flat = true;
-    for (let i = 0; i < spec.gangs; i++) {
-      const x = gangX(i, spec.gangs, w);
-      box(0.0105, 0.019, 0.0045, x + cell * 0.3, 0.014, 0.0096, m.insert).rotation.x = 0.08;
-      box(0.004, 0.003, 0.0006, x + cell * 0.3, 0.019, 0.0141, m.red);
+    for (const { x, y, width } of cells) {
+      box(0.0105, 0.019, 0.0045, x + width * 0.3, y + 0.014, 0.0096, m.insert).rotation.x = 0.08;
+      box(0.004, 0.003, 0.0006, x + width * 0.3, y + 0.019, 0.0141, m.red);
     }
-    if (spec.usb) usbPorts(w / 2 - cell * 0.22, -0.028, 0.0102);
+    const last = cells.at(-1);
+    if (spec.usb) usbPorts(last.x + last.width * 0.28, last.y - 0.028, 0.0102);
   } else if (f.type === 'socket') {
     framePlate(0.0055, [], 0.003);
-    for (let i = 0; i < spec.gangs; i++) {
-      const x = gangX(i, spec.gangs, w);
-      for (const y of [0.0195, -0.0195]) {
+    for (const { x, y: centre } of cells) {
+      for (const y of [centre + 0.0195, centre - 0.0195]) {
         const face = roundedRect(0.034, 0.029, 0.011, 0, 0);
         face.holes.push(
           rectHole(0.0022, 0.0082, -0.00635, 0.003),
@@ -172,7 +168,7 @@ function wallModel(f, add, m, frame) {
         extrude(face, 0.0045, 0.0058, m.insert, 0.0006, x, y);
       }
     }
-    if (spec.usb) usbPorts(0, -0.046, 0.0062);
+    if (spec.usb) usbPorts(0, cells.at(-1).y - 0.046, 0.0062);
   } else if (f.type === 'switch') {
     const knob = (x, y, z, r) => {
       cylinder(r, 0.012, z, m.insert, x, y, 48);

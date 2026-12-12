@@ -202,8 +202,8 @@ export function serviceHeightLabel(f, size = 80, color = '#27272a', gap = 0) {
     reach = (Number(f.d) || 0) / 2 + R * 2.4 + gap + size * 0.9;
   return `<text class="svc-height" x="${n(f.cx + dir.x * reach)}" y="${n(f.cy + dir.y * reach)}" font-size="${size}" font-family="Helvetica, Arial, sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${color}" stroke="#fff" stroke-width="${size * 0.28}" paint-order="stroke" pointer-events="none">${label}</text>`;
 }
-export function servicePrintMarkup(f, symbol) {
-  return `<g class="service-point" data-type="${f.type}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot || 0})">${symbol}</g>${serviceHeightLabel(f, 78)}`;
+export function servicePrintMarkup(f, symbol, showHeight = true) {
+  return `<g class="service-point" data-type="${f.type}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot || 0})">${symbol}</g>${showHeight ? serviceHeightLabel(f, 78) : ''}`;
 }
 export function serviceSelectionMarkup(f, metrics, k) {
   const color = '#c23a1f';
@@ -239,6 +239,20 @@ const escapeText = (value) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
   );
+export function serviceStackBadge(f, count, size) {
+  const reach = (Number(f.d) || 0) / 2 + R * 2.4 + size * 0.9;
+  return `<g data-service-stack transform="translate(0 ${n(reach)}) rotate(${-f.rot || 0})" class="cursor-pointer"><rect x="${-size}" y="${-size * 0.75}" width="${size * 2}" height="${size * 1.5}" rx="${size * 0.5}" fill="#fff" stroke="#555" vector-effect="non-scaling-stroke"/><text dominant-baseline="central" text-anchor="middle" font-weight="600" font-size="${size}" fill="#27272a">×${count}</text></g>`;
+}
+export function serviceStackPrintLabel(f, lines) {
+  const dir = facing(f);
+  const reach = (Number(f.d) || 0) / 2 + R * 2.4 + 128;
+  const x = n(f.cx + dir.x * reach);
+  const y = n(f.cy + dir.y * reach);
+  const left = dir.x < -0.5;
+  const anchor = left ? 'end' : 'start';
+  const textX = x + (left ? -56 : 56);
+  return `<path d="M${n(f.cx + dir.x * 65)} ${n(f.cy + dir.y * 65)}L${x} ${y}" stroke="#111" stroke-width="0.35" vector-effect="non-scaling-stroke" fill="none"/><text class="svc-height" x="${textX}" y="${y}" font-size="110" text-anchor="${anchor}" font-family="Helvetica, Arial, sans-serif" dominant-baseline="central" fill="#111" stroke="#fff" stroke-width="29" paint-order="stroke">${lines.map((line, index) => `<tspan x="${textX}" dy="${index ? 140 : 0}">${escapeText(line)}</tspan>`).join('')}</text>`;
+}
 export function serviceSystemTag(
   f,
   label,

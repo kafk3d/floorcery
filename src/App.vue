@@ -7,13 +7,20 @@
       'style-hand-drawn': editorPreferences.renderStyle === 'handDrawn',
       'hide-lib': sidebarState.hideLib,
       'hide-panel': sidebarState.hidePanel,
+      'grid-rows-[48px_minmax(0,1fr)_auto_28px]!': $slots['canvas-footer'],
     }"
   >
     <EditorToolbar />
     <FurnitureLibrary />
     <FloorPlannerView />
     <PropertiesPanel />
-    <EditorStatusBar />
+    <div
+      v-if="$slots['canvas-footer']"
+      class="col-span-full row-start-3 min-w-0"
+    >
+      <slot name="canvas-footer" />
+    </div>
+    <EditorStatusBar :class="$slots['canvas-footer'] ? 'row-start-4' : 'row-start-3'" />
     <RotateFurnitureDialog />
     <GuidedHelp />
     <DesignStudio />

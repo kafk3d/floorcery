@@ -2,6 +2,7 @@ import { projectWalls } from './projectGeometry.js';
 import { projectOpenings } from '../architecture/core/openings.js';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.js';
 import {
+  centreHeight,
   isServicePoint,
   isWallMounted,
   serviceGroup,
@@ -61,6 +62,27 @@ export function moveServiceAlongWall(project, f, side, distance, translate) {
 export function serviceSelection(project, f, k) {
   if (!isServicePoint(f)) return '';
   return serviceSelectionMarkup(f, wallMetrics(f, serviceWalls(project)), k);
+}
+export function serviceStackMap(points) {
+  const positions = new Map();
+  for (const point of points) {
+    if (!isWallMounted(point)) continue;
+    const rotation = (((Number(point.rot) || 0) % 360) + 360) % 360;
+    const angle = (rotation * Math.PI) / 180;
+    const depth = (Number(point.d) || 0) / 2;
+    const x = Math.round(point.cx + depth * Math.sin(angle));
+    const y = Math.round(point.cy - depth * Math.cos(angle));
+    const key = [x, y, Math.round(rotation * 10) % 3600].join(':');
+    if (!positions.has(key)) positions.set(key, []);
+    positions.get(key).push(point);
+  }
+  const stacks = new Map();
+  for (const points of positions.values()) {
+    if (points.length < 2) continue;
+    points.sort((a, b) => centreHeight(a) - centreHeight(b));
+    for (const point of points) stacks.set(point.id, points);
+  }
+  return stacks;
 }
 function scheduleLines(points, translate, name) {
   const counts = new Map();

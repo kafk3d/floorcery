@@ -94,6 +94,13 @@ function faceProbe(wall, side, s, reach = 200) {
     y: wall.start.y + frame.uy * s + n.y * offset,
   };
 }
+function roomOnFace(rooms, wall, side, s) {
+  for (const reach of [5, 50, 200]) {
+    const room = roomAtPoint(rooms, faceProbe(wall, side, s, reach));
+    if (room) return room;
+  }
+  return null;
+}
 function roomAtPoint(rooms, point) {
   return rooms.find((room) => inside(point, room.poly)) || null;
 }
@@ -132,9 +139,7 @@ function segmentFor(segments, from, room, wall, side, rooms, near) {
   }
   if (room) {
     const match = segments.filter(
-      (segment) =>
-        roomAtPoint(rooms, faceProbe(wall, side, (segment.start + segment.end) / 2))?.id ===
-        room.id,
+      (segment) => roomOnFace(rooms, wall, side, (segment.start + segment.end) / 2)?.id === room.id,
     );
     if (match.length) return from === 'end' ? match.at(-1) : match[0];
   }
@@ -155,11 +160,16 @@ export function resolveWallPlacement(item, placement, { walls, rooms = [], openi
     const segment = segmentFor(segments, from, room, wall, side, rooms, placement.near);
     const s =
       from === 'end' ? segment.end - placement.distance : segment.start + placement.distance;
-    return { side, segment, s, room: roomAtPoint(rooms, faceProbe(wall, side, s)) };
+    return { side, segment, s, room: roomOnFace(rooms, wall, side, s) };
   };
   let chosen;
-  if (placement.side) chosen = candidate(placement.side);
-  else {
+  if (placement.side) {
+    chosen = candidate(placement.side);
+    if (room && chosen.room?.id !== room.id)
+      throw new WallPlacementError(
+        `The ${placement.side} face of wall ${wall.id} does not face room ${room.id} at that position. Use room alone or correct side and distance.`,
+      );
+  } else {
     const both = ['left', 'right'].map(candidate);
     const inRoom = room
       ? both.filter((value) => value.room?.id === room.id)
@@ -186,7 +196,7 @@ export function resolveWallPlacement(item, placement, { walls, rooms = [], openi
       `distance must be from ${min} to ${max} mm on the ${side} face of wall ${wall.id} (measured to the centre of the ${item.type} from the ${from} corner; that face is ${Math.round(segment.end - segment.start)} mm long).`,
     );
   const h = Number(item.h) || 0;
-  const elev = Number.isFinite(placement.height) ? Math.round(placement.height - h / 2) : item.elev;
+  const elev = Number.isFinite(placement.height) ? Math.floor(placement.height - h / 2) : item.elev;
   const limit = Math.min(Number(wall.height) || Infinity, placement.ceilingHeight || Infinity);
   if (Number.isFinite(elev) && (elev < 0 || elev + h > limit))
     throw new WallPlacementError(
