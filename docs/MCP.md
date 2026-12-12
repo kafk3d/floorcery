@@ -18,31 +18,32 @@ The bridge accepts authenticated loopback traffic, validates the host and browse
 
 ## Tools
 
-| Tool                 | Purpose                                                                    |
-| -------------------- | -------------------------------------------------------------------------- |
-| `list_sessions`      | Discover tabs that enabled agent access                                    |
-| `get_project`        | Read the project, current revision, units, room/object IDs, and materials  |
-| `search_catalog`     | Find furniture by type, name, category, brand, or article number           |
-| `apply_batch`        | Atomically edit walls, openings, room polygons, measurements and furniture |
-| `get_project_schema` | Discover the complete floor-plan, native project and operation schemas     |
-| `set_floor_plan`     | Build or replace walls, doors, windows, room polygons and ceiling height   |
-| `replace_project`    | Import or replace a complete native project snapshot                       |
-| `diagnostics`        | Inspect advisory collision, clearance, and walkway findings                |
-| `get_insights`       | Read suggestions with ready fixes, room types and proposal status          |
-| `propose_batch`      | Queue a validated batch for the user to approve or reject                  |
-| `get_work_plan`      | Read ordered trade packages, durations, dates and rooms out of use         |
-| `find_notes`         | Search the home record: notes, their objects and attachment metadata       |
-| `get_systems`        | Read circuits, water, drainage, heating and data systems and their points  |
-| `compare_bids`       | Compare contractor quotes line by line, with gaps and questions to ask     |
-| `set_view`           | Switch the open editor to `2d` or `3d`                                     |
-| `capture_view`       | Read the current canvas as a PNG image                                     |
-| `undo_agent_batch`   | Undo the latest agent batch if the project has not changed since it        |
-| `list_plans`         | List saved plans, the open plan and the templates for new plans            |
-| `create_plan`        | Create a plan from a template or a project snapshot, and open it           |
-| `open_plan`          | Save the open plan and open another one                                    |
-| `rename_plan`        | Rename a saved plan                                                        |
-| `duplicate_plan`     | Copy a saved plan to try a variant                                         |
-| `delete_plan`        | Delete a saved plan after confirming its exact name                        |
+| Tool                    | Purpose                                                                    |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `list_sessions`         | Discover tabs that enabled agent access                                    |
+| `get_project`           | Read the project, current revision, units, room/object IDs, and materials  |
+| `search_catalog`        | Find furniture by type, name, category, brand, or article number           |
+| `apply_batch`           | Atomically edit walls, openings, room polygons, measurements and furniture |
+| `get_project_schema`    | Discover the complete floor-plan, native project and operation schemas     |
+| `set_floor_plan`        | Build or replace walls, doors, windows, room polygons and ceiling height   |
+| `replace_project`       | Import or replace a complete native project snapshot                       |
+| `diagnostics`           | Inspect advisory collision, clearance, and walkway findings                |
+| `get_insights`          | Read suggestions with ready fixes, room types and proposal status          |
+| `propose_batch`         | Queue a validated batch for the user to approve or reject                  |
+| `get_work_plan`         | Read ordered trade packages, durations, dates and rooms out of use         |
+| `find_notes`            | Search the home record: notes, their objects and attachment metadata       |
+| `check_replacement_fit` | Compare installation dimensions and look up recorded room services         |
+| `get_systems`           | Read circuits, water, drainage, heating and data systems and their points  |
+| `compare_bids`          | Compare contractor quotes line by line, with gaps and questions to ask     |
+| `set_view`              | Switch the open editor to `2d` or `3d`                                     |
+| `capture_view`          | Read the current canvas as a PNG image                                     |
+| `undo_agent_batch`      | Undo the latest agent batch if the project has not changed since it        |
+| `list_plans`            | List saved plans, the open plan and the templates for new plans            |
+| `create_plan`           | Create a plan from a template or a project snapshot, and open it           |
+| `open_plan`             | Save the open plan and open another one                                    |
+| `rename_plan`           | Rename a saved plan                                                        |
+| `duplicate_plan`        | Copy a saved plan to try a variant                                         |
+| `delete_plan`           | Delete a saved plan after confirming its exact name                        |
 
 ## Plans
 
@@ -123,7 +124,7 @@ Use `propose_batch` for anything the user did not explicitly ask for. It takes t
 
 Service points are catalog furniture: search for `socket`, `switch`, `dimmer`, `data`, `wall light`, `downlight`, `pendant`, `extractor fan`, `water` or `drain` and add them with `addFurniture`. `elev` is the bottom of the item above the finished floor, as for all furniture; `mountingHeight` is the centre height installers measure. Both default to typical heights (socket centre 300 mm, switch 1050 mm, wall light 1800 mm, water point 500 mm; ceiling points hang from the ceiling). Points do not collide with furniture, appear in `get_estimate` as `services:<type>[:options]` lines and count toward the work plan's services package.
 
-Pass detailed options in `addFurniture.properties` or `updateFurniture.patch`: `finish` (`white`, `black`, `anthracite`, `steel`, `chrome`, `brass`, `custom` using `color`), `standard` (`eu` Schuko, `uk` BS 1363, `us` NEMA 5-15) and `gangs` (1–3) for sockets and switches, `usb` for sockets, `switchKind` (`oneWay`, `twoWay`, `dimmer`), `outletKind` (`data`, `tv`, `combo`), `lightKind` (`surface`, `downlight`, `pendant`), `mount` (`ceiling`, `wall`) for extractor fans, `water` (`cold`, `hot`), `drainKind` (`floor`, `wall`) and `diameter` (mm) for wall wastes, and `mountingHeight`. Changing the standard or gang count resizes the plate to its real size and keeps the centre height. `search_catalog` and `get_project.propertyDefinitions` list the allowed values.
+Pass detailed options in `addFurniture.properties` or `updateFurniture.patch`: `finish` (`white`, `black`, `anthracite`, `steel`, `chrome`, `brass`, `custom` using `color`), `standard` (`eu` Schuko, `uk` BS 1363, `us` NEMA 5-15) and `gangs` (1–4 for sockets, 1–3 for switches), `socketLayout` (`horizontal`, `vertical`, or `grid` with two columns) and `usb` for sockets, `switchKind` (`oneWay`, `twoWay`, `dimmer`), `outletKind` (`data`, `tv`, `combo`), `lightKind` (`surface`, `downlight`, `pendant`), `mount` (`ceiling`, `wall`) for extractor fans, `water` (`cold`, `hot`), `drainKind` (`floor`, `wall`) and `diameter` (mm) for wall wastes, and `mountingHeight`. Changing the standard, module count or arrangement resizes the generic plate and keeps its centre height. `search_catalog` and `get_project.propertyDefinitions` list the allowed values.
 
 Mount wall points exactly with `wall` instead of `cx`/`cy`:
 
@@ -138,6 +139,8 @@ Mount wall points exactly with `wall` instead of `cx`/`cy`:
 ```
 
 Wall IDs are in `get_project.project.architecture.wallSegments` (`start`, `end`, `thickness`). `distance` is millimetres along the wall face from the inner corner at `from` (where the face meets the adjoining wall, or the bare wall end) to the centre of the point; `height` is the centre above the finished floor. The point is placed flush on the face inside the room, rotated to face into it, and keeps `wallId` so `updateWall` moves it with the wall. `side` (`left` or `right`, seen walking from wall start to end) or `room` (a room ID) chooses the face; a wall with rooms on both faces needs one of them, and `room` also picks the right stretch of a face that a partition splits. `updateFurniture` accepts the same `wall` object; omitted fields keep the current wall, face, distance from the given corner and height, so `{ "type": "updateFurniture", "id": "kitchen-socket-1", "wall": { "height": 1100 } }` only raises the point. Placement errors are `INVALID_PLACEMENT` with the allowed range, for example when the plate would run past a corner, leave the wall height or sit inside a door or window opening. Only wall-mounted types accept `wall`; use `cx`/`cy` for ceiling lights, ceiling fans and floor drains.
+
+Use the intended room ID when mounting a point on a shared wall. A room and explicit side must refer to the same face at the chosen position. For a socket and switch directly above each other, use the same wall, room, and distance, and give each its own centre height. They remain separate objects. The editor groups them at one position and the electrical sheet lists each device and height from the finished floor. A multi-module socket plate is one object with its own centre height.
 
 ## Service connections
 
@@ -205,6 +208,10 @@ The `review_my_plan` prompt asks an agent to read the project and suggestions an
 - `{ "type": "removeNote", "id" }` removes a note.
 
 A note needs text or an attachment. Notes stay in the project when their object is removed, and `find_notes` reports them with `object.exists: false`. Attachments are photos and PDFs the user added in the editor; their bytes stay in the browser. Agents can link an existing attachment ID from `project.attachments` to another note, but cannot upload files: the editor-only `addAttachment` operation is not part of the agent batch schema.
+
+Pass `mode: "current"` for questions about what is installed today. This excludes proposed, outdated and detached notes and prefers non-inferred and installed records when relevance ties. Cite the source and date and show conflicting evidence when it matters. The default `"all"` also searches planned work and history.
+
+`check_replacement_fit` compares `opening: {width, height, depth, front}` with one or two `options` using the same dimensions in millimetres. Each option can include a model name and manual reference. Omit unknown values. The response gives signed margins, identifies missing measurements and requirements, and lists recorded services when a valid `roomId` is supplied. The tool is read-only. Save results as proposed notes through the existing note operations.
 
 `find_notes` takes `query` (words), `kind` (one kind or a list), `source`, `status`, `targetKind`, `targetId`, `roomId` (notes on the room or on objects and walls in or along it), `detached` and `limit` (default 20, at most 100). It ranks by how many rare query words appear in the note text and, with less weight, in the object name and type, room names, kind and file names. Each result has the `note`, its `object` (`kind`, `id`, `exists`, `type`, `name`, `room`, `position` in millimetres, and for walls `rooms`, `wallType` and `lengthMm`) and `attachments` metadata (`name`, `type`, `size`, `sha256`; `missing: true` when only the ID is known). To answer "which filter does the ventilation unit take?", call `find_notes` with `query: "ventilation filter"` and report the note with its source and date.
 

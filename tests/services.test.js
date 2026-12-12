@@ -207,6 +207,67 @@ test('wall placement mounts a socket flush, facing the room, from either corner'
   assert.deepEqual([outside.cy, outside.rot], [-120, 180]);
 });
 
+test('a requested room cannot contradict an explicitly chosen wall face', () => {
+  const valid = point(
+    plan([box(), mount({ id: 'n', room: 'room', side: 'right', distance: 300 })]),
+  );
+  assert.deepEqual([valid.cy, valid.rot], [120, 0]);
+  rejects([mount({ id: 'n', room: 'room', side: 'left', distance: 300 })], /does not face room/);
+});
+
+test('changing a socket plate layout preserves wall position and centre height', async () => {
+  const { serviceSpec, socketCells } = await import('../src/furniture/models/serviceTypes.js');
+  const { validateProject } = await import('../src/services/projectValidation.js');
+  const operations = [
+    box(),
+    mount(
+      { id: 'n', distance: 500, height: 900 },
+      {
+        properties: { gangs: 2, socketLayout: 'vertical' },
+      },
+    ),
+  ];
+  const project = plan(operations);
+  const mounted = point(validateProject(project));
+  assert.deepEqual(
+    [mounted.w, mounted.h, mounted.cx, mounted.cy, mounted.elev + mounted.h / 2],
+    [80, 151, 600, 120, 899.5],
+  );
+  assert.deepEqual(
+    socketCells(serviceSpec(mounted), 0.08, 0.151).map(({ x, y }) => [x, Math.round(y * 2000)]),
+    [
+      [0, 71],
+      [0, -71],
+    ],
+  );
+  const grid = point(
+    plan(
+      [{ type: 'updateFurniture', id: 'p', patch: { gangs: 4, socketLayout: 'grid' } }],
+      project,
+    ),
+  );
+  assert.deepEqual(
+    [grid.w, grid.h, grid.cx, grid.cy, grid.elev],
+    [151, 151, mounted.cx, mounted.cy, mounted.elev],
+  );
+  assert.equal(
+    new Set(socketCells(serviceSpec(grid), 0.151, 0.151).map(({ x, y }) => [x, y].join(','))).size,
+    4,
+  );
+});
+
+test('overlapping wall service points group by physical face and sort by height', async () => {
+  const { serviceStackMap } = await import('../src/editor/serviceEditing.js');
+  const carrier = { type: 'socket', cx: 500, cy: 120, d: 40, rot: 0, h: 80 };
+  const lower = { ...carrier, id: 'lower', elev: 260 };
+  const higher = { ...carrier, id: 'higher', type: 'switch', cy: 115, d: 30, elev: 1010 };
+  const opposite = { ...carrier, id: 'other', cy: -120, rot: 180, elev: 260 };
+  const stacks = serviceStackMap([higher, opposite, lower]);
+  assert.deepEqual(stacks.get(lower.id), [lower, higher]);
+  assert.equal(stacks.get(higher.id), stacks.get(lower.id));
+  assert.equal(stacks.has(opposite.id), false);
+});
+
 test('wall placement follows rotated walls and moved walls', () => {
   const angled = point(plan([box(), mount({ id: 'diag', side: 'left', distance: 1000 })]));
   assert.ok(Math.abs(angled.cx - (6000 + 707.1 + 0.70711 * 140)) < 0.2, angled.cx);
@@ -430,6 +491,27 @@ test('3D service models carry their options and sit flush on the wall face', asy
     { type: 'socket', w: 222, d: 40, h: 80, elev: 260, gangs: 3, usb: true },
     { type: 'socket', w: 146, d: 40, h: 86, elev: 257, standard: 'uk', gangs: 2 },
     { type: 'socket', w: 70, d: 40, h: 114, elev: 243, standard: 'us', finish: 'black' },
+    { type: 'socket', w: 151, d: 40, h: 151, elev: 225, gangs: 4, socketLayout: 'grid' },
+    {
+      type: 'socket',
+      w: 86,
+      d: 40,
+      h: 146,
+      elev: 227,
+      gangs: 2,
+      standard: 'uk',
+      socketLayout: 'vertical',
+    },
+    {
+      type: 'socket',
+      w: 70,
+      d: 40,
+      h: 228,
+      elev: 186,
+      gangs: 2,
+      standard: 'us',
+      socketLayout: 'vertical',
+    },
     { type: 'switch', w: 80, d: 30, h: 80, elev: 1010, switchKind: 'dimmer', finish: 'brass' },
     { type: 'dataoutlet', w: 80, d: 40, h: 80, elev: 260, outletKind: 'combo' },
     { type: 'waterpoint', w: 100, d: 60, h: 60, elev: 470, water: 'hot' },

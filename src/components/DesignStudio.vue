@@ -5,6 +5,7 @@
   >
     <aside
       v-show="!sunStudy.active"
+      ref="panel"
       class="studio-panel absolute right-3 bottom-3 flex max-h-[calc(100%-24px)] flex-col overflow-hidden rounded-xl border border-line bg-paper/95 text-ink shadow-float backdrop-blur-md max-sm:right-2 max-sm:bottom-2 max-sm:max-h-[calc(100%-16px)] [&.collapsed]:max-w-[calc(100%-24px)] [&:not(.collapsed)]:w-[min(380px,calc(100%-24px))] @max-md/stage:[&:not(.collapsed)]:left-2 @max-md/stage:[&:not(.collapsed)]:w-auto"
       :class="[expanded ? layer.panel : layer.canvas, { collapsed: !expanded }]"
       :data-layer="expanded ? 'panel' : 'canvas'"
@@ -39,7 +40,7 @@
       </button>
       <div
         v-if="expanded"
-        class="studio-body grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-x-hidden overflow-y-auto p-3.5 [overflow-wrap:anywhere] [&_button:hover]:border-rule [&_button:not([role=combobox])]:h-8 [&_button:not([role=combobox])]:max-w-full [&_button:not([role=combobox])]:min-w-0 [&_button:not([role=combobox])]:truncate [&_button:not([role=combobox])]:rounded-lg [&_button:not([role=combobox])]:border [&_button:not([role=combobox])]:border-line [&_button:not([role=combobox])]:bg-paper [&_button:not([role=combobox])]:px-3 [&_button:not([role=combobox])]:text-[13px] [&_button:not([role=combobox])]:whitespace-nowrap [&_button:not([role=combobox])]:transition-colors [&_input]:h-8 [&_input]:w-full [&_input]:min-w-0 [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:bg-paper [&_input]:px-2.5 [&_input]:text-[13px] [&_label]:grid [&_label]:gap-1 [&_label]:text-[12px] [&_label]:text-mute [&_select]:h-8 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-line [&_select]:bg-paper [&_select]:ps-2.5 [&_select]:pe-7 [&_select]:text-[13px] [&_select]:text-ink"
+        class="studio-body grid min-h-0 grid-cols-[minmax(0,1fr)] content-start gap-3 overflow-x-hidden overflow-y-auto p-3.5 [overflow-wrap:anywhere] [&_button:hover]:border-rule [&_button:not([role=combobox])]:h-8 [&_button:not([role=combobox])]:max-w-full [&_button:not([role=combobox])]:min-w-0 [&_button:not([role=combobox])]:truncate [&_button:not([role=combobox])]:rounded-lg [&_button:not([role=combobox])]:border [&_button:not([role=combobox])]:border-line [&_button:not([role=combobox])]:bg-paper [&_button:not([role=combobox])]:px-3 [&_button:not([role=combobox])]:text-[13px] [&_button:not([role=combobox])]:whitespace-nowrap [&_button:not([role=combobox])]:transition-colors [&_input:not([type=radio])]:h-8 [&_input:not([type=radio])]:w-full [&_input:not([type=radio])]:min-w-0 [&_input:not([type=radio])]:rounded-lg [&_input:not([type=radio])]:border [&_input:not([type=radio])]:border-line [&_input:not([type=radio])]:bg-paper [&_input:not([type=radio])]:px-2.5 [&_input:not([type=radio])]:text-[13px] [&_label]:grid [&_label]:gap-1 [&_label]:text-[12px] [&_label]:text-mute [&_select]:h-8 [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-line [&_select]:bg-paper [&_select]:ps-2.5 [&_select]:pe-7 [&_select]:text-[13px] [&_select]:text-ink"
       >
         <div
           class="studio-tabs flex gap-0.5 rounded-lg bg-ink/[0.05] p-0.5"
@@ -71,116 +72,14 @@
             </span>
           </button>
         </div>
-        <template v-if="tab === '3D / Materials'">
-          <label>
-            {{ $t('ui.studio.tools') }}
-            <SelectMenu
-              v-model="tool"
-              :options="
-                choices(
-                  ['translate', 'ui.translate.gizmo'],
-                  ['rotate', 'ui.rotate.gizmo'],
-                  ['scale', 'ui.scale.gizmo'],
-                  ['off', 'ui.disable.gizmo'],
-                )
-              "
-              @change="emit3d"
-            />
-          </label>
-          <p class="studio-hint m-0 text-xs leading-relaxed text-mute">
-            {{
-              $t(
-                'ui.select.furniture.in.three.d.then.use.the.axis.controls.one.undo.step.is.recorded.when.the.ac',
-              )
-            }}
-          </p>
-          <label>
-            {{ $t('ui.studio.quality') }}
-            <SelectMenu
-              v-model="quality"
-              :options="
-                choices(
-                  ['low', 'ui.power.saving'],
-                  ['medium', 'ui.balanced'],
-                  ['high', 'ui.high.quality'],
-                )
-              "
-              @change="emit3d"
-            />
-          </label>
-          <label>
-            {{ $t('ui.studio.lighting') }}
-            <SelectMenu
-              v-model="lighting"
-              :options="
-                choices(['day', 'ui.day'], ['evening', 'ui.evening'], ['night', 'ui.night'])
-              "
-              @change="emit3d"
-            />
-          </label>
-          <label>
-            {{ $t('ui.studio.wall.color') }}
-            <input
-              type="color"
-              v-model="wallColor"
-              @change="applyProjectFinishes({ wallColor })"
-            />
-          </label>
-          <details>
-            <summary class="cursor-pointer text-xs text-mute">
-              {{ $t('ui.materials.paint.palette') }}
-            </summary>
-            <PaintPalette
-              :model-value="wallColor"
-              @update:model-value="(value) => applyProjectFinishes({ wallColor: value })"
-            />
-          </details>
-          <label>
-            {{ $t('ui.studio.ceiling.color') }}
-            <input
-              type="color"
-              v-model="ceilingColor"
-              @change="applyProjectFinishes({ ceilingColor })"
-            />
-          </label>
-          <label>
-            {{ $t('ui.studio.furniture.color') }}
-            <input
-              type="color"
-              v-model="furnitureColor"
-            />
-          </label>
-          <button @click="applyFurnitureColor">
-            {{ $t('ui.apply.color.to.selected.furniture') }}
-          </button>
-          <label>
-            {{ tr('ui.editor.furniture.frame.wood.color') }}
-            <input
-              type="color"
-              v-model="frameColor"
-            />
-          </label>
-          <button @click="applyFrameColor">
-            {{ tr('ui.editor.apply.frame.color.to.selected') }}
-          </button>
-          <label>
-            {{ $t('ui.studio.floor.finish') }}
-            <SelectMenu
-              v-model="finish"
-              :options="
-                Object.entries(FINISHES).map(([k, m]) => ({ value: k, label: $t(m.i18nKey) }))
-              "
-            />
-          </label>
-          <button @click="applyFinish">{{ $t('ui.apply.to.selected.room') }}</button>
-          <p class="studio-hint m-0 text-xs leading-relaxed text-mute">
-            {{
-              $t(
-                'ui.select.a.room.in.two.d.or.three.d.first.furniture.can.be.dragged.and.edited.using.gizmo.in.t',
-              )
-            }}
-          </p>
-        </template>
+        <StudioMaterials
+          v-if="tab === '3D / Materials'"
+          :key="materialsEpoch"
+          v-model:tool="tool"
+          v-model:quality="quality"
+          v-model:lighting="lighting"
+          :project="studioProject"
+        />
         <template v-if="tab === 'Plans / Versions'">
           <PhasePanel />
           <label>
@@ -235,6 +134,12 @@
         <template v-if="tab === 'Systems'">
           <SystemsPanel :focus-id="systemFocus" />
         </template>
+        <ReplacementFitPanel
+          v-if="tab === 'Replacement fit'"
+          v-model="fitDraft"
+          @download="file('floorcery-fit-check.txt', $event, 'text/plain;charset=utf-8')"
+          @show-service="showFitService"
+        />
         <template v-if="tab === 'Estimate / Export'">
           <EstimatePanel />
           <section
@@ -244,11 +149,7 @@
             <h3 class="m-0 text-[13px] font-semibold text-ink">{{ $t('ui.package.action') }}</h3>
             <p class="m-0 text-xs leading-relaxed text-mute">{{ $t('ui.package.help') }}</p>
             <label class="flex! items-center gap-2 text-ink!">
-              <input
-                v-model="packageProject"
-                type="checkbox"
-                class="size-4! accent-accent-600"
-              />
+              <CheckControl v-model="packageProject" />
               {{ $t('ui.package.project') }}
             </label>
             <p class="m-0 text-xs leading-relaxed text-mute">{{ $t('ui.package.labels') }}</p>
@@ -282,7 +183,9 @@ import AppIcon from './AppIcon.vue';
 import SelectMenu from './SelectMenu.vue';
 import { btnOutlineClass, layer } from './ui.js';
 import { claimSurface, sidebarState } from '../stores/sidebarState.js';
-import PaintPalette from './PaintPalette.vue';
+import StudioMaterials from './StudioMaterials.vue';
+import CheckControl from './CheckControl.vue';
+import { viewState } from '../stores/viewState.js';
 import { defaultFinishes } from '../materials/projectFinishes.js';
 import { getEditorHost } from '../services/editorHost.js';
 import { quoteRowName } from '../services/quoteLabels.js';
@@ -291,10 +194,11 @@ import PhasePanel from './PhasePanel.vue';
 import WorkPlanPanel from './WorkPlanPanel.vue';
 import SystemsPanel from './SystemsPanel.vue';
 import QuotesPanel from './QuotesPanel.vue';
+import ReplacementFitPanel from './ReplacementFitPanel.vue';
+import { newFitDraft } from '../homeRecord/replacementFit.js';
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { authorizeExport } from '../services/exportAccess.js';
 import {
-  FINISHES,
   calculateEstimate,
   compareDesigns,
   serializeCsv,
@@ -312,8 +216,8 @@ const tabs = [
   { id: 'Work plan', icon: 'list', label: 'ui.studio.workplan' },
   { id: 'Quotes', icon: 'scale', label: 'ui.studio.quotes' },
   { id: 'Systems', icon: 'cable', label: 'ui.studio.systems' },
+  { id: 'Replacement fit', icon: 'ruler', label: 'ui.fit.title' },
 ];
-const choices = (...items) => items.map(([value, key]) => ({ value, label: t(key) }));
 function tabKeydown(event) {
   const index = tabs.findIndex((item) => item.id === tab.value);
   const next = {
@@ -331,25 +235,29 @@ function tabKeydown(event) {
   tab.value = tabs[(target + tabs.length) % tabs.length].id;
   nextTick(() => list.querySelector('[aria-selected="true"]')?.focus());
 }
+const panel = ref(null);
+let dockObserver;
 const expanded = ref(false),
   tab = ref('3D / Materials'),
   tool = ref('translate'),
   quality = ref('medium'),
   lighting = ref('day'),
-  wallColor = ref(defaultFinishes.wallColor),
-  ceilingColor = ref(defaultFinishes.ceilingColor),
-  furnitureColor = ref('#b8c3ab'),
-  frameColor = ref('#c8ab8d'),
-  finish = ref('wood'),
   versionName = ref('Design Plan'),
   baseline = ref(''),
   message = ref(''),
   revision = ref(0),
+  materialsEpoch = ref(0),
   systemFocus = ref(null),
+  fitDraft = ref(newFitDraft()),
   versions = ref([]);
 const tr = (text, params) => t(text, params);
 const manager = createDesignVersions();
 const current = () => (editor ? plainSnapshot(editor.state) : null);
+const studioProject = computed(() => {
+  revision.value;
+  const { rooms, furniture, finishes } = editor?.state || {};
+  return { rooms, furniture, finishes };
+});
 const estimate = computed(() => {
   revision.value;
   return calculateEstimate(editor?.state || { rooms: {}, furniture: [] });
@@ -360,11 +268,13 @@ const comparison = computed(() => {
   return old ? compareDesigns(old, current()) : null;
 });
 const currency = (v) => formatCurrency(v, localeState.locale, estimate.value.currency);
-const update = () => {
+const update = (event) => {
+  if (event?.detail?.type === 'open') {
+    materialsEpoch.value++;
+    if (!fitDraft.value.example) fitDraft.value = newFitDraft();
+  }
   revision.value++;
   versions.value = manager.list();
-  wallColor.value = editor?.state.finishes?.wallColor || defaultFinishes.wallColor;
-  ceilingColor.value = editor?.state.finishes?.ceilingColor || defaultFinishes.ceilingColor;
 };
 onMounted(async () => {
   await nextTick();
@@ -375,6 +285,25 @@ onMounted(async () => {
   window.addEventListener('floorplan:systems', showSystems);
 });
 watch(expanded, (open) => open && claimSurface('studio'));
+onMounted(async () => {
+  await nextTick();
+  const element = panel.value,
+    stage = element?.closest('#stage');
+  if (!element || !stage || typeof ResizeObserver === 'undefined') return;
+  dockObserver = new ResizeObserver(() => {
+    if (element.classList.contains('collapsed'))
+      stage.style.setProperty('--studio-dock', `${element.offsetWidth + 8}px`);
+  });
+  dockObserver.observe(element);
+});
+watch([tool, quality, lighting, () => viewState.mode], emit3d, { flush: 'post' });
+onMounted(() => {
+  if (new URLSearchParams(location.search).get('fit') === 'example') {
+    fitDraft.value = newFitDraft(true);
+    tab.value = 'Replacement fit';
+    expanded.value = true;
+  }
+});
 watch(
   () => sidebarState.surface,
   (surface) => {
@@ -382,6 +311,7 @@ watch(
   },
 );
 onUnmounted(() => {
+  dockObserver?.disconnect();
   window.removeEventListener('floorplan:project-change', update);
   window.removeEventListener('floorcery:contractor-package', showPackage);
   window.removeEventListener('floorplan:systems', showSystems);
@@ -391,6 +321,12 @@ function showSystems(event) {
   tab.value = 'Systems';
   systemFocus.value = null;
   nextTick(() => (systemFocus.value = event.detail?.id || null));
+}
+async function showFitService(furnitureIds) {
+  expanded.value = false;
+  await nextTick();
+  const host = await getEditorHost();
+  await host.focus({ furnitureIds, select: false, rings: true, duration: 4000 });
 }
 async function showPackage() {
   expanded.value = true;
@@ -408,64 +344,10 @@ function emit3d() {
         tool: tool.value,
         quality: quality.value,
         lighting: lighting.value,
-        wallColor: wallColor.value,
+        wallColor: editor?.state.finishes?.wallColor || defaultFinishes.wallColor,
       },
     }),
   );
-}
-async function applyProjectFinishes(patch) {
-  try {
-    const host = await getEditorHost();
-    await host.applyBatch({
-      requestId: crypto.randomUUID(),
-      expectedRevision: host.getRevision(),
-      label: 'Update paint finishes',
-      operations: [
-        {
-          type: 'setProjectFinishes',
-          finishes: { ...defaultFinishes, ...host.getProject().finishes, ...patch },
-        },
-      ],
-    });
-  } catch {
-    message.value = tr('ui.quote.error');
-  }
-}
-function applyFinish() {
-  const id = editor?.ui.sel?.kind === 'room' ? editor.ui.sel.id : null;
-  if (!editor || !id || !editor.state.rooms[id]) {
-    message.value = tr('ui.select.a.room.first');
-    return;
-  }
-  const before = editor.snap();
-  editor.state.rooms[id].mat = finish.value;
-  editor.commit(before, 'room-finish');
-  editor.renderAll();
-  message.value = tr('ui.floor.material.applied.to.selected.room');
-}
-function applyFurnitureColor() {
-  const f = editor?.ui.sel?.kind === 'furn' && editor.getF(editor.ui.sel.id);
-  if (!f) {
-    message.value = tr('ui.select.furniture.in.two.d.three.d.first');
-    return;
-  }
-  const before = editor.snap();
-  f.color = furnitureColor.value;
-  editor.commit(before, 'furniture-finish');
-  editor.renderAll();
-  message.value = tr('ui.furniture.color.updated');
-}
-function applyFrameColor() {
-  const f = editor?.ui.sel?.kind === 'furn' && editor.getF(editor.ui.sel.id);
-  if (!f) {
-    message.value = tr('ui.select.furniture.in.two.d.three.d.first');
-    return;
-  }
-  const before = editor.snap();
-  f.frameColor = frameColor.value;
-  editor.commit(before, 'furniture-frame-finish');
-  editor.renderAll();
-  message.value = tr('ui.editor.furniture.frame.accent.color.updated');
 }
 async function export3dHD() {
   const sc = await import('../services/sceneController.js');

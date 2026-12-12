@@ -43,6 +43,7 @@ import {
   noteOperationTypes,
   pruneAttachments,
 } from '../homeRecord/notes.js';
+import { compareReplacementFit } from '../homeRecord/replacementFit.js';
 import { systemConnections } from '../furniture/models/serviceSystems.js';
 import {
   applySystemOperation,
@@ -111,7 +112,17 @@ const furniturePatch = z
       .enum(serviceOptions.standard)
       .optional()
       .describe('Socket or switch standard: eu (Schuko), uk (BS 1363) or us (NEMA 5-15).'),
-    gangs: z.number().int().min(1).max(3).optional(),
+    gangs: z
+      .number()
+      .int()
+      .min(1)
+      .max(4)
+      .optional()
+      .describe('Up to four socket modules or three switch gangs.'),
+    socketLayout: z
+      .enum(serviceOptions.socketLayout)
+      .optional()
+      .describe('Socket plate layout. grid uses two columns.'),
     usb: z.boolean().optional(),
     switchKind: z.enum(serviceOptions.switchKind).optional(),
     outletKind: z.enum(serviceOptions.outletKind).optional(),
@@ -159,7 +170,11 @@ const wallPlacement = z
       .describe(
         'Wall face, seen walking from wall start to wall end. Defaults to the face inside a room, or the face toward the plan centre; required when rooms lie on both faces unless room is given.',
       ),
-    room: id.optional().describe('Room ID whose face of the wall to use, instead of side.'),
+    room: id
+      .optional()
+      .describe(
+        'Room ID whose wall face to use. Prefer room to side. If both are given, they must agree.',
+      ),
     height: z
       .number()
       .int()
@@ -803,6 +818,9 @@ export function createEditorApi({
     get_project_schema: getProjectSchema,
     get_systems() {
       return { revision: getRevision(), ...describeSystems(getState()) };
+    },
+    check_replacement_fit(input) {
+      return { revision: getRevision(), ...compareReplacementFit(getState(), input) };
     },
     apply_batch(input, meta = {}) {
       const editor = meta.origin === 'user';

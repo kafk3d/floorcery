@@ -89,7 +89,7 @@
                   :title="proposal.author || undefined"
                 >
                   <AppIcon
-                    :name="proposal.author ? 'wand' : 'plug'"
+                    :name="proposal.author ? 'sparkles' : 'plug'"
                     :size="11"
                   />
                   <span

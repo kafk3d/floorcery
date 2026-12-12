@@ -9,5 +9,5 @@
 import { computed } from 'vue';
 import { brandLogoMarkup } from '../data/brandLogos.js';
 const props = defineProps({ brand: { type: String, required: true } });
-const markup = computed(() => brandLogoMarkup(props.brand, 'block h-full w-full', 'xMidYMid'));
+const markup = computed(() => brandLogoMarkup(props.brand, 'block h-full w-full'));
 </script>

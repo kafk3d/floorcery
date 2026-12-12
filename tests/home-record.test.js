@@ -16,6 +16,7 @@ import {
   archiveReadme,
   attachmentPath,
   buildHomeArchive,
+  markdownText,
   notesCsv,
   readHomeArchive,
 } from '../src/homeRecord/archive.js';
@@ -24,6 +25,34 @@ import { crc32, createZip, readZip } from '../src/export/zip.js';
 const english = JSON.parse(readFileSync(new URL('../src/i18n/en.json', import.meta.url)));
 const t = (key, params = {}) =>
   (english[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? `{${name}}`));
+
+test('current note search omits proposals, outdated notes and removed objects', () => {
+  const note = {
+    target: { kind: 'project' },
+    text: 'Paint code',
+    kind: 'finish',
+    source: 'document',
+    updatedAt: '2026-12-10',
+  };
+  const project = {
+    notes: [
+      { ...note, id: 'installed', status: 'installed' },
+      { ...note, id: 'inferred', source: 'inferred', updatedAt: '2026-12-11' },
+      { ...note, id: 'proposed', status: 'proposed', updatedAt: '2026-12-12' },
+      { ...note, id: 'outdated', status: 'outdated' },
+      { ...note, id: 'removed', target: { kind: 'furniture', id: 'removed' } },
+    ],
+  };
+  const all = findNotes(project, { query: 'paint code' });
+  const current = findNotes(project, { query: 'paint code', mode: 'current' });
+  assert.equal(all.total, 5);
+  assert.equal(all.notes[0].note.id, 'proposed');
+  assert.deepEqual(
+    current.notes.map(({ note }) => note.id),
+    ['installed', 'inferred'],
+  );
+});
+
 const materials = { wood: {}, tile: {} };
 const now = '2026-12-01T10:00:00.000Z';
 const photo = {
@@ -430,6 +459,18 @@ test('README and CSV describe the home record in plain language', () => {
   assert.ok(lines[1].includes('"Kitchen"'));
 });
 
+test('README escapes Markdown in names written by the user', () => {
+  assert.equal(markdownText('Hall\\'), 'Hall\\\\');
+  assert.equal(markdownText('A|B\\|C'), 'A\\|B\\\\\\|C');
+  assert.equal(markdownText('**Loft** [x](y)\n#1'), '\\*\\*Loft\\*\\* \\[x\\](y) \\#1');
+  const project = sample();
+  project.rooms.kitchen = { ...project.rooms.kitchen, name: 'Kitchen | Pantry\\' };
+  project.attachments[0].name = 'plate`]x.jpg';
+  const readme = archiveReadme(project, { t, missing: new Set() });
+  assert.match(readme, /\| Kitchen \\\| Pantry\\\\ \| 9\.0 m² \|/);
+  assert.ok(readme.includes('[plate\\`\\]x.jpg]('));
+  assert.ok(!attachmentPath(project.attachments[0]).includes('`'));
+});
 test('home archives round-trip the project and its files through a zip', async () => {
   const project = sample();
   const bytes = new Uint8Array([1, 2, 3, 4]);

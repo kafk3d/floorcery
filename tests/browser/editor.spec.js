@@ -76,6 +76,8 @@ test('library renders sections in pages and searches unrendered product articles
   await expect(page.locator('#lib .lib-accordion[open]')).toHaveCount(0);
   await expect(storage.locator('.item')).toHaveCount(0);
   await choose(page.getByRole('combobox', { name: 'Brand / source', exact: true }), 'IKEA');
+  await expect(page.locator('#lib .lib-accordion[open]')).toHaveCount(0);
+  await page.locator('#lib .lib-accordion:not([hidden]) > summary').first().click();
   await expect(page.locator('#lib .item:visible').first()).toBeVisible();
   const visible = await page.locator('#lib .item:visible').count();
   await expect(page.locator('#lib .item:visible [data-brand-badge]')).toHaveCount(visible);
@@ -837,8 +839,10 @@ test('expanded furniture, textured models, materials and paint work through live
     );
     await page.getByRole('button', { name: 'Close preview', exact: true }).click();
     await page.locator('.studio-toggle').click();
-    await page.getByText('Paint palette', { exact: true }).click();
-    await page.getByRole('button', { name: 'Muted Rose', exact: true }).click();
+    await page.getByRole('button', { name: 'Wall Color', exact: true }).click();
+    const paint = page.getByRole('dialog', { name: 'Wall Color' });
+    await paint.getByRole('button', { name: 'Muted Rose', exact: true }).click();
+    await paint.getByRole('button', { name: 'Save', exact: true }).click();
     await expect
       .poll(async () =>
         page.evaluate(async () => {
@@ -904,6 +908,8 @@ test('leisure symbols render and brand marks identify sources and product cards'
   }
   await list.locator('[role="option"][data-value="Samsung"]').click();
   await expect(source.locator('svg path').first()).toHaveAttribute('fill', /^#[0-9a-f]{6}$/);
+  await expect(page.locator('#lib .lib-accordion[open]')).toHaveCount(0);
+  await page.locator('#lib .lib-accordion:not([hidden]) > summary').first().click();
   const card = page.locator('#lib .item:visible').first();
   await expect(card.locator('[data-brand-badge] svg')).toHaveCount(1);
   expect(errors).toEqual([]);

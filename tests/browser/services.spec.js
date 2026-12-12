@@ -153,6 +153,35 @@ test('agents mount a socket on a wall by corner distance and height, in 2D and 3
     return host.getProject().furniture.find((item) => item.id === 'wall-socket');
   });
   expect([moved.cx, moved.cy, moved.elev]).toEqual([2900, 2880, 1060]);
+  await panel.locator('[data-furniture-property="socketLayout"]').selectOption('vertical');
+  await page.evaluate(async () => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    const { catalog } = await import('/src/services/catalogIndex.js');
+    await host.applyBatch({
+      requestId: 'stacked-switch',
+      expectedRevision: host.getRevision(),
+      operations: [
+        {
+          type: 'addFurniture',
+          id: 'stacked-switch',
+          catalogId: catalog.find((item) => item.type === 'switch').id,
+          wall: { id: 's', room: 'room', from: 'end', distance: 1000, height: 1500 },
+        },
+      ],
+    });
+  });
+  const stackBadge = symbol.locator('[data-service-stack]');
+  await expect(stackBadge).toHaveText('×2');
+  await stackBadge.click();
+  const stack = panel.locator('[data-service-stack-list]');
+  await expect(stack).toContainText('+1100 mm');
+  await stack.getByRole('button', { name: /1500 mm/ }).click();
+  await expect(panel.locator('[data-furniture-property="mountingHeight"]')).toHaveValue('1500');
+  await page.keyboard.press('ControlOrMeta+p');
+  const dialog = page.getByRole('dialog', { name: 'Print plan' });
+  await choose(dialog.getByTestId('print-phase'), 'services');
+  await expect(dialog.locator('[data-print-sheet]')).toContainText('· +1500');
+  await page.keyboard.press('Escape');
   const models = await page.evaluate(async () => {
     const host = await (await import('/src/services/editorHost.js')).getEditorHost();
     await host.setView('3d');
@@ -161,11 +190,16 @@ test('agents mount a socket on a wall by corner distance and height, in 2D and 3
   });
   const model = models.find((item) => item.id === 'wall-socket');
   expect(model.type).toBe('socket');
-  expect(model.service).toMatchObject({ gangs: 2, finish: 'anthracite', standard: 'eu' });
+  expect(model.service).toMatchObject({
+    gangs: 2,
+    finish: 'anthracite',
+    standard: 'eu',
+    socketLayout: 'vertical',
+  });
   expect(model.meshes).toBeGreaterThan(10);
   expect((model.min[1] + model.max[1]) / 2).toBeCloseTo(1.1, 2);
-  expect(model.max[1] - model.min[1]).toBeCloseTo(0.08, 2);
-  expect(model.max[0] - model.min[0]).toBeGreaterThan(0.14);
+  expect(model.max[1] - model.min[1]).toBeCloseTo(0.151, 2);
+  expect(model.max[0] - model.min[0]).toBeCloseTo(0.08, 2);
   expect(errors).toEqual([]);
 });
 

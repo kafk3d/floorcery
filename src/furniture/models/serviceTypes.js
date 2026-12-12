@@ -22,6 +22,7 @@ export const serviceFinishes = Object.freeze({
 export const serviceOptions = Object.freeze({
   finish: [...Object.keys(serviceFinishes), 'custom'],
   standard: ['eu', 'uk', 'us'],
+  socketLayout: ['horizontal', 'vertical', 'grid'],
   switchKind: ['oneWay', 'twoWay', 'dimmer'],
   outletKind: ['data', 'tv', 'combo'],
   lightKind: ['surface', 'downlight', 'pendant'],
@@ -60,8 +61,9 @@ export function serviceSpec(f) {
   const standard = pick(f?.standard, serviceOptions.standard, 'eu');
   const pitch = standard === 'eu' ? 71 : standard === 'uk' ? 60 : 46;
   const base = standard === 'eu' ? 80 : standard === 'uk' ? 86 : 70;
+  const socketLayout = pick(f?.socketLayout, serviceOptions.socketLayout, 'horizontal');
   const gangs = Number.isInteger(f?.gangs)
-    ? clamp(f.gangs, 1, 3)
+    ? clamp(f.gangs, 1, type === 'socket' ? 4 : 3)
     : type === 'socket'
       ? clamp(Math.round(((Number(f?.w) || base) - base) / pitch) + 1, 1, 3)
       : 1;
@@ -70,6 +72,7 @@ export function serviceSpec(f) {
     finish,
     standard,
     gangs,
+    socketLayout,
     usb: f?.usb === true,
     switchKind: pick(f?.switchKind, serviceOptions.switchKind, 'oneWay'),
     outletKind: pick(f?.outletKind, serviceOptions.outletKind, 'combo'),
@@ -101,13 +104,30 @@ export function isWallMounted(f) {
   if (f.type === 'extractorfan') return serviceSpec(f).mount === 'wall';
   return f.type !== 'ceilinglight';
 }
-export function servicePlateSize(type, standard, gangs) {
-  if (type === 'socket' || type === 'switch') {
+function socketGrid(gangs, layout) {
+  const columns = layout === 'vertical' ? 1 : layout === 'grid' ? Math.min(gangs, 2) : gangs;
+  return { columns, rows: Math.ceil(gangs / columns) };
+}
+export function socketCells(spec, width, height) {
+  const { columns, rows } = socketGrid(spec.gangs, spec.socketLayout);
+  const xPitch = Math.min(width / columns, spec.standard === 'eu' ? 0.071 : Infinity);
+  const yPitch = Math.min(height / rows, { eu: 0.071, uk: 0.06, us: 0.114 }[spec.standard]);
+  return Array.from({ length: spec.gangs }, (_, index) => ({
+    x: ((index % columns) - (columns - 1) / 2) * xPitch,
+    y: ((rows - 1) / 2 - Math.floor(index / columns)) * yPitch,
+    width: xPitch,
+  }));
+}
+export function servicePlateSize(type, standard, gangs, layout = 'horizontal') {
+  if (type === 'socket') {
+    const { columns, rows } = socketGrid(gangs, layout);
+    if (standard === 'us') return { w: 70 + 46 * (columns - 1), h: 114 * rows };
+    if (standard === 'uk') return { w: 86 + 60 * (columns - 1), h: 86 + 60 * (rows - 1) };
+    return { w: 80 + 71 * (columns - 1), h: 80 + 71 * (rows - 1) };
+  }
+  if (type === 'switch') {
     if (standard === 'us') return { w: 70 + 46 * (gangs - 1), h: 114 };
-    if (type === 'switch') return standard === 'uk' ? { w: 86, h: 86 } : { w: 80, h: 80 };
-    return standard === 'uk'
-      ? { w: 86 + 60 * (gangs - 1), h: 86 }
-      : { w: 80 + 71 * (gangs - 1), h: 80 };
+    return standard === 'uk' ? { w: 86, h: 86 } : { w: 80, h: 80 };
   }
   return null;
 }
@@ -142,13 +162,18 @@ export function servicePropertyFields(f) {
       key: 'gangs',
       type: 'number',
       min: 1,
-      max: 3,
+      max: f.type === 'socket' ? 4 : 3,
       step: 1,
       value: spec.gangs,
       label: 'ui.property.gangs',
     });
   if (f.type === 'socket')
-    fields.push({ key: 'usb', type: 'boolean', value: spec.usb, label: 'ui.property.usb' });
+    fields.push(select('socketLayout', spec.socketLayout, serviceOptions.socketLayout), {
+      key: 'usb',
+      type: 'boolean',
+      value: spec.usb,
+      label: 'ui.property.usb',
+    });
   if (f.type === 'switch')
     fields.push(select('switchKind', spec.switchKind, serviceOptions.switchKind));
   if (f.type === 'dataoutlet')
@@ -193,12 +218,15 @@ export function applyServiceProperties(f, patch, { ceilingHeight = 2800 } = {}) 
   if (
     resized &&
     (f.type === 'socket' || f.type === 'switch') &&
-    (before.standard !== spec.standard || before.gangs !== spec.gangs)
+    (before.standard !== spec.standard ||
+      before.gangs !== spec.gangs ||
+      before.socketLayout !== spec.socketLayout)
   ) {
-    const size = servicePlateSize(f.type, spec.standard, spec.gangs);
+    if (f.type === 'socket' && !Number.isInteger(f.gangs)) f.gangs = spec.gangs;
+    const size = servicePlateSize(f.type, spec.standard, spec.gangs, spec.socketLayout);
     f.w = size.w;
     f.h = size.h;
-    if (!('elev' in patch)) f.elev = Math.max(0, Math.round(centre - size.h / 2));
+    if (!('elev' in patch)) f.elev = Math.max(0, Math.floor(centre - size.h / 2));
   }
   if (resized && f.type === 'ceilinglight' && before.lightKind !== spec.lightKind) {
     const size = lightSizes[spec.lightKind];
@@ -232,7 +260,7 @@ export function applyServiceProperties(f, patch, { ceilingHeight = 2800 } = {}) 
       else mountServicePoint(f, ceilingHeight);
   }
   if (Number.isFinite(mountingHeight) && isWallMounted(f))
-    f.elev = Math.max(0, Math.round(mountingHeight - (Number(f.h) || 0) / 2));
+    f.elev = Math.max(0, Math.floor(mountingHeight - (Number(f.h) || 0) / 2));
   if (wallBefore && !isWallMounted(f)) delete f.wallId;
   return f;
 }
@@ -247,6 +275,7 @@ const typeLabels = {
   drain: ['ui.catalog.services.drain', 'Drain point'],
 };
 const english = {
+  socketLayout: { vertical: 'vertical', grid: 'grid' },
   standard: { uk: 'UK BS 1363', us: 'US NEMA 5-15' },
   switchKind: { twoWay: 'two-way', dimmer: 'dimmer' },
   outletKind: { data: 'data (RJ45)', tv: 'TV (coax)' },
@@ -278,6 +307,8 @@ export function serviceGroup(f) {
     part(`${spec.gangs}-gang`, 'ui.service.gangs', `${spec.gangs}-gang`, { count: spec.gangs });
   if ((f.type === 'socket' || f.type === 'switch') && spec.standard !== 'eu')
     option('standard', spec.standard);
+  if (f.type === 'socket' && spec.gangs > 1 && spec.socketLayout !== 'horizontal')
+    option('socketLayout', spec.socketLayout);
   if (f.type === 'socket' && spec.usb) part('usb', 'ui.service.usb', 'with USB');
   if (f.type === 'switch' && spec.switchKind !== 'oneWay') option('switchKind', spec.switchKind);
   if (f.type === 'dataoutlet' && spec.outletKind !== 'combo') option('outletKind', spec.outletKind);

@@ -52,8 +52,10 @@ import { createEditorApi } from './editorApi.js';
 import { inferRoomUse, roomUses } from '../insights/roomUse.js';
 import { renovationScope } from '../estimates/renovationScope.js';
 import {
+  centreHeight,
   isServicePoint,
   isWallMounted,
+  serviceGroup,
   mountServicePoint,
 } from '../furniture/models/serviceTypes.js';
 import {
@@ -64,7 +66,9 @@ import {
   serviceSelection,
   serviceSchedule,
   servicePrintMarkup,
+  serviceStackMap,
 } from './serviceEditing.js';
+import { serviceStackBadge, serviceStackPrintLabel } from '../furniture/models/servicesSymbols.js';
 import { phaseChanges, phaseMarkup } from '../architecture/core/phases.js';
 import {
   bindSystemField,
@@ -108,6 +112,9 @@ import {
   btnClass,
   btnIconClass,
   btnNarrowClass,
+  checkInputClass,
+  checkMarkClass,
+  checkWrapperClass,
   formClass,
   statValueClass,
   statsClass,
@@ -2378,19 +2385,24 @@ function furnitureLabel(f) {
   return `<text class="furn-label" translate="no" transform="translate(${Math.round(fit.x)} ${Math.round(fit.y)}) rotate(${-f.rot})" font-size="${fit.size}" text-anchor="middle" dominant-baseline="central" fill="#4a443c" stroke="#fbf9f4" stroke-opacity=".85" stroke-width="${Math.round(fit.size * 0.24)}" stroke-linejoin="round" paint-order="stroke" pointer-events="none" ${zoomGate(fit.size)}>${esc(fit.text)}</text>`;
 }
 
+let serviceStacks = new Map();
 function renderFurn() {
   const g = $('#gFurn');
   g.setAttribute('display', ui.layers.furn ? 'inline' : 'none');
 
+  serviceStacks = serviceStackMap(state.furniture);
   const markup = state.furniture
     .map((f) => {
+      const stack = serviceStacks.get(f.id);
+      if (stack && stack[0] !== f) return '';
+      const badge = stack ? serviceStackBadge(f, stack.length, Math.min(140, 11 / view.s)) : '';
       const opening = f.type.startsWith('window') || f.type.startsWith('door');
       const label =
         !opening && !NOLABEL.includes(f.type) && !isServicePoint(f) ? furnitureLabel(f) : '';
       const hitArea = opening
         ? `<rect x="${-f.w / 2 - 80}" y="${-f.d / 2 - 80}" width="${f.w + 160}" height="${f.d + 160}" fill="transparent" pointer-events="all"/>`
         : '';
-      return `<g class="furn cursor-move" data-fid="${esc(f.id)}" data-type="${esc(f.type)}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">${sillBoardSVG(f)}${furnSVG(f.type, f.w, f.d, f.color, f)}${label}${hitArea}</g>`;
+      return `<g class="furn cursor-move" data-fid="${esc(f.id)}" data-type="${esc(f.type)}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">${sillBoardSVG(f)}${furnSVG(f.type, f.w, f.d, f.color, f)}${label}${hitArea}${badge}</g>`;
     })
     .join('');
   setSvgLayerMarkup('#gFurn', markup);
@@ -2403,7 +2415,10 @@ function renderSystemTags() {
   setSvgLayerMarkup(
     g,
     ui.layers.circuitLabels && ui.layers.furn && state?.systems?.length
-      ? state.furniture.map((f) => systemTagMarkup(state, f, { size })).join('')
+      ? state.furniture
+          .filter((f) => !serviceStacks.has(f.id))
+          .map((f) => systemTagMarkup(state, f, { size }))
+          .join('')
       : '',
   );
 }
@@ -3434,6 +3449,7 @@ function furnPanel(f) {
       ${extraFurnFields(f)}
     </div>
     <div class="[margin-top:8px] muted text-xs leading-relaxed text-mute" >${T('ui.prop.footprint')} ${areaUnit((f.w * f.d) / 1e6)}</div>
+    ${serviceStackFields(f)}
     ${variant?.product ? productNote(f, variant) : variant ? `<p class="mt-2 text-xs leading-relaxed text-mute">${T('ui.catalog.generic.dimensions')}</p>` : ''}
     ${variant?.sourceUrl ? `<a class="text-xs text-accent-700 underline" href="${esc(variant.sourceUrl)}" target="_blank" rel="noopener noreferrer">${T('ui.catalog.source')} · Poly Haven · CC0</a>` : ''}
     <div class="${actionsClass}">
@@ -3442,6 +3458,14 @@ function furnPanel(f) {
       <button class="${btnClass} danger" id="aDel">${T('ui.keyboard.delete.description')}</button><button class="${btnClass}" id="back">${T('ui.back')}</button>
     </div></section>
   <section class="[font-size:12px] muted text-xs leading-relaxed text-mute" >${T('ui.prop.furniture.hint')}</section>`;
+}
+function serviceStackFields(f) {
+  const stack = serviceStacks.get(f.id);
+  if (!stack) return '';
+  return `<div class="mt-3 grid gap-1 rounded-lg border border-line bg-sheet p-2 text-xs" data-service-stack-list>
+    <p class="px-1 text-mute">${esc(T('ui.property.mounting.height'))}</p>
+    ${stack.map((point) => `<button type="button" class="flex items-center justify-between gap-2 rounded-md p-1.5 text-start text-graphite hover:bg-paper aria-pressed:bg-paper aria-pressed:text-accent-700" data-service-stack-pick="${esc(point.id)}" aria-pressed="${point.id === f.id}"><span class="min-w-0 truncate">${esc(nm(point.name) || T(serviceGroup(point).labelKey))}</span><span class="shrink-0 font-mono">+${centreHeight(point)} mm</span></button>`).join('')}
+  </div>`;
 }
 function productNote(f, variant) {
   const { product } = variant,
@@ -3462,7 +3486,7 @@ function extraFurnFields(f) {
     .map((field) => {
       const label = esc(T(field.label));
       if (field.type === 'boolean')
-        return `<label class="col-span-full flex-row! items-center! gap-2! rounded-lg border border-line p-2 text-graphite! [&_input]:size-4! [&_input]:shrink-0! [&_input]:rounded! [&_input]:p-0!"><input type="checkbox" data-furniture-property="${field.key}" ${field.value ? 'checked' : ''}>${label}</label>`;
+        return `<label class="col-span-full cursor-pointer flex-row! items-center! gap-2! rounded-lg border border-line p-2 text-graphite!"><span class="${checkWrapperClass}"><input type="checkbox" class="${checkInputClass}" data-furniture-property="${field.key}" ${field.value ? 'checked' : ''}><span class="${checkMarkClass}" aria-hidden="true">${iconMarkup('check', 12)}</span></span>${label}</label>`;
       if (field.type === 'color')
         return `<label>${label}<input type="color" data-furniture-property="${field.key}" value="${esc(field.value)}"></label>`;
       if (field.type === 'select')
@@ -3473,6 +3497,9 @@ function extraFurnFields(f) {
     .concat(serviceWallFields(state, f, T), systemFieldMarkup(state, f, T));
 }
 function bindFurnPanel(f) {
+  document.querySelectorAll('[data-service-stack-pick]').forEach((button) => {
+    button.onclick = () => selectFurniture(button.dataset.serviceStackPick);
+  });
   const upd = (fn) =>
     mutate(() => {
       const g = getF(f.id);
@@ -4571,6 +4598,11 @@ const onEditorPointerDown = (e) => {
     return;
   } else if (ui.tool === 'select' && t.closest('[data-fid]')) {
     const f = getF(t.closest('[data-fid]').dataset.fid);
+    if (t.closest('[data-service-stack]')) {
+      selectFurniture(f.id);
+      setPanelOpen('right', true);
+      return;
+    }
     if (e.shiftKey) {
       selectFurniture(f.id, true);
       return;
@@ -4955,6 +4987,9 @@ function libraryFiltering() {
     libraryFilters.room
   );
 }
+function libraryAutoExpanding() {
+  return !!libraryQuery && !Object.values(libraryFilters).some(Boolean);
+}
 function recordLibraryRecent(item) {
   const id = item[5]?.id;
   if (!id) return;
@@ -5060,7 +5095,7 @@ function appendLibraryPage(ci) {
     group.sentinel.remove();
     group.sentinel = null;
   }
-  const end = libraryFiltering()
+  const end = libraryAutoExpanding()
     ? group.indices.length
     : Math.min(group.rendered + libraryPageSize, group.indices.length);
   const cards = document.createElement('template');
@@ -5103,13 +5138,15 @@ function renderLibraryGroup(ci, group) {
   group.indices = group.items.flatMap((item, index) => (matches.has(item) ? [index] : []));
   group.element.querySelector('.lib-accordion-count').textContent = group.indices.length;
   group.element.hidden = group.indices.length === 0;
-  if (libraryFiltering()) group.element.open = group.indices.length > 0;
-  else if (libraryPreviousGroups.has(ci)) group.element.open = libraryPreviousGroups.get(ci);
+  if (libraryAutoExpanding()) group.element.open = group.indices.length > 0;
+  else if (group.element.hidden) group.element.open = false;
+  else if (!libraryFiltering() && libraryPreviousGroups.has(ci))
+    group.element.open = libraryPreviousGroups.get(ci);
   if (group.element.open || group.element.hasAttribute('data-panel-active')) appendLibraryPage(ci);
 }
 function syncLibraryExclusivity() {
   const groups = [...$('#lib').querySelectorAll('.lib-accordion')];
-  if (libraryFiltering()) {
+  if (libraryAutoExpanding()) {
     for (const group of groups) group.removeAttribute('name');
     return;
   }
@@ -5117,7 +5154,7 @@ function syncLibraryExclusivity() {
   for (const group of groups) group.setAttribute('name', 'library');
 }
 function renderLibraryGroups() {
-  if (libraryFiltering())
+  if (libraryAutoExpanding())
     for (const group of $('#lib').querySelectorAll('.lib-accordion')) group.removeAttribute('name');
   for (const [ci, group] of libraryGroups) renderLibraryGroup(ci, group);
   if (!libraryFiltering()) libraryPreviousGroups.clear();
@@ -5137,12 +5174,16 @@ window.addEventListener('floorplan:library-search', (event) => {
       representation: detail.representation || undefined,
       room: detail.room || undefined,
     };
-  if (query === libraryQuery && JSON.stringify(filters) === JSON.stringify(libraryFilters)) {
+  const changedFilters = JSON.stringify(filters) !== JSON.stringify(libraryFilters),
+    hasFilters = Object.values(filters).some(Boolean);
+  if (query === libraryQuery && !changedFilters) {
     librarySearchResult();
     return;
   }
-  if (!libraryFiltering() && (query || Object.values(filters).some(Boolean)))
+  if (!libraryFiltering() && (query || hasFilters))
     for (const [ci, group] of libraryGroups) libraryPreviousGroups.set(ci, group.element.open);
+  if (hasFilters && changedFilters)
+    for (const group of libraryGroups.values()) group.element.open = false;
   libraryQuery = query;
   libraryFilters = filters;
   renderLibraryGroups();
@@ -5220,7 +5261,7 @@ function createLibraryGroup(element, items) {
 }
 
 function buildLib() {
-  const previouslyOpen = libraryFiltering()
+  const previouslyOpen = libraryAutoExpanding()
     ? [...libraryPreviousGroups].filter(([, open]) => open).map(([ci]) => ci)
     : [...$('#lib').querySelectorAll('.lib-accordion[open]')].map((el) => Number(el.dataset.group));
   libraryObserver?.disconnect();
@@ -5494,13 +5535,30 @@ function printServices() {
   if (!points.length) return null;
   const openings = state.furniture.filter((f) => /^(door|window)/.test(f.type));
   const holder = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+  const stacks = serviceStackMap(points);
+  const systems = new Map((state.systems || []).map((system) => [system.id, system.label]));
   holder.innerHTML = [
     ...openings.map(
       (f) =>
         `<g class="service-opening" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot || 0})">${furnSVG(f.type, f.w, f.d, f.color, f)}</g>`,
     ),
-    ...points.map((f) => servicePrintMarkup(f, furnSVG(f.type, f.w, f.d, f.color, f))),
-    ...points.map((f) => systemTagMarkup(state, f, { size: 78, gap: 150, color: '#111' })),
+    ...points.map((f) => {
+      const stack = stacks.get(f.id);
+      if (stack && stack[0] !== f) return '';
+      const symbol = servicePrintMarkup(f, furnSVG(f.type, f.w, f.d, f.color, f), !stack);
+      if (!stack) return symbol + systemTagMarkup(state, f, { size: 78, gap: 150, color: '#111' });
+      return (
+        symbol +
+        serviceStackPrintLabel(
+          f,
+          stack.map((point) =>
+            [T(serviceGroup(point).labelKey), '+' + centreHeight(point), systems.get(point.system)]
+              .filter(Boolean)
+              .join(' · '),
+          ),
+        )
+      );
+    }),
   ].join('');
   return {
     markup: holder.innerHTML,
@@ -6143,6 +6201,7 @@ registerEditorHost({
   withdrawProposal,
   focus: focusPlanPoint,
   getEstimate: (input) => editorApi.get_estimate(input),
+  checkReplacementFit: (input) => editorApi.check_replacement_fit(input),
   getProject: () => JSON.parse(JSON.stringify(state)),
   getRevision: () => projectStore.revision,
   isBusy: () => !!drag || !!libDrag || switching || !!sceneController?.editing(),

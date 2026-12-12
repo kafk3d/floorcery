@@ -126,6 +126,8 @@ test('fit limits allow rotation and combine with brand and article search, count
   await page
     .getByRole('searchbox', { name: 'Search furniture', exact: true })
     .fill(product.product.articleNumber.replaceAll('.', '-'));
+  await expect(page.locator('#lib > .lib-accordion[open]')).toHaveCount(0);
+  await page.locator('#lib > .lib-accordion:not([hidden]) > summary').click();
   await expect(page.locator('#lib .item:visible')).toHaveCount(1);
   await expect(page.locator('#lib .lib-accordion:not([hidden]) .lib-accordion-count')).toHaveText(
     '1',
@@ -143,7 +145,28 @@ test('fit limits allow rotation and combine with brand and article search, count
   await page.getByRole('spinbutton', { name: 'Max depth (mm)', exact: true }).clear();
   await choose(page.getByRole('combobox', { name: 'Brand / source', exact: true }), 'generic');
   await expect(page.locator('#lib .lib-accordion[data-brand]:not([hidden])')).toHaveCount(0);
+  await expect(page.locator('#lib > .lib-accordion[open]')).toHaveCount(0);
+  await page.locator('#lib > .lib-accordion:not([hidden]) > summary').first().click();
   await expect(page.locator('#lib .item:visible').first()).toBeVisible();
+});
+
+test('room and source filters keep categories manual and align the IKEA logo', async ({ page }) => {
+  await page.goto('/');
+  const opened = page.locator('#lib > .lib-accordion[open]');
+  const headers = page.locator('#lib > .lib-accordion:not([hidden]) > summary');
+  await headers.first().click();
+  await choose(page.getByRole('combobox', { name: 'Room', exact: true }), 'living');
+  await expect(opened).toHaveCount(0);
+  await headers.first().click();
+  await expect(opened).toHaveCount(1);
+  const source = page.getByRole('combobox', { name: 'Brand / source', exact: true });
+  await source.click();
+  const ikea = page.getByRole('option', { name: 'IKEA', exact: true });
+  await expect(ikea.locator('svg')).toHaveAttribute('preserveAspectRatio', 'xMinYMid meet');
+  await ikea.click();
+  await expect(opened).toHaveCount(0);
+  await headers.first().click();
+  await expect(opened).toHaveCount(1);
 });
 
 test('personal groups work in the collapsed flyout with star and clock icons', async ({ page }) => {

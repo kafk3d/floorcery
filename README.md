@@ -23,6 +23,7 @@ Draw a plan, furnish it in 3D, and turn it into a priced renovation scope that c
 **Review**
 
 - Suggestions that flag overlaps, blocked door swings, cramped beds, kitchen layout, windowless bathrooms and missing sockets, each with a one-click fix you can undo.
+- Replacement fit checks for two appliances against your measurements and their installation guides. Open the editor with `?fit=example` to try the dishwasher example, then save your own comparison to the Home record.
 
 **Renovate**
 
@@ -93,6 +94,7 @@ CI runs `npm run format:check`, `npm test`, `npm run build` and `npm run test:e2
 - [Product references](docs/PRODUCT_REFERENCES.md): manufacturer article data
 - [Roadmap](docs/ROADMAP.md): renovation milestones
 - [Self-hosting](docs/SELF_HOSTING.md)
+- [Security policy](SECURITY.md): report vulnerabilities privately
 
 ## Contributing
 

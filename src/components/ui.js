@@ -24,6 +24,11 @@ export const btnNarrowClass = `${btnClass} narrow-only hidden! max-[1100px]:inli
 export const floatingClass =
   'rounded-xl border border-line bg-paper/95 shadow-float backdrop-blur-md';
 export const dividerClass = 'mx-0.5 h-5 w-px shrink-0 bg-line';
+export const checkWrapperClass = 'relative inline-grid size-[18px] shrink-0 place-items-center';
+export const checkInputClass =
+  'peer absolute inset-0 z-10 m-0 h-full! w-full! cursor-pointer opacity-0 disabled:cursor-default';
+export const checkMarkClass =
+  'pointer-events-none grid size-full place-items-center rounded-[5px] border border-rule bg-paper text-white transition-colors peer-hover:border-accent-700 peer-checked:border-accent-700 peer-checked:bg-accent-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-600 peer-disabled:opacity-40 [&>svg]:opacity-0 peer-checked:[&>svg]:opacity-100';
 export const labelClass = 'font-mono text-[10.5px] tracking-wide text-faint uppercase';
 export const inputClass =
   'h-8 w-full rounded-lg border border-line bg-paper px-2.5 text-[13px] text-ink tabular-nums transition-colors outline-none placeholder:text-faint hover:border-rule focus:border-accent-600 focus:ring-2 focus:ring-accent-600/15 pointer-coarse:text-base';

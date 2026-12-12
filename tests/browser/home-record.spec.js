@@ -180,6 +180,15 @@ test('agents find and record home notes over MCP with honest provenance', async 
     const { sessions } = await call('list_sessions');
     const sessionId = sessions.at(-1).id;
     const project = await call('get_project', { sessionId });
+    const fit = await call('check_replacement_fit', {
+      sessionId,
+      opening: { width: 598 },
+      options: [{ width: 600 }, { width: 595 }],
+    });
+    expect(fit.revision).toBe(project.revision);
+    expect(fit.options.map((option) => option.status)).toEqual(['short', 'check']);
+    expect(fit.options[0].rows[0]).toMatchObject({ id: 'width', margin: -2 });
+    expect(fit.options[1].rows[1].missing).toEqual(['opening', 'requirement']);
     const kitchen = Object.entries(project.project.rooms).find(([, room]) =>
       /kitchen/i.test(room.name),
     )[0];

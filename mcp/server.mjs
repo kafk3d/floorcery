@@ -13,6 +13,10 @@ import { planToolSchemas } from '../src/services/planToolSchemas.js';
 import { quoteReadSchema } from '../src/catalog/contracts.js';
 import { findNotesSchema } from '../src/homeRecord/notes.js';
 import { compareBidsSchema } from '../src/estimates/bidComparison.js';
+import {
+  replacementFitDescription,
+  replacementFitSchema,
+} from '../src/homeRecord/replacementFit.js';
 import { configPath } from './bridge.mjs';
 
 async function bridgeRequest(path, body) {
@@ -123,7 +127,7 @@ register(
 register(
   'apply_batch',
   'Apply edit batch',
-  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected, and repeating a requestId returns the original result. Wall service points (sockets, switches, data outlets, wall lights, water points, wall drains) can be placed exactly with addFurniture wall: { id, from: "start" | "end", distance, height } where distance is mm from that inner corner to the point centre along the wall face and height is the centre above the finished floor; wall IDs are in project.architecture.wallSegments. Service options such as standard, gangs, usb, switchKind, lightKind, water and finish go in properties. Record service connections with addSystem { system: { kind, name, label, location }, connect: [object IDs] }, updateSystem, removeSystem and updateFurniture patch.system (see get_systems). addNote, updateNote and removeNote record facts about an object, room, wall or the whole home with a kind and an honest source. addBid, updateBid and removeBid record a contractor quote against the contractor package bill: contractor, receivedAt, currency, lines by Ref with a status (priced, allowance, included-elsewhere, excluded or question) and amountMinor for priced and allowance lines, lumpSums with the refs they cover, extras and the total as quoted.',
+  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected, and repeating a requestId returns the original result. Wall service points (sockets, switches, data outlets, wall lights, water points, wall drains) can be placed exactly with addFurniture wall: { id, from: "start" | "end", distance, room, height } where distance is mm from that inner corner to the point centre along the wall face and height is the centre above the finished floor; wall IDs are in project.architecture.wallSegments. Use the intended room ID when a wall has more than one face. Service options such as standard, gangs, socketLayout (horizontal, vertical, grid), usb, switchKind, lightKind, water and finish go in properties. Record service connections with addSystem { system: { kind, name, label, location }, connect: [object IDs] }, updateSystem, removeSystem and updateFurniture patch.system (see get_systems). addNote, updateNote and removeNote record facts about an object, room, wall or the whole home with a kind and an honest source. addBid, updateBid and removeBid record a contractor quote against the contractor package bill: contractor, receivedAt, currency, lines by Ref with a status (priced, allowance, included-elsewhere, excluded or question) and amountMinor for priced and allowance lines, lumpSums with the refs they cover, extras and the total as quoted.',
   batchSchema.shape,
   edit(true),
 );
@@ -214,7 +218,7 @@ register(
 register(
   'find_notes',
   'Find home notes',
-  'Search the home record: notes attached to furniture, electrical and plumbing points, rooms, walls or the whole home, such as model and serial numbers, manuals, warranties, paint and tile codes, measurements, issues, items to keep and maintenance (which part was fitted and when). Filter by words, kind, source, status, object, room or detached notes whose object was removed. Each result has the note with its source (measured, document, installer, occupant or inferred: report it so the user can judge trust), its object (type, name, room and position in mm) and attachment metadata (file name, type, size, no file contents). Example: query "ventilation filter" to answer which filter the ventilation unit takes. Record new facts with addNote in apply_batch. Changes nothing.',
+  'Search the home record: notes attached to furniture, electrical and plumbing points, rooms, walls or the whole home. For a question about the home today, pass mode "current" to omit proposed, outdated and detached notes. Omit mode to search all notes, including plans and history. Each result has the note with its source, its object and attachment metadata. Cite the source and date, state uncertainty for inferred notes, and surface conflicting records. Example: query "ventilation filter" with mode "current" to answer which filter the ventilation unit takes. Record new facts with addNote in apply_batch. Changes nothing.',
   findNotesSchema.shape,
   readOnly,
 );
@@ -223,6 +227,13 @@ register(
   'Compare contractor quotes',
   "Compare the quotes contractors returned for the contractor package (project.bids) against the current bill of quantities. Returns, per bill line grouped by trade, each contractor's amount and status (priced, allowance, included-elsewhere with the lump sum that covers it, excluded, question or missing), the lowest price, prices far from the others (high or low against the median of the other quotes), lines whose quantity changed since the quote and lines no longer in the plan. Per contractor it returns the total as quoted, the sum of its parts, the comparable total (quoted, minus lines no longer in the plan, plus the median of the other quotes for each gap when fillGaps is true; clearly an estimate), gaps, validity and currency. Quotes in another currency are not compared and nothing is converted. Also returns suggested questions per contractor with ready-to-send text. Present differences and gaps plainly and never declare a winner. Changes nothing.",
   compareBidsSchema.shape,
+  readOnly,
+);
+register(
+  'check_replacement_fit',
+  'Compare appliance replacement fit',
+  replacementFitDescription,
+  replacementFitSchema.shape,
   readOnly,
 );
 register(

@@ -9,7 +9,7 @@ export const archiveLimits = { bytes: 600 * 1024 * 1024, project: 6 * 1024 * 102
 const plainName = (value) =>
   String(value ?? '')
     .normalize('NFC')
-    .replace(/[\u0000-\u001f\u007f/\\:*?"<>|]+/g, '-')
+    .replace(/[\u0000-\u001f\u007f/\\:*?"<>|`]+/g, '-')
     .replace(/^[.\s-]+|[\s.]+$/g, '')
     .slice(-80);
 export function attachmentPath(meta) {
@@ -32,10 +32,10 @@ function size(bytes, locale) {
       return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / value)} ${unit}`;
   return `${bytes} B`;
 }
-const cell = (value) =>
+export const markdownText = (value) =>
   String(value ?? '')
-    .replace(/\|/g, '\\|')
-    .replace(/\s+/g, ' ');
+    .replace(/\s+/g, ' ')
+    .replace(/[\\`*_[\]<>|#]/g, '\\$&');
 export function noteGroups(project, { label = (value) => value } = {}) {
   const resolve = createTargetResolver(project, { label });
   const rooms = projectRooms(project).filter(
@@ -123,7 +123,7 @@ export function archiveReadme(
   const day = date.toISOString().slice(0, 10);
   const files = new Map((project.attachments || []).map((item) => [item.id, item]));
   const lines = [
-    `# ${t('ui.notes.archive.title', { name: title })}`,
+    `# ${t('ui.notes.archive.title', { name: markdownText(title) })}`,
     '',
     t('ui.notes.archive.intro', { date: day }),
     '',
@@ -144,7 +144,7 @@ export function archiveReadme(
     );
     for (const room of rooms)
       lines.push(
-        `| ${cell(label(project.rooms?.[room.id]?.name || room.name || room.id))} | ${number(polygonArea(room.poly))} m² |`,
+        `| ${markdownText(label(project.rooms?.[room.id]?.name || room.name || room.id))} | ${number(polygonArea(room.poly))} m² |`,
       );
     lines.push(
       '',
@@ -161,7 +161,7 @@ export function archiveReadme(
         ? t('ui.notes.detached.group')
         : group.kind === 'other'
           ? t('ui.notes.group.other')
-          : group.name;
+          : markdownText(group.name);
   const objectName = (object, group, note) =>
     !object.exists
       ? `${t(`ui.notes.target.${object.kind}`)} ${object.id}`
@@ -170,10 +170,10 @@ export function archiveReadme(
         : object.kind === 'room'
           ? group.kind === 'room' && group.id === object.id
             ? t('ui.notes.target.room')
-            : `${t('ui.notes.target.room')}: ${object.name || object.id}`
+            : `${t('ui.notes.target.room')}: ${markdownText(object.name || object.id)}`
           : object.kind === 'wall'
             ? t('ui.notes.target.wall')
-            : object.name || object.id;
+            : markdownText(object.name || object.id);
   for (const group of groups) {
     lines.push(`### ${heading(group)}`, '');
     for (const { note, object } of group.items) {
@@ -188,8 +188,8 @@ export function archiveReadme(
       const attached = (note.attachments || []).map((id) => {
         const meta = files.get(id);
         if (!meta || missing.has(id))
-          return `${meta?.name || id} (${t('ui.notes.archive.missing')})`;
-        return `[${meta.name.replace(/[[\]]/g, '')}](${encodeURI(attachmentPath(meta))})`;
+          return `${markdownText(meta?.name || id)} (${t('ui.notes.archive.missing')})`;
+        return `[${markdownText(meta.name)}](${encodeURI(attachmentPath(meta))})`;
       });
       if (attached.length) lines.push(`  ${t('ui.notes.files')}: ${attached.join(', ')}`);
     }
@@ -200,7 +200,7 @@ export function archiveReadme(
     for (const meta of files.values())
       lines.push(
         missing.has(meta.id)
-          ? `- ${meta.name} (${t('ui.notes.archive.missing')})`
+          ? `- ${markdownText(meta.name)} (${t('ui.notes.archive.missing')})`
           : `- \`${attachmentPath(meta)}\` · ${size(meta.size, locale)}`,
       );
   else lines.push(t('ui.notes.archive.no.files'));

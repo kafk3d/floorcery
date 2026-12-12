@@ -26,6 +26,7 @@ const methods = new Set([
   'find_notes',
   'compare_bids',
   'get_systems',
+  'check_replacement_fit',
   'undo_agent_batch',
   'capture_view',
   'set_view',
