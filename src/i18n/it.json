@@ -1662,5 +1662,20 @@
   "ui.notes.archive.about": "Informazioni su questo fascicolo",
   "ui.notes.archive.sources": "Ogni nota indica da dove provengono le informazioni: misurate sul posto, da un documento come pianta, manuale o fattura, dall’installatore, dall’occupante oppure dedotte. Considera le informazioni dedotte come non verificate.",
   "ui.notes.archive.contents": "project.floorcery.json è la pianta completa, notes.csv elenca tutte le note per i fogli di calcolo e la cartella attachments contiene foto e PDF.",
-  "ui.notes.search.clear": "Cancella ricerca"
+  "ui.notes.search.clear": "Cancella ricerca",
+  "ui.fit.title": "Verifica ingombri di sostituzione",
+  "ui.fit.intro": "Confronta due elettrodomestici. Inserisci in mm le tue misure e gli spazi minimi indicati nelle istruzioni di montaggio.",
+  "ui.fit.own": "Verifica il mio spazio",
+  "ui.fit.example": "Prova con una lavastoviglie",
+  "ui.fit.example.hint": "Misure di esempio. Inserisci 630 mm per lo spazio davanti per vedere la differenza tra i due modelli.",
+  "ui.fit.opening": "Disponibile",
+  "ui.fit.front": "Spazio davanti",
+  "ui.fit.option": "Modello {letter}",
+  "ui.fit.status.short": "Spazio insufficiente",
+  "ui.fit.status.check": "Misura o verifica",
+  "ui.fit.status.within": "Le misure inserite sono compatibili",
+  "ui.fit.services": "Allacciamenti registrati in questo locale",
+  "ui.fit.scope": "Controlla sul posto gli allacciamenti, il percorso di consegna e gli spazi liberi prima di ordinare.",
+  "ui.fit.download": "Scarica la verifica",
+  "ui.fit.saved": "Salvato come nota di progetto nel registro della casa."
 }

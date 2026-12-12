@@ -23,6 +23,7 @@ Draw a plan, furnish it in 3D, and turn it into a priced renovation scope that c
 **Review**
 
 - Suggestions that flag overlaps, blocked door swings, cramped beds, kitchen layout, windowless bathrooms and missing sockets, each with a one-click fix you can undo.
+- Replacement fit checks for two appliances against your measurements and their installation guides. Open the editor with `?fit=example` to try the dishwasher example, then save your own comparison to the Home record.
 
 **Renovate**
 

@@ -40,6 +40,8 @@ Use `undo_agent_batch` only for the latest unchanged agent batch. It refuses to 
 
 Floorcery keeps a record of the home next to the plan: notes on furniture, service points, rooms, walls or the whole home, such as model and serial numbers, manuals, warranties, paint and tile codes, measurements, issues, items to keep before demolition and maintenance. Use `find_notes` to answer questions about the home, for example `query: "ventilation filter"` for "which filter does the ventilation unit take?". Quote the note, its `source` and its date in the answer so the user can judge it, and say so when no note answers the question.
 
+Use `find_notes` with `mode: "current"` to look up installed facts. Use `check_replacement_fit` to compare measured opening and front clearance with the installation requirements for one or two appliances. Keep unknown measurements blank, report the signed margins and open questions, and treat recorded connections as context for the installer.
+
 | Tool or operation | Use                                                                           |
 | ----------------- | ----------------------------------------------------------------------------- |
 | `find_notes`      | Search notes by words, kind, source, status, object, room or detached state   |

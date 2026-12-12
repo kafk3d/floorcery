@@ -1662,5 +1662,20 @@
   "ui.notes.archive.about": "Tentang catatan ini",
   "ui.notes.archive.sources": "Setiap catatan menyebutkan asal informasinya: diukur di lokasi, dokumen seperti denah, buku panduan, atau faktur, teknisi pemasang, penghuni, atau perkiraan. Anggap informasi perkiraan belum terverifikasi.",
   "ui.notes.archive.contents": "project.floorcery.json adalah denah lengkap, notes.csv berisi semua catatan untuk spreadsheet, dan folder attachments berisi foto dan PDF.",
-  "ui.notes.search.clear": "Hapus pencarian"
+  "ui.notes.search.clear": "Hapus pencarian",
+  "ui.fit.title": "Cek ruang untuk pengganti",
+  "ui.fit.intro": "Bandingkan dua peralatan. Isikan ukuran ruang dan jarak minimum dari masing-masing panduan pemasangan dalam mm.",
+  "ui.fit.own": "Cek ruang saya",
+  "ui.fit.example": "Coba contoh mesin pencuci piring",
+  "ui.fit.example.hint": "Ukuran contoh. Masukkan 630 mm untuk ruang di depan agar perbedaan kedua model terlihat.",
+  "ui.fit.opening": "Tersedia",
+  "ui.fit.front": "Ruang di depan",
+  "ui.fit.option": "Pilihan {letter}",
+  "ui.fit.status.short": "Ruang kurang",
+  "ui.fit.status.check": "Ukur atau periksa",
+  "ui.fit.status.within": "Ukuran yang dimasukkan muat",
+  "ui.fit.services": "Sambungan yang tercatat di ruangan ini",
+  "ui.fit.scope": "Periksa sambungan, jalur pengiriman, dan ruang bebas di lokasi sebelum memesan.",
+  "ui.fit.download": "Unduh hasil pemeriksaan",
+  "ui.fit.saved": "Disimpan sebagai catatan rencana di catatan rumah."
 }

@@ -445,6 +445,12 @@ export const findNotesSchema = z
     roomId: objectId
       .optional()
       .describe('Only notes on this room or on objects and walls inside or along it.'),
+    mode: z
+      .enum(['all', 'current'])
+      .optional()
+      .describe(
+        'Use current for facts about the home today. It omits proposed, outdated and detached notes.',
+      ),
     detached: z
       .boolean()
       .optional()
@@ -474,6 +480,11 @@ export function findNotes(project, input = {}, { label = (value) => value } = {}
     })
     .filter(({ note, object }) => {
       if (kinds && !kinds.includes(note.kind)) return false;
+      if (
+        query.mode === 'current' &&
+        (!object.exists || note.status === 'proposed' || note.status === 'outdated')
+      )
+        return false;
       if (query.source && note.source !== query.source) return false;
       if (query.status && (note.status || 'recorded') !== query.status) return false;
       if (query.targetKind && note.target.kind !== query.targetKind) return false;
@@ -528,9 +539,13 @@ export function findNotes(project, input = {}, { label = (value) => value } = {}
       }))
       .filter((entry) => entry.score > 0);
   }
+  const evidenceOrder = ({ note }) =>
+    Number(note.source !== 'inferred') * 2 + Number(note.status === 'installed');
   scored.sort(
     (a, b) =>
-      b.score - a.score || String(b.row.note.updatedAt).localeCompare(String(a.row.note.updatedAt)),
+      b.score - a.score ||
+      (query.mode === 'current' ? evidenceOrder(b.row) - evidenceOrder(a.row) : 0) ||
+      String(b.row.note.updatedAt).localeCompare(String(a.row.note.updatedAt)),
   );
   return {
     total: scored.length,

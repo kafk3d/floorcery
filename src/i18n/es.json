@@ -1662,5 +1662,20 @@
   "ui.notes.archive.about": "Sobre este historial",
   "ui.notes.archive.sources": "Cada nota indica de dónde salen sus datos: medidos in situ, de un documento como un plano, un manual o una factura, del instalador, del ocupante o deducidos. Trate los datos deducidos como no verificados.",
   "ui.notes.archive.contents": "project.floorcery.json es el plano completo, notes.csv recoge todas las notas para hojas de cálculo y la carpeta attachments contiene las fotos y los PDF.",
-  "ui.notes.search.clear": "Borrar búsqueda"
+  "ui.notes.search.clear": "Borrar búsqueda",
+  "ui.fit.title": "Comprobar el hueco de sustitución",
+  "ui.fit.intro": "Compara dos electrodomésticos. Introduce en mm tus medidas y los espacios mínimos de cada manual de instalación.",
+  "ui.fit.own": "Comprobar mi espacio",
+  "ui.fit.example": "Probar un ejemplo con lavavajillas",
+  "ui.fit.example.hint": "Medidas de ejemplo. Introduce 630 mm de espacio frontal para ver la diferencia entre los dos modelos.",
+  "ui.fit.opening": "Disponible",
+  "ui.fit.front": "Espacio frontal",
+  "ui.fit.option": "Modelo {letter}",
+  "ui.fit.status.short": "Espacio insuficiente",
+  "ui.fit.status.check": "Medir o comprobar",
+  "ui.fit.status.within": "Las medidas indicadas encajan",
+  "ui.fit.services": "Conexiones registradas en esta habitación",
+  "ui.fit.scope": "Comprueba en el lugar las conexiones, el acceso de entrega y las holguras antes de pedir el aparato.",
+  "ui.fit.download": "Descargar la comprobación",
+  "ui.fit.saved": "Guardado como nota de planificación en el registro del hogar."
 }

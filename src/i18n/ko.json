@@ -1662,5 +1662,20 @@
   "ui.notes.archive.about": "이 기록에 대해",
   "ui.notes.archive.sources": "각 메모에는 정보의 출처가 적혀 있습니다. 현장 실측, 도면·설명서·청구서 같은 문서, 시공자, 거주자 또는 추정입니다. 추정 정보는 확인되지 않은 것으로 보세요.",
   "ui.notes.archive.contents": "project.floorcery.json은 전체 평면도, notes.csv는 스프레드시트용 전체 메모 목록이며, attachments 폴더에는 사진과 PDF가 들어 있습니다.",
-  "ui.notes.search.clear": "검색어 지우기"
+  "ui.notes.search.clear": "검색어 지우기",
+  "ui.fit.title": "교체 기기 치수 확인",
+  "ui.fit.intro": "기기 두 대를 비교합니다. 실측값과 각 설치 설명서의 최소 여유 공간을 mm로 입력하세요.",
+  "ui.fit.own": "내 공간 확인",
+  "ui.fit.example": "식기세척기 예시 보기",
+  "ui.fit.example.hint": "예시 치수입니다. 앞쪽 공간에 630 mm를 입력해 두 모델의 차이를 확인하세요.",
+  "ui.fit.opening": "가용 치수",
+  "ui.fit.front": "앞쪽 공간",
+  "ui.fit.option": "후보 {letter}",
+  "ui.fit.status.short": "공간 부족",
+  "ui.fit.status.check": "측정 또는 확인",
+  "ui.fit.status.within": "입력 치수에 맞음",
+  "ui.fit.services": "이 방에 기록된 연결 설비",
+  "ui.fit.scope": "주문 전에 현장에서 연결 설비, 반입 경로, 여유 공간을 확인하세요.",
+  "ui.fit.download": "확인 결과 다운로드",
+  "ui.fit.saved": "주택 기록에 계획 메모로 저장했습니다."
 }

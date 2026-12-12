@@ -1662,5 +1662,20 @@
   "ui.notes.archive.about": "About this record",
   "ui.notes.archive.sources": "Each note says where its facts come from: measured on site, a document such as a plan, manual or invoice, the installer, the occupant, or inferred. Treat inferred facts as unverified.",
   "ui.notes.archive.contents": "project.floorcery.json is the complete plan, notes.csv lists every note for spreadsheets, and the attachments folder holds the photos and PDFs.",
-  "ui.notes.search.clear": "Clear search"
+  "ui.notes.search.clear": "Clear search",
+  "ui.fit.title": "Replacement fit",
+  "ui.fit.intro": "Compare two appliances. Enter your measurements and the minimum clearances from each installation guide, in mm.",
+  "ui.fit.own": "Check my space",
+  "ui.fit.example": "Try a dishwasher example",
+  "ui.fit.example.hint": "Example dimensions. Enter 630 mm for the space in front to see the difference between the two models.",
+  "ui.fit.opening": "Available",
+  "ui.fit.front": "Space in front",
+  "ui.fit.option": "Option {letter}",
+  "ui.fit.status.short": "Too little space",
+  "ui.fit.status.check": "Measure or check",
+  "ui.fit.status.within": "Entered dimensions fit",
+  "ui.fit.services": "Recorded services in this room",
+  "ui.fit.scope": "Check hookups, delivery access and clearances on site before ordering.",
+  "ui.fit.download": "Download fit check",
+  "ui.fit.saved": "Saved as a planned note in Home record."
 }

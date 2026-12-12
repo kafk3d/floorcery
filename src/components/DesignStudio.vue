@@ -232,6 +232,12 @@
         <template v-if="tab === 'Systems'">
           <SystemsPanel :focus-id="systemFocus" />
         </template>
+        <ReplacementFitPanel
+          v-if="tab === 'Replacement fit'"
+          v-model="fitDraft"
+          @download="file('floorcery-fit-check.txt', $event, 'text/plain;charset=utf-8')"
+          @show-service="showFitService"
+        />
         <template v-if="tab === 'Estimate / Export'">
           <EstimatePanel />
           <section
@@ -287,6 +293,8 @@ import EstimatePanel from './EstimatePanel.vue';
 import PhasePanel from './PhasePanel.vue';
 import WorkPlanPanel from './WorkPlanPanel.vue';
 import SystemsPanel from './SystemsPanel.vue';
+import ReplacementFitPanel from './ReplacementFitPanel.vue';
+import { newFitDraft } from '../homeRecord/replacementFit.js';
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { authorizeExport } from '../services/exportAccess.js';
 import {
@@ -307,6 +315,7 @@ const tabs = [
   { id: 'Estimate / Export', icon: 'package', label: 'ui.studio.export' },
   { id: 'Work plan', icon: 'list', label: 'ui.studio.workplan' },
   { id: 'Systems', icon: 'cable', label: 'ui.studio.systems' },
+  { id: 'Replacement fit', icon: 'ruler', label: 'ui.fit.title' },
 ];
 const choices = (...items) => items.map(([value, key]) => ({ value, label: t(key) }));
 function tabKeydown(event) {
@@ -341,6 +350,7 @@ const expanded = ref(false),
   message = ref(''),
   revision = ref(0),
   systemFocus = ref(null),
+  fitDraft = ref(newFitDraft()),
   versions = ref([]);
 const tr = (text, params) => t(text, params);
 const manager = createDesignVersions();
@@ -355,7 +365,8 @@ const comparison = computed(() => {
   return old ? compareDesigns(old, current()) : null;
 });
 const currency = (v) => formatCurrency(v, localeState.locale, estimate.value.currency);
-const update = () => {
+const update = (event) => {
+  if (event?.detail?.type === 'open' && !fitDraft.value.example) fitDraft.value = newFitDraft();
   revision.value++;
   versions.value = manager.list();
   wallColor.value = editor?.state.finishes?.wallColor || defaultFinishes.wallColor;
@@ -370,6 +381,13 @@ onMounted(async () => {
   window.addEventListener('floorplan:systems', showSystems);
 });
 watch(expanded, (open) => open && claimSurface('studio'));
+onMounted(() => {
+  if (new URLSearchParams(location.search).get('fit') === 'example') {
+    fitDraft.value = newFitDraft(true);
+    tab.value = 'Replacement fit';
+    expanded.value = true;
+  }
+});
 watch(
   () => sidebarState.surface,
   (surface) => {
@@ -386,6 +404,12 @@ function showSystems(event) {
   tab.value = 'Systems';
   systemFocus.value = null;
   nextTick(() => (systemFocus.value = event.detail?.id || null));
+}
+async function showFitService(furnitureIds) {
+  expanded.value = false;
+  await nextTick();
+  const host = await getEditorHost();
+  await host.focus({ furnitureIds, select: false, rings: true, duration: 4000 });
 }
 async function showPackage() {
   expanded.value = true;

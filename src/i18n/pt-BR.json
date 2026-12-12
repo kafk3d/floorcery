@@ -1662,5 +1662,20 @@
   "ui.notes.archive.about": "Sobre este registro",
   "ui.notes.archive.sources": "Cada nota informa de onde vêm os dados: medidos no local, de um documento como planta, manual ou nota fiscal, do instalador, do morador ou deduzidos. Considere os dados deduzidos como não verificados.",
   "ui.notes.archive.contents": "project.floorcery.json é a planta completa, notes.csv lista todas as notas para planilhas e a pasta attachments guarda as fotos e os PDFs.",
-  "ui.notes.search.clear": "Limpar pesquisa"
+  "ui.notes.search.clear": "Limpar pesquisa",
+  "ui.fit.title": "Verificar espaço para substituição",
+  "ui.fit.intro": "Compare dois eletrodomésticos. Insira suas medidas e as folgas mínimas de cada manual de instalação em mm.",
+  "ui.fit.own": "Verificar meu espaço",
+  "ui.fit.example": "Testar exemplo com lava-louças",
+  "ui.fit.example.hint": "Medidas de exemplo. Digite 630 mm para o espaço à frente e veja a diferença entre os dois modelos.",
+  "ui.fit.opening": "Disponível",
+  "ui.fit.front": "Espaço à frente",
+  "ui.fit.option": "Opção {letter}",
+  "ui.fit.status.short": "Espaço insuficiente",
+  "ui.fit.status.check": "Medir ou verificar",
+  "ui.fit.status.within": "As medidas inseridas cabem",
+  "ui.fit.services": "Conexões registradas neste cômodo",
+  "ui.fit.scope": "Verifique no local as conexões, a rota de entrega e as folgas antes de fazer o pedido.",
+  "ui.fit.download": "Baixar verificação",
+  "ui.fit.saved": "Salvo como nota de planejamento no registro da casa."
 }

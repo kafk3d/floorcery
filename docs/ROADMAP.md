@@ -55,6 +55,16 @@ Notes and files attached to things in the plan, so Floorcery stays useful after 
 
 Still open: syncing files across devices (hosted), reminders for maintenance dates, and notes on legacy doors and windows drawn with the old door tools.
 
+## 9. Replacement fit
+
+Studio → **Replacement fit** compares measured width, height, depth and front clearance with the requirements in two installation guides. It calculates margins and flags missing inputs. Select a room to see its recorded power, water and drainage points, download the comparison, or save it as a planned note in the home record. Open the editor with `?fit=example` for the editable dishwasher example. The example uses fictional dimensions. Use an installer's site measurements and the actual installation guide when assessing equipment and delivery.
+
+## Next experiments
+
+1. **Find the evidence behind the answer.** Attach a manual to a fitted appliance, confirm its model, and save a relevant excerpt with the page number. Let local MCP and the hosted assistant cite that excerpt by note ID and open its source in the editor. Keep the excerpt in the portable home record and preserve uncertainty when sources disagree.
+2. **Finish a replacement job on the plan.** Reopen a proposed fit check, show what the installer still needs to verify, then record the model and connections actually installed. Test the handoff on five real replacements. Track whether the comparison changes a decision and whether anyone returns to record the installation.
+3. **Record evidence for each connection.** Start with a ventilation unit that has both a circuit and an air connection. Store the source and date for each relationship and preserve single-connection projects on import. Return the same connection details to the editor and MCP.
+
 ## Out of scope here
 
 Phone LiDAR capture needs native apps. Live retailer prices need a supplier feed and rights review; the offer contract in [the catalog guide](CATALOG.md) is ready for it. Hosted language models that watch projects and draft proposals belong in the private platform and use the `getEditorHost` contract.

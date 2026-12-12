@@ -1662,5 +1662,20 @@
   "ui.notes.archive.about": "关于本档案",
   "ui.notes.archive.sources": "每条备注都注明了信息来源：现场实测、平面图、说明书或发票等文件资料、安装人员、住户或推断。推断的信息应视为未经核实。",
   "ui.notes.archive.contents": "project.floorcery.json 是完整的平面图，notes.csv 以表格形式列出所有备注，attachments 文件夹保存照片和 PDF。",
-  "ui.notes.search.clear": "清除搜索"
+  "ui.notes.search.clear": "清除搜索",
+  "ui.fit.title": "更换设备尺寸检查",
+  "ui.fit.intro": "比较两台设备。以毫米为单位输入实测尺寸和各安装说明要求的最小间隙。",
+  "ui.fit.own": "检查我家的空间",
+  "ui.fit.example": "试用洗碗机示例",
+  "ui.fit.example.hint": "这些是示例尺寸。将前方空间填为 630 mm，即可看到两款设备的差别。",
+  "ui.fit.opening": "可用尺寸",
+  "ui.fit.front": "前方空间",
+  "ui.fit.option": "选项 {letter}",
+  "ui.fit.status.short": "空间不足",
+  "ui.fit.status.check": "测量或核实",
+  "ui.fit.status.within": "输入的尺寸符合要求",
+  "ui.fit.services": "此房间已记录的连接",
+  "ui.fit.scope": "订购前请在现场核对接口、送货通道和间隙。",
+  "ui.fit.download": "下载检查结果",
+  "ui.fit.saved": "已作为计划备注保存到住宅记录。"
 }

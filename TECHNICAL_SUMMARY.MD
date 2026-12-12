@@ -134,7 +134,8 @@
 - propose_batch(apply_batch args + rationale<=600): queues, never commits; statuses pending|approved|rejected|stale
 - get_work_plan: readOnly; packages, totalDays, finishDate, rooms out of use
 - get_systems: readOnly; {revision, systems[{...system, pointCount, points[{id,type,name,room{id,name},wall{id,side,fromStart,fromEnd},height,kinds}]}], unconnected{kind: points[]}, unconnectedCount, connections}
-- find_notes(query?, kind?, source?, status?, targetKind?, targetId?, roomId?, detached?, limit<=100): readOnly; {revision, total, notes[{note, object{kind,id,exists,type,name,room,position,...}, attachments[meta]}]}
+- check_replacement_fit: readOnly; {opening, options[1–2], roomId?} with dimensions in mm; compares four available and required dimensions, reports margins and missing inputs, and returns recorded power, water and drainage points for the room
+- find_notes(query?, kind?, source?, status?, targetKind?, targetId?, roomId?, detached?, mode? all|current, limit<=100): readOnly; {revision, total, notes[{note, object{kind,id,exists,type,name,room,position,...}, attachments[meta]}]}; current omits proposed, outdated and detached notes
 - prompt: review_my_plan(focus?)
 - undo_agent_batch(expectedRevision): only if no later edit (works for approved proposals)
 - set_view(mode 2d|3d): display only

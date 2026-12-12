@@ -1662,5 +1662,20 @@
   "ui.notes.archive.about": "Về hồ sơ này",
   "ui.notes.archive.sources": "Mỗi ghi chú cho biết thông tin đến từ đâu: đo tại chỗ, tài liệu như bản vẽ, sách hướng dẫn hay hóa đơn, thợ lắp đặt, người ở hoặc suy đoán. Hãy coi thông tin suy đoán là chưa được kiểm chứng.",
   "ui.notes.archive.contents": "project.floorcery.json là bản vẽ đầy đủ, notes.csv liệt kê mọi ghi chú cho bảng tính, còn thư mục attachments chứa ảnh và PDF.",
-  "ui.notes.search.clear": "Xóa tìm kiếm"
+  "ui.notes.search.clear": "Xóa tìm kiếm",
+  "ui.fit.title": "Kiểm tra chỗ lắp thiết bị thay thế",
+  "ui.fit.intro": "So sánh hai thiết bị. Nhập số đo thực tế và khoảng trống tối thiểu trong hướng dẫn lắp đặt của mỗi thiết bị, tính bằng mm.",
+  "ui.fit.own": "Kiểm tra chỗ nhà tôi",
+  "ui.fit.example": "Thử ví dụ máy rửa bát",
+  "ui.fit.example.hint": "Số đo minh họa. Nhập 630 mm cho khoảng trống phía trước để thấy sự khác biệt giữa hai mẫu.",
+  "ui.fit.opening": "Sẵn có",
+  "ui.fit.front": "Khoảng trống phía trước",
+  "ui.fit.option": "Phương án {letter}",
+  "ui.fit.status.short": "Thiếu chỗ",
+  "ui.fit.status.check": "Đo hoặc kiểm tra",
+  "ui.fit.status.within": "Kích thước đã nhập phù hợp",
+  "ui.fit.services": "Kết nối đã ghi nhận trong phòng này",
+  "ui.fit.scope": "Kiểm tra tại chỗ các điểm kết nối, lối vận chuyển và khoảng trống trước khi đặt mua.",
+  "ui.fit.download": "Tải kết quả kiểm tra",
+  "ui.fit.saved": "Đã lưu dưới dạng ghi chú dự kiến trong hồ sơ nhà."
 }

@@ -1662,5 +1662,20 @@
   "ui.notes.archive.about": "Über diese Akte",
   "ui.notes.archive.sources": "Jede Notiz gibt an, woher ihre Angaben stammen: vor Ort gemessen, aus einem Dokument wie Plan, Anleitung oder Rechnung, vom Installateur, vom Bewohner oder abgeleitet. Abgeleitete Angaben gelten als ungeprüft.",
   "ui.notes.archive.contents": "project.floorcery.json ist der vollständige Plan, notes.csv listet alle Notizen für Tabellenkalkulationen, und der Ordner attachments enthält die Fotos und PDFs.",
-  "ui.notes.search.clear": "Suche löschen"
+  "ui.notes.search.clear": "Suche löschen",
+  "ui.fit.title": "Einbaumaße vergleichen",
+  "ui.fit.intro": "Vergleiche zwei Geräte. Gib deine Maße und die Mindestabstände aus den Montageanleitungen in mm ein.",
+  "ui.fit.own": "Meinen Platz prüfen",
+  "ui.fit.example": "Beispiel mit Geschirrspüler testen",
+  "ui.fit.example.hint": "Beispielmaße. Gib vorne 630 mm ein, um den Unterschied zwischen den zwei Geräten zu sehen.",
+  "ui.fit.opening": "Verfügbar",
+  "ui.fit.front": "Platz davor",
+  "ui.fit.option": "Variante {letter}",
+  "ui.fit.status.short": "Zu wenig Platz",
+  "ui.fit.status.check": "Messen oder prüfen",
+  "ui.fit.status.within": "Eingegebene Maße passen",
+  "ui.fit.services": "Erfasste Anschlüsse in diesem Raum",
+  "ui.fit.scope": "Prüfe Anschlüsse, Lieferweg und Abstände vor der Bestellung vor Ort.",
+  "ui.fit.download": "Maßvergleich herunterladen",
+  "ui.fit.saved": "Als geplanter Eintrag im Hausbuch gespeichert."
 }

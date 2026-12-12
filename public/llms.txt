@@ -1,6 +1,6 @@
 # Floorcery
 
-> Open-source 2D and 3D interior editor. Projects live in the visitor's browser. The hosted app is available at https://app.floorcery.app.
+> Floorcery is an open-source 2D and 3D floor planner for design, renovation and home maintenance. Compare appliance installation dimensions, document service connections, and keep notes and files with the plan. Connect an AI assistant through MCP to read the plan, run checks, or propose edits.
 
 ## Guides
 
@@ -15,4 +15,4 @@
 
 ## Connection model
 
-The public website does not expose a remote MCP endpoint or server-side project storage. The Floorcery MCP server runs locally and controls only browser tabs that explicitly enable agent access in the local development app. Never send local bridge credentials to the public website or assume a cloud agent can access a visitor's browser storage.
+The open-source editor stores projects in the browser. Local MCP can use only browser tabs that explicitly enable agent access. The hosted app also offers a built-in assistant and remote MCP for cloud projects you approve. Setup and access options are in the agent guide.

@@ -1662,5 +1662,20 @@
   "ui.notes.archive.about": "この記録について",
   "ui.notes.archive.sources": "各メモには情報源を記しています。現地での実測、図面・取扱説明書・請求書などの書類、施工者、居住者、または推定です。推定の情報は未確認として扱ってください。",
   "ui.notes.archive.contents": "project.floorcery.json は間取り図の全データ、notes.csv は表計算ソフト用の全メモ一覧、attachments フォルダーには写真と PDF が入っています。",
-  "ui.notes.search.clear": "検索をクリア"
+  "ui.notes.search.clear": "検索をクリア",
+  "ui.fit.title": "交換時の寸法確認",
+  "ui.fit.intro": "機器を2台比較します。実測寸法と各設置説明書の必要な空き寸法をmmで入力してください。",
+  "ui.fit.own": "自宅の寸法で確認",
+  "ui.fit.example": "食器洗い機の例を試す",
+  "ui.fit.example.hint": "サンプル寸法です。前方の空きに630 mmと入力すると、2機種の違いを確認できます。",
+  "ui.fit.opening": "実測値",
+  "ui.fit.front": "前方の空き",
+  "ui.fit.option": "候補 {letter}",
+  "ui.fit.status.short": "スペース不足",
+  "ui.fit.status.check": "測定または確認",
+  "ui.fit.status.within": "入力寸法では設置可能",
+  "ui.fit.services": "この部屋に記録された接続",
+  "ui.fit.scope": "注文前に接続、搬入経路、必要な空きを現地で確認してください。",
+  "ui.fit.download": "確認結果をダウンロード",
+  "ui.fit.saved": "住まいの記録に計画メモとして保存しました。"
 }

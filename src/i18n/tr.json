@@ -1662,5 +1662,20 @@
   "ui.notes.archive.about": "Bu kayıt hakkında",
   "ui.notes.archive.sources": "Her not, bilgilerin nereden geldiğini belirtir: yerinde ölçüm, plan, kılavuz veya fatura gibi bir belge, montajcı, ev sakini ya da çıkarım. Çıkarım olan bilgileri doğrulanmamış kabul edin.",
   "ui.notes.archive.contents": "project.floorcery.json planın tamamıdır, notes.csv tüm notları elektronik tablolar için listeler ve attachments klasörü fotoğrafları ve PDF’leri içerir.",
-  "ui.notes.search.clear": "Aramayı temizle"
+  "ui.notes.search.clear": "Aramayı temizle",
+  "ui.fit.title": "Değişim için ölçü kontrolü",
+  "ui.fit.intro": "İki cihazı karşılaştırın. Ölçülerinizi ve her kurulum kılavuzundaki asgari boşlukları mm olarak girin.",
+  "ui.fit.own": "Kendi alanımı kontrol et",
+  "ui.fit.example": "Bulaşık makinesi örneğini dene",
+  "ui.fit.example.hint": "Örnek ölçüler. İki model arasındaki farkı görmek için ön boşluğa 630 mm girin.",
+  "ui.fit.opening": "Mevcut",
+  "ui.fit.front": "Ön boşluk",
+  "ui.fit.option": "Seçenek {letter}",
+  "ui.fit.status.short": "Alan yetersiz",
+  "ui.fit.status.check": "Ölç veya kontrol et",
+  "ui.fit.status.within": "Girilen ölçüler uyumlu",
+  "ui.fit.services": "Bu odada kayıtlı bağlantılar",
+  "ui.fit.scope": "Siparişten önce bağlantıları, teslimat yolunu ve boşlukları yerinde kontrol edin.",
+  "ui.fit.download": "Kontrol sonucunu indir",
+  "ui.fit.saved": "Ev kaydına planlanan iş notu olarak kaydedildi."
 }

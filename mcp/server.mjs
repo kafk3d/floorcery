@@ -12,6 +12,10 @@ import { catalogSearchSchema } from '../src/services/catalogIndex.js';
 import { planToolSchemas } from '../src/services/planToolSchemas.js';
 import { quoteReadSchema } from '../src/catalog/contracts.js';
 import { findNotesSchema } from '../src/homeRecord/notes.js';
+import {
+  replacementFitDescription,
+  replacementFitSchema,
+} from '../src/homeRecord/replacementFit.js';
 import { configPath } from './bridge.mjs';
 
 async function bridgeRequest(path, body) {
@@ -213,8 +217,15 @@ register(
 register(
   'find_notes',
   'Find home notes',
-  'Search the home record: notes attached to furniture, electrical and plumbing points, rooms, walls or the whole home, such as model and serial numbers, manuals, warranties, paint and tile codes, measurements, issues, items to keep and maintenance (which part was fitted and when). Filter by words, kind, source, status, object, room or detached notes whose object was removed. Each result has the note with its source (measured, document, installer, occupant or inferred: report it so the user can judge trust), its object (type, name, room and position in mm) and attachment metadata (file name, type, size, no file contents). Example: query "ventilation filter" to answer which filter the ventilation unit takes. Record new facts with addNote in apply_batch. Changes nothing.',
+  'Search the home record: notes attached to furniture, electrical and plumbing points, rooms, walls or the whole home. For a question about the home today, pass mode "current" to omit proposed, outdated and detached notes. Omit mode to search all notes, including plans and history. Each result has the note with its source, its object and attachment metadata. Cite the source and date, state uncertainty for inferred notes, and surface conflicting records. Example: query "ventilation filter" with mode "current" to answer which filter the ventilation unit takes. Record new facts with addNote in apply_batch. Changes nothing.',
   findNotesSchema.shape,
+  readOnly,
+);
+register(
+  'check_replacement_fit',
+  'Compare appliance replacement fit',
+  replacementFitDescription,
+  replacementFitSchema.shape,
   readOnly,
 );
 register(

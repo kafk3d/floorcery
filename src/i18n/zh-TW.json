@@ -1662,5 +1662,20 @@
   "ui.notes.archive.about": "關於本檔案",
   "ui.notes.archive.sources": "每則備註都註明資訊來源：現場丈量、平面圖、說明書或發票等文件資料、安裝人員、住戶或推斷。推斷的資訊應視為尚未查證。",
   "ui.notes.archive.contents": "project.floorcery.json 是完整的平面圖，notes.csv 以表格形式列出所有備註，attachments 資料夾保存照片和 PDF。",
-  "ui.notes.search.clear": "清除搜尋"
+  "ui.notes.search.clear": "清除搜尋",
+  "ui.fit.title": "更換設備尺寸檢查",
+  "ui.fit.intro": "比較兩台設備。以毫米輸入實測尺寸和各安裝說明要求的最小間距。",
+  "ui.fit.own": "檢查我的空間",
+  "ui.fit.example": "試用洗碗機範例",
+  "ui.fit.example.hint": "這些是範例尺寸。將前方空間填為 630 mm，即可看到兩款設備的差異。",
+  "ui.fit.opening": "可用尺寸",
+  "ui.fit.front": "前方空間",
+  "ui.fit.option": "選項 {letter}",
+  "ui.fit.status.short": "空間不足",
+  "ui.fit.status.check": "測量或核對",
+  "ui.fit.status.within": "輸入的尺寸符合要求",
+  "ui.fit.services": "這個房間已記錄的接點",
+  "ui.fit.scope": "訂購前請在現場確認接點、搬運路線和間距。",
+  "ui.fit.download": "下載檢查結果",
+  "ui.fit.saved": "已儲存為住家紀錄中的計畫備註。"
 }

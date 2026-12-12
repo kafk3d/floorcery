@@ -4955,6 +4955,9 @@ function libraryFiltering() {
     libraryFilters.room
   );
 }
+function libraryAutoExpanding() {
+  return !!libraryQuery && !Object.values(libraryFilters).some(Boolean);
+}
 function recordLibraryRecent(item) {
   const id = item[5]?.id;
   if (!id) return;
@@ -5060,7 +5063,7 @@ function appendLibraryPage(ci) {
     group.sentinel.remove();
     group.sentinel = null;
   }
-  const end = libraryFiltering()
+  const end = libraryAutoExpanding()
     ? group.indices.length
     : Math.min(group.rendered + libraryPageSize, group.indices.length);
   const cards = document.createElement('template');
@@ -5103,13 +5106,15 @@ function renderLibraryGroup(ci, group) {
   group.indices = group.items.flatMap((item, index) => (matches.has(item) ? [index] : []));
   group.element.querySelector('.lib-accordion-count').textContent = group.indices.length;
   group.element.hidden = group.indices.length === 0;
-  if (libraryFiltering()) group.element.open = group.indices.length > 0;
-  else if (libraryPreviousGroups.has(ci)) group.element.open = libraryPreviousGroups.get(ci);
+  if (libraryAutoExpanding()) group.element.open = group.indices.length > 0;
+  else if (group.element.hidden) group.element.open = false;
+  else if (!libraryFiltering() && libraryPreviousGroups.has(ci))
+    group.element.open = libraryPreviousGroups.get(ci);
   if (group.element.open || group.element.hasAttribute('data-panel-active')) appendLibraryPage(ci);
 }
 function syncLibraryExclusivity() {
   const groups = [...$('#lib').querySelectorAll('.lib-accordion')];
-  if (libraryFiltering()) {
+  if (libraryAutoExpanding()) {
     for (const group of groups) group.removeAttribute('name');
     return;
   }
@@ -5117,7 +5122,7 @@ function syncLibraryExclusivity() {
   for (const group of groups) group.setAttribute('name', 'library');
 }
 function renderLibraryGroups() {
-  if (libraryFiltering())
+  if (libraryAutoExpanding())
     for (const group of $('#lib').querySelectorAll('.lib-accordion')) group.removeAttribute('name');
   for (const [ci, group] of libraryGroups) renderLibraryGroup(ci, group);
   if (!libraryFiltering()) libraryPreviousGroups.clear();
@@ -5137,12 +5142,16 @@ window.addEventListener('floorplan:library-search', (event) => {
       representation: detail.representation || undefined,
       room: detail.room || undefined,
     };
-  if (query === libraryQuery && JSON.stringify(filters) === JSON.stringify(libraryFilters)) {
+  const changedFilters = JSON.stringify(filters) !== JSON.stringify(libraryFilters),
+    hasFilters = Object.values(filters).some(Boolean);
+  if (query === libraryQuery && !changedFilters) {
     librarySearchResult();
     return;
   }
-  if (!libraryFiltering() && (query || Object.values(filters).some(Boolean)))
+  if (!libraryFiltering() && (query || hasFilters))
     for (const [ci, group] of libraryGroups) libraryPreviousGroups.set(ci, group.element.open);
+  if (hasFilters && changedFilters)
+    for (const group of libraryGroups.values()) group.element.open = false;
   libraryQuery = query;
   libraryFilters = filters;
   renderLibraryGroups();
@@ -5220,7 +5229,7 @@ function createLibraryGroup(element, items) {
 }
 
 function buildLib() {
-  const previouslyOpen = libraryFiltering()
+  const previouslyOpen = libraryAutoExpanding()
     ? [...libraryPreviousGroups].filter(([, open]) => open).map(([ci]) => ci)
     : [...$('#lib').querySelectorAll('.lib-accordion[open]')].map((el) => Number(el.dataset.group));
   libraryObserver?.disconnect();
@@ -6141,6 +6150,7 @@ registerEditorHost({
   withdrawProposal,
   focus: focusPlanPoint,
   getEstimate: (input) => editorApi.get_estimate(input),
+  checkReplacementFit: (input) => editorApi.check_replacement_fit(input),
   getProject: () => JSON.parse(JSON.stringify(state)),
   getRevision: () => projectStore.revision,
   isBusy: () => !!drag || !!libDrag || switching || !!sceneController?.editing(),

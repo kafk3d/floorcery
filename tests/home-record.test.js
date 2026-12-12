@@ -25,6 +25,34 @@ import { crc32, createZip, readZip } from '../src/export/zip.js';
 const english = JSON.parse(readFileSync(new URL('../src/i18n/en.json', import.meta.url)));
 const t = (key, params = {}) =>
   (english[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? `{${name}}`));
+
+test('current note search omits proposals, outdated notes and removed objects', () => {
+  const note = {
+    target: { kind: 'project' },
+    text: 'Paint code',
+    kind: 'finish',
+    source: 'document',
+    updatedAt: '2026-12-10',
+  };
+  const project = {
+    notes: [
+      { ...note, id: 'installed', status: 'installed' },
+      { ...note, id: 'inferred', source: 'inferred', updatedAt: '2026-12-11' },
+      { ...note, id: 'proposed', status: 'proposed', updatedAt: '2026-12-12' },
+      { ...note, id: 'outdated', status: 'outdated' },
+      { ...note, id: 'removed', target: { kind: 'furniture', id: 'removed' } },
+    ],
+  };
+  const all = findNotes(project, { query: 'paint code' });
+  const current = findNotes(project, { query: 'paint code', mode: 'current' });
+  assert.equal(all.total, 5);
+  assert.equal(all.notes[0].note.id, 'proposed');
+  assert.deepEqual(
+    current.notes.map(({ note }) => note.id),
+    ['installed', 'inferred'],
+  );
+});
+
 const materials = { wood: {}, tile: {} };
 const now = '2026-12-01T10:00:00.000Z';
 const photo = {

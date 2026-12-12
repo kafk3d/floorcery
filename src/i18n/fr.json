@@ -1662,5 +1662,20 @@
   "ui.notes.archive.about": "À propos de ce carnet",
   "ui.notes.archive.sources": "Chaque note indique l’origine de ses informations : mesurées sur place, tirées d’un document comme un plan, une notice ou une facture, données par l’installateur ou l’habitant, ou déduites. Considérez les informations déduites comme non vérifiées.",
   "ui.notes.archive.contents": "project.floorcery.json contient le plan complet, notes.csv liste toutes les notes pour un tableur, et le dossier attachments contient les photos et les PDF.",
-  "ui.notes.search.clear": "Effacer la recherche"
+  "ui.notes.search.clear": "Effacer la recherche",
+  "ui.fit.title": "Vérifier le remplacement",
+  "ui.fit.intro": "Comparez deux appareils. Saisissez en mm vos mesures et les dégagements minimaux des notices de pose.",
+  "ui.fit.own": "Vérifier mon espace",
+  "ui.fit.example": "Essayer avec un lave-vaisselle",
+  "ui.fit.example.hint": "Mesures fictives. Saisissez 630 mm de dégagement à l’avant pour voir la différence entre les deux modèles.",
+  "ui.fit.opening": "Disponible",
+  "ui.fit.front": "Dégagement devant",
+  "ui.fit.option": "Modèle {letter}",
+  "ui.fit.status.short": "Espace insuffisant",
+  "ui.fit.status.check": "Mesurer ou vérifier",
+  "ui.fit.status.within": "Les dimensions saisies conviennent",
+  "ui.fit.services": "Raccordements enregistrés dans cette pièce",
+  "ui.fit.scope": "Vérifiez sur place les raccordements, le passage de livraison et les dégagements avant de commander.",
+  "ui.fit.download": "Télécharger le contrôle",
+  "ui.fit.saved": "Enregistré comme note de projet dans le carnet du logement."
 }

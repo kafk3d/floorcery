@@ -1662,5 +1662,20 @@
   "ui.notes.archive.about": "O tej książce domu",
   "ui.notes.archive.sources": "Każda notatka podaje źródło informacji: pomiar na miejscu, dokument (plan, instrukcja, faktura), instalator, mieszkaniec lub wniosek. Informacje wywnioskowane traktuj jako niezweryfikowane.",
   "ui.notes.archive.contents": "project.floorcery.json to pełny plan, notes.csv zawiera wszystkie notatki do arkusza kalkulacyjnego, a folder attachments przechowuje zdjęcia i pliki PDF.",
-  "ui.notes.search.clear": "Wyczyść wyszukiwanie"
+  "ui.notes.search.clear": "Wyczyść wyszukiwanie",
+  "ui.fit.title": "Sprawdź, czy sprzęt się zmieści",
+  "ui.fit.intro": "Porównaj dwa urządzenia. Wpisz swoje pomiary oraz minimalne wymiary z instrukcji montażu w mm.",
+  "ui.fit.own": "Sprawdź moje miejsce",
+  "ui.fit.example": "Wypróbuj przykład ze zmywarką",
+  "ui.fit.example.hint": "Przykładowe wymiary. Wpisz 630 mm dla miejsca z przodu, aby zobaczyć różnicę między modelami.",
+  "ui.fit.opening": "Dostępne",
+  "ui.fit.front": "Miejsce z przodu",
+  "ui.fit.option": "Wariant {letter}",
+  "ui.fit.status.short": "Za mało miejsca",
+  "ui.fit.status.check": "Zmierz lub sprawdź",
+  "ui.fit.status.within": "Wymiary się zgadzają",
+  "ui.fit.services": "Przyłącza zapisane w tym pomieszczeniu",
+  "ui.fit.scope": "Przed zamówieniem sprawdź na miejscu przyłącza, drogę wniesienia i wolną przestrzeń.",
+  "ui.fit.download": "Pobierz wyniki porównania",
+  "ui.fit.saved": "Zapisano jako planowaną notatkę w kartotece domu."
 }

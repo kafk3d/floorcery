@@ -18,30 +18,31 @@ The bridge accepts authenticated loopback traffic, validates the host and browse
 
 ## Tools
 
-| Tool                 | Purpose                                                                    |
-| -------------------- | -------------------------------------------------------------------------- |
-| `list_sessions`      | Discover tabs that enabled agent access                                    |
-| `get_project`        | Read the project, current revision, units, room/object IDs, and materials  |
-| `search_catalog`     | Find furniture by type, name, category, brand, or article number           |
-| `apply_batch`        | Atomically edit walls, openings, room polygons, measurements and furniture |
-| `get_project_schema` | Discover the complete floor-plan, native project and operation schemas     |
-| `set_floor_plan`     | Build or replace walls, doors, windows, room polygons and ceiling height   |
-| `replace_project`    | Import or replace a complete native project snapshot                       |
-| `diagnostics`        | Inspect advisory collision, clearance, and walkway findings                |
-| `get_insights`       | Read suggestions with ready fixes, room types and proposal status          |
-| `propose_batch`      | Queue a validated batch for the user to approve or reject                  |
-| `get_work_plan`      | Read ordered trade packages, durations, dates and rooms out of use         |
-| `find_notes`         | Search the home record: notes, their objects and attachment metadata       |
-| `get_systems`        | Read circuits, water, drainage, heating and data systems and their points  |
-| `set_view`           | Switch the open editor to `2d` or `3d`                                     |
-| `capture_view`       | Read the current canvas as a PNG image                                     |
-| `undo_agent_batch`   | Undo the latest agent batch if the project has not changed since it        |
-| `list_plans`         | List saved plans, the open plan and the templates for new plans            |
-| `create_plan`        | Create a plan from a template or a project snapshot, and open it           |
-| `open_plan`          | Save the open plan and open another one                                    |
-| `rename_plan`        | Rename a saved plan                                                        |
-| `duplicate_plan`     | Copy a saved plan to try a variant                                         |
-| `delete_plan`        | Delete a saved plan after confirming its exact name                        |
+| Tool                    | Purpose                                                                    |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `list_sessions`         | Discover tabs that enabled agent access                                    |
+| `get_project`           | Read the project, current revision, units, room/object IDs, and materials  |
+| `search_catalog`        | Find furniture by type, name, category, brand, or article number           |
+| `apply_batch`           | Atomically edit walls, openings, room polygons, measurements and furniture |
+| `get_project_schema`    | Discover the complete floor-plan, native project and operation schemas     |
+| `set_floor_plan`        | Build or replace walls, doors, windows, room polygons and ceiling height   |
+| `replace_project`       | Import or replace a complete native project snapshot                       |
+| `diagnostics`           | Inspect advisory collision, clearance, and walkway findings                |
+| `get_insights`          | Read suggestions with ready fixes, room types and proposal status          |
+| `propose_batch`         | Queue a validated batch for the user to approve or reject                  |
+| `get_work_plan`         | Read ordered trade packages, durations, dates and rooms out of use         |
+| `find_notes`            | Search the home record: notes, their objects and attachment metadata       |
+| `check_replacement_fit` | Compare installation dimensions and look up recorded room services         |
+| `get_systems`           | Read circuits, water, drainage, heating and data systems and their points  |
+| `set_view`              | Switch the open editor to `2d` or `3d`                                     |
+| `capture_view`          | Read the current canvas as a PNG image                                     |
+| `undo_agent_batch`      | Undo the latest agent batch if the project has not changed since it        |
+| `list_plans`            | List saved plans, the open plan and the templates for new plans            |
+| `create_plan`           | Create a plan from a template or a project snapshot, and open it           |
+| `open_plan`             | Save the open plan and open another one                                    |
+| `rename_plan`           | Rename a saved plan                                                        |
+| `duplicate_plan`        | Copy a saved plan to try a variant                                         |
+| `delete_plan`           | Delete a saved plan after confirming its exact name                        |
 
 ## Plans
 
@@ -204,6 +205,10 @@ The `review_my_plan` prompt asks an agent to read the project and suggestions an
 - `{ "type": "removeNote", "id" }` removes a note.
 
 A note needs text or an attachment. Notes stay in the project when their object is removed, and `find_notes` reports them with `object.exists: false`. Attachments are photos and PDFs the user added in the editor; their bytes stay in the browser. Agents can link an existing attachment ID from `project.attachments` to another note, but cannot upload files: the editor-only `addAttachment` operation is not part of the agent batch schema.
+
+Pass `mode: "current"` for questions about what is installed today. This excludes proposed, outdated and detached notes and prefers non-inferred and installed records when relevance ties. Cite the source and date and show conflicting evidence when it matters. The default `"all"` also searches planned work and history.
+
+`check_replacement_fit` compares `opening: {width, height, depth, front}` with one or two `options` using the same dimensions in millimetres. Each option can include a model name and manual reference. Omit unknown values. The response gives signed margins, identifies missing measurements and requirements, and lists recorded services when a valid `roomId` is supplied. The tool is read-only. Save results as proposed notes through the existing note operations.
 
 `find_notes` takes `query` (words), `kind` (one kind or a list), `source`, `status`, `targetKind`, `targetId`, `roomId` (notes on the room or on objects and walls in or along it), `detached` and `limit` (default 20, at most 100). It ranks by how many rare query words appear in the note text and, with less weight, in the object name and type, room names, kind and file names. Each result has the `note`, its `object` (`kind`, `id`, `exists`, `type`, `name`, `room`, `position` in millimetres, and for walls `rooms`, `wallType` and `lengthMm`) and `attachments` metadata (`name`, `type`, `size`, `sha256`; `missing: true` when only the ID is known). To answer "which filter does the ventilation unit take?", call `find_notes` with `query: "ventilation filter"` and report the note with its source and date.
 

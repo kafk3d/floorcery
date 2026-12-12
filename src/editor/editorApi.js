@@ -43,6 +43,7 @@ import {
   noteOperationTypes,
   pruneAttachments,
 } from '../homeRecord/notes.js';
+import { compareReplacementFit } from '../homeRecord/replacementFit.js';
 import { systemConnections } from '../furniture/models/serviceSystems.js';
 import {
   applySystemOperation,
@@ -774,6 +775,9 @@ export function createEditorApi({
     get_project_schema: getProjectSchema,
     get_systems() {
       return { revision: getRevision(), ...describeSystems(getState()) };
+    },
+    check_replacement_fit(input) {
+      return { revision: getRevision(), ...compareReplacementFit(getState(), input) };
     },
     apply_batch(input, meta = {}) {
       const editor = meta.origin === 'user';
