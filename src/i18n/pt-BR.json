@@ -1677,5 +1677,9 @@
   "ui.fit.services": "Conexões registradas neste cômodo",
   "ui.fit.scope": "Verifique no local as conexões, a rota de entrega e as folgas antes de fazer o pedido.",
   "ui.fit.download": "Baixar verificação",
-  "ui.fit.saved": "Salvo como nota de planejamento no registro da casa."
+  "ui.fit.saved": "Salvo como nota de planejamento no registro da casa.",
+  "ui.color.hue": "Matiz",
+  "ui.color.saturation": "Saturação",
+  "ui.color.brightness": "Brilho",
+  "ui.studio.finish.error": "Não foi possível salvar este acabamento."
 }

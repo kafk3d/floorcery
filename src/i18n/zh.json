@@ -1677,5 +1677,9 @@
   "ui.fit.services": "此房间已记录的连接",
   "ui.fit.scope": "订购前请在现场核对接口、送货通道和间隙。",
   "ui.fit.download": "下载检查结果",
-  "ui.fit.saved": "已作为计划备注保存到住宅记录。"
+  "ui.fit.saved": "已作为计划备注保存到住宅记录。",
+  "ui.color.hue": "色相",
+  "ui.color.saturation": "饱和度",
+  "ui.color.brightness": "亮度",
+  "ui.studio.finish.error": "无法保存此饰面。"
 }

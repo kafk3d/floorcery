@@ -1677,5 +1677,9 @@
   "ui.fit.services": "Przyłącza zapisane w tym pomieszczeniu",
   "ui.fit.scope": "Przed zamówieniem sprawdź na miejscu przyłącza, drogę wniesienia i wolną przestrzeń.",
   "ui.fit.download": "Pobierz wyniki porównania",
-  "ui.fit.saved": "Zapisano jako planowaną notatkę w kartotece domu."
+  "ui.fit.saved": "Zapisano jako planowaną notatkę w kartotece domu.",
+  "ui.color.hue": "Odcień",
+  "ui.color.saturation": "Nasycenie",
+  "ui.color.brightness": "Jasność",
+  "ui.studio.finish.error": "Nie udało się zapisać tego wykończenia."
 }

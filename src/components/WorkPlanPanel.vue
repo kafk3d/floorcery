@@ -52,13 +52,11 @@
       :data-package="item.id"
     >
       <div class="flex items-center gap-2">
-        <input
-          type="checkbox"
-          class="size-3.5! shrink-0 accent-accent-600"
-          :checked="item.included"
+        <CheckControl
+          :model-value="item.included"
           :disabled="pending"
           :aria-label="`${$t('ui.work.include')}: ${$t(`ui.work.package.${item.id}`)}`"
-          @change="toggle(item.id, $event.target.checked)"
+          @update:model-value="toggle(item.id, $event)"
         />
         <b class="min-w-0 flex-1 truncate text-[13px] text-ink">
           {{ $t(`ui.work.package.${item.id}`) }}
@@ -150,6 +148,7 @@ import { getEditorHost } from '../services/editorHost.js';
 import { createWorkPlan } from '../estimates/workPlan.js';
 import { formatMoney } from '../catalog/contracts.js';
 import { localeState, t } from '../i18n/index.js';
+import CheckControl from './CheckControl.vue';
 
 let host;
 let mounted = false;

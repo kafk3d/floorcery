@@ -89,11 +89,10 @@
             </div>
             <div class="ul-line my-3 flex flex-wrap items-center justify-between gap-3">
               <strong>{{ underlay.name }}</strong>
-              <label>
-                <input
-                  type="checkbox"
-                  v-model="underlay.visible"
-                  @change="persist"
+              <label class="inline-flex cursor-pointer items-center gap-2">
+                <CheckControl
+                  :model-value="underlay.visible"
+                  @update:model-value="setVisible"
                 />
                 {{ tr('ui.editor.show.underlay') }}
               </label>
@@ -262,6 +261,7 @@
 import AppIcon from './AppIcon.vue';
 import { onMounted, onUnmounted, ref, computed } from 'vue';
 import { localeState, t } from '../i18n/index.js';
+import CheckControl from './CheckControl.vue';
 import { recognizeDimensions, extractDimensionScales } from '../services/autoScaleEngine.js';
 import { findAreaLabels, estimateScaleFromRoomAreas } from '../services/areaScaleEngine.js';
 import {
@@ -345,6 +345,10 @@ function persist() {
     error.value = tr(
       'ui.editor.storage.quota.exceeded.underlay.works.for.current.session.but.may.need.re.import.after.reload',
     );
+}
+function setVisible(visible) {
+  underlay.visible = visible;
+  persist();
 }
 function fixRatio() {
   underlay.width = Math.max(1, Number(underlay.width) || 1);

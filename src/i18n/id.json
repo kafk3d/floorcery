@@ -1677,5 +1677,9 @@
   "ui.fit.services": "Sambungan yang tercatat di ruangan ini",
   "ui.fit.scope": "Periksa sambungan, jalur pengiriman, dan ruang bebas di lokasi sebelum memesan.",
   "ui.fit.download": "Unduh hasil pemeriksaan",
-  "ui.fit.saved": "Disimpan sebagai catatan rencana di catatan rumah."
+  "ui.fit.saved": "Disimpan sebagai catatan rencana di catatan rumah.",
+  "ui.color.hue": "Rona",
+  "ui.color.saturation": "Kejenuhan",
+  "ui.color.brightness": "Kecerahan",
+  "ui.studio.finish.error": "Finishing ini tidak dapat disimpan."
 }

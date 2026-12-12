@@ -44,12 +44,10 @@
         />
       </label>
       <label class="col-span-2 flex-row! items-center gap-2 text-ink!">
-        <input
-          type="checkbox"
-          class="size-4! accent-accent-600"
-          :checked="!!quote.settings.renovation"
+        <CheckControl
+          :model-value="!!quote.settings.renovation"
           data-testid="estimate-renovation"
-          @change="setSetting('renovation', $event.target.checked)"
+          @update:model-value="setSetting('renovation', $event)"
         />
         {{ $t('ui.quote.renovation') }}
       </label>
@@ -204,6 +202,7 @@ import { quoteRowName } from '../services/quoteLabels.js';
 import ToolButton from './ToolButton.vue';
 import SelectMenu from './SelectMenu.vue';
 import { localeState, t } from '../i18n/index.js';
+import CheckControl from './CheckControl.vue';
 let host;
 let mounted = false;
 const project = ref({ furniture: [], rooms: {} }),

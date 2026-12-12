@@ -1677,5 +1677,9 @@
   "ui.fit.services": "Conexiones registradas en esta habitación",
   "ui.fit.scope": "Comprueba en el lugar las conexiones, el acceso de entrega y las holguras antes de pedir el aparato.",
   "ui.fit.download": "Descargar la comprobación",
-  "ui.fit.saved": "Guardado como nota de planificación en el registro del hogar."
+  "ui.fit.saved": "Guardado como nota de planificación en el registro del hogar.",
+  "ui.color.hue": "Tono",
+  "ui.color.saturation": "Saturación",
+  "ui.color.brightness": "Brillo",
+  "ui.studio.finish.error": "No se pudo guardar este acabado."
 }

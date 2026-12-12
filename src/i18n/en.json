@@ -1677,5 +1677,9 @@
   "ui.fit.services": "Recorded services in this room",
   "ui.fit.scope": "Check hookups, delivery access and clearances on site before ordering.",
   "ui.fit.download": "Download fit check",
-  "ui.fit.saved": "Saved as a planned note in Home record."
+  "ui.fit.saved": "Saved as a planned note in Home record.",
+  "ui.color.hue": "Hue",
+  "ui.color.saturation": "Saturation",
+  "ui.color.brightness": "Brightness",
+  "ui.studio.finish.error": "Could not save this finish."
 }

@@ -1677,5 +1677,9 @@
   "ui.fit.services": "Raccordements enregistrés dans cette pièce",
   "ui.fit.scope": "Vérifiez sur place les raccordements, le passage de livraison et les dégagements avant de commander.",
   "ui.fit.download": "Télécharger le contrôle",
-  "ui.fit.saved": "Enregistré comme note de projet dans le carnet du logement."
+  "ui.fit.saved": "Enregistré comme note de projet dans le carnet du logement.",
+  "ui.color.hue": "Teinte",
+  "ui.color.saturation": "Saturation des couleurs",
+  "ui.color.brightness": "Luminosité",
+  "ui.studio.finish.error": "Impossible d’enregistrer cette finition."
 }

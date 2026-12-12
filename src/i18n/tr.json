@@ -1677,5 +1677,9 @@
   "ui.fit.services": "Bu odada kayıtlı bağlantılar",
   "ui.fit.scope": "Siparişten önce bağlantıları, teslimat yolunu ve boşlukları yerinde kontrol edin.",
   "ui.fit.download": "Kontrol sonucunu indir",
-  "ui.fit.saved": "Ev kaydına planlanan iş notu olarak kaydedildi."
+  "ui.fit.saved": "Ev kaydına planlanan iş notu olarak kaydedildi.",
+  "ui.color.hue": "Renk tonu",
+  "ui.color.saturation": "Doygunluk",
+  "ui.color.brightness": "Parlaklık",
+  "ui.studio.finish.error": "Bu kaplama kaydedilemedi."
 }

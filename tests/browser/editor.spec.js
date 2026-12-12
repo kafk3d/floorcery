@@ -839,8 +839,10 @@ test('expanded furniture, textured models, materials and paint work through live
     );
     await page.getByRole('button', { name: 'Close preview', exact: true }).click();
     await page.locator('.studio-toggle').click();
-    await page.getByText('Paint palette', { exact: true }).click();
-    await page.getByRole('button', { name: 'Muted Rose', exact: true }).click();
+    await page.getByRole('button', { name: 'Wall Color', exact: true }).click();
+    const paint = page.getByRole('dialog', { name: 'Wall Color' });
+    await paint.getByRole('button', { name: 'Muted Rose', exact: true }).click();
+    await paint.getByRole('button', { name: 'Save', exact: true }).click();
     await expect
       .poll(async () =>
         page.evaluate(async () => {

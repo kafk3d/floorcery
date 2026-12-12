@@ -1677,5 +1677,9 @@
   "ui.fit.services": "Kết nối đã ghi nhận trong phòng này",
   "ui.fit.scope": "Kiểm tra tại chỗ các điểm kết nối, lối vận chuyển và khoảng trống trước khi đặt mua.",
   "ui.fit.download": "Tải kết quả kiểm tra",
-  "ui.fit.saved": "Đã lưu dưới dạng ghi chú dự kiến trong hồ sơ nhà."
+  "ui.fit.saved": "Đã lưu dưới dạng ghi chú dự kiến trong hồ sơ nhà.",
+  "ui.color.hue": "Sắc độ",
+  "ui.color.saturation": "Độ bão hòa",
+  "ui.color.brightness": "Độ sáng",
+  "ui.studio.finish.error": "Không thể lưu lớp hoàn thiện này."
 }

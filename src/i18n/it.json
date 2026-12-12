@@ -1677,5 +1677,9 @@
   "ui.fit.services": "Allacciamenti registrati in questo locale",
   "ui.fit.scope": "Controlla sul posto gli allacciamenti, il percorso di consegna e gli spazi liberi prima di ordinare.",
   "ui.fit.download": "Scarica la verifica",
-  "ui.fit.saved": "Salvato come nota di progetto nel registro della casa."
+  "ui.fit.saved": "Salvato come nota di progetto nel registro della casa.",
+  "ui.color.hue": "Tonalità",
+  "ui.color.saturation": "Saturazione",
+  "ui.color.brightness": "Luminosità",
+  "ui.studio.finish.error": "Impossibile salvare questa finitura."
 }

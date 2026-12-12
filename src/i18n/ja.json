@@ -1677,5 +1677,9 @@
   "ui.fit.services": "この部屋に記録された接続",
   "ui.fit.scope": "注文前に接続、搬入経路、必要な空きを現地で確認してください。",
   "ui.fit.download": "確認結果をダウンロード",
-  "ui.fit.saved": "住まいの記録に計画メモとして保存しました。"
+  "ui.fit.saved": "住まいの記録に計画メモとして保存しました。",
+  "ui.color.hue": "色相",
+  "ui.color.saturation": "彩度",
+  "ui.color.brightness": "明度",
+  "ui.studio.finish.error": "この仕上げを保存できませんでした。"
 }

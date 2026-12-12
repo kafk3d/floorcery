@@ -1677,5 +1677,9 @@
   "ui.fit.services": "Erfasste Anschlüsse in diesem Raum",
   "ui.fit.scope": "Prüfe Anschlüsse, Lieferweg und Abstände vor der Bestellung vor Ort.",
   "ui.fit.download": "Maßvergleich herunterladen",
-  "ui.fit.saved": "Als geplanter Eintrag im Hausbuch gespeichert."
+  "ui.fit.saved": "Als geplanter Eintrag im Hausbuch gespeichert.",
+  "ui.color.hue": "Farbton",
+  "ui.color.saturation": "Sättigung",
+  "ui.color.brightness": "Helligkeit",
+  "ui.studio.finish.error": "Diese Oberfläche konnte nicht gespeichert werden."
 }

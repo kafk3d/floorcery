@@ -1677,5 +1677,9 @@
   "ui.fit.services": "這個房間已記錄的接點",
   "ui.fit.scope": "訂購前請在現場確認接點、搬運路線和間距。",
   "ui.fit.download": "下載檢查結果",
-  "ui.fit.saved": "已儲存為住家紀錄中的計畫備註。"
+  "ui.fit.saved": "已儲存為住家紀錄中的計畫備註。",
+  "ui.color.hue": "色相",
+  "ui.color.saturation": "飽和度",
+  "ui.color.brightness": "亮度",
+  "ui.studio.finish.error": "無法儲存此飾面。"
 }

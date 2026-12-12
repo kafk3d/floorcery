@@ -108,6 +108,9 @@ import {
   btnClass,
   btnIconClass,
   btnNarrowClass,
+  checkInputClass,
+  checkMarkClass,
+  checkWrapperClass,
   formClass,
   statValueClass,
   statsClass,
@@ -3462,7 +3465,7 @@ function extraFurnFields(f) {
     .map((field) => {
       const label = esc(T(field.label));
       if (field.type === 'boolean')
-        return `<label class="col-span-full flex-row! items-center! gap-2! rounded-lg border border-line p-2 text-graphite! [&_input]:size-4! [&_input]:shrink-0! [&_input]:rounded! [&_input]:p-0!"><input type="checkbox" data-furniture-property="${field.key}" ${field.value ? 'checked' : ''}>${label}</label>`;
+        return `<label class="col-span-full cursor-pointer flex-row! items-center! gap-2! rounded-lg border border-line p-2 text-graphite!"><span class="${checkWrapperClass}"><input type="checkbox" class="${checkInputClass}" data-furniture-property="${field.key}" ${field.value ? 'checked' : ''}><span class="${checkMarkClass}" aria-hidden="true">${iconMarkup('check', 12)}</span></span>${label}</label>`;
       if (field.type === 'color')
         return `<label>${label}<input type="color" data-furniture-property="${field.key}" value="${esc(field.value)}"></label>`;
       if (field.type === 'select')

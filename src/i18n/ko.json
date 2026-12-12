@@ -1677,5 +1677,9 @@
   "ui.fit.services": "이 방에 기록된 연결 설비",
   "ui.fit.scope": "주문 전에 현장에서 연결 설비, 반입 경로, 여유 공간을 확인하세요.",
   "ui.fit.download": "확인 결과 다운로드",
-  "ui.fit.saved": "주택 기록에 계획 메모로 저장했습니다."
+  "ui.fit.saved": "주택 기록에 계획 메모로 저장했습니다.",
+  "ui.color.hue": "색상",
+  "ui.color.saturation": "채도",
+  "ui.color.brightness": "명도",
+  "ui.studio.finish.error": "이 마감재를 저장할 수 없습니다."
 }
