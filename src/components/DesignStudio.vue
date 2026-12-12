@@ -5,6 +5,7 @@
   >
     <aside
       v-show="!sunStudy.active"
+      ref="panel"
       class="studio-panel absolute right-3 bottom-3 flex max-h-[calc(100%-24px)] flex-col overflow-hidden rounded-xl border border-line bg-paper/95 text-ink shadow-float backdrop-blur-md max-sm:right-2 max-sm:bottom-2 max-sm:max-h-[calc(100%-16px)] [&.collapsed]:max-w-[calc(100%-24px)] [&:not(.collapsed)]:w-[min(380px,calc(100%-24px))] @max-md/stage:[&:not(.collapsed)]:left-2 @max-md/stage:[&:not(.collapsed)]:w-auto"
       :class="[expanded ? layer.panel : layer.canvas, { collapsed: !expanded }]"
       :data-layer="expanded ? 'panel' : 'canvas'"
@@ -229,6 +230,8 @@ function tabKeydown(event) {
   tab.value = tabs[(target + tabs.length) % tabs.length].id;
   nextTick(() => list.querySelector('[aria-selected="true"]')?.focus());
 }
+const panel = ref(null);
+let dockObserver;
 const expanded = ref(false),
   tab = ref('3D / Materials'),
   tool = ref('translate'),
@@ -277,6 +280,17 @@ onMounted(async () => {
   window.addEventListener('floorplan:systems', showSystems);
 });
 watch(expanded, (open) => open && claimSurface('studio'));
+onMounted(async () => {
+  await nextTick();
+  const element = panel.value,
+    stage = element?.closest('#stage');
+  if (!element || !stage || typeof ResizeObserver === 'undefined') return;
+  dockObserver = new ResizeObserver(() => {
+    if (element.classList.contains('collapsed'))
+      stage.style.setProperty('--studio-dock', `${element.offsetWidth + 8}px`);
+  });
+  dockObserver.observe(element);
+});
 watch([tool, quality, lighting, () => viewState.mode], emit3d, { flush: 'post' });
 onMounted(() => {
   if (new URLSearchParams(location.search).get('fit') === 'example') {
@@ -292,6 +306,7 @@ watch(
   },
 );
 onUnmounted(() => {
+  dockObserver?.disconnect();
   window.removeEventListener('floorplan:project-change', update);
   window.removeEventListener('floorcery:contractor-package', showPackage);
   window.removeEventListener('floorplan:systems', showSystems);

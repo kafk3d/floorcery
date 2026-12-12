@@ -435,9 +435,11 @@
         </MenuPopover>
       </div>
     </div>
-    <div class="absolute bottom-3 left-3 z-10 flex items-end gap-2">
+    <div
+      class="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-end gap-2 max-sm:inset-x-2 max-sm:bottom-2 rtl:flex-row-reverse"
+    >
       <div
-        class="only2d flex items-center gap-0.5 p-1 in-[body.m3d]:hidden! @max-lg/stage:hidden"
+        class="only2d pointer-events-auto flex items-center gap-0.5 p-1 in-[body.m3d]:hidden! @max-lg/stage:hidden"
         :class="floatingClass"
       >
         <ToolButton
@@ -496,6 +498,10 @@
           id="sbBar"
         ></div>
       </div>
+      <div
+        id="canvasDock"
+        class="@container/dock flex min-w-0 flex-1 justify-center pr-[var(--studio-dock,0px)] empty:hidden in-[#stage:has(.studio-panel:not(.collapsed))]:invisible"
+      ></div>
     </div>
     <div
       class="modehint pointer-events-none absolute top-16 left-1/2 z-10 w-max max-w-[min(440px,calc(100%-96px))] -translate-x-1/2 rounded-lg bg-ink/90 px-3 py-2 text-center text-[12.5px] leading-snug text-balance text-paper opacity-0 shadow-float backdrop-blur-sm transition-opacity empty:hidden [&.show]:opacity-100"
