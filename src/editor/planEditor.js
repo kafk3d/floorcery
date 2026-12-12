@@ -12,7 +12,7 @@ import {
   placementProperties,
   catalogLabelKey,
 } from '../services/catalogIndex.js';
-import { localeState, sourceEnglish, translateName } from '../i18n/index.js';
+import { englishText, localeState, sourceEnglish, translateName } from '../i18n/index.js';
 import { authorizeExport } from '../services/exportAccess.js';
 import { createProjectQuote, projectQuoteSettings } from '../estimates/quoteEngine.js';
 import { formatCurrency } from '../i18n/currency.js';
@@ -5685,7 +5685,7 @@ $('#fileIn').onchange = (e) => {
 $('#reset').onclick = () => {
   if (confirm(tr('ui.editor.reset.to.the.default.design.undoable'))) {
     const b = snap(),
-      kept = { notes: state.notes, attachments: state.attachments };
+      kept = { notes: state.notes, attachments: state.attachments, bids: state.bids };
     replaceProject(defaultState());
     for (const [key, value] of Object.entries(kept))
       if (value) state[key] = JSON.parse(JSON.stringify(value));
@@ -5826,7 +5826,8 @@ function switchRoomLayout(next) {
   const previous = JSON.parse(before);
   try {
     const nextProject = makeState(next);
-    for (const key of ['notes', 'attachments']) if (previous[key]) nextProject[key] = previous[key];
+    for (const key of ['notes', 'attachments', 'bids'])
+      if (previous[key]) nextProject[key] = previous[key];
     replaceProject(nextProject);
     if (!restoreArchitecture(state.architecture))
       throw new Error('Could not restore layout architecture');
@@ -6021,6 +6022,7 @@ const editorApi = createEditorApi({
   onProposalsChange: (proposals) =>
     window.dispatchEvent(new CustomEvent('floorplan:proposals-change', { detail: proposals })),
   label: sourceEnglish,
+  translate: englishText,
 });
 const {
   review_proposal: reviewProposal,

@@ -55,6 +55,19 @@ Notes and files attached to things in the plan, so Floorcery stays useful after 
 
 Still open: syncing files across devices (hosted), reminders for maintenance dates, and notes on legacy doors and windows drawn with the old door tools.
 
+## 9. Quote comparison (shipped)
+
+The step after the contractor package: two to four quotes come back, and the homeowner compares them line by line on the same basis.
+
+- **Stable references.** Every bill line has a short code derived from what it is, such as `PT-WALL` for wall painting, `FL-WOOD` for a floor finish or `SV-SOCKET` for sockets, instead of its row number. A package issued again after the plan changes keeps the same codes, so a returned spreadsheet still maps. Each package also carries an ID such as `FC-261211-7K2Q`, its generation time and the plan revision, printed on the request and written at the end of `scope.csv`.
+- **Getting quotes in.** Studio → **Quotes** imports a returned `scope.csv` even after a spreadsheet re-saved it: commas, semicolons or tabs, decimal commas, currency symbols, translated or reordered headers, extra columns, a byte order mark, unit prices without amounts, a line split over several rows, a total row and words such as "incl.", "excl." or "TBC". Rows that do not match by Ref are listed for the user to map to a line, an extra cost, a lump sum or the quoted total; rows from an older package are suggested by item name. A quote can also be typed in line by line, with lump sums and extra costs, or as one total only.
+- **Comparing.** A comparison shows each contractor's amount and status per bill line, grouped by trade like the package: the lowest price in sage, prices far above or below the others, excluded, unclear and missing lines marked as gaps, lines whose quantity changed since the quote and lines no longer in the plan. Totals show the quote as quoted and a comparable total that removes lines no longer in the plan and, when switched on, adds the median of the other quotes for each gap, marked ≈ as an estimate. Quotes in another currency are shown but never converted or compared. Lines nobody priced, such as furniture the homeowner buys, are collected in their own collapsed group and left out of every total.
+- **Questions to ask.** Each contractor gets plain questions generated from the gaps and differences (left-out lines, unclear prices, lump sums without a stated scope, prices far from the others, allowances, arithmetic that does not add up, plan changes since the quote, validity) and a ready message to copy.
+- **Sharing.** Export the comparison as CSV or print it. The comparison never names a winner.
+- **Agents** record quotes with `addBid`, `updateBid` and `removeBid` and read the comparison, gaps and suggested questions with `compare_bids`.
+
+Still open: reading quotes from PDFs or photos, tracking a chosen contractor through to payments, and comparing quotes across currencies with a user-supplied rate.
+
 ## Out of scope here
 
 Phone LiDAR capture needs native apps. Live retailer prices need a supplier feed and rights review; the offer contract in [the catalog guide](CATALOG.md) is ready for it. Hosted language models that watch projects and draft proposals belong in the private platform and use the `getEditorHost` contract.

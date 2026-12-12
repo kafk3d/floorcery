@@ -33,6 +33,7 @@ The bridge accepts authenticated loopback traffic, validates the host and browse
 | `get_work_plan`      | Read ordered trade packages, durations, dates and rooms out of use         |
 | `find_notes`         | Search the home record: notes, their objects and attachment metadata       |
 | `get_systems`        | Read circuits, water, drainage, heating and data systems and their points  |
+| `compare_bids`       | Compare contractor quotes line by line, with gaps and questions to ask     |
 | `set_view`           | Switch the open editor to `2d` or `3d`                                     |
 | `capture_view`       | Read the current canvas as a PNG image                                     |
 | `undo_agent_batch`   | Undo the latest agent batch if the project has not changed since it        |
@@ -208,6 +209,40 @@ A note needs text or an attachment. Notes stay in the project when their object 
 `find_notes` takes `query` (words), `kind` (one kind or a list), `source`, `status`, `targetKind`, `targetId`, `roomId` (notes on the room or on objects and walls in or along it), `detached` and `limit` (default 20, at most 100). It ranks by how many rare query words appear in the note text and, with less weight, in the object name and type, room names, kind and file names. Each result has the `note`, its `object` (`kind`, `id`, `exists`, `type`, `name`, `room`, `position` in millimetres, and for walls `rooms`, `wallType` and `lengthMm`) and `attachments` metadata (`name`, `type`, `size`, `sha256`; `missing: true` when only the ID is known). To answer "which filter does the ventilation unit take?", call `find_notes` with `query: "ventilation filter"` and report the note with its source and date.
 
 Record facts honestly. Use the source that matches how the fact was learned, keep `inferred` for anything deduced from a photo, a catalog item or general knowledge, and never mark an inferred fact as `measured`. Leave unknown facts out instead of guessing a model number or a date, and prefer `propose_batch` when recording something the user did not state.
+
+## Contractor quotes
+
+`project.bids` holds the quotes contractors returned for the contractor package. Each bill line in the package has a stable Ref such as `PT-WALL` (wall painting), `PT-CEIL`, `TL-WALL`, `CP-SKIRT`, `FL-<material>`, `SV-<type>` or `FN-<type>-<code>`; `compare_bids` lists the current ones in `rows`. A quote is recorded exactly as the contractor wrote it:
+
+```json
+{
+  "type": "addBid",
+  "id": "bid-krause",
+  "bid": {
+    "contractor": { "name": "Malerbetrieb Krause", "company": "Krause GmbH" },
+    "receivedAt": "2026-12-04",
+    "currency": "EUR",
+    "validUntil": "2027-01-31",
+    "packageId": "FC-261211-7K2Q",
+    "lines": [
+      { "ref": "PT-WALL", "status": "priced", "amountMinor": 436470 },
+      { "ref": "TL-WALL", "status": "excluded", "note": "Tiling by others" },
+      { "ref": "CP-SKIRT", "status": "included-elsewhere" }
+    ],
+    "lumpSums": [
+      { "label": "Floors and skirting", "amountMinor": 240000, "covers": ["FL-WOOD", "CP-SKIRT"] }
+    ],
+    "extras": [{ "label": "Skip hire", "amountMinor": 35000 }],
+    "totalMinor": 711470
+  }
+}
+```
+
+A line's `status` is `priced` (a firm price), `allowance` (a provisional sum), `included-elsewhere` (in a lump sum or another line), `excluded` (not offered) or `question` (unclear, or the contractor asked something). Only priced and allowance lines carry `amountMinor`, an integer in minor units of the quote's `currency`. A bill line the quote does not mention counts as missing. `quantity` records the quantity that was priced, and `item` the text as quoted. List in a lump sum's `covers` the refs it includes; leave it out when the quote does not say. `totalMinor` is the total as quoted; when omitted it is the sum of lines, lump sums and extras. For a contractor who sent one number, add one lump sum covering every ref and set every line to `included-elsewhere`. `updateBid` `{ id, patch }` replaces the given fields (lists whole; `null` clears `validUntil`, `packageId` or `notes`), and `removeBid` `{ id }` deletes a quote. A project holds at most 20 quotes.
+
+`compare_bids` takes `fillGaps` (default true) and an optional `currency`. It returns `bids` (per contractor: counts by status, `gaps`, `planChanged`, `expired`, `oneTotal`, `comparable`, and `totals` with `quotedMinor`, `sumMinor`, `differenceMinor`, `removedMinor`, `estimatedMinor`, `unknownGaps` and `comparableMinor`), `rows` (per bill line: each contractor's `status`, `amountMinor`, `coveredBy`, `lowest`, `outlier` `high` or `low`, `gap`, `estimateMinor` and `quantityChange`, plus `medianMinor`), `groups` by trade with `unquoted` (lines nobody priced) and `removed` (priced lines no longer in the plan), and `questions` per contractor with structured items, English `text` and a ready `message`. A price is far from the others when it is more than 1.4 times, or less than 1 / 1.4 of, the median of the other quotes for that line. The comparable total is the quoted total minus priced lines no longer in the plan plus, with `fillGaps`, the median of the other quotes for each gap; those additions are estimates, not prices. Quotes in another currency are listed but never converted or compared.
+
+Present the comparison as differences and gaps. Never call a contractor better or cheaper overall, point out where a low total leaves work out, and offer the suggested questions for the user to send.
 
 ## Catalog rights and estimates
 

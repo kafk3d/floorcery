@@ -229,6 +229,9 @@
         <template v-if="tab === 'Work plan'">
           <WorkPlanPanel />
         </template>
+        <template v-if="tab === 'Quotes'">
+          <QuotesPanel />
+        </template>
         <template v-if="tab === 'Systems'">
           <SystemsPanel :focus-id="systemFocus" />
         </template>
@@ -287,6 +290,7 @@ import EstimatePanel from './EstimatePanel.vue';
 import PhasePanel from './PhasePanel.vue';
 import WorkPlanPanel from './WorkPlanPanel.vue';
 import SystemsPanel from './SystemsPanel.vue';
+import QuotesPanel from './QuotesPanel.vue';
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { authorizeExport } from '../services/exportAccess.js';
 import {
@@ -306,6 +310,7 @@ const tabs = [
   { id: 'Plans / Versions', icon: 'clock', label: 'ui.studio.versions' },
   { id: 'Estimate / Export', icon: 'package', label: 'ui.studio.export' },
   { id: 'Work plan', icon: 'list', label: 'ui.studio.workplan' },
+  { id: 'Quotes', icon: 'scale', label: 'ui.studio.quotes' },
   { id: 'Systems', icon: 'cable', label: 'ui.studio.systems' },
 ];
 const choices = (...items) => items.map(([value, key]) => ({ value, label: t(key) }));

@@ -1,4 +1,4 @@
-import { createProjectQuote } from '../estimates/quoteEngine.js';
+import { contractorBill } from '../estimates/contractorBill.js';
 import { createWorkPlan } from '../estimates/workPlan.js';
 import {
   isServicePoint,
@@ -7,22 +7,11 @@ import {
   serviceGroup,
   serviceGroupLabel,
 } from '../furniture/models/serviceTypes.js';
-import { projectRooms, roomAt } from '../insights/geometry.js';
-import { quoteRowName } from '../services/quoteLabels.js';
+import { roomAt } from '../insights/geometry.js';
 import { toCsv } from './csv.js';
 import { systemTitle } from '../furniture/models/serviceSystems.js';
 
 export const packageLimitBytes = 40 * 1024 * 1024;
-const categories = {
-  Flooring: 'flooring',
-  Furniture: 'furniture',
-  Painting: 'painting',
-  Tiling: 'tiling',
-  Carpentry: 'carpentry',
-  Demolition: 'demolition',
-  Construction: 'construction',
-  Services: 'services',
-};
 const sheetFiles = {
   proposed: '01-proposed-plan.svg',
   demolition: '02-demolition-plan.svg',
@@ -47,6 +36,17 @@ const wellFormed = (text) =>
   );
 const xmlSafe = (svg) => wellFormed(svg).replaceAll('&nbsp;', '&#160;');
 const round = (value, digits = 2) => Number(Number(value || 0).toFixed(digits));
+export const scopeHeaders = [
+  'Ref',
+  'Category',
+  'Item',
+  'Rooms',
+  'Quantity',
+  'Unit',
+  'Unit price',
+  'Amount',
+  'Notes',
+];
 const pad = (value) => String(value).padStart(2, '0');
 const projectFields = [
   'layoutType',
@@ -113,75 +113,6 @@ export function shareableProject(project) {
   if (copy.baseline) copy.baseline.label = '';
   return copy;
 }
-function scopeLines(project, quote, rooms, t, roomLabel) {
-  const furnitureRoom = new Map(
-    (project.furniture || []).map((item) => [
-      String(item.id),
-      roomAt(rooms, { x: item.cx, y: item.cy })?.name,
-    ]),
-  );
-  const furniture = new Map((project.furniture || []).map((item) => [String(item.id), item]));
-  const label = (row) => {
-    const name = quoteRowName(row, t);
-    return /^ui\./.test(name) ? row.name : name;
-  };
-  const size = (row) => {
-    const item = row.instanceId && furniture.get(String(row.instanceId));
-    return item && Number.isFinite(item.w) && Number.isFinite(item.d)
-      ? `${Math.round(item.w)} × ${Math.round(item.d)} mm`
-      : '';
-  };
-  const scopeRooms = (key) =>
-    quote.renovation.rooms.filter((room) => room[key] > 0).map((room) => roomLabel(room.name));
-  const roomsFor = (row) => {
-    if (row.roomIds) return row.roomIds.map((id) => rooms.find((room) => room.id === id)?.name);
-    if (row.instanceId) return [furnitureRoom.get(String(row.instanceId))];
-    if (row.instanceIds) return row.instanceIds.map((id) => furnitureRoom.get(String(id)));
-    if (row.serviceType)
-      return (project.furniture || [])
-        .filter((item) => item.type === row.serviceType)
-        .map((item) => furnitureRoom.get(String(item.id)));
-    return (
-      {
-        'renovation:wall-paint': scopeRooms('wallPaintM2'),
-        'renovation:ceiling-paint': scopeRooms('ceilingPaintM2'),
-        'renovation:wall-tiles': scopeRooms('wallTileM2'),
-        'renovation:skirting': scopeRooms('skirtingM'),
-      }[row.id] || []
-    );
-  };
-  const grouped = new Map();
-  for (const row of quote.rows.filter((row) => !row.owned && row.netQuantity > 0)) {
-    const category = t(`ui.package.category.${categories[row.category] || 'furniture'}`),
-      item = [label(row), size(row)].filter(Boolean).join(' · ');
-    const source = row.instanceId && furniture.get(String(row.instanceId));
-    const key =
-      row.quantityUnit === 'item'
-        ? [category, item, source?.w, source?.d, source?.type].join('\u0000')
-        : row.id;
-    const line = grouped.get(key) || {
-      category,
-      item,
-      rooms: [],
-      quantity: 0,
-      unit:
-        row.quantityUnit === 'item'
-          ? t('ui.package.unit.item')
-          : row.quantityUnit === 'm2'
-            ? 'm²'
-            : 'm',
-    };
-    line.quantity += row.netQuantity;
-    line.rooms.push(...roomsFor(row));
-    grouped.set(key, line);
-  }
-  return [...grouped.values()].map((line, index) => ({
-    ...line,
-    ref: `S${pad(index + 1)}`,
-    rooms: [...new Set(line.rooms.filter(Boolean))].join(', '),
-    quantity: round(line.quantity),
-  }));
-}
 function pointRows(project, rooms, catalog, t) {
   const systems = new Map((project.systems || []).map((system) => [system.id, system]));
   return (project.furniture || []).filter(isServicePoint).map((item, index) => ({
@@ -219,17 +150,12 @@ export function buildContractorPackage({
   title = 'Floor plan',
   revision = null,
   date = new Date(),
+  packageId = null,
   includeProject = false,
   roomLabel = (name) => name,
 }) {
-  const quote = createProjectQuote(project, {
-    catalog,
-    renovation: true,
-    asOf: date.toISOString(),
-  });
+  const { lines, quote, rooms } = contractorBill(project, { catalog, t, roomLabel, date });
   const plan = createWorkPlan(project, { catalog });
-  const rooms = projectRooms(project).map((room) => ({ ...room, name: roomLabel(room.name) }));
-  const lines = scopeLines(project, quote, rooms, t, roomLabel);
   const points = pointRows(project, rooms, catalog, t);
   const prepared = t('ui.package.prepared', {
     date: date.toLocaleDateString(locale),
@@ -249,8 +175,8 @@ export function buildContractorPackage({
   const roomName = (id) => rooms.find((room) => room.id === id)?.name || id;
   const hasPhases = sheets.some((sheet) => ['demolition', 'construction'].includes(sheet.id));
   const html = `<!doctype html><html lang="${escape(locale)}"${rtl.has(locale.split('-')[0]) ? ' dir="rtl"' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(t('ui.package.title'))} · ${escape(title)}</title><style>${styles}</style></head><body>
-<h1>${escape(t('ui.package.title'))}</h1><p><strong>${escape(title)}</strong></p><p class="muted">${escape(prepared)}</p><p>${escape(t('ui.package.intro'))}</p>
-<h2>${escape(t('ui.package.instructions'))}</h2><ol>${[1, 2, 3, 4].map((index) => `<li>${escape(t(`ui.package.instructions.${index}`))}</li>`).join('')}</ol>
+<h1>${escape(t('ui.package.title'))}</h1><p><strong>${escape(title)}</strong></p><p class="muted">${escape(prepared)}</p>${packageId ? `<p class="muted">${escape(t('ui.package.id', { id: packageId }))}</p>` : ''}<p>${escape(t('ui.package.intro'))}</p>
+<h2>${escape(t('ui.package.instructions'))}</h2><ol>${[1, 2, 3, 4, 5].map((index) => `<li>${escape(t(`ui.package.instructions.${index}`))}</li>`).join('')}</ol>
 <h2>${escape(t('ui.package.scope'))}</h2>${table(
     [
       t('ui.package.ref'),
@@ -264,11 +190,11 @@ export function buildContractorPackage({
     ],
     lines.map((line) => [
       line.ref,
-      line.category,
+      line.categoryLabel,
       line.item,
       line.rooms,
       line.quantity,
-      line.unit,
+      line.unitLabel,
       '',
       '',
     ]),
@@ -343,18 +269,23 @@ ${sheets.length ? `<h2>${escape(t('ui.package.drawings'))}</h2>` : ''}${sheets
     {
       name: 'scope.csv',
       content: toCsv([
-        ['Ref', 'Category', 'Item', 'Rooms', 'Quantity', 'Unit', 'Unit price', 'Amount', 'Notes'],
+        scopeHeaders,
         ...lines.map((line) => [
           line.ref,
-          line.category,
+          line.categoryLabel,
           line.item,
           line.rooms,
           line.quantity,
-          line.unit,
+          line.unitLabel,
           '',
           '',
           '',
         ]),
+        ['Total', '', '', '', '', '', '', '', ''],
+        [],
+        ...(packageId ? [['Package', packageId]] : []),
+        ['Generated', date.toISOString()],
+        ...(revision !== null && revision !== undefined ? [['Revision', revision]] : []),
       ]),
     },
     {
@@ -435,8 +366,10 @@ ${sheets.length ? `<h2>${escape(t('ui.package.drawings'))}</h2>` : ''}${sheets
       content: [
         `${t('ui.package.title')} · ${title}`,
         prepared,
+        packageId ? t('ui.package.id', { id: packageId }) : '',
         '',
         t('ui.package.intro'),
+        t('ui.package.instructions.5'),
         '',
         'quote-request.html, scope.csv, rooms.csv, work-plan.csv',
         points.length ? 'services.csv' : '',

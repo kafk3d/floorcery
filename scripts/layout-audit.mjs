@@ -71,6 +71,42 @@ async function prepare(page, scenario, width) {
       window.dispatchEvent(new CustomEvent('floorplan:systems'));
     });
     await page.waitForTimeout(400);
+  } else if (scenario === 'quotes' || scenario === 'compare') {
+    await page.evaluate(async () => {
+      const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+      const priced = (ref, amountMinor) => ({ ref, status: 'priced', amountMinor });
+      await host.applyBatch({
+        requestId: `audit-bids-${Date.now()}`,
+        expectedRevision: host.getRevision(),
+        operations: [
+          {
+            type: 'addBid',
+            bid: {
+              contractor: { name: 'Malerbetrieb Krause und Söhne Innenausbau', company: 'Krause' },
+              receivedAt: '2026-12-04',
+              currency: 'EUR',
+              validUntil: '2027-01-31',
+              lines: [priced('PT-WALL', 436470), { ref: 'TL-WALL', status: 'excluded' }],
+              extras: [{ label: 'Skip hire', amountMinor: 35000 }],
+            },
+          },
+          {
+            type: 'addBid',
+            bid: {
+              contractor: { name: 'Novak Builders' },
+              receivedAt: '2026-12-06',
+              currency: 'EUR',
+              lines: [priced('PT-WALL', 249176), priced('TL-WALL', 90000)],
+              lumpSums: [{ label: 'All electrical work', amountMinor: 420000 }],
+            },
+          },
+        ],
+      });
+    });
+    await page.locator('.studio-toggle').click();
+    await page.locator('.studio-tabs [role=tab]').nth(4).click();
+    if (scenario === 'compare') await page.getByTestId('compare-quotes').click();
+    await page.waitForTimeout(300);
   } else if (scenario === 'menu') {
     const file = page.locator('header button[data-icon="folder"]').first();
     if (await file.isVisible()) await file.click();

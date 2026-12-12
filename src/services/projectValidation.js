@@ -15,6 +15,7 @@ import {
   systemsSchema,
 } from '../furniture/models/serviceSystems.js';
 import { estimateSettingsSchema, savedQuoteSchema, identifier } from '../catalog/contracts.js';
+import { projectBidsSchema, sanitizeBids } from '../estimates/bids.js';
 import {
   coordinate,
   point,
@@ -106,6 +107,7 @@ export function sanitizeProjectStrings(project) {
     if (measure && 'label' in measure && !Number.isFinite(measure.label)) delete measure.label;
   sanitizeNotes(project);
   sanitizeSystems(project);
+  sanitizeBids(project);
   return project;
 }
 const furniture = z
@@ -184,6 +186,7 @@ export const projectSchema = z
     notes: projectNotesSchema.optional(),
     attachments: projectAttachmentsSchema.optional(),
     systems: systemsSchema.optional(),
+    bids: projectBidsSchema.optional(),
   })
   .passthrough();
 export function validateProject(input) {
@@ -217,6 +220,8 @@ export function validateProject(input) {
   if (new Set(files.map((file) => file.id)).size !== files.length)
     throw new Error('Attachment IDs must be unique.');
   checkSystems(value);
+  if (new Set((value.bids || []).map((bid) => bid.id)).size !== (value.bids || []).length)
+    throw new Error('Quote IDs must be unique.');
   if (value.estimateSettings) createProjectQuote(value);
   return value;
 }

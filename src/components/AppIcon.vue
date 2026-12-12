@@ -140,6 +140,11 @@ import {
   Network,
   Wind,
   Cable,
+  Scale,
+  Upload,
+  ReceiptText,
+  ArrowUp,
+  ArrowDown,
 } from '@lucide/vue';
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 18 } });
 const icons = {
@@ -273,5 +278,10 @@ const icons = {
   network: Network,
   wind: Wind,
   cable: Cable,
+  scale: Scale,
+  upload: Upload,
+  receipt: ReceiptText,
+  'arrow-up': ArrowUp,
+  'arrow-down': ArrowDown,
 };
 </script>
