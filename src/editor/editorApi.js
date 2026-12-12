@@ -54,6 +54,19 @@ import {
   systemOperationTypes,
   SystemOperationError,
 } from './systemOperations.js';
+import {
+  applyBidOperation,
+  BidError,
+  bidOperations,
+  bidOperationTypes,
+} from '../estimates/bids.js';
+import {
+  compareBids,
+  compareBidsSchema,
+  questionLetter,
+  questionText,
+} from '../estimates/bidComparison.js';
+import { contractorBill } from '../estimates/contractorBill.js';
 
 const id = z
   .string()
@@ -245,6 +258,7 @@ const operationSchemas = [
     })
     .strict(),
   ...noteOperations,
+  ...bidOperations,
 ];
 const batchOf = (operations) =>
   z
@@ -379,6 +393,7 @@ const capabilities = [
   'workPlan',
   'notes',
   'systems',
+  'bids',
 ];
 export function getProjectSchema() {
   return {
@@ -393,6 +408,7 @@ export function getProjectSchema() {
     notes:
       'project.notes records facts about furniture, service points, rooms, walls or the whole home, each with a kind, a source (provenance) and optional date, status and attachment IDs. project.attachments lists file metadata only; files stay in the browser and cannot be uploaded by agents. Notes whose object was removed stay in the project as detached notes.',
     systemConnections,
+    bids: 'project.bids holds the quotes contractors sent back for the contractor package. Every amount is an integer in minor units of the quote currency, and each line refers to a bill line by its Ref. A line is priced, allowance, included-elsewhere (in a lump sum or another line), excluded or question; a bill line the quote does not mention is missing. Use compare_bids to read the comparison.',
   };
 }
 
@@ -451,6 +467,8 @@ export function proposalFootprint(project, operations) {
         ];
       if (operation.type === 'clearBaseline') return project.baseline ?? null;
       if (operation.type === 'updateWorkPlan') return project.workPlan ?? null;
+      if (bidOperationTypes.has(operation.type))
+        return project.bids?.find((bid) => bid.id === operation.id) ?? null;
       if (['addNote', 'updateNote', 'removeNote'].includes(operation.type))
         return project.notes?.find((note) => note.id === operation.id) ?? null;
       return null;
@@ -504,6 +522,16 @@ export function prepareBatch(input, project, catalog, materials, options = {}) {
     created = [],
     now = options.now || new Date().toISOString();
   for (const operation of batch.operations) {
+    if (bidOperationTypes.has(operation.type)) {
+      try {
+        const bidId = applyBidOperation(next, operation);
+        if (bidId) created.push(bidId);
+      } catch (error) {
+        if (error instanceof BidError) throw new EditorApiError(error.code, error.message);
+        throw error;
+      }
+      continue;
+    }
     if (noteOperationTypes.has(operation.type)) {
       try {
         const noteId = applyNoteOperation(next, operation, { now });
@@ -664,6 +692,7 @@ export function createEditorApi({
   setView,
   onProposalsChange = () => {},
   label = (value) => value,
+  translate = (key) => key,
 }) {
   const fieldsFor = (f) =>
     furniturePropertyFields(f, {
@@ -805,6 +834,43 @@ export function createEditorApi({
     },
     find_notes(input = {}) {
       return { revision: getRevision(), ...findNotes(getState(), input, { label }) };
+    },
+    compare_bids(input = {}) {
+      const options = compareBidsSchema.parse(input);
+      const project = getState();
+      const { lines } = contractorBill(project, {
+        catalog: getCatalog(),
+        t: translate,
+        roomLabel: label,
+      });
+      const comparison = compareBids({
+        bill: lines,
+        bids: project.bids || [],
+        currency: options.currency,
+        projectCurrency: project.estimateSettings?.currency || null,
+        fillGaps: options.fillGaps,
+      });
+      const { rows, questions, ...rest } = comparison;
+      return plain({
+        revision: getRevision(),
+        ...rest,
+        note: 'Amounts are integers in minor units of each quote currency. comparableMinor is the quoted total minus priced lines no longer in the plan, plus (when fillGaps) the median of the other quotes for each gap. Estimates are not prices; differences are not a ranking.',
+        rows: rows.map(({ cells, ...row }) => ({
+          ...row,
+          cells: cells.map(({ comparable, ...cell }) => cell),
+        })),
+        questions: comparison.bids.map((bid) => ({
+          bidId: bid.id,
+          contractor: bid.contractor.name,
+          questions: questions[bid.id].map((question) => ({
+            ...question,
+            text: questionText(question, { t: translate, currency: bid.currency }),
+          })),
+          message: questions[bid.id].length
+            ? questionLetter(bid, questions[bid.id], { t: translate })
+            : null,
+        })),
+      });
     },
     set_floor_plan(input) {
       const { floorPlan, preserveFurniture, ...batch } = setFloorPlanSchema.parse(input);

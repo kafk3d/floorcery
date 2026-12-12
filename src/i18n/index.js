@@ -57,6 +57,15 @@ export function t(id, params) {
     return value.replace(/\{([\w]+)\}/g, (_, param) => String(params[param] ?? `{${param}}`));
   return value;
 }
+export function englishText(id, params) {
+  const key = Object.hasOwn(catalogs.en, String(id))
+    ? String(id)
+    : legacyAliases[String(id).trim()];
+  const value = key ? catalogs.en[key] : String(id ?? '');
+  if (params && typeof params === 'object')
+    return value.replace(/\{([\w]+)\}/g, (_, param) => String(params[param] ?? `{${param}}`));
+  return value;
+}
 export function translateName(value) {
   const text = sourceEnglish(String(value ?? ''));
   const direct = t(text);

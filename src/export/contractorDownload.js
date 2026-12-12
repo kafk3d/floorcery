@@ -5,8 +5,13 @@ import { catalog } from '../services/catalogIndex.js';
 import { localeState, t } from '../i18n/index.js';
 import { buildContractorPackage } from './contractorPackage.js';
 import { createZip } from './zip.js';
+import { newPackageId } from '../estimates/contractorBill.js';
 
-export async function contractorPackageFiles({ includeProject = false, date = new Date() } = {}) {
+export async function contractorPackageFiles({
+  includeProject = false,
+  date = new Date(),
+  packageId = newPackageId(date),
+} = {}) {
   const host = await getEditorHost();
   const { printSource, roomLabel } = await import('../editor/planEditor.js');
   const source = printSource();
@@ -48,6 +53,7 @@ export async function contractorPackageFiles({ includeProject = false, date = ne
     title: source.title,
     revision: host.getRevision(),
     date,
+    packageId,
     includeProject,
     roomLabel,
   });

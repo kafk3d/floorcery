@@ -1,0 +1,7 @@
+Item,Ref,Qty,Unit,Unit price,Amount,VAT,Notes
+"Wall painting",PT-WALL,290.98,m²,12.00,,19%,
+"Ceiling painting",PT-CEIL,97.88,m²,12.00,1174.56,19%,
+"Ceiling primer",PT-CEIL,,,,200.00,19%,"primer coat, one layer"
+"Wall tiling",TL-WALL,28.08,m²,,TBC,,"need to see the tiles first"
+"Light Oak Flooring",S04,30.49,m²,,"1,400.00",19%,
+"All electrical work",,,,,"4,200.00",19%,

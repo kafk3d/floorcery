@@ -91,6 +91,10 @@ Settings replace the previous settings object and require an explicit rates arra
 
 `get_estimate` is read-only and accepts optional currency, market, waste and contingency overrides. Overrides do not persist or perform currency conversion. Comparisons recalculate both designs with the current currency, market, waste and contingency. Rates are pooled, with current-design prices winning for shared targets; monetary deltas remain unknown if either design is incompletely priced.
 
+## Contractor quotes
+
+The quote engine prices what the homeowner buys; contractor quotes are recorded separately in `project.bids` and never feed `estimateSettings.rates` or the known subtotal. They follow the same money rules: integer minor units with the currency's exponent from the pinned ISO 4217 table, an explicit currency per quote, and no conversion. A comparison uses one currency; quotes in another one are listed and left out of the statistics and comparable totals. Amounts read from returned spreadsheets keep their exact decimal digits and round half up only beyond the currency's precision, so "4.364,70 €" is 436470 cents and "1500" yen is 1500. Medians of an even number of prices round to the nearest minor unit. Bill lines are referenced by stable codes derived from the quote row (see [architecture](ARCHITECTURE.md#contractor-package)), so prices returned against an earlier package still match. See [Quote comparison](ARCHITECTURE.md#quote-comparison) for the model, the import and the comparison math.
+
 ## Expansion sequence
 
 1. **Open generic coverage.** Expand appliances, kitchen modules, storage, plumbing and electrical fixtures with tested dimensions, adjustable generic finishes, plan symbols and installation/operating clearances. Keep physical footprint and clearance volumes separate. Add paint surface calculations with opening deductions, coats, coverage and purchase sizes.

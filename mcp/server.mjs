@@ -12,6 +12,7 @@ import { catalogSearchSchema } from '../src/services/catalogIndex.js';
 import { planToolSchemas } from '../src/services/planToolSchemas.js';
 import { quoteReadSchema } from '../src/catalog/contracts.js';
 import { findNotesSchema } from '../src/homeRecord/notes.js';
+import { compareBidsSchema } from '../src/estimates/bidComparison.js';
 import {
   replacementFitDescription,
   replacementFitSchema,
@@ -40,7 +41,7 @@ const server = new McpServer(
   { name: 'floorcery', version: '0.1.0' },
   {
     instructions:
-      'List sessions first and explicitly choose the editor session. The browser keeps several plans; every tool except the plan tools works on the open plan. Call list_plans to see them, and create_plan or duplicate_plan for a new home or a variant instead of overwriting the open plan unless the user asked to change it. Read the project and catalog before editing. All dimensions are millimetres. Use apply_batch with the current revision and a unique requestId. Reuse that requestId only for an identical retry. Batches produce one undo step. Read diagnostics after edits; they are advisory. Use get_insights to see what the plan still needs, and prefer propose_batch for changes the user did not ask for: the user approves or rejects each proposal in the editor. Use find_notes to answer questions about the home from its recorded notes, and record facts with addNote with an honest source: never mark an inferred fact as measured, and leave unknown facts out.',
+      'List sessions first and explicitly choose the editor session. The browser keeps several plans; every tool except the plan tools works on the open plan. Call list_plans to see them, and create_plan or duplicate_plan for a new home or a variant instead of overwriting the open plan unless the user asked to change it. Read the project and catalog before editing. All dimensions are millimetres. Use apply_batch with the current revision and a unique requestId. Reuse that requestId only for an identical retry. Batches produce one undo step. Read diagnostics after edits; they are advisory. Use get_insights to see what the plan still needs, and prefer propose_batch for changes the user did not ask for: the user approves or rejects each proposal in the editor. Use find_notes to answer questions about the home from its recorded notes, and record facts with addNote with an honest source: never mark an inferred fact as measured, and leave unknown facts out. Record contractor quotes with addBid exactly as quoted and read compare_bids to explain differences and gaps; never call one contractor better.',
   },
 );
 const sessionId = z.string().min(1).describe('The editor session ID returned by list_sessions.');
@@ -126,7 +127,7 @@ register(
 register(
   'apply_batch',
   'Apply edit batch',
-  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected, and repeating a requestId returns the original result. Wall service points (sockets, switches, data outlets, wall lights, water points, wall drains) can be placed exactly with addFurniture wall: { id, from: "start" | "end", distance, room, height } where distance is mm from that inner corner to the point centre along the wall face and height is the centre above the finished floor; wall IDs are in project.architecture.wallSegments. Use the intended room ID when a wall has more than one face. Service options such as standard, gangs, socketLayout (horizontal, vertical, grid), usb, switchKind, lightKind, water and finish go in properties. Record service connections with addSystem { system: { kind, name, label, location }, connect: [object IDs] }, updateSystem, removeSystem and updateFurniture patch.system (see get_systems). addNote, updateNote and removeNote record facts about an object, room, wall or the whole home with a kind and an honest source.',
+  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected, and repeating a requestId returns the original result. Wall service points (sockets, switches, data outlets, wall lights, water points, wall drains) can be placed exactly with addFurniture wall: { id, from: "start" | "end", distance, room, height } where distance is mm from that inner corner to the point centre along the wall face and height is the centre above the finished floor; wall IDs are in project.architecture.wallSegments. Use the intended room ID when a wall has more than one face. Service options such as standard, gangs, socketLayout (horizontal, vertical, grid), usb, switchKind, lightKind, water and finish go in properties. Record service connections with addSystem { system: { kind, name, label, location }, connect: [object IDs] }, updateSystem, removeSystem and updateFurniture patch.system (see get_systems). addNote, updateNote and removeNote record facts about an object, room, wall or the whole home with a kind and an honest source. addBid, updateBid and removeBid record a contractor quote against the contractor package bill: contractor, receivedAt, currency, lines by Ref with a status (priced, allowance, included-elsewhere, excluded or question) and amountMinor for priced and allowance lines, lumpSums with the refs they cover, extras and the total as quoted.',
   batchSchema.shape,
   edit(true),
 );
@@ -219,6 +220,13 @@ register(
   'Find home notes',
   'Search the home record: notes attached to furniture, electrical and plumbing points, rooms, walls or the whole home. For a question about the home today, pass mode "current" to omit proposed, outdated and detached notes. Omit mode to search all notes, including plans and history. Each result has the note with its source, its object and attachment metadata. Cite the source and date, state uncertainty for inferred notes, and surface conflicting records. Example: query "ventilation filter" with mode "current" to answer which filter the ventilation unit takes. Record new facts with addNote in apply_batch. Changes nothing.',
   findNotesSchema.shape,
+  readOnly,
+);
+register(
+  'compare_bids',
+  'Compare contractor quotes',
+  "Compare the quotes contractors returned for the contractor package (project.bids) against the current bill of quantities. Returns, per bill line grouped by trade, each contractor's amount and status (priced, allowance, included-elsewhere with the lump sum that covers it, excluded, question or missing), the lowest price, prices far from the others (high or low against the median of the other quotes), lines whose quantity changed since the quote and lines no longer in the plan. Per contractor it returns the total as quoted, the sum of its parts, the comparable total (quoted, minus lines no longer in the plan, plus the median of the other quotes for each gap when fillGaps is true; clearly an estimate), gaps, validity and currency. Quotes in another currency are not compared and nothing is converted. Also returns suggested questions per contractor with ready-to-send text. Present differences and gaps plainly and never declare a winner. Changes nothing.",
+  compareBidsSchema.shape,
   readOnly,
 );
 register(

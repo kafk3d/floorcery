@@ -1,0 +1,11 @@
+﻿Pos.;Gewerk;Leistung;Räume;Menge;Einheit;Einheitspreis;Gesamtpreis;Bemerkung
+PT-WALL;Malerarbeiten;Wandanstrich;"Wohnen; Küche";290,98;m²;15,00 €;4.364,70 €;
+PT-CEIL;Malerarbeiten;Deckenanstrich;;97,88;m²;15,00 €;1.468,20 €;
+TL-WALL;Fliesen;Wandfliesen;;28,08;m²;;nicht enthalten;
+CP-SKIRT;Tischler;Sockelleisten;;114,16;m;;inkl.;im Bodenpreis
+FL-WOOD;Boden;Eichenparkett;;30,49;m²;50,00 €;;
+;;Skip hire and site protection;;;;;350,00 €;
+Total;;;;;;;9.900,00 €;
+;;;;;;;;
+Package;FC-261211-7K2Q;;;;;;;
+Generated;2026-12-11T09:30:00.000Z;;;;;;;

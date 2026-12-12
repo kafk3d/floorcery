@@ -60,6 +60,28 @@ Provenance rules:
 
 Agents cannot upload or read files. Photos and PDFs stay in the user's browser; `find_notes` returns their names, types and sizes only. Notes whose object was removed remain as detached notes and are still found.
 
+## Contractor quotes
+
+After the user sends the contractor package, contractors return their prices. Record each quote with `addBid` inside `apply_batch` and read the comparison with `compare_bids`.
+
+| Tool or operation | Use                                                                         |
+| ----------------- | --------------------------------------------------------------------------- |
+| `compare_bids`    | Read every quote against the current bill, with gaps, outliers and totals   |
+| `addBid`          | Record a quote: contractor, date, currency, lines by Ref, lump sums, extras |
+| `updateBid`       | Correct a quote or add a later revision of the prices                       |
+| `removeBid`       | Delete a quote the user asked to remove                                     |
+
+How to record a quote:
+
+- Use the Refs from `compare_bids` `rows` (or the package's `scope.csv`); they stay the same when the package is generated again.
+- Copy amounts exactly, as integers in minor units of the quote's currency (cents for EUR, yen for JPY). Never convert currencies or round a contractor's figures.
+- Set a status per line: `priced`, `allowance` for provisional sums, `included-elsewhere` when the quote says a line is part of another price, `excluded` when the contractor left it out and `question` when it is unclear. Do not guess a price for a line the quote does not mention; leave the line out and it counts as missing.
+- Put a price that covers several lines in `lumpSums` with the refs it `covers` only when the quote says so. Costs that are not on the bill go in `extras`.
+- Record `totalMinor` exactly as quoted, even if the parts do not add up; the comparison asks about the difference.
+- Prefer `propose_batch` when you read a quote from a document the user did not confirm.
+
+How to present the comparison: describe differences and gaps line by line, say when a low total leaves out work (its `gaps` and `counts`), label comparable totals with estimated gaps as estimates, and never call one contractor better or cheaper overall. Quotes in different currencies are not compared. Offer each contractor's suggested `questions` and ready `message` for the user to send.
+
 ## Design review
 
 Measure clearances from the actual project, not from example notes. Walkway widths, bed access, door swings, and radiator clearances depend on the layout and object placement. Diagnostics provide advisory collision and clearance findings; they do not certify room connectivity, building regulations, or construction readiness.
