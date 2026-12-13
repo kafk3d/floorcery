@@ -11,7 +11,7 @@
         ref="dialog"
         role="dialog"
         aria-modal="true"
-        :aria-labelledby="`${uid}-title`"
+        :aria-labelledby="titleId"
         class="flex max-h-[min(860px,calc(100dvh-32px))] w-[min(880px,100%)] flex-col overflow-hidden rounded-2xl border border-line bg-paper text-ink shadow-float max-sm:h-dvh max-sm:max-h-dvh max-sm:rounded-none"
         data-testid="bid-editor"
         @keydown.esc.stop="close"
@@ -30,7 +30,7 @@
           </span>
           <div class="min-w-0 flex-1">
             <h2
-              :id="`${uid}-title`"
+              :id="titleId"
               class="m-0 truncate text-[15px] font-semibold tracking-tight"
             >
               {{ heading }}
@@ -451,7 +451,7 @@
   </Teleport>
 </template>
 <script setup>
-import { computed, nextTick, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, useId, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import SelectMenu from './SelectMenu.vue';
@@ -472,7 +472,7 @@ const props = defineProps({
   projectCurrency: { type: String, default: null },
 });
 const emit = defineEmits(['save']);
-const uid = `bid-editor-${Math.random().toString(36).slice(2, 8)}`;
+const titleId = useId();
 const sectionClass = 'm-0 min-w-0 border-0 p-0';
 const legendClass = 'mb-2.5 p-0 text-[13px] font-semibold text-ink';
 const fieldClass = 'grid min-w-0 gap-1 text-[12px] text-mute';

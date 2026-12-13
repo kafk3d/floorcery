@@ -11,7 +11,7 @@
         ref="dialog"
         role="dialog"
         aria-modal="true"
-        :aria-labelledby="`${uid}-title`"
+        :aria-labelledby="titleId"
         class="flex h-[min(900px,calc(100dvh-32px))] w-[min(1240px,100%)] flex-col overflow-hidden rounded-2xl border border-line bg-paper text-ink shadow-float max-sm:h-dvh max-sm:rounded-none"
         data-testid="quote-comparison"
         @keydown.esc.stop="close"
@@ -30,7 +30,7 @@
           </span>
           <div class="min-w-0 flex-1">
             <h2
-              :id="`${uid}-title`"
+              :id="titleId"
               class="m-0 truncate text-[15px] font-semibold tracking-tight"
             >
               {{ $t('ui.bids.compare.title') }}
@@ -478,7 +478,7 @@
   </Teleport>
 </template>
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, ref, useId, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import CheckControl from './CheckControl.vue';
@@ -504,7 +504,7 @@ const props = defineProps({
   projectCurrency: { type: String, default: null },
   title: { type: String, default: '' },
 });
-const uid = `quote-comparison-${Math.random().toString(36).slice(2, 8)}`;
+const titleId = useId();
 const dialog = ref(null),
   fillGaps = ref(true),
   copied = ref(null),
