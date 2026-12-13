@@ -8,6 +8,7 @@
 - [MCP reference](https://app.floorcery.app/docs/mcp.md): Local stdio server configuration, tools, revisions, persistence, and retry contracts.
 - [Complete agent documentation](https://app.floorcery.app/llms-full.txt): Both guides in one text resource.
 - [Human-readable setup](https://floorcery.app/agents/): Quick start and connection options.
+- [Claude connector setup](https://floorcery.app/agents/#client-claude): Find Floorcery in Claude’s Connectors Directory, choose a project, and try a first prompt.
 
 ## Source
 
