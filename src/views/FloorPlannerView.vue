@@ -439,7 +439,7 @@
       class="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-end gap-2 max-sm:inset-x-2 max-sm:bottom-2 rtl:flex-row-reverse"
     >
       <div
-        class="only2d pointer-events-auto flex items-center gap-0.5 p-1 in-[body.m3d]:hidden! @max-lg/stage:hidden"
+        class="only2d pointer-events-auto flex items-center gap-0.5 p-[3px] in-[body.m3d]:hidden! @max-lg/stage:hidden pointer-coarse:p-px"
         :class="floatingClass"
       >
         <ToolButton
@@ -468,7 +468,7 @@
         >
           {{ $t('ui.fit') }}
         </ToolButton>
-        <span :class="dividerClass"></span>
+        <span :class="[dividerClass, '@max-2xl/stage:hidden']"></span>
         <button
           type="button"
           id="s60"
@@ -489,7 +489,7 @@
         </button>
       </div>
       <div
-        class="scalebar pointer-events-none rounded-lg border border-line bg-paper/90 px-2.5 py-1.5 font-mono text-[11px] text-mute tabular-nums backdrop-blur in-[.is3d]:opacity-0"
+        class="scalebar pointer-events-none flex h-10 flex-col items-start justify-center rounded-xl border border-line bg-paper/95 px-2.5 font-mono text-[11px] text-mute tabular-nums shadow-float backdrop-blur-md in-[.is3d]:opacity-0 pointer-coarse:h-11"
         id="scalebar"
       >
         <span id="sbText">1 m</span>

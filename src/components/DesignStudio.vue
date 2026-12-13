@@ -13,7 +13,7 @@
     >
       <button
         type="button"
-        class="studio-toggle flex h-9 w-full min-w-0 shrink-0 items-center gap-2 rounded-xl px-3 text-[13px] font-medium text-ink transition-colors hover:bg-ink/[0.04] pointer-coarse:h-10"
+        class="studio-toggle flex h-[38px] w-full min-w-0 shrink-0 items-center gap-2 rounded-xl px-3 text-[13px] font-medium text-ink transition-colors hover:bg-ink/[0.04] pointer-coarse:h-[42px]"
         :class="expanded && 'rounded-b-none border-b border-line'"
         :aria-expanded="expanded"
         :aria-label="$t('ui.studio.title')"

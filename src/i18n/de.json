@@ -1829,5 +1829,6 @@
   "ui.bids.hide": "Ausblenden",
   "ui.bids.unquoted.group": "In keinem Angebot",
   "ui.bids.unquoted.help": "Niemand hat diese Positionen bepreist, etwa Möbel, die Sie selbst kaufen. Sie fehlen daher in allen Summen.",
-  "ui.bids.q.breakdown": "Ihr Angebot nennt nur einen Gesamtpreis. Könnten Sie ihn nach Positionen aufschlüsseln, mit den Ref-Nummern aus dem Paket?"
+  "ui.bids.q.breakdown": "Ihr Angebot nennt nur einen Gesamtpreis. Könnten Sie ihn nach Positionen aufschlüsseln, mit den Ref-Nummern aus dem Paket?",
+  "ui.color.pick": "Farbe vom Bildschirm aufnehmen"
 }

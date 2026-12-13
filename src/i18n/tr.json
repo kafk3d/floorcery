@@ -1829,5 +1829,6 @@
   "ui.bids.hide": "Gizle",
   "ui.bids.unquoted.group": "Hiçbir teklifte yok",
   "ui.bids.unquoted.help": "Bu kalemleri kimse fiyatlandırmadı (örneğin kendiniz alacağınız mobilyalar); bu yüzden hiçbir toplama dahil değiller.",
-  "ui.bids.q.breakdown": "Teklifiniz tek bir toplam veriyor. Paketteki Ref numaralarını kullanarak kalem kalem ayırabilir misiniz?"
+  "ui.bids.q.breakdown": "Teklifiniz tek bir toplam veriyor. Paketteki Ref numaralarını kullanarak kalem kalem ayırabilir misiniz?",
+  "ui.color.pick": "Ekrandan renk seç"
 }

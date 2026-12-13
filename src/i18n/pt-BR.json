@@ -1829,5 +1829,6 @@
   "ui.bids.hide": "Ocultar",
   "ui.bids.unquoted.group": "Em nenhum orçamento",
   "ui.bids.unquoted.help": "Ninguém orçou estas linhas, como os móveis que você mesmo compra, então elas ficam fora de todos os totais.",
-  "ui.bids.q.breakdown": "Seu orçamento traz um único total. Poderia detalhá-lo por linha, usando os números Ref do pacote?"
+  "ui.bids.q.breakdown": "Seu orçamento traz um único total. Poderia detalhá-lo por linha, usando os números Ref do pacote?",
+  "ui.color.pick": "Capturar uma cor da tela"
 }

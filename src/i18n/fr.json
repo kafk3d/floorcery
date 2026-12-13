@@ -1829,5 +1829,6 @@
   "ui.bids.hide": "Masquer",
   "ui.bids.unquoted.group": "Dans aucun devis",
   "ui.bids.unquoted.help": "Personne n’a chiffré ces lignes, comme les meubles que vous achetez vous-même : elles sont exclues de tous les totaux.",
-  "ui.bids.q.breakdown": "Votre devis indique un seul total. Pourriez-vous le détailler par ligne, avec les numéros Ref du dossier ?"
+  "ui.bids.q.breakdown": "Votre devis indique un seul total. Pourriez-vous le détailler par ligne, avec les numéros Ref du dossier ?",
+  "ui.color.pick": "Prélever une couleur à l’écran"
 }

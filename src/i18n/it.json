@@ -1829,5 +1829,6 @@
   "ui.bids.hide": "Nascondi",
   "ui.bids.unquoted.group": "In nessun preventivo",
   "ui.bids.unquoted.help": "Nessuno ha quotato queste righe, come i mobili che acquistate voi, quindi restano fuori da tutti i totali.",
-  "ui.bids.q.breakdown": "Il suo preventivo indica un solo totale. Potrebbe suddividerlo per righe, usando i numeri Ref del pacchetto?"
+  "ui.bids.q.breakdown": "Il suo preventivo indica un solo totale. Potrebbe suddividerlo per righe, usando i numeri Ref del pacchetto?",
+  "ui.color.pick": "Preleva un colore dallo schermo"
 }

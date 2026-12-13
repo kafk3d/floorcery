@@ -1829,5 +1829,6 @@
   "ui.bids.hide": "Sembunyikan",
   "ui.bids.unquoted.group": "Tidak ada di penawaran mana pun",
   "ui.bids.unquoted.help": "Tidak ada yang memberi harga untuk baris ini, misalnya perabot yang Anda beli sendiri, jadi tidak masuk ke total mana pun.",
-  "ui.bids.q.breakdown": "Penawaran Anda hanya berupa satu total. Bisakah dirinci per baris, memakai nomor Ref dari paket?"
+  "ui.bids.q.breakdown": "Penawaran Anda hanya berupa satu total. Bisakah dirinci per baris, memakai nomor Ref dari paket?",
+  "ui.color.pick": "Ambil warna dari layar"
 }

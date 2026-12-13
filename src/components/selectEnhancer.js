@@ -1,5 +1,6 @@
 import { h, render } from 'vue';
 import SelectMenu from './SelectMenu.vue';
+import ColorField from './ColorField.vue';
 
 function enhance(select) {
   select.dataset.enhanced = '';
@@ -32,9 +33,46 @@ function enhance(select) {
     );
   mount();
 }
+function colorLabel(input) {
+  if (input.getAttribute('aria-label')) return input.getAttribute('aria-label');
+  const label = input.closest('label');
+  if (!label) return '';
+  return [...label.childNodes]
+    .filter((node) => node.nodeType === 3)
+    .map((node) => node.textContent)
+    .join(' ')
+    .trim();
+}
+function enhanceColor(input) {
+  input.dataset.enhanced = '';
+  input.hidden = true;
+  const host = document.createElement('span');
+  host.dataset.selectHost = '';
+  host.className = 'contents';
+  input.before(host);
+  const mount = () =>
+    render(
+      h(ColorField, {
+        label: colorLabel(input),
+        color: input.value,
+        palette: true,
+        disabled: input.disabled,
+        onSave: (value) => {
+          input.value = value;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+          if (input.isConnected) mount();
+        },
+      }),
+      host,
+    );
+  mount();
+}
 export function enhanceSelects(root) {
   for (const select of root.querySelectorAll('select[data-enhance]:not([data-enhanced])'))
     enhance(select);
+  for (const input of root.querySelectorAll('input[type="color"]:not([data-enhanced])'))
+    enhanceColor(input);
 }
 export function observeSelects(root) {
   enhanceSelects(root);

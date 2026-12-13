@@ -91,3 +91,37 @@ test('floor and furniture controls apply to the selected plan items', async ({ p
   }, furnitureId);
   expect(color).toBe('#c45f39');
 });
+
+test('colour pickers close on an outside click and furniture colours use the same picker', async ({
+  page,
+}) => {
+  const studio = await openStudio(page);
+  const wall = studio.getByRole('button', { name: 'Wall Color', exact: true });
+  const original = await wall.textContent();
+  await wall.click();
+  const picker = page.getByRole('dialog', { name: 'Wall Color' });
+  await expect(picker).toBeVisible();
+  await picker.getByRole('textbox', { name: 'HEX' }).fill('#123456');
+  await page.mouse.click(700, 300);
+  await expect(picker).toBeHidden();
+  expect(await wall.textContent()).toBe(original);
+
+  const furnitureId = await page.evaluate(async () => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    const item = host.getProject().furniture.find((value) => value.type === 'sofa');
+    await host.focus({ furnitureIds: [item.id] });
+    return item.id;
+  });
+  await expect(page.locator('#panel input[type="color"]').first()).toBeHidden();
+  const field = page.locator('#panel').getByRole('button', { name: /^Furniture Color: #/ });
+  await field.click();
+  const furniturePicker = page.getByRole('dialog', { name: 'Furniture Color' });
+  await furniturePicker.getByRole('textbox', { name: 'HEX' }).fill('#4a729b');
+  await furniturePicker.getByTestId('color-save').click();
+  await expect(furniturePicker).toBeHidden();
+  const color = await page.evaluate(async (id) => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    return host.getProject().furniture.find((value) => value.id === id).color;
+  }, furnitureId);
+  expect(color).toBe('#4a729b');
+});

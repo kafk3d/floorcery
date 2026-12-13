@@ -179,10 +179,8 @@
           <label
             class="flex w-fit max-w-full cursor-pointer items-center gap-2.5 text-[12.5px] text-graphite"
           >
-            <input
+            <CheckControl
               v-model="fillGaps"
-              type="checkbox"
-              class="size-4 shrink-0 accent-accent-600"
               data-testid="comparison-fill"
             />
             <span class="min-w-0">{{ $t('ui.bids.estimate.toggle') }}</span>
@@ -483,6 +481,7 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
+import CheckControl from './CheckControl.vue';
 import { layer } from './ui.js';
 import { downloadFile, printHtml, trapFocus } from './dialogSupport.js';
 import {

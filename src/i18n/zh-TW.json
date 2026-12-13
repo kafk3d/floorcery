@@ -1829,5 +1829,6 @@
   "ui.bids.hide": "隱藏",
   "ui.bids.unquoted.group": "所有報價都未包含",
   "ui.bids.unquoted.help": "沒有人對這些項目報價（例如您自行購買的家具），因此不計入任何總額。",
-  "ui.bids.q.breakdown": "您的報價只有一個總價。能否依資料包中的 Ref 編號逐項拆分？"
+  "ui.bids.q.breakdown": "您的報價只有一個總價。能否依資料包中的 Ref 編號逐項拆分？",
+  "ui.color.pick": "從螢幕取色"
 }

@@ -7,14 +7,15 @@
       class="h-7 w-full rounded-md border border-ink/15 bg-(--swatch) ring-offset-1 ring-offset-paper focus-visible:ring-2 focus-visible:ring-accent-600"
       :class="modelValue === preset.color ? 'ring-2 ring-accent-600' : ''"
       :style="{ '--swatch': preset.color }"
-      :aria-label="$t(preset.labelKey)"
-      :title="$t(preset.labelKey)"
+      :aria-label="t(preset.labelKey)"
+      :title="t(preset.labelKey)"
       :aria-pressed="modelValue === preset.color"
       @click="$emit('update:modelValue', preset.color)"
     ></button>
   </div>
 </template>
 <script setup>
+import { t } from '../i18n/index.js';
 import paintPresets from '../data/paintPresets.json';
 defineProps({ modelValue: { type: String, required: true } });
 defineEmits(['update:modelValue']);

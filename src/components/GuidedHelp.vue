@@ -244,16 +244,10 @@
                     {{ t('ui.guide.settings.description') }}
                   </span>
                 </span>
-                <input
-                  type="checkbox"
-                  class="peer sr-only"
+                <SwitchControl
                   v-model="autoGuide"
                   @change="savePreferences"
                 />
-                <span
-                  aria-hidden="true"
-                  class="relative h-5 w-9 shrink-0 rounded-full bg-rule transition-colors peer-checked:bg-accent-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-600 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-paper after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
-                ></span>
               </label>
               <p
                 v-if="!autoGuide"
@@ -377,6 +371,7 @@
 <script setup>
 import SelectMenu from './SelectMenu.vue';
 import AppIcon from './AppIcon.vue';
+import SwitchControl from './SwitchControl.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, useId } from 'vue';
 import { t, localeState, locales, setLocale } from '../i18n/index.js';
 import { btnClass, btnIconClass, btnOutlineClass, inputClass } from './ui.js';

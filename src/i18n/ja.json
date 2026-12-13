@@ -1829,5 +1829,6 @@
   "ui.bids.hide": "隠す",
   "ui.bids.unquoted.group": "どの見積もりにもない",
   "ui.bids.unquoted.help": "どの業者も金額を付けていない項目です（自分で買う家具など）。どの合計にも含めていません。",
-  "ui.bids.q.breakdown": "お見積もりは総額のみです。パッケージの Ref 番号ごとに内訳を出していただけますか。"
+  "ui.bids.q.breakdown": "お見積もりは総額のみです。パッケージの Ref 番号ごとに内訳を出していただけますか。",
+  "ui.color.pick": "画面から色を取得"
 }

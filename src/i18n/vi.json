@@ -1829,5 +1829,6 @@
   "ui.bids.hide": "Ẩn",
   "ui.bids.unquoted.group": "Không có trong báo giá nào",
   "ui.bids.unquoted.help": "Chưa ai báo giá các dòng này, ví dụ đồ nội thất bạn tự mua, nên chúng không được tính vào tổng nào.",
-  "ui.bids.q.breakdown": "Báo giá của anh/chị chỉ có một tổng. Anh/chị có thể tách theo từng dòng, dùng số Ref trong hồ sơ không?"
+  "ui.bids.q.breakdown": "Báo giá của anh/chị chỉ có một tổng. Anh/chị có thể tách theo từng dòng, dùng số Ref trong hồ sơ không?",
+  "ui.color.pick": "Lấy màu từ màn hình"
 }

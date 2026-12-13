@@ -1829,5 +1829,6 @@
   "ui.bids.hide": "Ocultar",
   "ui.bids.unquoted.group": "En ningún presupuesto",
   "ui.bids.unquoted.help": "Nadie presupuestó estas líneas, como los muebles que compra usted, así que quedan fuera de todos los totales.",
-  "ui.bids.q.breakdown": "Su presupuesto da un único total. ¿Podría desglosarlo por líneas, usando los números Ref del paquete?"
+  "ui.bids.q.breakdown": "Su presupuesto da un único total. ¿Podría desglosarlo por líneas, usando los números Ref del paquete?",
+  "ui.color.pick": "Tomar un color de la pantalla"
 }

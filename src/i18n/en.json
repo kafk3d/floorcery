@@ -1829,5 +1829,6 @@
   "ui.bids.hide": "Hide",
   "ui.bids.unquoted.group": "Not in any quote",
   "ui.bids.unquoted.help": "Nobody priced these lines, such as furniture you buy yourself, so they are left out of every total.",
-  "ui.bids.q.breakdown": "Your quote gives one total. Could you split it by line, using the Ref numbers from the package?"
+  "ui.bids.q.breakdown": "Your quote gives one total. Could you split it by line, using the Ref numbers from the package?",
+  "ui.color.pick": "Pick a colour from the screen"
 }

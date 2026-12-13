@@ -162,15 +162,7 @@
                   class="flex cursor-pointer items-center gap-3 px-3 py-2.5 text-[13px]"
                 >
                   <span class="min-w-0 flex-1">{{ t(item.label) }}</span>
-                  <input
-                    v-model="options[item.key]"
-                    type="checkbox"
-                    class="peer sr-only"
-                  />
-                  <span
-                    aria-hidden="true"
-                    class="relative h-5 w-9 shrink-0 rounded-full bg-rule transition-colors peer-checked:bg-accent-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-600 after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-paper after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
-                  ></span>
+                  <SwitchControl v-model="options[item.key]" />
                 </label>
               </div>
             </div>
@@ -230,6 +222,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref, shallowRef } from 'vue';
 import AppIcon from './AppIcon.vue';
+import SwitchControl from './SwitchControl.vue';
 import SelectMenu from './SelectMenu.vue';
 import ToolButton from './ToolButton.vue';
 import { t, localeState } from '../i18n/index.js';

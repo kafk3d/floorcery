@@ -1829,5 +1829,6 @@
   "ui.bids.hide": "Ukryj",
   "ui.bids.unquoted.group": "W żadnej ofercie",
   "ui.bids.unquoted.help": "Nikt nie wycenił tych pozycji, np. mebli kupowanych samodzielnie, więc nie ma ich w żadnej sumie.",
-  "ui.bids.q.breakdown": "Oferta podaje jedną kwotę łączną. Czy można ją rozbić na pozycje, według numerów Ref z pakietu?"
+  "ui.bids.q.breakdown": "Oferta podaje jedną kwotę łączną. Czy można ją rozbić na pozycje, według numerów Ref z pakietu?",
+  "ui.color.pick": "Pobierz kolor z ekranu"
 }

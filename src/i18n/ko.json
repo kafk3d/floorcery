@@ -1829,5 +1829,6 @@
   "ui.bids.hide": "숨기기",
   "ui.bids.unquoted.group": "어느 견적에도 없음",
   "ui.bids.unquoted.help": "아무도 가격을 매기지 않은 항목입니다(예: 직접 사는 가구). 어느 합계에도 넣지 않았습니다.",
-  "ui.bids.q.breakdown": "견적이 총액 하나로만 되어 있습니다. 패키지의 Ref 번호별로 나눠 주실 수 있을까요?"
+  "ui.bids.q.breakdown": "견적이 총액 하나로만 되어 있습니다. 패키지의 Ref 번호별로 나눠 주실 수 있을까요?",
+  "ui.color.pick": "화면에서 색상 가져오기"
 }
