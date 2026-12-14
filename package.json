@@ -25,26 +25,26 @@
   },
   "dependencies": {
     "@floating-ui/vue": "^2.0.1",
-    "@fontsource-variable/geist": "^5.3.0",
-    "@fontsource-variable/geist-mono": "^5.3.0",
-    "@lucide/vue": "^1.87.0",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist-mono": "^5.3.1",
+    "@lucide/vue": "^1.89.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "three": "^0.187.0",
     "vue": "^3.5.47",
-    "ws": "^8.23.1",
+    "ws": "^8.23.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@babel/parser": "^8.1.5",
-    "@playwright/test": "^1.65.2",
+    "@babel/parser": "^8.1.6",
+    "@playwright/test": "^1.66.0",
     "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vue/compiler-sfc": "^3.5.47",
     "gltf-validator": "^2.0.0-dev.3.10",
-    "oxfmt": "^0.81.0",
+    "oxfmt": "^0.82.0",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.1"
+    "vite": "^8.4.2"
   },
   "engines": {
     "node": ">=22.12.0"
