@@ -7,7 +7,9 @@ export async function capturePlan(svg) {
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   clone.setAttribute('width', width);
   clone.setAttribute('height', height);
-  clone.querySelector('#gSel')?.replaceChildren();
+  clone
+    .querySelectorAll('#gSel, #gFloorOutline, #gAreaDraft')
+    .forEach((node) => node.replaceChildren());
   const source = URL.createObjectURL(
     new Blob([new XMLSerializer().serializeToString(clone)], {
       type: 'image/svg+xml;charset=utf-8',

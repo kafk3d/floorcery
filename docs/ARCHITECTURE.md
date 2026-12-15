@@ -10,6 +10,10 @@ The Vue application owns the interface, the project document owns design data, a
 
 The first API supports furnishing and floor finishes. Architectural geometry continues through the established wall/opening tools. Extracting those tools into the same declarative interface is the next architectural step.
 
+Room floors use independent polygons in `architecture.rooms[].poly`. Wall operations adjust a subset of rectangular room outlines, so a demolished partition can leave a notch in a more complex footprint. In 2D, select the floor and choose **Edit floor outline**. Drag a corner or edge, select an edge to add a corner, or select the short edge across the end of a notch and choose **Remove edge**. The editor reconnects the adjacent corners and commits the outline as one undoable action on **Apply**.
+
+**Measure area** (Shift+M) saves a closed polygon under the optional project field `areaMeasurements`. Mark the corners, then select the first point again or choose **Done**. Area measurements share the custom dimensions layer and its print setting. The Overview lists and removes individual areas. These annotations have no effect on room boundaries or estimates.
+
 ## Live bridge
 
 ```mermaid

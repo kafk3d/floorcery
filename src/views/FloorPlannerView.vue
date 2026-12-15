@@ -36,7 +36,25 @@
         >
           {{ $t('ui.measure') }}
         </ToolButton>
+        <ToolButton
+          data-tool="measureArea"
+          icon="measure-area"
+          variant="icon"
+          tooltip="right"
+          :title="$t('ui.measure.area') + ' (Shift+M)'"
+        >
+          {{ $t('ui.measure.area') }}
+        </ToolButton>
         <span class="mx-auto my-0.5 h-px w-5 bg-line"></span>
+        <ToolButton
+          data-tool="floorOutline"
+          icon="floor-outline"
+          variant="icon"
+          tooltip="right"
+          :title="$t('ui.floor.outline')"
+        >
+          {{ $t('ui.floor.outline') }}
+        </ToolButton>
         <ToolButton
           data-tool="wallDraw"
           icon="wall"
@@ -512,6 +530,85 @@
       class="invisible absolute bottom-16 left-1/2 z-20 flex max-w-[calc(100%-24px)] -translate-x-1/2 translate-y-3 items-center gap-0.5 p-1 opacity-0 transition-all in-[.drawer-panel]:hidden in-[[data-sun-study=true]]:in-[body.m3d]:hidden! [&_.name]:font-medium [&_.name]:text-ink [&.show]:visible [&.show]:translate-y-0 [&.show]:opacity-100"
       :class="floatingClass"
     ></div>
+    <div
+      id="floorOutlineActions"
+      hidden
+      class="absolute bottom-16 left-1/2 z-20 flex max-w-[calc(100%-24px)] -translate-x-1/2 flex-wrap items-center justify-center gap-0.5 p-1 [&[hidden]]:hidden"
+      :class="floatingClass"
+      role="toolbar"
+      :aria-label="$t('ui.floor.outline')"
+    >
+      <ToolButton
+        id="floorAddCorner"
+        icon="plus"
+      >
+        {{ $t('ui.floor.corner.add') }}
+      </ToolButton>
+      <ToolButton
+        id="floorRemoveCorner"
+        icon="minus"
+        hidden
+        class="[&[hidden]]:hidden"
+      >
+        {{ $t('ui.floor.corner.remove') }}
+      </ToolButton>
+      <ToolButton
+        id="floorRemoveEdge"
+        icon="minus"
+        class="[&[hidden]]:hidden"
+      >
+        {{ $t('ui.floor.edge.remove') }}
+      </ToolButton>
+      <ToolButton
+        id="floorApply"
+        icon="check"
+      >
+        {{ $t('ui.floor.apply') }}
+      </ToolButton>
+      <ToolButton
+        id="floorCancel"
+        icon="x"
+        variant="icon"
+        :title="$t('ui.cancel')"
+      >
+        {{ $t('ui.cancel') }}
+      </ToolButton>
+    </div>
+    <div
+      id="areaMeasureActions"
+      hidden
+      class="absolute bottom-16 left-1/2 z-20 flex max-w-[calc(100%-24px)] -translate-x-1/2 items-center gap-0.5 p-1 [&[hidden]]:hidden"
+      :class="floatingClass"
+      role="toolbar"
+      :aria-label="$t('ui.measure.area')"
+    >
+      <output
+        id="areaMeasureValue"
+        class="px-2 text-sm font-medium whitespace-nowrap text-ink"
+      ></output>
+      <ToolButton
+        id="areaMeasureBack"
+        icon="undo"
+        variant="icon"
+        :title="$t('ui.undo')"
+      >
+        {{ $t('ui.undo') }}
+      </ToolButton>
+      <ToolButton
+        id="areaMeasureDone"
+        icon="check"
+      >
+        {{ $t('ui.guide.done') }}
+      </ToolButton>
+      <ToolButton
+        id="areaMeasureCancel"
+        icon="x"
+        variant="icon"
+        :title="$t('ui.cancel')"
+      >
+        {{ $t('ui.cancel') }}
+      </ToolButton>
+    </div>
     <SunStudy />
     <div
       v-if="viewState.site"

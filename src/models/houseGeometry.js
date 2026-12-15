@@ -8,7 +8,7 @@ export function houseBounds(rooms) {
     Math.max(...points.map((p) => p[1])),
   ];
 }
-export function resizeArchitecture(architecture, furniture, measures, width, depth) {
+export function resizeArchitecture(architecture, furniture, measures, width, depth, areas = []) {
   const [x, y, x1, y1] = houseBounds(architecture.rooms),
     sx = width / (x1 - x),
     sy = depth / (y1 - y);
@@ -39,5 +39,6 @@ export function resizeArchitecture(architecture, furniture, measures, width, dep
     [m.a.x, m.a.y] = point([m.a.x, m.a.y]);
     [m.b.x, m.b.y] = point([m.b.x, m.b.y]);
   });
+  areas.forEach((poly, index) => (areas[index] = poly.map(point)));
   return architecture;
 }

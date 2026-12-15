@@ -1,6 +1,7 @@
 import { baselineSchema } from '../architecture/core/phases.js';
 import { workPlanSettingsSchema } from '../estimates/workPlan.js';
 import { z } from 'zod';
+import { areaMeasurementLimit, validPlanPolygon } from '../editor/planPolygons.js';
 import { projectFinishesSchema } from '../materials/projectFinishes.js';
 import { createProjectQuote } from '../estimates/quoteEngine.js';
 import {
@@ -20,6 +21,7 @@ import {
   coordinate,
   point,
   pair,
+  areaMeasurementsSchema,
   wallSchema,
   roomSchema,
   projectWalls,
@@ -105,6 +107,11 @@ export function sanitizeProjectStrings(project) {
     if (room && typeof room.mat === 'string' && !materialPattern.test(room.mat)) room.mat = 'wood';
   for (const measure of project.measures || [])
     if (measure && 'label' in measure && !Number.isFinite(measure.label)) delete measure.label;
+  if (Array.isArray(project.areaMeasurements)) {
+    project.areaMeasurements = project.areaMeasurements
+      .slice(0, areaMeasurementLimit)
+      .filter(validPlanPolygon);
+  } else delete project.areaMeasurements;
   sanitizeNotes(project);
   sanitizeSystems(project);
   sanitizeBids(project);
@@ -173,6 +180,7 @@ export const projectSchema = z
       .array(z.object({ a: point, b: point, label: z.number().finite().optional() }).passthrough())
       .max(2000)
       .optional(),
+    areaMeasurements: areaMeasurementsSchema.optional(),
     site: siteSchema.optional(),
     finishes: projectFinishesSchema.optional(),
     estimateSettings: estimateSettingsSchema.optional(),

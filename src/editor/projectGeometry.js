@@ -7,6 +7,7 @@ import {
 } from '../architecture/adapters/legacyLayoutAdapter.js';
 import { roomUses } from '../insights/roomUses.js';
 import { activeWalls, attachedToWall, followWall } from '../furniture/models/serviceWalls.js';
+import { areaMeasurementLimit, polygonPointLimit, validPlanPolygon } from './planPolygons.js';
 
 export const entityId = z
   .string()
@@ -17,6 +18,10 @@ export const entityId = z
 export const coordinate = z.number().finite().min(-1000000).max(1000000);
 export const point = z.object({ x: coordinate, y: coordinate }).strict();
 export const pair = z.tuple([coordinate, coordinate]);
+export const areaMeasurementsSchema = z
+  .array(z.array(pair).min(3).max(polygonPointLimit).refine(validPlanPolygon))
+  .max(areaMeasurementLimit)
+  .describe('Custom area annotations. Each polygon closes implicitly and uses mm coordinates.');
 export const wallSchema = z
   .object({
     id: entityId,
@@ -138,6 +143,7 @@ export const geometryOperations = [
       measurements: z.array(z.object({ a: point, b: point }).strict()).max(2000),
     })
     .strict(),
+  z.object({ type: z.literal('setAreaMeasurements'), areas: areaMeasurementsSchema }).strict(),
 ];
 export function projectWalls(project) {
   const a = project.architecture || {};
@@ -270,6 +276,7 @@ export function applyGeometryOperation(project, op, materials, created) {
       : [];
     project.demolished = [];
     project.measures = [];
+    delete project.areaMeasurements;
     project.layoutType = 'empty';
     project.architecture = {
       version: 2,
@@ -365,6 +372,10 @@ export function applyGeometryOperation(project, op, materials, created) {
     }
   } else if (op.type === 'updateArchitecture') Object.assign(a, op.patch);
   else if (op.type === 'setMeasurements') project.measures = op.measurements;
+  else if (op.type === 'setAreaMeasurements') {
+    if (op.areas.length) project.areaMeasurements = op.areas;
+    else delete project.areaMeasurements;
+  }
   project.archVersion = (project.archVersion || 0) + 1;
   return true;
 }

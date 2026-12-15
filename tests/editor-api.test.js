@@ -169,8 +169,15 @@ test('persistence failure reports committed edits without replaying them', async
   assert.equal(c.history.undoCount, 1);
 });
 test('agents build a complete floor plan and discover its full schema with a single undo step', async () => {
-  const c = fixture(),
-    before = structuredClone(c.state());
+  const c = fixture();
+  c.state().areaMeasurements = [
+    [
+      [0, 0],
+      [1000, 0],
+      [0, 1000],
+    ],
+  ];
+  const before = structuredClone(c.state());
   const schema = c.api.get_project_schema();
   assert.ok(schema.floorPlan.properties.walls);
   assert.ok(schema.batch.properties.operations);
@@ -182,6 +189,7 @@ test('agents build a complete floor plan and discover its full schema with a sin
   };
   const result = await c.api.set_floor_plan(command);
   assert.equal(result.persistence, 'saved');
+  assert.equal(c.state().areaMeasurements, undefined);
   assert.equal(c.state().architecture.wallSegments.length, 5);
   assert.equal(c.state().architecture.rooms.length, 2);
   assert.equal(c.state().architecture.ceilingHeight, 2500);
@@ -194,6 +202,14 @@ test('agents build a complete floor plan and discover its full schema with a sin
 });
 test('architecture batches edit rooms, angled walls, openings and measurements atomically', async () => {
   const c = fixture();
+  const areas = [
+    [
+      [0, 0],
+      [1000, 0],
+      [1000, 1000],
+      [0, 1000],
+    ],
+  ];
   await c.api.set_floor_plan({ requestId: 'start', expectedRevision: 0, floorPlan });
   await c.api.apply_batch(
     c.batch(
@@ -229,6 +245,7 @@ test('architecture batches edit rooms, angled walls, openings and measurements a
         },
         { type: 'updateArchitecture', patch: { ceilingHeight: 2600 } },
         { type: 'setMeasurements', measurements: [{ a: { x: 0, y: 0 }, b: { x: 8000, y: 0 } }] },
+        { type: 'setAreaMeasurements', areas },
       ],
       'edit-architecture',
     ),
@@ -241,6 +258,7 @@ test('architecture batches edit rooms, angled walls, openings and measurements a
   assert.equal(c.state().architecture.rooms.find((r) => r.id === 'bedroom').mat, 'tile');
   assert.ok(c.state().architecture.angledWalls.some((w) => w.id === 'angled'));
   assert.equal(c.state().measures.length, 1);
+  assert.deepEqual(c.api.get_project().project.areaMeasurements, areas);
   const before = structuredClone(c.state());
   assert.throws(
     () => c.api.apply_batch(c.batch([{ type: 'removeWall', id: 'partition' }], 'bad-remove')),

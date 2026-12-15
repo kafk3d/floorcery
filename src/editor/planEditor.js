@@ -25,6 +25,7 @@ import {
   layoutDimensionText,
   mergeShortSegments,
   placeRoomLabel,
+  polylabel,
   roomLabelLines,
 } from './planAnnotations.js';
 import {
@@ -38,6 +39,13 @@ import {
   norm,
   setAreaDisplay,
 } from './planMetrics.js';
+import {
+  areaMeasurementLimit,
+  movePolygonHandle,
+  polygonPointLimit,
+  validPlanPolygon,
+} from './planPolygons.js';
+import { areaDraftMarkup, areaMeasurementMarkup, floorOutlineMarkup } from './planPolygonMarkup.js';
 import { createHistoryManager } from './historyManager.js';
 import { createCommandSystem } from './commandSystem.js';
 import { createPointerController } from './pointerController.js';
@@ -389,12 +397,18 @@ function setPlanBounds(type) {
 }
 const $ = (s) => document.querySelector(s);
 const svg = $('#plan');
+let floorOutline = null;
+let areaDraft = [];
+let areaCursor = null;
 
 const initialStoredProject = load();
 const projectStore = createProjectStore(initialStoredProject || defaultState());
 let state = projectStore.getState();
 
 function replaceProject(next) {
+  floorOutline = null;
+  areaDraft = [];
+  areaCursor = null;
   state = projectStore.replace(next);
   return state;
 }
@@ -654,6 +668,7 @@ function redo() {
 }
 function validateSel() {
   if (ui.sel?.kind === 'furn' && !getF(ui.sel.id)) ui.sel = null;
+  if (ui.sel?.kind === 'room' && !ROOMS.some((room) => room.id === ui.sel.id)) ui.sel = null;
   syncMultiSelection();
   refreshGroupButtons();
 }
@@ -2755,10 +2770,42 @@ function renderMeasure() {
         stroke="#fff" stroke-width="${3.5 * k}" stroke-linejoin="round" paint-order="stroke">${label}</text>`;
   };
   let s = state.measures.map((m) => one(m.a, m.b, false, m)).join('');
+  s += (state.areaMeasurements || []).map((poly) => areaMeasurementMarkup(poly, k)).join('');
   if (ui.mA && ui.mCur) s += one(ui.mA, ui.mCur, true);
   if (ui.mA) s += `<circle cx="${ui.mA.x}" cy="${ui.mA.y}" r="${3 * k}" fill="#2f5d62"/>`;
   setSvgLayerMarkup('#gMeasure', s);
   $('#gMeasure').setAttribute('display', ui.layers.customDimensions ? 'inline' : 'none');
+}
+
+function renderPolygonTools() {
+  const scale = 1 / view.s;
+  const measuring = ui.tool === 'measureArea';
+  const editing = ui.tool === 'floorOutline' && floorOutline;
+  setSvgLayerMarkup('#gAreaDraft', measuring ? areaDraftMarkup(areaDraft, areaCursor, scale) : '');
+  setSvgLayerMarkup(
+    '#gFloorOutline',
+    editing ? floorOutlineMarkup(floorOutline.poly, floorOutline.handle, scale, COARSE) : '',
+  );
+  $('#floorOutlineActions').hidden = !editing;
+  $('#areaMeasureActions').hidden = !measuring;
+  if (editing) {
+    const { handle, poly } = floorOutline;
+    const edge = handle?.kind === 'edge';
+    const corner = handle?.kind === 'corner';
+    $('#floorAddCorner').disabled = !edge || poly.length >= polygonPointLimit;
+    $('#floorRemoveEdge').hidden = corner;
+    $('#floorRemoveEdge').disabled = !edge || poly.length < 5;
+    $('#floorRemoveCorner').hidden = !corner;
+    $('#floorRemoveCorner').disabled = poly.length < 4;
+  }
+  if (measuring) {
+    const value = $('#areaMeasureValue');
+    value.textContent =
+      areaDraft.length >= 3 && validPlanPolygon(areaDraft) ? areaUnit(area(areaDraft)) : '';
+    value.hidden = !value.textContent;
+    $('#areaMeasureBack').disabled = !areaDraft.length;
+    $('#areaMeasureDone').disabled = areaDraft.length < 3;
+  }
 }
 
 function renderSel() {
@@ -2790,9 +2837,10 @@ function renderSel() {
     const r = WINS[ui.sel.index];
     if (r)
       s += `<rect x="${r[0]}" y="${r[1]}" width="${r[2] - r[0]}" height="${r[3] - r[1]}" fill="none" stroke="#e8492b" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
-  } else if (ui.sel?.kind === 'room') {
+  } else if (ui.sel?.kind === 'room' && ui.tool !== 'floorOutline') {
     const r = ROOMS.find((r) => r.id === ui.sel.id);
-    s += `<polygon points="${r.poly.map((p) => p.join(',')).join(' ')}" fill="rgba(232,73,43,.06)" stroke="#e8492b" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+    if (r)
+      s += `<polygon points="${r.poly.map((p) => p.join(',')).join(' ')}" fill="rgba(232,73,43,.06)" stroke="#e8492b" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
   } else if (ui.sel?.kind === 'angledWall') {
     const w = ANGLED_WALLS[ui.sel.index];
     if (w) {
@@ -2867,10 +2915,12 @@ const svgRenderer = createSvgRenderer({
     renderPlanDiagnostics,
     renderPhases,
     renderNotes,
+    renderPolygonTools,
   ],
   afterRender: () => {
     renderPanel();
     updateHeader();
+    syncModeHint();
     sceneController?.sync();
   },
 });
@@ -2999,8 +3049,9 @@ function renderPanel() {
     bindWindowPanel(ui.sel.index);
     return;
   }
-  if (ui.sel?.kind === 'room') {
-    p.innerHTML = roomPanel(ROOMS.find((r) => r.id === ui.sel.id));
+  const room = ui.sel?.kind === 'room' && ROOMS.find((r) => r.id === ui.sel.id);
+  if (room) {
+    p.innerHTML = roomPanel(room);
     bindRoomPanel();
     return;
   }
@@ -3019,6 +3070,7 @@ function renderPanel() {
 }
 
 function overviewPanel() {
+  const areaMeasurements = state.areaMeasurements || [];
   const rows = ROOMS.filter((r) => r.counted !== false)
     .map((r) => {
       const st = state.rooms[r.id];
@@ -3055,9 +3107,10 @@ function overviewPanel() {
   <section><h3>${T('ui.room.plan.stats')}</h3>
     <div class="${statsClass}"><div><small>${T('ui.furniture')}</small><span class="${statValueClass}">${state.furniture.length}</span></div>
       <div><small>${T('ui.room.walls.removed')}</small><span class="${statValueClass}">${fmt(demLen, 1)}</span> m</div></div>
-    <div class="${actionsClass}"><button class="${btnClass}" id="clearMeasure">${T('ui.room.clear.measures')} (${state.measures.length})</button>
+    <div class="${actionsClass}"><button class="${btnClass}" id="clearMeasure">${T('ui.room.clear.measures')} (${state.measures.length + areaMeasurements.length})</button>
       <button class="${btnClass} danger" id="clearFurn">${T('ui.clear.layout')}</button></div></section>
   ${state.measures.length ? `<section><h3>${T('ui.room.custom.dimensions')}</h3><div class="${formClass}">${state.measures.map((m, i) => `<label>${tr('ui.editor.dimension')}<input data-measure="${i}" type="number" value="${m.label ?? Math.round(Math.hypot(m.b.x - m.a.x, m.b.y - m.a.y))}" min="1" step="10"></label>`).join('')}</div><div class="[margin-top:7px] muted text-xs leading-relaxed text-mute" >${T('ui.room.measure.note')}</div></section>` : ''}
+  ${areaMeasurements.length ? `<section><h3>${T('ui.measure.area')}</h3><ul class="grid gap-1">${areaMeasurements.map((poly, i) => `<li class="flex items-center justify-between gap-2 rounded-lg bg-sheet py-0.5 pr-1 pl-2.5 text-sm"><span>${areaUnit(area(poly))}</span><button type="button" class="${btnIconClass}" data-remove-area="${i}" aria-label="${esc(tr('ui.measure.area.remove'))}">${iconMarkup('trash')}</button></li>`).join('')}</ul></section>` : ''}
   ${
     COARSE
       ? tr(`<section><h3>Touch Controls</h3><div class="kbd grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-mute">
@@ -3074,6 +3127,7 @@ function overviewPanel() {
     <kbd>${T('ui.keyboard.drag.key')}</kbd><span>${T('ui.keyboard.drag.description')}</span>
     <kbd>${T('ui.keyboard.v.key')}</kbd><span>${T('ui.keyboard.v.description')}</span>
     <kbd>${T('ui.keyboard.m.key')}</kbd><span>${T('ui.keyboard.m.description')}</span>
+    <kbd>Shift+M</kbd><span>${T('ui.measure.area')}</span>
     <kbd>${T('ui.keyboard.x.key')}</kbd><span>${T('ui.keyboard.x.description')}</span>
     <kbd>${T('ui.keyboard.r.key')}</kbd><span>${T('ui.keyboard.r.description')}</span>
     <kbd>${T('ui.keyboard.arrows.key')}</kbd><span>${T('ui.keyboard.arrows.description')}</span>
@@ -3093,7 +3147,20 @@ function bindOverview() {
         if (is3D()) sceneController.flyToRoom(tr.dataset.room);
       }),
   );
-  $('#clearMeasure').onclick = () => state.measures.length && mutate(() => (state.measures = []));
+  $('#clearMeasure').onclick = () => {
+    if (!state.measures.length && !state.areaMeasurements?.length) return;
+    mutate(() => {
+      state.measures = [];
+      delete state.areaMeasurements;
+    }, 'clear-measurements');
+  };
+  document.querySelectorAll('#panel [data-remove-area]').forEach((button) => {
+    button.onclick = () =>
+      mutate(() => {
+        state.areaMeasurements.splice(Number(button.dataset.removeArea), 1);
+        if (!state.areaMeasurements.length) delete state.areaMeasurements;
+      }, 'remove-area-measurement');
+  });
   $('#clearFurn').onclick = clearLayout;
   document.querySelectorAll('#panel [data-measure]').forEach(
     (input) =>
@@ -3109,7 +3176,7 @@ function renderFab() {
   const fab = $('#fab'),
     f = ui.sel?.kind === 'furn' && getF(ui.sel.id),
     r = ui.sel?.kind === 'room' && ROOMS.find((r) => r.id === ui.sel.id);
-  if (!f && !r) {
+  if ((!f && !r) || ui.tool === 'floorOutline' || ui.tool === 'measureArea') {
     fab.classList.remove('show');
     return;
   }
@@ -3126,7 +3193,7 @@ function renderFab() {
   );
   fab.innerHTML = f
     ? `${name}${divider('@max-md/stage:hidden')}${action('rotL', 'rotate-left', `${T('ui.prop.rotate')} −90°`)}${action('rotR', 'rotate-right', `${T('ui.prop.rotate')} +90°`)}${action('dup', 'copy', T('ui.keyboard.copy.description'))}${action('del', 'trash', T('ui.keyboard.delete.description'), 'danger')}${divider()}${properties}${action('done', 'check', T('ui.guide.done'))}`
-    : `${name}${divider('@max-md/stage:hidden')}${properties}${action('done', 'check', T('ui.guide.done'))}`;
+    : `${name}${divider('@max-md/stage:hidden')}${action('outline', 'floor-outline', T('ui.floor.outline'))}${properties}${action('done', 'check', T('ui.guide.done'))}`;
   fab.classList.add('show');
   fab.querySelectorAll('[data-a]').forEach(
     (b) =>
@@ -3137,6 +3204,7 @@ function renderFab() {
           dup: duplicateSel,
           del: deleteSel,
           prop: () => drawer('panel', true),
+          outline: openFloorOutline,
           done: () => {
             select(null);
             closeDrawers();
@@ -3218,6 +3286,7 @@ function roomPanel(r) {
       <div><small>${tr('ui.editor.perimeter')}</small><span class="${statValueClass}">${fmt(perim(r.poly), 1)}</span> m</div>
       <div><small>${tr('ui.prop.width')}</small><span class="${statValueClass}">${x1 - x0}</span> mm</div>
       <div><small>${tr('ui.prop.depth')}</small><span class="${statValueClass}">${y1 - y0}</span> mm</div></div>
+    <div class="${actionsClass}"><button type="button" class="${btnClass}" id="editFloorOutline">${iconMarkup('floor-outline')} ${T('ui.floor.outline')}</button></div>
     <div class="muted text-xs leading-relaxed text-mute" data-testid="room-scope">${scope ? tr('ui.property.wall.paint', { paint: fmt(scope.wallPaintM2, 1), tile: fmt(scope.wallTileM2, 1), skirting: fmt(scope.skirtingM, 1), height: fmt(scope.ceilingHeightMm / 1000, 2) }) : tr('ui.property.wall.area', { height: fmt(projectCeilingHeight(state.architecture, state.demolished) / 1000, 2), area: fmt((perim(r.poly) * projectCeilingHeight(state.architecture, state.demolished)) / 1000, 1) })}</div></section>
   <section><h3>${tr('ui.editor.flooring')}</h3><div class="mats grid grid-cols-2 gap-2">${mats}</div>
     <div class="${totalClass}"><span>${tr('ui.editor.estimated.cost')}</span><b>${money(createProjectQuote({ ...state, architecture: { ...state.architecture, rooms: [r] } }).rows.find((row) => row.materialId)?.total ?? null)}</b></div></section>
@@ -3227,6 +3296,7 @@ function roomPanel(r) {
 }
 function bindRoomPanel() {
   const id = ui.sel.id;
+  $('#editFloorOutline').onclick = openFloorOutline;
   $('#rName').onchange = (e) =>
     mutate(() => (state.rooms[id].name = e.target.value.trim() || state.rooms[id].name));
   $('#rUse').onchange = (e) =>
@@ -4016,7 +4086,115 @@ function splitSelectedWall() {
   });
   select({ kind: 'wall', index });
 }
+function beginFloorOutline(room) {
+  if (!room) return;
+  floorOutline = { id: room.id, base: JSON.stringify(room.poly), poly: structuredClone(room.poly) };
+  select({ kind: 'room', id: room.id });
+  syncModeHint();
+  renderPolygonTools();
+}
+
+async function openFloorOutline() {
+  if (is3D()) await setView('2d');
+  if (is3D()) return;
+  closeDrawers();
+  setTool('floorOutline');
+}
+
+function changeFloorCorners(add) {
+  if (!floorOutline?.handle) return;
+  const { poly, handle } = floorOutline;
+  const { index, kind } = handle;
+  const next = (index + 1) % poly.length;
+  const updated = [...poly];
+  if (add) {
+    if (kind !== 'edge' || poly.length >= polygonPointLimit) return;
+    updated.splice(
+      index + 1,
+      0,
+      poly[index].map((value, axis) => (value + poly[next][axis]) / 2),
+    );
+  } else if (kind === 'edge') {
+    if (poly.length < 5) return;
+    updated.splice(Math.max(index, next), 1);
+    updated.splice(Math.min(index, next), 1);
+  } else {
+    if (poly.length < 4) return;
+    updated.splice(index, 1);
+  }
+  if (!validPlanPolygon(updated)) return toast(tr('ui.floor.polygon.invalid'));
+  floorOutline.poly = updated;
+  floorOutline.handle = add ? { kind: 'corner', index: index + 1 } : null;
+  renderPolygonTools();
+}
+
+function applyFloorOutline() {
+  if (!floorOutline) return;
+  const { id, base, poly } = floorOutline;
+  const room = ROOMS.find((item) => item.id === id);
+  if (!room || JSON.stringify(room.poly) !== base) {
+    setTool('select');
+    return toast(tr('ui.floor.outline.changed'));
+  }
+  if (!validPlanPolygon(poly)) return toast(tr('ui.floor.polygon.invalid'));
+  setTool('select');
+  if (JSON.stringify(poly) === base) return;
+  const [x, y] = polylabel(poly, 10);
+  mutate(() => {
+    room.poly = poly;
+    room.at = [x, y];
+    state.archVersion++;
+  }, 'edit-floor-outline');
+}
+
+function undoAreaPoint() {
+  areaDraft.pop();
+  areaCursor = null;
+  renderPolygonTools();
+}
+
+function finishAreaMeasurement() {
+  if (areaDraft.length < 3) return;
+  if (!validPlanPolygon(areaDraft)) return toast(tr('ui.floor.polygon.invalid'));
+  if (state.areaMeasurements?.length >= areaMeasurementLimit)
+    return toast(tr('ui.measure.area.limit'));
+  const poly = areaDraft;
+  areaDraft = [];
+  areaCursor = null;
+  ui.layers.customDimensions = true;
+  syncLayerButtons();
+  mutate(() => (state.areaMeasurements ||= []).push(poly), 'measure-area');
+}
+
+function areaPoint(p, shift) {
+  const first = areaDraft[0];
+  if (
+    areaDraft.length >= 3 &&
+    Math.hypot(p.x - first[0], p.y - first[1]) <= (COARSE ? 15 : 9) / view.s
+  )
+    return first;
+  const { x, y } = snapPoint(p, false);
+  const last = areaDraft.at(-1);
+  if (!last || !shift) return [x, y];
+  return Math.abs(x - last[0]) >= Math.abs(y - last[1]) ? [x, last[1]] : [last[0], y];
+}
+
+function addAreaPoint(point) {
+  if (areaDraft.length >= 3 && point === areaDraft[0]) return finishAreaMeasurement();
+  if (areaDraft.length >= polygonPointLimit) return;
+  const last = areaDraft.at(-1);
+  if (last && last[0] === point[0] && last[1] === point[1]) return;
+  areaDraft.push(point);
+  areaCursor = null;
+  renderPolygonTools();
+}
+
 function setTool(t) {
+  if (ui.tool === t && (floorOutline || areaDraft.length)) return;
+  if (drag?.kind === 'floorHandle' || drag?.kind === 'polygonPan') endDrag(true);
+  floorOutline = null;
+  areaDraft = [];
+  areaCursor = null;
   ui.wallStart = null;
   ui.wallCursor = null;
   ui.tool = t;
@@ -4024,12 +4202,19 @@ function setTool(t) {
   ui.mCur = null;
   for (const name of [...svg.classList]) if (name.startsWith('tool-')) svg.classList.remove(name);
   svg.classList.add('tool-' + t);
-  document
-    .querySelectorAll('#tools .btn')
-    .forEach((b) => b.classList.toggle('on', b.dataset.tool === t));
+  document.querySelectorAll('#tools [data-tool]').forEach((b) => {
+    const active = b.dataset.tool === t;
+    b.classList.toggle('on', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  if (t === 'floorOutline' && ui.sel?.kind === 'room')
+    beginFloorOutline(ROOMS.find((room) => room.id === ui.sel.id));
   syncModeHint();
   renderWallDraft();
   renderMeasure();
+  renderPolygonTools();
+  renderSel();
+  renderFab();
 }
 function syncModeHint() {
   const hints = {
@@ -4043,6 +4228,8 @@ function syncModeHint() {
       : tr(
           'ui.editor.click.two.points.or.drag.to.measure.snaps.to.walls.shift.locks.horizontal.vertical.esc.cancels',
         ),
+    measureArea: tr('ui.measure.area.hint'),
+    floorOutline: tr(floorOutline ? 'ui.floor.outline.hint' : 'ui.floor.outline.choose'),
     demolish: tr(
       'ui.editor.click.a.grey.non.bearing.wall.to.remove.it.click.again.to.restore.black.bearing.walls.cannot.be.removed',
     ),
@@ -4064,6 +4251,7 @@ function applyView() {
   syncZoomGates();
   renderSel();
   renderMeasure();
+  renderPolygonTools();
   renderNotes();
   renderSystemTags();
 }
@@ -4363,6 +4551,20 @@ function endDrag(cancel) {
   svg.classList.remove('panning');
   clearFurnitureGuides();
   if (!d) return;
+  if (d.kind === 'floorHandle') {
+    if (cancel && floorOutline) {
+      floorOutline.poly = d.poly;
+      renderPolygonTools();
+    }
+    return;
+  }
+  if (d.kind === 'polygonPan') {
+    if (cancel || d.moved) return;
+    if (ui.tool === 'measureArea') addAreaPoint(d.point);
+    if (ui.tool === 'floorOutline' && !floorOutline && d.room)
+      beginFloorOutline(ROOMS.find((room) => room.id === d.room));
+    return;
+  }
   if (d.kind === 'angledMove' || d.kind === 'angledEnd') {
     if (cancel) {
       cancelCommand(d.before, d.kind);
@@ -4438,7 +4640,7 @@ const onEditorPointerDown = (e) => {
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     svg.setPointerCapture(e.pointerId);
     if (touches.size >= 2) {
-      endDrag(drag?.kind === 'measure' || drag?.kind === 'pan');
+      endDrag(['measure', 'pan', 'polygonPan', 'floorHandle'].includes(drag?.kind));
       const { d, c } = pinchInfo();
       pinch = { d, c, s: view.s, px: view.x0 + c[0] / view.s, py: view.y0 + c[1] / view.s };
       return;
@@ -4447,6 +4649,37 @@ const onEditorPointerDown = (e) => {
   if (pinch) return;
   const p = toMM(e),
     t = e.target;
+  if (ui.tool === 'floorOutline' || ui.tool === 'measureArea') {
+    const handle = floorOutline && t.closest('[data-outline-handle]');
+    if (handle) {
+      floorOutline.handle = {
+        kind: handle.dataset.outlineHandle,
+        index: Number(handle.dataset.index),
+      };
+      drag = {
+        kind: 'floorHandle',
+        poly: floorOutline.poly,
+        origin: p,
+        sx: e.clientX,
+        sy: e.clientY,
+        moved: false,
+      };
+      renderPolygonTools();
+    } else {
+      drag = {
+        kind: 'polygonPan',
+        point: ui.tool === 'measureArea' ? areaPoint(p, e.shiftKey) : null,
+        room: t.closest('[data-room]')?.dataset.room,
+        sx: e.clientX,
+        sy: e.clientY,
+        x0: view.x0,
+        y0: view.y0,
+        moved: false,
+      };
+    }
+    svg.setPointerCapture(e.pointerId);
+    return;
+  }
   if (ui.tool === 'select' && t.closest('[data-angled]')) {
     select({ kind: 'angledWall', index: +t.closest('[data-angled]').dataset.angled });
     return;
@@ -4683,6 +4916,10 @@ const onEditorPointerMove = (e) => {
       ui.mCur = snapPoint(p, e.shiftKey);
       renderMeasure();
     }
+    if (ui.tool === 'measureArea' && areaDraft.length && e.pointerType !== 'touch') {
+      areaCursor = areaPoint(p, e.shiftKey);
+      setSvgLayerMarkup('#gAreaDraft', areaDraftMarkup(areaDraft, areaCursor, 1 / view.s));
+    }
     return;
   }
   const far = Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) >= TAP;
@@ -4692,7 +4929,19 @@ const onEditorPointerMove = (e) => {
     renderMeasure();
     return;
   }
-  if (drag.kind === 'pan') {
+  if (drag.kind === 'floorHandle') {
+    if (!floorOutline || (!drag.moved && !far)) return;
+    drag.moved = true;
+    floorOutline.poly = movePolygonHandle(
+      drag.poly,
+      floorOutline.handle,
+      p.x - drag.origin.x,
+      p.y - drag.origin.y,
+    );
+    renderPolygonTools();
+    return;
+  }
+  if (drag.kind === 'pan' || drag.kind === 'polygonPan') {
     if (!drag.moved && !far) return;
     drag.moved = true;
     svg.classList.add('panning');
@@ -4888,6 +5137,25 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (mod) return;
+  if (ui.tool === 'measureArea' || ui.tool === 'floorOutline') {
+    if (k === 'escape') {
+      setTool('select');
+      return;
+    }
+    if (k === 'backspace' || k === 'delete') {
+      e.preventDefault();
+      if (ui.tool === 'measureArea') undoAreaPoint();
+      else changeFloorCorners(false);
+      return;
+    }
+    if (k === 'enter' && !e.target.closest('button')) {
+      e.preventDefault();
+      if (ui.tool === 'measureArea') finishAreaMeasurement();
+      else applyFloorOutline();
+      return;
+    }
+    if (k === 'r' || k.startsWith('arrow')) return;
+  }
   if (k === '[' || k === ']') {
     drawer(k === '[' ? 'lib' : 'panel');
     return;
@@ -4899,7 +5167,7 @@ document.addEventListener('keydown', (e) => {
   if (k === 't') setView(is3D() ? '2d' : '3d');
   else if (is3D() && ['v', 'm', 'x', 'f', '+', '=', '-'].includes(k)) return;
   else if (k === 'v') setTool('select');
-  else if (k === 'm') setTool('measure');
+  else if (k === 'm') setTool(e.shiftKey ? 'measureArea' : 'measure');
   else if (k === 'x') setTool('demolish');
   else if (k === 'f') fitView();
   else if (k === 'r') rotateSel(e.shiftKey ? -90 : 90);
@@ -5447,8 +5715,9 @@ function exportPlanPNG(construction = false) {
   clone.setAttribute('viewBox', `${BOUNDS.x} ${BOUNDS.y} ${BOUNDS.w} ${BOUNDS.h}`);
   clone.setAttribute('width', W);
   clone.setAttribute('height', H);
-  clone.querySelector('#gSel').innerHTML = '';
-  clone.querySelector('#gNotes').innerHTML = '';
+  clone
+    .querySelectorAll('#gSel, #gNotes, #gFloorOutline, #gAreaDraft')
+    .forEach((node) => node.replaceChildren());
   clone
     .querySelectorAll('[data-zoom-hidden]')
     .forEach((node) => node.removeAttribute('data-zoom-hidden'));
@@ -5623,8 +5892,16 @@ document
   .forEach((b) => (b.onclick = () => setView(b.dataset.view)));
 
 document
-  .querySelectorAll('#tools .btn')
+  .querySelectorAll('#tools [data-tool]')
   .forEach((b) => (b.onclick = () => setTool(b.dataset.tool)));
+$('#floorAddCorner').onclick = () => changeFloorCorners(true);
+$('#floorRemoveCorner').onclick = () => changeFloorCorners(false);
+$('#floorRemoveEdge').onclick = () => changeFloorCorners(false);
+$('#floorApply').onclick = applyFloorOutline;
+$('#floorCancel').onclick = () => setTool('select');
+$('#areaMeasureBack').onclick = undoAreaPoint;
+$('#areaMeasureDone').onclick = finishAreaMeasurement;
+$('#areaMeasureCancel').onclick = () => setTool('select');
 syncLayerButtons();
 document.querySelectorAll('#layers .btn').forEach(
   (b) =>
@@ -5843,6 +6120,7 @@ $('#resizeHouse').onclick = () => {
       state.furniture,
       state.measures,
       ...dims,
+      state.areaMeasurements,
     );
     restoreArchitecture(a);
     state.archVersion = (state.archVersion || 0) + 1;
@@ -6210,7 +6488,9 @@ registerEditorHost({
       validateProject(sanitizeProjectStrings(JSON.parse(JSON.stringify(value)))),
     );
     closeProposals();
-    setTool(ui.tool === 'wall' || ui.tool === 'measure' ? 'select' : ui.tool);
+    setTool(
+      ['wall', 'measure', 'measureArea', 'floorOutline'].includes(ui.tool) ? 'select' : ui.tool,
+    );
     replaceProject(next);
     if (!restoreArchitecture(state.architecture)) applyLayoutGeometry(state.layoutType);
     setPlanBounds(state.layoutType);

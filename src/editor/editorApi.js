@@ -381,6 +381,7 @@ const capabilities = [
   'ceilingHeight',
   'furniture',
   'measurements',
+  'areaMeasurements',
   'replaceProject',
   'undo',
   'estimates',
@@ -449,12 +450,14 @@ export function proposalFootprint(project, operations) {
           project.architecture ?? null,
           project.rooms ?? null,
           project.measures ?? null,
+          project.areaMeasurements ?? null,
           project.demolished ?? null,
           operation.preserveFurniture === false ? (project.furniture ?? null) : openings,
         ];
       if (operation.type === 'updateArchitecture')
         return [project.architecture ?? null, project.furniture?.filter((item) => item.wallId)];
       if (operation.type === 'setMeasurements') return project.measures ?? null;
+      if (operation.type === 'setAreaMeasurements') return project.areaMeasurements ?? null;
       if (operation.type === 'setProjectFinishes') return project.finishes ?? null;
       if (operation.type === 'setEstimateSettings') return project.estimateSettings ?? null;
       if (operation.type === 'setDismissedInsights') return project.insights ?? null;
