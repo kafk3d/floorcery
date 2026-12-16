@@ -122,6 +122,7 @@ import {
   btnClass,
   btnIconClass,
   btnNarrowClass,
+  btnOutlineClass,
   checkInputClass,
   checkMarkClass,
   checkWrapperClass,
@@ -3566,9 +3567,9 @@ function extraFurnFields(f) {
       if (field.type === 'color')
         return `<label>${label}<input type="color" data-furniture-property="${field.key}" value="${esc(field.value)}"></label>`;
       if (field.type === 'action')
-        return `<button type="button" class="${btnClass} col-span-full" data-furniture-property="${field.key}">${label}</button>`;
+        return `<button type="button" class="${btnOutlineClass} col-span-full" data-furniture-property="${field.key}">${label}</button>`;
       if (field.type === 'readout')
-        return `<div class="col-span-full grid gap-1 rounded-lg border border-line bg-sheet p-2 text-xs text-graphite" data-stair-readout="${field.key}" data-tone="${field.tone || ''}"><div class="flex items-baseline justify-between gap-2"><span>${label}</span><b class="font-mono font-medium tabular-nums ${field.tone && field.tone !== 'ok' ? 'text-accent-700' : field.tone === 'ok' ? 'text-sage-700' : 'text-ink'}">${esc(field.value)}</b></div>${field.note ? `<p class="leading-snug text-mute">${esc(T(field.note))}${field.tone && field.tone !== 'ok' ? ` ${esc(T('ui.property.stairs.guidance'))}` : ''}</p>` : ''}</div>`;
+        return `<div class="col-span-full grid gap-1 rounded-lg border border-line bg-sheet p-2 text-xs text-graphite" data-stair-readout="${field.key}" data-tone="${field.tone || ''}"><div class="flex items-baseline justify-between gap-2"><span>${label}</span><b class="font-mono font-medium tabular-nums ${field.tone && field.tone !== 'ok' ? 'text-accent-700' : field.tone === 'ok' ? 'text-sage-700' : 'text-ink'}">${esc(field.value)}</b></div>${field.note ? `<p class="leading-snug text-mute">${esc(T(field.note))}</p><p class="text-[11px] leading-snug text-faint">${esc(T('ui.property.stairs.guidance'))}</p>` : ''}</div>`;
       if (field.type === 'select')
         return `<label>${label}<select data-furniture-property="${field.key}">${field.options.map((option) => `<option value="${esc(option.value)}" ${option.value === field.value ? 'selected' : ''}>${esc(T(option.label))}</option>`).join('')}</select></label>`;
       return `<label>${label}${['sections', 'count', 'gangs', 'steps'].includes(field.key) ? '' : ' (mm)'}<input type="number" data-furniture-property="${field.key}" value="${field.value}" min="${field.min}" max="${field.max}" step="${field.step}"></label>`;

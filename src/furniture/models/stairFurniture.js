@@ -47,10 +47,11 @@ function buildFlight(flight, spec, riser, materials) {
     length = flight.count * going;
   group.position.set(mm(flight.origin.x), 0, mm(flight.origin.y));
   group.rotation.y = Math.atan2(-flight.dir.y, flight.dir.x);
-  const add = (geometry, material, x, y, z) => {
+  const add = (geometry, material, x, y, z, part) => {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
     mesh.castShadow = mesh.receiveShadow = true;
+    mesh.userData.part = part;
     group.add(mesh);
     return mesh;
   };
@@ -63,6 +64,7 @@ function buildFlight(flight, spec, riser, materials) {
       front + going / 2 - nosing / 2,
       top - treadThickness / 2,
       0,
+      'tread',
     );
     if (!spec.openRisers)
       add(
@@ -71,6 +73,7 @@ function buildFlight(flight, spec, riser, materials) {
         front + 0.009,
         top - treadThickness - (riser - treadThickness) / 2,
         0,
+        'riser',
       );
   }
   const slope = riser / going,
@@ -78,7 +81,7 @@ function buildFlight(flight, spec, riser, materials) {
     bottom = (u) => Math.max(0, top(u) - stringerDepth);
   const geometry = stringerGeometry(length, bottom, top);
   for (const side of [-1, 1])
-    add(geometry, materials.stringer, 0, 0, side * (width / 2 - stringerThickness / 2));
+    add(geometry, materials.stringer, 0, 0, side * (width / 2 - stringerThickness / 2), 'stringer');
   if (spec.handrail !== 'none') {
     const sides = spec.handrail === 'both' ? [-1, 1] : [spec.handrail === 'left' ? -1 : 1];
     const rail = (u) => base + riser + u * slope + railHeight;
@@ -91,6 +94,7 @@ function buildFlight(flight, spec, riser, materials) {
         length / 2,
         (rail(0) + rail(length)) / 2,
         z,
+        'rail',
       );
       bar.rotation.z = Math.atan2(rail(length) - rail(0), length) - Math.PI / 2;
       const posts = new Set([0, flight.count]);
@@ -99,7 +103,14 @@ function buildFlight(flight, spec, riser, materials) {
         const u = index * going,
           low = top(u),
           high = rail(u);
-        add(new THREE.BoxGeometry(0.04, high - low, 0.04), materials.rail, u, (low + high) / 2, z);
+        add(
+          new THREE.BoxGeometry(0.04, high - low, 0.04),
+          materials.rail,
+          u,
+          (low + high) / 2,
+          z,
+          'rail',
+        );
       }
     }
   }
@@ -113,10 +124,11 @@ function buildLanding(landing, spec, riser, materials) {
     d = mm(landing.y1 - landing.y0),
     cx = mm((landing.x0 + landing.x1) / 2),
     cz = mm((landing.y0 + landing.y1) / 2);
-  const add = (geometry, material, x, y, z) => {
+  const add = (geometry, material, x, y, z, part) => {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
     mesh.castShadow = mesh.receiveShadow = true;
+    mesh.userData.part = part;
     group.add(mesh);
   };
   if (spec.openRisers) {
@@ -126,6 +138,7 @@ function buildLanding(landing, spec, riser, materials) {
       cx,
       height - landingThickness / 2,
       cz,
+      'landing',
     );
     const post = 0.07,
       support = height - landingThickness;
@@ -137,6 +150,7 @@ function buildLanding(landing, spec, riser, materials) {
           cx + sx * (w / 2 - post / 2),
           support / 2,
           cz + sz * (d / 2 - post / 2),
+          'support',
         );
   } else {
     add(
@@ -145,6 +159,7 @@ function buildLanding(landing, spec, riser, materials) {
       cx,
       (height - landingThickness) / 2,
       cz,
+      'support',
     );
     add(
       new THREE.BoxGeometry(w + nosing, landingThickness, d + nosing),
@@ -152,6 +167,7 @@ function buildLanding(landing, spec, riser, materials) {
       cx,
       height - landingThickness / 2,
       cz,
+      'landing',
     );
   }
   return group;

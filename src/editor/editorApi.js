@@ -26,7 +26,7 @@ import { collectInsights, summarizeInsights } from '../insights/insightEngine.js
 import { roomUses } from '../insights/roomUses.js';
 import { captureBaseline } from '../architecture/core/phases.js';
 import { mountServicePoint, serviceOptions } from '../furniture/models/serviceTypes.js';
-import { mountStair, stairLimits, stairOptions } from '../furniture/models/stairSpec.js';
+import { isStair, mountStair, stairLimits, stairOptions } from '../furniture/models/stairSpec.js';
 import {
   activeWalls,
   resolveWallPlacement,
@@ -668,7 +668,10 @@ export function prepareBatch(input, project, catalog, materials, options = {}) {
       mountServicePoint(added, ceilingHeight);
       mountStair(added, ceilingHeight);
       const { system, ...properties } = operation.properties || {};
-      if (operation.properties) setProperties(added, properties, ceilingHeight);
+      if (operation.properties) {
+        setProperties(added, properties, ceilingHeight);
+        if (isStair(added)) Object.assign(added, { cx: operation.cx ?? 0, cy: operation.cy ?? 0 });
+      }
       if (operation.wall) placeOnWall(next, added, operation.wall, properties);
       if (system !== undefined) systemStep(() => connectToSystem(next, added, system));
       next.furniture.push(added);

@@ -5060,6 +5060,24 @@ registerScene({
           max: box.max.toArray(),
         };
       }),
+  stairModels: () =>
+    (furnG?.children || [])
+      .filter((group) => group.userData.stair)
+      .map((group) => {
+        const box = new THREE.Box3().setFromObject(group),
+          parts = {};
+        group.traverse((node) => {
+          if (node.userData.part) parts[node.userData.part] = (parts[node.userData.part] || 0) + 1;
+        });
+        return {
+          id: group.userData.fid,
+          type: group.userData.expandedType,
+          stair: { ...group.userData.stair },
+          parts,
+          min: box.min.toArray(),
+          max: box.max.toArray(),
+        };
+      }),
   viewFurniture: (id, distance = 0.6, lift = 0.12, direction = null) => {
     const group = furnG?.children.find((value) => value.userData.fid === id);
     if (!active || !group) return false;
