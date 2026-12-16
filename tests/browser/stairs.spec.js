@@ -50,7 +50,11 @@ test('a staircase comes from the library, is edited in properties and drawn in 2
   await panel.locator('[data-furniture-property="width"]').press('Enter');
   const edited = await stair(page);
   expect([edited.rise, edited.h, edited.width, edited.w, edited.d]).toEqual([
-    3500, 3500, 1100, 1100, 19 * 250,
+    3500,
+    3500,
+    1100,
+    1100,
+    19 * 250,
   ]);
   await panel.locator('[data-furniture-property="handrail"]').selectOption('both');
   await panel.locator('[data-furniture-property="openingAbove"]').check();
@@ -168,7 +172,11 @@ test('agents place and tune staircases over MCP and read their estimate and sugg
   try {
     const { sessions } = await call('list_sessions');
     const sessionId = sessions.at(-1).id;
-    const found = await call('search_catalog', { sessionId, query: 'staircase', section: 'stairs' });
+    const found = await call('search_catalog', {
+      sessionId,
+      query: 'staircase',
+      section: 'stairs',
+    });
     expect(found.map((item) => item.type)).toEqual(['stair-straight', 'stair-l', 'stair-u']);
     const keys = found[1].properties.map((property) => property.key);
     expect(keys).toEqual(expect.arrayContaining(['rise', 'steps', 'width', 'turn', 'landing']));
@@ -194,7 +202,12 @@ test('agents place and tune staircases over MCP and read their estimate and sugg
     const after = await call('get_project', { sessionId });
     const placed = after.project.furniture.find((item) => item.id === 'agent-stair');
     expect([placed.rise, placed.width, placed.turn, placed.rot, placed.cx, placed.cy]).toEqual([
-      2700, 1000, 'left', 90, 6200, 3000,
+      2700,
+      1000,
+      'left',
+      90,
+      6200,
+      3000,
     ]);
     expect(placed.h).toBe(2700);
     expect(placed.w).toBe(1000 + 7 * 250);

@@ -15,7 +15,10 @@ import { stairPlanSymbol } from '../src/furniture/models/stairSymbols.js';
 import { catalog, searchCatalog } from '../src/services/catalogIndex.js';
 import { prepareBatch } from '../src/editor/editorApi.js';
 import { MATS } from '../src/data/catalog.js';
-import { furniturePropertyFields, validateFurnitureProperties } from '../src/models/furnitureSpec.js';
+import {
+  furniturePropertyFields,
+  validateFurnitureProperties,
+} from '../src/models/furnitureSpec.js';
 import { createProjectQuote } from '../src/estimates/quoteEngine.js';
 import { contractorBill } from '../src/estimates/contractorBill.js';
 import { createWorkPlan } from '../src/estimates/workPlan.js';
@@ -79,7 +82,11 @@ test('property validation enforces limits and stair resize changes parameters', 
   assert.throws(() => validateFurnitureProperties(f, { comfort: '1' }), RangeError);
   assert.doesNotThrow(() => validateFurnitureProperties(f, { rise: 3000, width: 1200 }));
   const keys = furniturePropertyFields(make('stair-u')).map((field) => field.key);
-  assert.ok(['rise', 'steps', 'going', 'width', 'turn', 'landing', 'handrail'].every((k) => keys.includes(k)));
+  assert.ok(
+    ['rise', 'steps', 'going', 'width', 'turn', 'landing', 'handrail'].every((k) =>
+      keys.includes(k),
+    ),
+  );
   const fitted = resizeStair(f, 1100, 14 * 250 + 20);
   assert.equal(fitted.patch.width, 1100);
   assert.equal(fitted.w, 1100);
@@ -104,13 +111,19 @@ test('the plan symbol draws treads, a cut line, a walk line with the riser count
     assert.match(svg, /stair-opening/);
     assert.match(svg, /stair-line stair-upper/);
     assert.doesNotMatch(svg, /NaN|undefined/);
-    assert.doesNotMatch(stairPlanSymbol(type, f.w, f.d, '#fff', false, { ...f, walkLine: false }), /stair-walk"/);
+    assert.doesNotMatch(
+      stairPlanSymbol(type, f.w, f.d, '#fff', false, { ...f, walkLine: false }),
+      /stair-walk"/,
+    );
   }
 });
 
 test('the catalog lists stairs in their own section and search finds them', () => {
   const stairs = searchCatalog(catalog, { section: 'stairs' });
-  assert.deepEqual(stairs.map((entry) => entry.type), ['stair-straight', 'stair-l', 'stair-u']);
+  assert.deepEqual(
+    stairs.map((entry) => entry.type),
+    ['stair-straight', 'stair-l', 'stair-u'],
+  );
   for (const word of ['stairs', 'staircase', 'stairwell', 'steps'])
     assert.equal(searchCatalog(catalog, { query: word, section: 'stairs' }).length, 3, word);
   assert.ok(searchCatalog(catalog, { section: 'stairs', room: 'entry' }).length === 3);
@@ -139,7 +152,10 @@ test('addFurniture places a staircase with validated properties at an exact pose
     MATS,
   );
   const placed = next.furniture[0];
-  assert.deepEqual([placed.cx, placed.cy, placed.rot, placed.rise, placed.h, placed.turn], [3000, 2000, 90, 2700, 2700, 'left']);
+  assert.deepEqual(
+    [placed.cx, placed.cy, placed.rot, placed.rise, placed.h, placed.turn],
+    [3000, 2000, 90, 2700, 2700, 'left'],
+  );
   assert.equal(placed.w, 1000 + 7 * 250);
   assert.throws(() =>
     prepareBatch(
@@ -175,7 +191,11 @@ test('addFurniture places a staircase with validated properties at an exact pose
 });
 
 test('estimates price one line per staircase, optionally per step, and the bill gets ST codes', () => {
-  const f = { ...make('stair-straight'), name: 'Straight Staircase', catalogItemId: item('stair-straight').id };
+  const f = {
+    ...make('stair-straight'),
+    name: 'Straight Staircase',
+    catalogItemId: item('stair-straight').id,
+  };
   const project = { ...emptyProject([f]), estimateSettings: { currency: 'EUR' } };
   const rate = (targetId, amount) => ({
     targetId,
@@ -229,7 +249,9 @@ test('stairs do not raise clearance or walkway warnings against neighbours', () 
   const stair = make('stair-straight', { cx: 0, cy: 0 });
   const chair = { id: 'c', type: 'chair', name: 'Chair', cx: 900, cy: 0, w: 400, d: 400, rot: 0 };
   assert.deepEqual(collectPlanIssues([stair, chair]), []);
-  assert.ok(collectPlanIssues([stair, { ...chair, cx: 300 }]).some((i) => i.severity === 'collision'));
+  assert.ok(
+    collectPlanIssues([stair, { ...chair, cx: 300 }]).some((i) => i.severity === 'collision'),
+  );
 });
 
 test('stairs added after the baseline are new work', () => {

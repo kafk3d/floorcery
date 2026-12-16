@@ -72,6 +72,10 @@ The step after the contractor package: two to four quotes come back, and the hom
 
 Still open: reading quotes from PDFs or photos, tracking a chosen contractor through to payments, and comparing quotes across currencies with a user-supplied rate.
 
+## 11. Staircases (shipped)
+
+Straight, L-shaped and U-shaped parametric staircases with a plan symbol, 3D model, comfort guidance, estimate lines, a stairs work package, contractor bill references, new-work printing and a steep-stairs suggestion. Still open: spiral stairs, multi-floor linking and a real floor opening.
+
 ## Next experiments
 
 1. **Find the evidence behind the answer.** Attach a manual to a fitted appliance, confirm its model, and save a relevant excerpt with the page number. Let local MCP and the hosted assistant cite that excerpt by note ID and open its source in the editor. Keep the excerpt in the portable home record and preserve uncertainty when sources disagree.

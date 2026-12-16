@@ -182,3 +182,7 @@
 - docs/AI.md: AI boundary, bring-your-own-model via MCP, host contract
 - docs/ROADMAP.md: milestones (scope takeoff, phase plans, work plan, services layer, contractor package, home record)
 - docs/BRAND.md, docs/PATCH_REVIEW.md
+
+## Staircases
+
+`src/furniture/models/stairSpec.js` holds the pure parameter model, layout, limits, resize mapping and property descriptors for `stair-straight`, `stair-l` and `stair-u`. `stairSymbols.js` draws the plan symbol and `stairFurniture.js` the Three.js model from the same geometry. Stairs are catalog section `stairs`, priced as `Stairs` estimate rows, listed in the contractor bill with `ST-` references and in the work plan as the `stairs` package.
