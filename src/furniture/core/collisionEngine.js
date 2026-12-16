@@ -1,5 +1,6 @@
 import { heightDefaults, furnitureHeight } from '../../models/furnitureSpec.js';
 import { isServicePoint } from '../models/serviceTypes.js';
+import { isStair } from '../models/stairSpec.js';
 const EPS = 1e-7;
 export const excludedFurniture = (f) =>
   /^(window|door|wall)/.test(f.type || '') ||
@@ -97,13 +98,14 @@ export function checkFurnitureCollision(f, furniture = [], walls = [], options =
     const target = polygonForFurniture(other),
       overlap = overlapSAT(footprint, target);
     const distance = overlap ? 0 : polygonDistance(footprint, target);
-    if (overlap || distance < gap - EPS)
+    const needed = isStair(f) || isStair(other) ? 0 : gap;
+    if (overlap || distance < needed - EPS)
       result.push({
         type: 'furniture',
         severity: overlap ? 'collision' : 'clearance',
         otherId: other.id,
         distance,
-        required: gap,
+        required: needed,
         polygon: target,
       });
   }

@@ -144,6 +144,23 @@ Wall IDs are in `get_project.project.architecture.wallSegments` (`start`, `end`,
 
 Use the intended room ID when mounting a point on a shared wall. A room and explicit side must refer to the same face at the chosen position. For a socket and switch directly above each other, use the same wall, room, and distance, and give each its own centre height. They remain separate objects. The editor groups them at one position and the electrical sheet lists each device and height from the finished floor. A multi-module socket plate is one object with its own centre height.
 
+## Staircases
+
+Search the `stairs` section, then place a staircase at an exact position and rotation. Dimensions are derived from the parameters, so pass parameters rather than `w` and `d`:
+
+```json
+{
+  "type": "addFurniture",
+  "catalogId": "floorcery:variant:00336",
+  "cx": 3200,
+  "cy": 2400,
+  "rot": 90,
+  "properties": { "rise": 2700, "width": 1000, "turn": "left", "handrail": "both" }
+}
+```
+
+Limits: `rise` 1200 to 5000, `steps` 8 to 30 (computed from the rise until set; `stepsAuto: true` restores it), `going` 200 to 350, `width` 600 to 1500, `landing` 600 to 1500 (L and U only). `matchCeiling: true` sets the rise to the ceiling height plus 250 mm. Updating parameters keeps the bottom of the first flight in place unless `cx` and `cy` are given. `get_insights` reports `stairs.steep` with a ready `updateFurniture` fix, and `get_estimate` returns one `Stairs` row per staircase.
+
 ## Service connections
 
 `project.systems` records how the home's services are connected: which circuit feeds a socket, which water branch or manifold port serves a tap, which heating zone a radiator belongs to and which patch-panel port a data outlet ends at. Each system is `{ id, kind, name, label?, location?, notes? }` with `kind` one of `circuit`, `water`, `drainage`, `heating`, `data` or `ventilation`. `label` is the short reference written on the board or valve (`C12`, `W3`, `Z1`, `P14`) and `location` says where the system starts, for example "Consumer unit in hallway cupboard". Circuits may also carry `rating` (amperes) and `protection` (the RCD or RCBO, for example "RCD 1"). A point joins a system through its `system` field. Only compatible kinds connect, and `get_project_schema.systemConnections` lists them: sockets, switches, wall and ceiling lights and air conditioners to circuits; extractor fans to circuits or ventilation; data outlets to data; water points to water; drains to drainage; radiators to heating; water heaters to water or circuits.

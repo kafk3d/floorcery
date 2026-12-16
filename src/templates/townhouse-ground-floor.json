@@ -551,6 +551,29 @@
         "color": "#d8bea2"
       },
       {
+        "id": "staircase",
+        "type": "stair-straight",
+        "name": "Straight Staircase",
+        "cx": 1900,
+        "cy": 7350,
+        "w": 1200,
+        "d": 3080,
+        "rot": 0,
+        "catalogItemId": "floorcery:variant:00335",
+        "catalogVersion": 1,
+        "representationId": "floorcery:variant:00335:procedural-v1",
+        "h": 2700,
+        "rise": 2700,
+        "steps": 15,
+        "going": 220,
+        "width": 1200,
+        "handrail": "left",
+        "openRisers": false,
+        "walkLine": true,
+        "openingAbove": false,
+        "color": "#d8bea2"
+      },
+      {
         "id": "wc-toilet",
         "type": "toilet",
         "name": "Toilet",
@@ -635,8 +658,7 @@
         [-125, 4200, 6125, 4300, "n"],
         [1200, 4250, 1300, 5750, "n"],
         [1250, 5700, 2550, 5800, "n"],
-        [2500, 4250, 2600, 10125, "n"],
-        [1220, 5750, 1280, 8900, "low"]
+        [2500, 4250, 2600, 10125, "n"]
       ],
       "wallSegments": [
         {
@@ -782,24 +804,6 @@
           "materialId": null,
           "legacyKind": "n",
           "legacyRect": [2500, 4250, 2600, 10125, "n"]
-        },
-        {
-          "id": "stair-balustrade",
-          "start": {
-            "x": 1250,
-            "y": 5750
-          },
-          "end": {
-            "x": 1250,
-            "y": 8900
-          },
-          "thickness": 60,
-          "height": 1000,
-          "type": "low",
-          "loadBearing": false,
-          "materialId": null,
-          "legacyKind": "low",
-          "legacyRect": [1220, 5750, 1280, 8900, "low"]
         }
       ],
       "angledWalls": [],
