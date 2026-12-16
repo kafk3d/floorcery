@@ -203,7 +203,7 @@ const nm = (value) => translateName(value);
 
 function applyStaticLang() {
   document.documentElement.lang = LANG === 'zht' ? 'zh-TW' : LANG;
-  document.title = 'Floorcery — Interior design studio';
+  document.title = 'Floorcery — Floor plan editor';
   document.querySelectorAll('[data-en]').forEach((el) => {
     if (el.closest('.ribbon, .admin-page, .login-page, .help-overlay')) return;
     el.dataset.zh ??= el.textContent;
