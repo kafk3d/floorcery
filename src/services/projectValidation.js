@@ -1,3 +1,4 @@
+import { isStair, syncStair } from '../furniture/models/stairSpec.js';
 import { baselineSchema } from '../architecture/core/phases.js';
 import { workPlanSettingsSchema } from '../estimates/workPlan.js';
 import { z } from 'zod';
@@ -93,6 +94,7 @@ export function sanitizeProjectStrings(project) {
         if (Number.isFinite(value)) item[key] = value;
         else delete item[key];
       }
+    if (isStair(item)) syncStair(item);
     let next = String(item.id ?? '');
     if (!safeIdPattern.test(next)) next = next.replace(/[<>"'&`\\]/g, '_').slice(0, 120) || 'f';
     let unique = next;

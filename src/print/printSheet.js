@@ -230,6 +230,14 @@ const theme = `
 .fc-plan .l-furn .svc .svc-solid{fill:#111!important;stroke:none!important}
 .fc-plan .l-furn .svc text{fill:#111!important;stroke:none!important}
 .fc-plan .l-furn .svc .svc-hit{fill:transparent!important;stroke:none!important}
+.fc-plan .l-furn .stair *{fill:none!important;stroke:#111!important;stroke-width:.35px!important}
+.fc-plan .l-furn .stair .stair-body{fill:#fff!important;stroke:#111!important;stroke-width:.5px!important}
+.fc-plan .l-furn .stair .stair-cut{stroke-width:.5px!important}
+.fc-plan .l-furn .stair .stair-rail{stroke-width:.25px!important}
+.fc-plan .l-furn .stair .stair-walk{stroke-width:.4px!important}
+.fc-plan .l-furn .stair .stair-walk-head,.fc-plan .l-furn .stair .stair-walk-start{fill:#111!important;stroke:#111!important}
+.fc-plan .l-furn .stair .stair-opening{stroke-width:.3px!important}
+.fc-plan .l-furn .stair text{fill:#111!important;stroke:#fff!important;stroke-width:.25px!important;paint-order:stroke}
 .fc-plan.no-furniture .l-furn .furn:not([data-type^="door"]):not([data-type^="window"]){display:none}
 .fc-plan .l-labels text{fill:#555!important;stroke:#fff!important;opacity:1!important}
 .fc-plan .l-labels text[font-weight]{fill:#111!important}

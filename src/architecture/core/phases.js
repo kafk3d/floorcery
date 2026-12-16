@@ -3,6 +3,7 @@ import { projectWalls } from '../../editor/projectGeometry.js';
 import { polygonForWall } from '../../furniture/core/collisionEngine.js';
 import { projectOpenings } from './openings.js';
 import { projectCeilingHeight } from './projectHeights.js';
+import { isStair, stairFootprint } from '../../furniture/models/stairSpec.js';
 
 const coordinate = z.number().finite().min(-1000000).max(1000000);
 const point = z.object({ x: coordinate, y: coordinate }).strict();
@@ -40,6 +41,17 @@ export const baselineSchema = z
           .strict(),
       )
       .max(10000),
+    stairs: z
+      .array(
+        z
+          .object({
+            id: z.string().min(1).max(120),
+            polygon: z.array(point).min(3).max(12),
+          })
+          .strict(),
+      )
+      .max(1000)
+      .optional(),
   })
   .strict();
 const round = (value) => Math.round(value);
@@ -70,6 +82,11 @@ function openingsOf(project) {
     };
   });
 }
+function stairsOf(project) {
+  return (project.furniture || [])
+    .filter(isStair)
+    .map((item) => ({ id: String(item.id), polygon: stairFootprint(item) }));
+}
 export function captureBaseline(project, { label = 'Existing condition', now = new Date() } = {}) {
   return baselineSchema.parse({
     version: 1,
@@ -78,6 +95,7 @@ export function captureBaseline(project, { label = 'Existing condition', now = n
     ceilingHeight: projectCeilingHeight(project.architecture, project.demolished),
     walls: activeWalls(project),
     openings: openingsOf(project),
+    stairs: stairsOf(project),
   });
 }
 const near = (a, b, tolerance) => Math.hypot(a.x - b.x, a.y - b.y) <= tolerance;
@@ -117,6 +135,13 @@ export function phaseChanges(project) {
     openings = openingsOf(project);
   const walls = pairUp(baseline.walls, current, sameWall),
     doors = pairUp(baseline.openings, openings, sameOpening);
+  const currentStairs = stairsOf(project),
+    newStairs = baseline.stairs
+      ? currentStairs.filter((item) => !baseline.stairs.some((old) => old.id === item.id))
+      : [],
+    removedStairs = baseline.stairs
+      ? baseline.stairs.filter((old) => !currentStairs.some((item) => item.id === old.id))
+      : [];
   const removedWalls = walls.removed,
     newWalls = walls.added,
     removedOpenings = doors.removed,
@@ -130,7 +155,11 @@ export function phaseChanges(project) {
     newWalls,
     removedOpenings,
     newOpenings,
+    newStairs,
+    removedStairs,
     totals: {
+      newStairs: newStairs.length,
+      removedStairs: removedStairs.length,
       removedWalls: removedWalls.length,
       newWalls: newWalls.length,
       removedOpenings: removedOpenings.length,
@@ -166,6 +195,7 @@ export function phaseMarkup(changes, mode, style = {}) {
   const removals = [
     ...changes.removedWalls.map((wall) => wallPolygon(wall)),
     ...changes.removedOpenings.map((opening) => opening.polygon),
+    ...changes.removedStairs.map((stair) => stair.polygon),
   ].map(
     (polygon) =>
       `<polygon class="phase-remove" points="${points(polygon)}" fill="${removeFill}" stroke="${remove}" stroke-dasharray="${dash}" ${line}/>`,
@@ -191,6 +221,10 @@ export function phaseMarkup(changes, mode, style = {}) {
       ...changes.newOpenings.map(
         (opening) =>
           `<polygon class="phase-new" points="${points(opening.polygon)}" fill="none" stroke="${build}" stroke-width="${stroke * 2}" vector-effect="non-scaling-stroke"/>`,
+      ),
+      ...changes.newStairs.map(
+        (stair) =>
+          `<polygon class="phase-new" points="${points(stair.polygon)}" fill="${style.stairFill ?? 'none'}" stroke="${build}" stroke-width="${stroke * 2}" vector-effect="non-scaling-stroke"/>`,
       ),
     ].join('');
   return '';

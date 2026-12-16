@@ -6,6 +6,7 @@ import {
 } from '../catalog/contracts.js';
 import { renovationScope } from './renovationScope.js';
 import { isServicePoint, serviceGroup } from '../furniture/models/serviceTypes.js';
+import { isStair, stairSpec } from '../furniture/models/stairSpec.js';
 
 const scale = 1000000n;
 function micro(value) {
@@ -188,10 +189,18 @@ export function createProjectQuote(
       points.set(group.key, line);
       continue;
     }
+    const stair = isStair(f) ? stairSpec(f) : null;
     rows.push({
       id: `furniture:${f.id}`,
       name: f.name || f.type,
-      category: 'Furniture',
+      category: stair ? 'Stairs' : 'Furniture',
+      ...(stair
+        ? {
+            rateTargets: [`stairs:${f.type}`],
+            stepTargets: [`stairs:${f.type}:step`, 'stairs:step'],
+            stairSteps: stair.steps,
+          }
+        : {}),
       instanceId: f.id,
       catalogItemId: f.catalogItemId || null,
       catalogVersion: f.catalogVersion || null,
@@ -231,6 +240,16 @@ export function createProjectQuote(
         unit: 'item',
         source: { kind: 'legacy', label: 'Legacy user-entered price in TWD' },
       };
+    let perStepQuantity = null;
+    if (!rate && row.stepTargets) {
+      const perStep = row.stepTargets
+        .map((target) => settings.rates.find((value) => value.targetId === target))
+        .find(Boolean);
+      if (perStep) {
+        rate = perStep;
+        perStepQuantity = row.stairSteps;
+      }
+    }
     const item = catalog.find((item) => item.id === row.catalogItemId);
     const candidates = parsedOffers.filter(
       (offer) =>
@@ -292,9 +311,9 @@ export function createProjectQuote(
             unit: row.quantityUnit,
           })
         : {
-            requiredQuantity: row.netQuantity,
-            purchaseQuantity: row.netQuantity,
-            coverageQuantity: row.netQuantity,
+            requiredQuantity: perStepQuantity ?? row.netQuantity,
+            purchaseQuantity: perStepQuantity ?? row.netQuantity,
+            coverageQuantity: perStepQuantity ?? row.netQuantity,
             purchaseUnit: 'item',
           },
     );
@@ -315,6 +334,8 @@ export function createProjectQuote(
     row.total = row.amountMinor === null ? null : minorToMajor(row.amountMinor, settings.currency);
     delete row.object;
     delete row.waste;
+    delete row.stepTargets;
+    delete row.stairSteps;
   }
   const knownSubtotalMinor = safe(
     rows.reduce((sum, row) => sum + BigInt(row.amountMinor || 0), 0n),

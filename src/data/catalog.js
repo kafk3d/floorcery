@@ -4,6 +4,7 @@ import expandedMaterials from './expandedMaterials.json' with { type: 'json' };
 import bundledAssets from '../catalog/bundledAssets.json' with { type: 'json' };
 import openPackModels from './openPackModels.json' with { type: 'json' };
 import { serviceMounting } from '../furniture/models/serviceTypes.js';
+import { stairCatalogItem } from '../furniture/models/stairSpec.js';
 export const MATS = {
   wood: { name: 'Oak Flooring', sw: '#eedecb' },
   walnut: { name: 'Walnut Flooring', sw: '#bda188' },
@@ -1515,6 +1516,51 @@ LIB.push(
     ],
   },
 );
+const stairEntries = [
+  [
+    'stair-straight',
+    'Straight Staircase',
+    'ui.catalog.stairs.straight',
+    'floorcery:variant:00335',
+    'straight',
+    ['straight', 'flight'],
+  ],
+  [
+    'stair-l',
+    'L-shaped Staircase',
+    'ui.catalog.stairs.l',
+    'floorcery:variant:00336',
+    'l-shaped',
+    ['quarter', 'turn', 'landing', 'corner'],
+  ],
+  [
+    'stair-u',
+    'U-shaped Staircase',
+    'ui.catalog.stairs.u',
+    'floorcery:variant:00337',
+    'u-shaped',
+    ['half', 'turn', 'landing', 'switchback'],
+  ],
+].map(([type, name, labelKey, id, slug, tags]) => {
+  const { w, d, defaults } = stairCatalogItem(type);
+  return [
+    type,
+    name,
+    w,
+    d,
+    '#d8bea2',
+    {
+      id,
+      assetId: `floorcery:stairs:${slug}`,
+      labelKey,
+      rightsId: 'floorcery:rights:builtin-mit',
+      defaults,
+      clearances: { front: 900, back: 0, left: 0, right: 0 },
+      tags: ['stairs', 'staircase', 'stairwell', 'steps', 'stair', ...tags],
+    },
+  ];
+});
+LIB.push({ cat: 'Stairs', labelKey: 'ui.catalog.group.stairs', items: stairEntries });
 Object.assign(MATS, expandedMaterials);
 for (const entry of expandedCatalog)
   LIB[entry.category].items.push([

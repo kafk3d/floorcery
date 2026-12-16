@@ -8,6 +8,7 @@ import {
   polygonDistance,
   overlapSAT,
 } from '../furniture/core/collisionEngine.js';
+import { isStair } from '../furniture/models/stairSpec.js';
 const finite = (n) => Number.isFinite(Number(n));
 export function collectPlanIssues(
   furniture = [],
@@ -61,6 +62,8 @@ export function collectPlanIssues(
         key = `f:${[String(a.id), String(b.id)].sort().join('|')}`;
       if (
         seen.has(key) ||
+        isStair(a) ||
+        isStair(b) ||
         !furnitureSharesHeight(a, b) ||
         furnitureVerticalRange(a)[0] >= 1200 ||
         furnitureVerticalRange(b)[0] >= 1200

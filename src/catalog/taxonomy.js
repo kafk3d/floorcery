@@ -1,4 +1,5 @@
 import { isServicePoint } from '../furniture/models/serviceTypes.js';
+import { stairTypes } from '../furniture/models/stairSpec.js';
 
 export const catalogSections = Object.freeze([
   { id: 'beds', icon: 'bed' },
@@ -15,6 +16,7 @@ export const catalogSections = Object.freeze([
   { id: 'pets', icon: 'paw' },
   { id: 'openings', icon: 'door' },
   { id: 'structure', icon: 'wall' },
+  { id: 'stairs', icon: 'stairs' },
   { id: 'services', icon: 'plug' },
 ]);
 export const catalogSectionIds = catalogSections.map((section) => section.id);
@@ -132,6 +134,7 @@ const sections = {
   ],
   pets: ['dogbed', 'dogcrate', 'cattree', 'aquarium'],
   services: ['accesspanel', 'pipe'],
+  stairs: [...stairTypes],
 };
 const rooms = {
   bed: ['bedroom'],
@@ -229,8 +232,9 @@ const groupSections = {
   Fitness: 'leisure',
   Pets: 'pets',
   Services: 'services',
+  Stairs: 'stairs',
 };
-const universal = new Set(['openings', 'structure', 'services']);
+const universal = new Set(['openings', 'structure', 'services', 'stairs']);
 
 export function catalogSectionOf(type, group = '') {
   if (sectionByType.has(type)) return sectionByType.get(type);

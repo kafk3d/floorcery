@@ -2,12 +2,14 @@ import { z } from 'zod';
 import { createProjectQuote } from './quoteEngine.js';
 import { phaseChanges } from '../architecture/core/phases.js';
 import { isServicePoint } from '../furniture/models/serviceTypes.js';
+import { isStair, stairSpec } from '../furniture/models/stairSpec.js';
 import { pointInPolygon, projectRooms, roomAt } from '../insights/geometry.js';
 
 export const workPackageIds = [
   'demolition',
   'partitions',
   'services',
+  'stairs',
   'tiling',
   'painting',
   'flooring',
@@ -35,6 +37,7 @@ export const workRates = Object.freeze({
   partitions: 10,
   servicesRoomDays: 1,
   servicePoints: 12,
+  stairSteps: 10,
   tiling: 8,
   painting: 60,
   flooring: 20,
@@ -101,9 +104,11 @@ export function createWorkPlan(project, { catalog = [] } = {}) {
   const floorRooms = rooms.filter((room) => !uncounted.has(room.id));
   const floorArea = floorRooms.reduce((sum, room) => sum + room.floorM2, 0);
   const points = (project.furniture || []).filter(isServicePoint);
+  const stairs = (project.furniture || []).filter(isStair);
   const furniture = (project.furniture || []).filter(
-    (item) => !opening(item) && !isServicePoint(item),
+    (item) => !opening(item) && !isServicePoint(item) && !isStair(item),
   );
+  const stairSteps = stairs.reduce((sum, item) => sum + stairSpec(item).steps, 0);
   const holding = (items) =>
     new Set(items.map((item) => roomAt(rooms, { x: item.cx, y: item.cy })?.id).filter(Boolean));
   const furnitureRooms = [...holding(furniture)];
@@ -139,6 +144,13 @@ export function createWorkPlan(project, { catalog = [] } = {}) {
         .filter((room) => wetUses.has(room.use) || pointRooms.has(room.id))
         .map((room) => room.id),
       cost: (row) => row.category === 'Services',
+    },
+    {
+      id: 'stairs',
+      quantity: { value: stairs.length, unit: 'items' },
+      days: stairSteps / workRates.stairSteps,
+      rooms: [...holding(stairs)],
+      cost: (row) => row.category === 'Stairs',
     },
     {
       id: 'tiling',

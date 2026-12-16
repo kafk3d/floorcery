@@ -66,6 +66,8 @@ import {
   serviceGroup,
   mountServicePoint,
 } from '../furniture/models/serviceTypes.js';
+import { isStair, mountStair, resizeStair } from '../furniture/models/stairSpec.js';
+import { setStairLabels, stairLabelZone } from '../furniture/models/stairSymbols.js';
 import {
   snapServicePoint,
   placeServiceNearWall,
@@ -2359,6 +2361,7 @@ function renderRooms() {
 }
 
 function furnitureLabelZone(f) {
+  if (isStair(f)) return stairLabelZone(f);
   const { w, d, type } = f,
     x = -w / 2,
     y = -d / 2;
@@ -2406,6 +2409,7 @@ function renderFurn() {
   g.setAttribute('display', ui.layers.furn ? 'inline' : 'none');
 
   serviceStacks = serviceStackMap(state.furniture);
+  setStairLabels({ up: T('ui.stairs.up') });
   const markup = state.furniture
     .map((f) => {
       const stack = serviceStacks.get(f.id);
@@ -2413,7 +2417,9 @@ function renderFurn() {
       const badge = stack ? serviceStackBadge(f, stack.length, Math.min(140, 11 / view.s)) : '';
       const opening = f.type.startsWith('window') || f.type.startsWith('door');
       const label =
-        !opening && !NOLABEL.includes(f.type) && !isServicePoint(f) ? furnitureLabel(f) : '';
+        !opening && !NOLABEL.includes(f.type) && !isServicePoint(f) && !isStair(f)
+          ? furnitureLabel(f)
+          : '';
       const hitArea = opening
         ? `<rect x="${-f.w / 2 - 80}" y="${-f.d / 2 - 80}" width="${f.w + 160}" height="${f.d + 160}" fill="transparent" pointer-events="all"/>`
         : '';
@@ -3559,9 +3565,13 @@ function extraFurnFields(f) {
         return `<label class="col-span-full cursor-pointer flex-row! items-center! gap-2! rounded-lg border border-line p-2 text-graphite!"><span class="${checkWrapperClass}"><input type="checkbox" class="${checkInputClass}" data-furniture-property="${field.key}" ${field.value ? 'checked' : ''}><span class="${checkMarkClass}" aria-hidden="true">${iconMarkup('check', 12)}</span></span>${label}</label>`;
       if (field.type === 'color')
         return `<label>${label}<input type="color" data-furniture-property="${field.key}" value="${esc(field.value)}"></label>`;
+      if (field.type === 'action')
+        return `<button type="button" class="${btnClass} col-span-full" data-furniture-property="${field.key}">${label}</button>`;
+      if (field.type === 'readout')
+        return `<div class="col-span-full grid gap-1 rounded-lg border border-line bg-sheet p-2 text-xs text-graphite" data-stair-readout="${field.key}" data-tone="${field.tone || ''}"><div class="flex items-baseline justify-between gap-2"><span>${label}</span><b class="font-mono font-medium tabular-nums ${field.tone && field.tone !== 'ok' ? 'text-accent-700' : field.tone === 'ok' ? 'text-sage-700' : 'text-ink'}">${esc(field.value)}</b></div>${field.note ? `<p class="leading-snug text-mute">${esc(T(field.note))}${field.tone && field.tone !== 'ok' ? ` ${esc(T('ui.property.stairs.guidance'))}` : ''}</p>` : ''}</div>`;
       if (field.type === 'select')
         return `<label>${label}<select data-furniture-property="${field.key}">${field.options.map((option) => `<option value="${esc(option.value)}" ${option.value === field.value ? 'selected' : ''}>${esc(T(option.label))}</option>`).join('')}</select></label>`;
-      return `<label>${label}${['sections', 'count', 'gangs'].includes(field.key) ? '' : ' (mm)'}<input type="number" data-furniture-property="${field.key}" value="${field.value}" min="${field.min}" max="${field.max}" step="${field.step}"></label>`;
+      return `<label>${label}${['sections', 'count', 'gangs', 'steps'].includes(field.key) ? '' : ' (mm)'}<input type="number" data-furniture-property="${field.key}" value="${field.value}" min="${field.min}" max="${field.max}" step="${field.step}"></label>`;
     })
     .join('')
     .concat(serviceWallFields(state, f, T), systemFieldMarkup(state, f, T));
@@ -3585,6 +3595,17 @@ function bindFurnPanel(f) {
   })) {
     const input = document.querySelector(`[data-furniture-property="${field.key}"]`);
     if (!input) continue;
+    if (field.type === 'action') {
+      input.onclick = () =>
+        upd((g) =>
+          applyFurnitureProperties(
+            g,
+            { [field.key]: true },
+            { ceilingHeight: projectCeilingHeight(state.architecture, state.demolished) },
+          ),
+        );
+      continue;
+    }
     input.onchange = (event) => {
       let value = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
       if (field.type === 'number') {
@@ -3628,8 +3649,16 @@ function bindFurnPanel(f) {
     refresh: renderPanel,
   });
   $('#fName').onchange = (e) => upd((g) => (g.name = e.target.value.trim() || g.name));
-  num('#fW', (g, v) => (g.w = Math.max(50, Math.round(v))));
-  num('#fD', (g, v) => (g.d = Math.max(50, Math.round(v))));
+  const resizeBy = (key) => (g, v) =>
+    isStair(g)
+      ? applyFurnitureProperties(
+          g,
+          { [key]: Math.max(50, Math.round(v)) },
+          { ceilingHeight: projectCeilingHeight(state.architecture, state.demolished) },
+        )
+      : (g[key] = Math.max(50, Math.round(v)));
+  num('#fW', resizeBy('w'));
+  num('#fD', resizeBy('d'));
   num('#fX', (g, v) => (g.cx = v));
   num('#fY', (g, v) => (g.cy = v));
   num('#fR', (g, v) => (g.rot = norm(v)));
@@ -3895,6 +3924,7 @@ function addItem(it, x, y) {
   if (type === 'customglb') f.modelAssetId = modelAssetId;
   else if (modelAssetId?.id) Object.assign(f, placementProperties(describeCatalogItem(it, '')));
   mountServicePoint(f, projectCeilingHeight(state.architecture, state.demolished));
+  mountStair(f, projectCeilingHeight(state.architecture, state.demolished));
   if (balconyPresets[type]) {
     const preset = balconyPresets[type],
       id = uid(),
@@ -4377,6 +4407,7 @@ function renderPhases() {
           phaseMarkup(changes, 'construction', {
             build: '#476657',
             fill: 'rgba(71,102,87,.28)',
+            stairFill: 'rgba(71,102,87,.14)',
             stroke: 2,
           })
       : '',
@@ -5050,8 +5081,16 @@ const onEditorPointerMove = (e) => {
       ly = -dx * s + dy * c;
     const ax = -f.w / 2,
       ay = -f.d / 2;
-    const nw = Math.max(100, Math.round((lx - ax) / 10) * 10),
+    let nw = Math.max(100, Math.round((lx - ax) / 10) * 10),
       nd = Math.max(100, Math.round((ly - ay) / 10) * 10);
+    if (isStair(f)) {
+      const fitted = resizeStair(f, nw, nd, {
+        ceilingHeight: projectCeilingHeight(state.architecture, state.demolished),
+      });
+      Object.assign(f, fitted.patch, { h: fitted.patch.rise });
+      nw = fitted.w;
+      nd = fitted.d;
+    }
     const mx = ax + nw / 2,
       my = ay + nd / 2;
     f.cx += mx * c - my * s;

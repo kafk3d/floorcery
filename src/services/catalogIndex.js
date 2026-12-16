@@ -16,7 +16,7 @@ export const catalogSearchSchema = z
       .enum(catalogSectionIds)
       .optional()
       .describe(
-        'Library section by object type: beds, sofas (sofas and armchairs), chairs, tables (tables and desks), storage, kitchen, appliances (appliances and laundry), bathroom, decor (lighting, rugs and plants), leisure (music, games and fitness), outdoor, pets, openings (doors and windows), structure (walls and columns) or services (electrical and plumbing).',
+        'Library section by object type: beds, sofas (sofas and armchairs), chairs, tables (tables and desks), storage, kitchen, appliances (appliances and laundry), bathroom, decor (lighting, rugs and plants), leisure (music, games and fitness), outdoor, pets, openings (doors and windows), structure (walls and columns), stairs (straight, L-shaped and U-shaped staircases) or services (electrical and plumbing).',
       ),
     room: z
       .enum(catalogRooms)

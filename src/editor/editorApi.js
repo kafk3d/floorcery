@@ -26,6 +26,7 @@ import { collectInsights, summarizeInsights } from '../insights/insightEngine.js
 import { roomUses } from '../insights/roomUses.js';
 import { captureBaseline } from '../architecture/core/phases.js';
 import { mountServicePoint, serviceOptions } from '../furniture/models/serviceTypes.js';
+import { mountStair, stairLimits, stairOptions } from '../furniture/models/stairSpec.js';
 import {
   activeWalls,
   resolveWallPlacement,
@@ -131,6 +132,64 @@ const furniturePatch = z
     water: z.enum(serviceOptions.water).optional(),
     mount: z.enum(serviceOptions.mount).optional(),
     diameter: z.number().int().min(20).max(200).optional(),
+    rise: z
+      .number()
+      .int()
+      .min(stairLimits.rise.min)
+      .max(stairLimits.rise.max)
+      .optional()
+      .describe(
+        'Staircases: total rise in mm from the lower floor to the upper floor. Defaults to the project ceiling height plus 250 mm.',
+      ),
+    matchCeiling: z
+      .literal(true)
+      .optional()
+      .describe('Staircases: set the rise to the project ceiling height plus a 250 mm slab.'),
+    steps: z
+      .number()
+      .int()
+      .min(stairLimits.steps.min)
+      .max(stairLimits.steps.max)
+      .optional()
+      .describe(
+        'Staircases: number of risers, 8 to 30. Computed from the rise (about 175 mm per riser) until set.',
+      ),
+    stepsAuto: z
+      .boolean()
+      .optional()
+      .describe('Staircases: true computes the steps from the rise again.'),
+    going: z
+      .number()
+      .int()
+      .min(stairLimits.going.min)
+      .max(stairLimits.going.max)
+      .optional()
+      .describe('Staircases: tread depth in mm, 200 to 350.'),
+    width: z
+      .number()
+      .int()
+      .min(stairLimits.width.min)
+      .max(stairLimits.width.max)
+      .optional()
+      .describe('Staircases: clear width of each flight in mm, 600 to 1500.'),
+    landing: z
+      .number()
+      .int()
+      .min(stairLimits.landing.min)
+      .max(stairLimits.landing.max)
+      .optional()
+      .describe('L and U staircases: landing depth in mm, at least the stair width.'),
+    turn: z
+      .enum(stairOptions.turn)
+      .optional()
+      .describe('L and U staircases: whether the stair turns left or right walking up.'),
+    handrail: z.enum(stairOptions.handrail).optional().describe('Staircases: handrail side.'),
+    openRisers: z.boolean().optional().describe('Staircases: open instead of closed risers.'),
+    walkLine: z.boolean().optional().describe('Staircases: draw the walk line arrow on the plan.'),
+    openingAbove: z
+      .boolean()
+      .optional()
+      .describe('Staircases: draw the floor opening above as a dashed outline.'),
     mountingHeight: z
       .number()
       .int()
@@ -607,6 +666,7 @@ export function prepareBatch(input, project, catalog, materials, options = {}) {
         color: operation.color || item.color,
       };
       mountServicePoint(added, ceilingHeight);
+      mountStair(added, ceilingHeight);
       const { system, ...properties } = operation.properties || {};
       if (operation.properties) setProperties(added, properties, ceilingHeight);
       if (operation.wall) placeOnWall(next, added, operation.wall, properties);

@@ -27,9 +27,9 @@ import { defaultFinishes } from '../src/materials/projectFinishes.js';
 const added = catalog.filter((item) => item.identity === 'generic' && item.defaults.h);
 const near = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
-test('expanded catalog has 123 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
-  assert.equal(added.length, 123);
-  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 189);
+test('expanded catalog has 126 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
+  assert.equal(added.length, 126);
+  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 192);
   assert.equal(Object.keys(MATS).length, 36);
   assert.equal(searchCatalog(catalog, { representation: 'mesh', limit: 100 }).length, 22);
   const fits = searchCatalog(catalog, {
@@ -56,7 +56,7 @@ test('expanded catalog has 123 dimensioned expansion variants, distinct renderer
   }
 });
 test('all expanded procedural types render nonempty geometry and plan symbols at their declared dimensions', () => {
-  assert.equal(expandedTypes.length, 67);
+  assert.equal(expandedTypes.length, 70);
   for (const type of expandedTypes) {
     const item = added.find((item) => item.type === type),
       f = { ...item, ...placementProperties(item) };
@@ -72,6 +72,11 @@ test('all expanded procedural types render nonempty geometry and plan symbols at
         assert.ok(actual > 0.002 && actual <= limit / 1000 + 0.003, `${type} ${actual} > ${limit}`);
       assert.ok(bounds.min.y >= (f.elev || 0) / 1000 - 0.003, type);
       assert.ok(bounds.max.y <= (f.elev + f.h) / 1000 + 0.003, type);
+    } else if (item.section === 'stairs') {
+      assert.ok(size.x >= item.w / 1000 - 0.01 && size.x <= item.w / 1000 + 0.06, type);
+      assert.ok(size.z >= item.d / 1000 - 0.01 && size.z <= item.d / 1000 + 0.06, type);
+      assert.ok(size.y >= item.h / 1000 && size.y <= item.h / 1000 + 1.1, type);
+      near(bounds.min.y, 0);
     } else {
       near(size.x, item.w / 1000);
       near(size.z, item.d / 1000);

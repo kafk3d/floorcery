@@ -1,6 +1,7 @@
 import { everydayPlanSymbol } from './everydaySymbols.js';
 import { leisurePlanSymbol } from './leisureSymbols.js';
 import { servicesPlanSymbol } from './servicesSymbols.js';
+import { stairPlanSymbol } from './stairSymbols.js';
 import { catalog } from '../../services/catalogIndex.js';
 import { expandedTypes } from './expandedTypes.js';
 export function expandedPlanSymbol(type, w, d, color, handDrawn = false, f = null) {
@@ -11,6 +12,8 @@ export function expandedPlanSymbol(type, w, d, color, handDrawn = false, f = nul
   if (leisure) return leisure;
   const service = servicesPlanSymbol(type, w, d, handDrawn, f);
   if (service) return service;
+  const stair = stairPlanSymbol(type, w, d, color, handDrawn, f);
+  if (stair) return stair;
   const x = -w / 2,
     y = -d / 2,
     stroke = Math.max(5, Math.min(w, d) * 0.012),

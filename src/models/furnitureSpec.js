@@ -5,6 +5,11 @@ import {
   applyServiceProperties,
   isServicePoint,
 } from '../furniture/models/serviceTypes.js';
+import {
+  applyStairProperties,
+  isStair,
+  stairPropertyFields,
+} from '../furniture/models/stairSpec.js';
 
 export const heightDefaults = {
   patiodiningset: 900,
@@ -219,6 +224,7 @@ export function furniturePropertyFields(f, { ceilingHeight = 2800 } = {}) {
       for (const field of fields) if (field.key === 'elev') field.hidden = true;
     fields.push(...service);
   }
+  if (isStair(f)) fields.push(...stairPropertyFields(f, { ceilingHeight }));
   if (f.type === 'pipe')
     for (const field of fields) {
       if (field.key === 'h') field.hidden = f.vertical === false;
@@ -248,6 +254,9 @@ export function validateFurnitureProperties(f, patch) {
       throw new RangeError(`Property ${key} must be an integer from ${field.min} to ${field.max}.`);
     if (field.type === 'boolean' && typeof value !== 'boolean')
       throw new TypeError(`Property ${key} must be a boolean.`);
+    if (field.type === 'action' && value !== true)
+      throw new TypeError(`Property ${key} must be true.`);
+    if (field.type === 'readout') throw new RangeError(`Property ${key} is read-only.`);
     if (field.type === 'color' && !/^#[0-9a-f]{6}$/i.test(value))
       throw new TypeError(`Property ${key} must be a hex color.`);
     if (field.type === 'select' && !field.options.some((option) => option.value === value))
@@ -259,6 +268,7 @@ export function validateFurnitureProperties(f, patch) {
 
 export function applyFurnitureProperties(f, patch, context = {}) {
   validateFurnitureProperties(f, patch);
+  if (isStair(f)) return applyStairProperties(f, patch, context);
   if (isServicePoint(f)) return applyServiceProperties(f, patch, context);
   if (isWindow(f) && ('sillHeight' in patch || 'windowHeight' in patch)) {
     const spec = windowSpec(f);

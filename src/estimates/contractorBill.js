@@ -1,6 +1,7 @@
 import { createProjectQuote } from './quoteEngine.js';
 import { projectRooms, roomAt } from '../insights/geometry.js';
 import { quoteRowName } from '../services/quoteLabels.js';
+import { isStair, stairSpec } from '../furniture/models/stairSpec.js';
 
 export const billCategories = {
   Flooring: 'flooring',
@@ -10,6 +11,7 @@ export const billCategories = {
   Demolition: 'demolition',
   Construction: 'construction',
   Services: 'services',
+  Stairs: 'stairs',
   Furniture: 'furniture',
 };
 export const billCategoryOrder = Object.values(billCategories);
@@ -21,6 +23,7 @@ const prefixes = {
   demolition: 'DM',
   construction: 'CN',
   services: 'SV',
+  stairs: 'ST',
   furniture: 'FN',
 };
 const fixedRefs = {
@@ -48,6 +51,10 @@ export function stableCode(text, length = 4) {
   }
   return code;
 }
+const stairToken = (source) => {
+  const spec = stairSpec(source);
+  return [spec.rise, spec.steps, spec.going, spec.width, spec.handrail, spec.openRisers].join('/');
+};
 const slug = (value, max) =>
   String(value ?? '')
     .toUpperCase()
@@ -65,6 +72,7 @@ export function lineKey(row, source) {
     row.catalogItemId || '',
     String(row.name || '').trim(),
     size,
+    ...(isStair(source) ? [stairToken(source)] : []),
   ].join(':');
 }
 export function billRef(key, category) {
@@ -75,6 +83,10 @@ export function billRef(key, category) {
     const [, type, ...variant] = key.split(':');
     const name = slug(type, 12) || 'POINT';
     return variant.length ? `${prefix}-${name}-${stableCode(key)}` : `${prefix}-${name}`;
+  }
+  if (category === 'stairs' && key.startsWith('furniture:')) {
+    const name = slug(key.split(':')[1].replace(/^stair-/, ''), 10) || 'STAIR';
+    return `${prefix}-${name}-${stableCode(key)}`;
   }
   if (key.startsWith('furniture:')) {
     const name = slug(key.split(':')[1], 10) || 'ITEM';
@@ -119,9 +131,15 @@ export function contractorBill(
   };
   const size = (row) => {
     const item = row.instanceId && furniture.get(String(row.instanceId));
-    return item && Number.isFinite(item.w) && Number.isFinite(item.d)
-      ? `${Math.round(item.w)} × ${Math.round(item.d)} mm`
-      : '';
+    const base =
+      item && Number.isFinite(item.w) && Number.isFinite(item.d)
+        ? `${Math.round(item.w)} × ${Math.round(item.d)} mm`
+        : '';
+    if (!isStair(item)) return base;
+    const spec = stairSpec(item);
+    return [base, t('ui.package.stairs.detail', { rise: spec.rise, steps: spec.steps })]
+      .filter(Boolean)
+      .join(' · ');
   };
   const scopeRooms = (key) =>
     (quote.renovation?.rooms || [])
