@@ -558,7 +558,7 @@
     ></div>
     <div
       id="fab"
-      class="invisible absolute bottom-16 left-1/2 z-20 flex max-w-[calc(100%-24px)] -translate-x-1/2 translate-y-3 items-center gap-0.5 p-1 opacity-0 transition-all in-[.drawer-panel]:hidden in-[[data-sun-study=true]]:in-[body.m3d]:hidden! [&_.name]:font-medium [&_.name]:text-ink [&.show]:visible [&.show]:translate-y-0 [&.show]:opacity-100"
+      class="invisible absolute bottom-16 left-1/2 z-20 flex max-w-[calc(100%-24px)] -translate-x-1/2 translate-y-3 items-center gap-0.5 p-1 opacity-0 transition-all in-[.drawer-panel]:hidden in-[[data-sun-study=true]]:hidden! [&_.name]:font-medium [&_.name]:text-ink [&.show]:visible [&.show]:translate-y-0 [&.show]:opacity-100"
       :class="floatingClass"
     ></div>
     <div
@@ -641,26 +641,37 @@
       </ToolButton>
     </div>
     <SunStudy />
-    <div
-      v-if="viewState.site"
-      class="only2d pointer-events-none absolute top-3 left-3 z-10 flex size-11 items-center justify-center rounded-full in-[body.m3d]:hidden! max-sm:left-2"
-      :class="floatingClass"
-      :title="`${$t('ui.sun.north')} ${Math.round(viewState.site.north || 0)}°`"
-      aria-hidden="true"
+    <button
+      type="button"
+      class="only2d group absolute top-3 left-3 z-10 size-9 rounded-full drop-shadow-[0_1px_1px_rgb(255_255_255/0.9)] transition-transform outline-none hover:scale-110 focus-visible:ring-2 focus-visible:ring-accent-600/40 in-[body.m3d]:hidden! max-sm:left-2"
+      data-north-arrow
+      :aria-pressed="sunStudy.active"
+      :aria-label="$t('ui.sun.title')"
+      :title="`${$t('ui.sun.title')} · ${$t('ui.sun.north')} ${Math.round(north)}°`"
+      @click="sunStudy.active = !sunStudy.active"
     >
       <svg
         viewBox="0 0 44 44"
         class="size-full"
-        data-north-arrow
+        aria-hidden="true"
       >
-        <g :transform="`rotate(${viewState.site.north || 0} 22 22)`">
+        <circle
+          v-if="sunStudy.active"
+          cx="22"
+          cy="22"
+          r="19"
+          class="fill-none stroke-amber-400/50"
+          stroke-width="1"
+          stroke-dasharray="2 3"
+        />
+        <g :transform="`rotate(${north} 22 22)`">
           <path
             d="M22 11.5 25.2 22 18.8 22Z"
             class="fill-accent-600"
           />
           <path
             d="M18.8 22 25.2 22 22 32.5Z"
-            class="fill-rule"
+            class="fill-rule group-hover:fill-mute"
           />
           <circle
             cx="22"
@@ -673,14 +684,23 @@
             y="8.6"
             text-anchor="middle"
             dominant-baseline="central"
-            :transform="`rotate(${-(viewState.site.north || 0)} 22 8.6)`"
+            :transform="`rotate(${-north} 22 8.6)`"
             class="fill-ink font-mono text-[7.5px] font-semibold"
           >
             N
           </text>
         </g>
+        <circle
+          v-if="sunMark"
+          :cx="sunMark.x"
+          :cy="sunMark.y"
+          r="3.6"
+          class="fill-amber-400 stroke-paper"
+          stroke-width="1.2"
+          data-sun-mark
+        />
       </svg>
-    </div>
+    </button>
     <aside
       id="diagnosticsList"
       class="diagnostics-list absolute top-16 right-3 z-20 max-h-[calc(100%-80px)] w-[min(310px,calc(100%-24px))] overflow-auto p-3 text-sm"
@@ -700,10 +720,27 @@ import MenuPopover from '../components/MenuPopover.vue';
 import SunStudy from '../components/SunStudy.vue';
 import LevelSwitcher from '../components/LevelSwitcher.vue';
 import { levelState } from '../stores/levelState.js';
+import { computed } from 'vue';
+import { defaultSite } from '../data/cities.js';
+import { isoDateInZone, sunAt } from '../services/solarPosition.js';
 import { sunStudy } from '../stores/sunStudy.js';
 import { viewState } from '../stores/viewState.js';
 import { dividerClass, floatingClass, labelClass } from '../components/ui.js';
 
+const north = computed(() => viewState.site?.north || 0);
+const sunMark = computed(() => {
+  if (!sunStudy.active) return null;
+  const site = viewState.site || defaultSite(),
+    position = sunAt(
+      sunStudy.date || isoDateInZone(new Date(), site.timeZone),
+      sunStudy.minutes,
+      site,
+    );
+  if (position.altitude <= 0) return null;
+  const turn = position.azimuth + (north.value * Math.PI) / 180,
+    radius = 19 - (12 * position.altitude) / (Math.PI / 2);
+  return { x: 22 + Math.sin(turn) * radius, y: 22 - Math.cos(turn) * radius };
+});
 const levelViews = [
   { value: 'active', icon: 'square', label: 'ui.levels.show.active' },
   { value: 'below', icon: 'level-below', label: 'ui.levels.show.below' },

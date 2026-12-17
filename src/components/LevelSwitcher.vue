@@ -7,6 +7,7 @@
     <ToolButton
       icon="chevron-down"
       variant="icon"
+      class="@max-lg/stage:hidden"
       data-level-step="down"
       :disabled="!lower"
       :title="`${$t('ui.levels.down')} (PgDn)`"
@@ -20,7 +21,7 @@
       :label="active ? levelName(active) : $t('ui.levels.title')"
       show-label
       placement="top-start"
-      label-class="max-w-36"
+      label-class="max-w-36 @max-lg/stage:hidden"
       panel-class="w-72"
     >
       <p :class="[labelClass, 'px-2.5 pt-1.5 pb-1']">{{ $t('ui.levels.title') }}</p>
@@ -127,6 +128,7 @@
     <ToolButton
       icon="chevron-up"
       variant="icon"
+      class="@max-lg/stage:hidden"
       data-level-step="up"
       :disabled="!upper"
       :title="`${$t('ui.levels.up')} (PgUp)`"

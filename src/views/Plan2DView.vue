@@ -52,6 +52,10 @@
       id="gVoids"
       pointer-events="none"
     ></g>
+    <g
+      id="gSun"
+      pointer-events="none"
+    ></g>
     <g id="gWalls"></g>
     <g id="gOpen"></g>
     <g id="gFurn"></g>

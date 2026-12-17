@@ -1,4 +1,4 @@
-import { h, render } from 'vue';
+import { h, render, watch } from 'vue';
 import AppIcon from '../components/AppIcon.vue';
 import { indexLibraryItem, searchLibrary } from '../services/librarySearch.js';
 import { brandLogoMarkup, brandLogos } from '../data/brandLogos.js';
@@ -79,6 +79,10 @@ import {
   withLevel,
 } from '../architecture/core/levels.js';
 import { levelState } from '../stores/levelState.js';
+import { sunStudy } from '../stores/sunStudy.js';
+import { defaultSite } from '../data/cities.js';
+import { isoDateInZone, sunAt } from '../services/solarPosition.js';
+import { sunPatches, sunShadows } from '../architecture/core/sunPatches.js';
 import { projectWalls } from './projectGeometry.js';
 import { setStairLabels, stairLabelZone } from '../furniture/models/stairSymbols.js';
 import {
@@ -2965,6 +2969,7 @@ const svgRenderer = createSvgRenderer({
     renderNotes,
     renderPolygonTools,
     renderLevels,
+    renderSun,
   ],
   afterRender: () => {
     renderPanel();
@@ -2988,6 +2993,46 @@ function syncLevels() {
   if (levelState.activeId !== active) levelState.activeId = active;
   if (JSON.stringify(levelState.levels) !== JSON.stringify(levels)) levelState.levels = levels;
 }
+function renderSun() {
+  if (!sunStudy.active) return setSvgLayerMarkup('#gSun', '');
+  const site = state.site || defaultSite(),
+    date = sunStudy.date || isoDateInZone(new Date(), site.timeZone),
+    position = sunAt(date, sunStudy.minutes, site);
+  const patches = sunPatches(
+    { furniture: state.furniture, rooms: ROOMS.filter((room) => room.counted !== false) },
+    position,
+    site.north || 0,
+  );
+  const points = (poly) => poly.map((p) => p.map(Math.round).join(',')).join(' ');
+  const shadows = patches.length
+    ? sunShadows(
+        {
+          furniture: state.furniture,
+          walls: projectWalls(state).filter(
+            (wall, index) =>
+              !state.demolished.includes(wall.id) && !state.demolished.includes(`w${index}`),
+          ),
+        },
+        position,
+        site.north || 0,
+      )
+    : [];
+  setSvgLayerMarkup(
+    '#gSun',
+    patches.length
+      ? `<mask id="sun-shade" maskUnits="userSpaceOnUse" x="-100000" y="-100000" width="200000" height="200000"><rect x="-100000" y="-100000" width="200000" height="200000" fill="#fff"/>${shadows.map((shadow) => `<polygon points="${points(shadow.poly)}" fill="#000"/>`).join('')}</mask><g mask="url(#sun-shade)">${patches
+          .map(
+            (patch) =>
+              `<polygon data-sun-patch="${esc(patch.id)}" points="${points(patch.beam)}" fill="#fbbf24" fill-opacity=".28" stroke="#f59e0b" stroke-opacity=".4" stroke-width="1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`,
+          )
+          .join('')}</g>`
+      : '',
+  );
+}
+watch(
+  () => [sunStudy.active, sunStudy.date, Math.round(sunStudy.minutes)],
+  () => renderSun(),
+);
 function setActiveLevel(id, { silent = false } = {}) {
   if (id === activeLevelId(state)) return true;
   if (drag || switching || !levelStack(state).some((level) => level.id === id)) return false;

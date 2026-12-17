@@ -1,7 +1,7 @@
 <template>
   <section
     v-show="sunStudy.active"
-    class="only3d absolute bottom-3 left-1/2 z-20 w-[min(780px,calc(100%-24px))] -translate-x-1/2 p-3 not-in-[body.m3d]:hidden! max-sm:bottom-2 max-sm:p-2.5"
+    class="absolute bottom-3 left-1/2 z-20 w-[min(780px,calc(100%-24px))] -translate-x-1/2 p-3 not-in-[body.m3d]:bottom-16 max-sm:bottom-2 max-sm:p-2.5 max-sm:not-in-[body.m3d]:bottom-14"
     :class="floatingClass"
     :aria-label="t('ui.sun.title')"
   >
