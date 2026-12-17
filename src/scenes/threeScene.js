@@ -10,6 +10,14 @@ import {
 import { defaultFinishes } from '../materials/projectFinishes.js';
 import { furnitureHeight, applyFurnitureProperties } from '../models/furnitureSpec.js';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.js';
+import { levelProject, levelStack, levelVoids } from '../architecture/core/levels.js';
+import { convexIntersection, polygonArea } from '../architecture/core/polygonClip.js';
+import {
+  normalizeArchitecture,
+  signatureOfWall,
+} from '../architecture/adapters/legacyLayoutAdapter.js';
+import { levelState } from '../stores/levelState.js';
+import { watch } from 'vue';
 import { authorizeExport } from '../services/exportAccess.js';
 import { loadCustomFurniture } from '../furniture/models/modelLoader.js';
 import { wallCentreLines, openingInterval } from '../architecture/core/openingPlacement.js';
@@ -111,6 +119,7 @@ let renderer,
   hdEdgeMat;
 let archFloor,
   archUp,
+  levelsG,
   furnG,
   labelG,
   lampG,
@@ -271,7 +280,8 @@ function init() {
   furnG = new THREE.Group();
   labelG = new THREE.Group();
   lampG = new THREE.Group();
-  scene.add(archFloor, archUp, furnG, labelG, lampG);
+  levelsG = new THREE.Group();
+  scene.add(archFloor, archUp, levelsG, furnG, labelG, lampG);
 
   applyRenderStyle3D();
 
@@ -3330,16 +3340,134 @@ function shapeOf(poly, flip) {
   return s;
 }
 
+const liveSource = () => ({
+  WALLS,
+  ANGLED_WALLS,
+  WINS,
+  DOORS,
+  SLIDES,
+  ROOMS,
+  wallHeightOf,
+  state,
+  active: true,
+  cut: opt.cut >= H ? Infinity : opt.cut,
+  floorVoids: levelVoids(state),
+  ceilingVoids: ceilingVoidsOf(state, state.activeLevelId),
+});
+function ceilingVoidsOf(project, levelId) {
+  const stack = levelStack(project),
+    index = stack.findIndex((level) => level.id === levelId) + 1;
+  return index > 0 && index < stack.length ? levelVoids(project, stack[index].id) : [];
+}
+function levelSource(project, levelId) {
+  const floor = levelProject(project, levelId),
+    architecture = JSON.parse(JSON.stringify(floor.architecture || {})),
+    normalized = normalizeArchitecture({ walls: [], ...architecture }),
+    heights = new Map(
+      normalized.wallSegments.map((segment) => [
+        signatureOfWall(segment.legacyRect || []),
+        segment.height,
+      ]),
+    );
+  return {
+    WALLS: normalized.walls,
+    ANGLED_WALLS:
+      architecture.angledWalls || normalized.wallSegments.filter((segment) => !segment.legacyRect),
+    WINS: architecture.windows || [],
+    DOORS: architecture.doors || [],
+    SLIDES: architecture.slides || [],
+    ROOMS: architecture.rooms || [],
+    wallHeightOf: (wall) => heights.get(signatureOfWall(wall)),
+    state: { demolished: [], ...floor, furniture: floor.furniture || [], rooms: floor.rooms || {} },
+    active: false,
+    cut: Infinity,
+    floorVoids: levelVoids(project, levelId),
+    ceilingVoids: ceilingVoidsOf(project, levelId),
+  };
+}
+function shapeWithVoids(poly, voids, flip) {
+  const shape = shapeOf(poly, flip);
+  for (const opening of voids) {
+    const hole = convexIntersection(poly, opening.poly);
+    if (polygonArea(hole) < 10000) continue;
+    shape.holes.push(new THREE.Path(shapeOf(hole, flip).getPoints()));
+  }
+  return shape;
+}
 function buildArch() {
   clearGroup(archFloor);
   clearGroup(archUp);
   clearGroup(lampG);
   doors.length = 0;
   colliders = [];
-  const cut = opt.cut;
+  buildArchFrom(liveSource());
+  attachHandDrawnEdges(archUp);
+  applyLight();
+  applyGrow();
+  buildLevels();
+}
+function buildLevels() {
+  if (!levelsG) return;
+  clearGroup(levelsG);
+  const stack = levelStack(state),
+    index = stack.findIndex((level) => level.active),
+    mode = levelState.visibility3d;
+  if (stack.length < 2 || mode === 'active') return updateGround(stack, index);
+  const kept = [archFloor, archUp, lampG, colliders],
+    keptDoors = doors.splice(0);
+  try {
+    stack.forEach((level, i) => {
+      if (level.active || (mode === 'below' && i > index)) return;
+      const root = new THREE.Group();
+      root.position.y = M(level.elevation - stack[index].elevation);
+      root.userData.levelId = level.id;
+      archFloor = new THREE.Group();
+      archUp = new THREE.Group();
+      lampG = new THREE.Group();
+      colliders = [];
+      const source = levelSource(state, level.id);
+      buildArchFrom(source);
+      const objects = new THREE.Group();
+      source.state.furniture
+        .filter(
+          (f) => !/^(window|door)/.test(f.type) && f.type !== 'customglb' && !bundledVariant(f),
+        )
+        .forEach((f, rank) => {
+          const group = buildFurniture(f);
+          layerFurniture(group, rank);
+          objects.add(group);
+        });
+      clearGroup(lampG);
+      root.add(archFloor, archUp, objects);
+      root.traverse((o) => {
+        delete o.userData.fid;
+        delete o.userData.room;
+        delete o.userData.door;
+        delete o.userData.initialDoor;
+        delete o.userData.initialWindow;
+        o.userData.levelId = level.id;
+      });
+      attachHandDrawnEdges(archUp);
+      levelsG.add(root);
+    });
+  } finally {
+    [archFloor, archUp, lampG, colliders] = kept;
+    doors.splice(0, doors.length, ...keptDoors);
+  }
+  updateGround(stack, index);
+  updateShadowBounds();
+}
+function updateGround(stack, index) {
+  if (!ground) return;
+  const datum = stack.find((level) => level.elevation === 0) || stack[0];
+  ground.position.y = M(datum.elevation - (stack[index]?.elevation || 0)) - 0.015;
+}
+function buildArchFrom(source) {
+  const { WALLS, ANGLED_WALLS, WINS, DOORS, SLIDES, ROOMS, wallHeightOf, state } = source;
+  const cut = source.cut;
   const ceilingY = M(projectCeilingHeight(state.architecture, state.demolished));
   const top = Math.min(cut, ceilingY);
-  sceneCeiling = ceilingY;
+  if (source.active) sceneCeiling = ceilingY;
   if (wallMat)
     wallMat.color.set(
       editorPreferences.renderStyle === 'handDrawn'
@@ -3347,11 +3475,11 @@ function buildArch() {
         : state.finishes?.wallColor || defaultFinishes.wallColor,
     );
   ROOMS.forEach((r) => {
-    const m = floorMat(state.rooms[r.id].mat),
+    const m = floorMat(state.rooms[r.id]?.mat || r.mat),
       bay = r.counted === false;
     const geo = bay
       ? new THREE.ExtrudeGeometry(shapeOf(r.poly), { depth: 0.45, bevelEnabled: false })
-      : new THREE.ShapeGeometry(shapeOf(r.poly));
+      : new THREE.ShapeGeometry(shapeWithVoids(r.poly, source.floorVoids));
     geo.rotateX(-Math.PI / 2);
     const fl = new THREE.Mesh(geo, bay ? [m, mat('#e9e4da')] : m);
     fl.receiveShadow = true;
@@ -3361,7 +3489,7 @@ function buildArch() {
       archUp.add(fl);
     } else archFloor.add(fl);
 
-    const cg = new THREE.ShapeGeometry(shapeOf(r.poly, true));
+    const cg = new THREE.ShapeGeometry(shapeWithVoids(r.poly, source.ceilingVoids, true));
     cg.rotateX(Math.PI / 2);
     const ceil = new THREE.Mesh(
       cg,
@@ -3979,9 +4107,6 @@ function buildArch() {
       });
     });
   });
-  attachHandDrawnEdges(archUp);
-  applyLight();
-  applyGrow();
 }
 
 function layerFurniture(object, rank) {
@@ -4113,6 +4238,10 @@ function sync(force) {
       state.finishes,
       state.furniture.filter((f) => f.type.startsWith('window') || f.type.startsWith('door')),
       opt.cut,
+      state.activeLevelId,
+      state.levels,
+      levelState.visibility3d,
+      state.furniture.filter((f) => f.toLevel).map((f) => [f.id, f.cx, f.cy, f.rot, f.w, f.d]),
     ]),
     f = JSON.stringify(state.furniture),
     l = JSON.stringify([state.rooms, opt.cut]);
@@ -4134,6 +4263,10 @@ function sync(force) {
   }
 }
 
+watch(
+  () => levelState.visibility3d,
+  () => sync(),
+);
 function showLabels(v) {
   labelG.visible = v;
   labelG.children.forEach((o) => (o.visible = v));
@@ -4541,7 +4674,7 @@ async function exit() {
   if (opt.mode === 'walk') {
     walkCtl.unlock();
     stopTouchWalk();
-    $('#hint3d').textContent = HINT_ORBIT;
+    $('#hint3d').textContent = HINT_ORBIT();
     $('#walkOverlay').style.display = 'none';
     $('#cross').style.display = 'none';
     const dir = new THREE.Vector3();
@@ -5060,6 +5193,16 @@ registerScene({
           max: box.max.toArray(),
         };
       }),
+  levelGroups: () =>
+    (levelsG?.children || []).map((group) => ({
+      id: group.userData.levelId,
+      y: group.position.y,
+      meshes: (() => {
+        let count = 0;
+        group.traverse((node) => node.isMesh && count++);
+        return count;
+      })(),
+    })),
   stairModels: () =>
     (furnG?.children || [])
       .filter((group) => group.userData.stair)

@@ -4,6 +4,7 @@ import { phaseChanges } from '../architecture/core/phases.js';
 import { isServicePoint } from '../furniture/models/serviceTypes.js';
 import { isStair, stairSpec } from '../furniture/models/stairSpec.js';
 import { pointInPolygon, projectRooms, roomAt } from '../insights/geometry.js';
+import { levelProjects } from '../architecture/core/levels.js';
 
 export const workPackageIds = [
   'demolition',
@@ -92,25 +93,55 @@ export function createWorkPlan(project, { catalog = [] } = {}) {
   const settings = workPlanSettingsSchema.parse(project.workPlan || {});
   const quote = createProjectQuote(project, { catalog, renovation: true });
   const scope = quote.renovation;
-  const changes = phaseChanges(project);
-  const geometry = projectRooms(project);
+  const floors = levelProjects(project).map((floor) => ({
+    ...floor,
+    geometry: projectRooms(floor.project),
+    changes: phaseChanges(floor.project),
+  }));
+  const multiple = floors.length > 1;
+  const floorOf = (levelId) =>
+    (multiple && floors.find((floor) => floor.id === levelId)) || floors[0];
   const rooms = scope.rooms.map((room) => ({
     ...room,
-    polygon: geometry.find((value) => value.id === room.id)?.polygon || [],
+    polygon: floorOf(room.levelId).geometry.find((value) => value.id === room.id)?.polygon || [],
   }));
+  const levelRooms = (levelId) => rooms.filter((room) => !multiple || room.levelId === levelId);
+  const phased = floors.filter((floor) => floor.changes);
+  const changes = phased.length
+    ? {
+        newAreaM2: phased.reduce((sum, floor) => sum + floor.changes.totals.newAreaM2, 0),
+        drywallSheets: phased.reduce((sum, floor) => sum + floor.changes.totals.drywallSheets, 0),
+        studs: phased.reduce((sum, floor) => sum + floor.changes.totals.studs, 0),
+        near: (key) => [
+          ...new Set(
+            phased.flatMap((floor) => roomsNearWalls(levelRooms(floor.id), floor.changes[key])),
+          ),
+        ],
+      }
+    : null;
   const uncounted = new Set(
-    (project.architecture?.rooms || []).filter((room) => room.counted === false).map((r) => r.id),
+    floors.flatMap((floor) =>
+      (floor.project.architecture?.rooms || [])
+        .filter((room) => room.counted === false)
+        .map((room) => room.id),
+    ),
   );
   const floorRooms = rooms.filter((room) => !uncounted.has(room.id));
   const floorArea = floorRooms.reduce((sum, room) => sum + room.floorM2, 0);
-  const points = (project.furniture || []).filter(isServicePoint);
-  const stairs = (project.furniture || []).filter(isStair);
-  const furniture = (project.furniture || []).filter(
-    (item) => !opening(item) && !isServicePoint(item) && !isStair(item),
-  );
-  const stairSteps = stairs.reduce((sum, item) => sum + stairSpec(item).steps, 0);
-  const holding = (items) =>
-    new Set(items.map((item) => roomAt(rooms, { x: item.cx, y: item.cy })?.id).filter(Boolean));
+  const objects = (match) =>
+    floors.flatMap((floor) =>
+      floor.project.furniture.filter(match).map((item) => ({ item, levelId: floor.id })),
+    );
+  const points = objects(isServicePoint);
+  const stairs = objects(isStair);
+  const furniture = objects((item) => !opening(item) && !isServicePoint(item) && !isStair(item));
+  const stairSteps = stairs.reduce((sum, { item }) => sum + stairSpec(item).steps, 0);
+  const holding = (entries) =>
+    new Set(
+      entries
+        .map(({ item, levelId }) => roomAt(levelRooms(levelId), { x: item.cx, y: item.cy })?.id)
+        .filter(Boolean),
+    );
   const furnitureRooms = [...holding(furniture)];
   const pointRooms = holding(points);
   const wetRooms = rooms.filter((room) => wetUses.has(room.use));
@@ -120,18 +151,18 @@ export function createWorkPlan(project, { catalog = [] } = {}) {
       id: 'demolition',
       quantity: { value: scope.demolition.areaM2, unit: 'm2' },
       days: scope.demolition.areaM2 / workRates.demolition,
-      rooms: changes ? roomsNearWalls(rooms, changes.removedWalls) : [],
+      rooms: changes ? changes.near('removedWalls') : [],
       cost: (row) => row.id === 'renovation:demolition',
     },
     {
       id: 'partitions',
-      quantity: { value: changes?.totals.newAreaM2 || 0, unit: 'm2' },
-      days: (changes?.totals.newAreaM2 || 0) / workRates.partitions,
-      rooms: changes ? roomsNearWalls(rooms, changes.newWalls) : [],
+      quantity: { value: changes?.newAreaM2 || 0, unit: 'm2' },
+      days: (changes?.newAreaM2 || 0) / workRates.partitions,
+      rooms: changes ? changes.near('newWalls') : [],
       cost: (row) => row.id === 'renovation:partitions',
       materials: changes && {
-        drywallSheets: changes.totals.drywallSheets,
-        studs: changes.totals.studs,
+        drywallSheets: changes.drywallSheets,
+        studs: changes.studs,
       },
     },
     {
@@ -222,6 +253,7 @@ export function createWorkPlan(project, { catalog = [] } = {}) {
     return {
       id: room.id,
       name: room.name,
+      ...(multiple ? { levelId: room.levelId } : {}),
       fromDay: affecting.length ? Math.min(...affecting.map((item) => item.startDay)) : null,
       toDay: affecting.length ? Math.max(...affecting.map((item) => item.endDay)) : null,
     };

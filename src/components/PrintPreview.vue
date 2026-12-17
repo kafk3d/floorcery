@@ -78,6 +78,17 @@
           </header>
           <div class="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
             <label
+              v-if="levelOptions.length"
+              class="flex flex-col gap-1.5 text-[12px] text-mute"
+            >
+              {{ t('ui.print.field.level') }}
+              <SelectMenu
+                v-model="options.level"
+                data-testid="print-level"
+                :options="levelOptions"
+              />
+            </label>
+            <label
               v-if="source?.phase || source?.services"
               class="flex flex-col gap-1.5 text-[12px] text-mute"
             >
@@ -220,10 +231,11 @@
   </Teleport>
 </template>
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref, shallowRef } from 'vue';
+import { computed, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import SwitchControl from './SwitchControl.vue';
 import SelectMenu from './SelectMenu.vue';
+import { getEditorHost } from '../services/editorHost.js';
 import ToolButton from './ToolButton.vue';
 import { t, localeState } from '../i18n/index.js';
 import {
@@ -244,7 +256,8 @@ import {
 
 const open = ref(false),
   page = ref(0),
-  source = shallowRef(null);
+  source = shallowRef(null),
+  sources = shallowRef([]);
 const letterRegions = ['US', 'CA', 'MX', 'PH'];
 const region = () => (navigator.language || 'en-GB').split('-')[1]?.toUpperCase();
 const options = reactive({
@@ -257,6 +270,7 @@ const options = reactive({
   schedule: true,
   north: true,
   phase: 'proposed',
+  level: '',
   title: '',
   subtitle: '',
 });
@@ -273,15 +287,35 @@ const labels = computed(() => {
   void localeState.locale;
   return printLabels(t);
 });
+const levelOptions = computed(() =>
+  sources.value.length > 1
+    ? [
+        ...sources.value.map((entry) => ({ value: entry.id, label: entry.source.level.name })),
+        { value: 'all', label: t('ui.levels.show.all') },
+      ]
+    : [],
+);
 const sheet = computed(() => {
   if (!source.value) return null;
-  return buildPrintSheet(source.value, {
+  const settings = {
     ...options,
     scale: options.scale === 'auto' ? 'auto' : Number(options.scale),
     date: new Date().toLocaleDateString(localeState.locale),
     labels: labels.value,
-  });
+  };
+  if (options.level !== 'all' || sources.value.length < 2)
+    return buildPrintSheet(source.value, settings);
+  const built = sources.value.map((entry) => buildPrintSheet(entry.source, settings));
+  return { ...built[0], pages: built.flatMap((value) => value.pages) };
 });
+watch(
+  () => options.level,
+  (id) => {
+    const entry = sources.value.find((value) => value.id === id);
+    if (entry) source.value = entry.source;
+    page.value = 0;
+  },
+);
 const currentPage = computed(() =>
   Math.min(page.value, Math.max(0, (sheet.value?.pages.length || 1) - 1)),
 );
@@ -290,7 +324,14 @@ const fileName = () =>
 
 async function show() {
   const { printSource } = await import('../editor/planEditor.js');
-  source.value = printSource();
+  const levels = (await getEditorHost()).getLevels?.() || [];
+  const active = levels.find((level) => level.active);
+  sources.value =
+    levels.length > 1
+      ? levels.map((level) => ({ id: level.id, source: printSource({ levelId: level.id }) }))
+      : [];
+  options.level = active?.id || '';
+  source.value = sources.value.find((entry) => entry.id === options.level)?.source || printSource();
   page.value = 0;
   options.title = source.value.title || '';
   options.subtitle = source.value.site?.label || '';

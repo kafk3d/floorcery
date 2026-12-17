@@ -2,6 +2,7 @@ import { toCsv } from '../export/csv.js';
 import { readZip } from '../export/zip.js';
 import { sanitizeProjectStrings, validateProject } from '../services/projectValidation.js';
 import { projectRooms } from '../insights/geometry.js';
+import { levelProjects } from '../architecture/core/levels.js';
 import { attachmentSchema, createTargetResolver } from './notes.js';
 
 export const archiveProjectFile = 'project.floorcery.json';
@@ -38,8 +39,11 @@ export const markdownText = (value) =>
     .replace(/[\\`*_[\]<>|#]/g, '\\$&');
 export function noteGroups(project, { label = (value) => value } = {}) {
   const resolve = createTargetResolver(project, { label });
-  const rooms = projectRooms(project).filter(
-    (room) => project.architecture?.rooms?.find((value) => value.id === room.id)?.counted !== false,
+  const rooms = levelProjects(project).flatMap((floor) =>
+    projectRooms(floor.project).filter(
+      (room) =>
+        floor.project.architecture?.rooms?.find((value) => value.id === room.id)?.counted !== false,
+    ),
   );
   const groups = new Map([['project', { id: 'project', kind: 'project', items: [] }]]);
   for (const room of rooms)
@@ -130,8 +134,10 @@ export function archiveReadme(
     `## ${t('ui.notes.archive.rooms')}`,
     '',
   ];
-  const rooms = (project.architecture?.rooms || []).filter(
-    (room) => Array.isArray(room.poly) && room.poly.length >= 3 && room.counted !== false,
+  const rooms = levelProjects(project).flatMap((floor) =>
+    (floor.project.architecture?.rooms || [])
+      .filter((room) => Array.isArray(room.poly) && room.poly.length >= 3 && room.counted !== false)
+      .map((room) => ({ ...room, settings: floor.project.rooms?.[room.id] })),
   );
   const number = (value) =>
     new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
@@ -144,7 +150,7 @@ export function archiveReadme(
     );
     for (const room of rooms)
       lines.push(
-        `| ${markdownText(label(project.rooms?.[room.id]?.name || room.name || room.id))} | ${number(polygonArea(room.poly))} m² |`,
+        `| ${markdownText(label(room.settings?.name || room.name || room.id))} | ${number(polygonArea(room.poly))} m² |`,
       );
     lines.push(
       '',

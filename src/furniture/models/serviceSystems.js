@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { allFurniture } from '../../architecture/core/levels.js';
 
 export const systemKinds = Object.freeze([
   'circuit',
@@ -98,7 +99,7 @@ export function checkSystems(project) {
     if (byId.has(system.id)) throw new Error(`System IDs must be unique: ${system.id}`);
     byId.set(system.id, system);
   }
-  for (const item of project.furniture || []) {
+  for (const item of allFurniture(project)) {
     if (item.system === undefined) continue;
     const system = byId.get(item.system);
     if (!system)
@@ -125,7 +126,7 @@ export function sanitizeSystems(project) {
     if (!project.systems.length) delete project.systems;
   }
   const byId = new Map((project.systems || []).map((system) => [system.id, system]));
-  for (const item of project.furniture || [])
+  for (const item of allFurniture(project))
     if ('system' in item && !canConnect(item, byId.get(item.system))) delete item.system;
   return project;
 }
@@ -166,5 +167,5 @@ export function systemTitle(system) {
   return [system.label, system.name].filter(Boolean).join(' · ');
 }
 export function connectedPoints(project, systemId) {
-  return (project.furniture || []).filter((item) => item.system === systemId);
+  return allFurniture(project).filter((item) => item.system === systemId);
 }

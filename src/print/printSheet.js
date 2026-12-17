@@ -303,6 +303,7 @@ export function buildPrintSheet(source, options) {
     .join(' ');
   const layers = [
     ['rooms', source.layers.rooms],
+    ['voids', source.layers.voids],
     ['walls', demolition ? '' : source.layers.walls],
     ['open', demolition ? '' : openings],
     ['phase', phase ? source.phase[phase] : services ? services.markup : ''],
@@ -326,6 +327,7 @@ export function buildPrintSheet(source, options) {
   const fields = [
     [labels.project, options.title || '—', true],
     [labels.location, options.subtitle || '—'],
+    ...(source.level ? [[labels.level, source.level.name]] : []),
     ...(phase || services ? [[labels.drawing, labels[phase || 'services']]] : []),
     [labels.scale, `1:${scale}`],
     [labels.sheet, `${options.paper} ${labels[sheet.orientation] || ''}`.trim()],
@@ -427,6 +429,7 @@ export function printLabels(t) {
     sheet: t('ui.print.field.sheet'),
     date: t('ui.print.field.date'),
     drawn: t('ui.print.field.drawn'),
+    level: t('ui.print.field.level'),
     schedule: t('ui.print.schedule'),
     area: t('ui.print.field.area'),
     landscape: t('ui.print.landscape'),

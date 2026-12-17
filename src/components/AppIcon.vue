@@ -10,6 +10,9 @@
 </template>
 <script setup>
 import {
+  Layers2,
+  ArrowUpFromLine,
+  CopyPlus,
   Baby,
   Dumbbell,
   PawPrint,
@@ -238,6 +241,10 @@ const icons = {
   unplug: Unplug,
   command: Command,
   layers: Layers,
+  levels: Layers2,
+  'level-above': ArrowUpFromLine,
+  'level-below': ArrowDownToLine,
+  'copy-plus': CopyPlus,
   palette: Palette,
   square: Square,
   hand: Hand,

@@ -134,6 +134,10 @@ Sockets, switches, data outlets, wall lights, water points and wall wastes can b
 
 Use `search_catalog` with `section: "stairs"` for `stair-straight`, `stair-l` and `stair-u`. Place them with `addFurniture` and `properties` such as `{ "rise": 2700, "width": 1000, "turn": "right" }`; the footprint follows the parameters and the stair rises towards the top of the object at rotation 0. Keep 2R + G (two risers plus the going) near 600 to 640 mm and the riser at or below 200 mm; this is planning guidance, not a building-code check. Leave steps unset so they follow the rise. Set `openingAbove: true` to draw the floor opening on the plan.
 
+## Levels
+
+Model a house with storeys as levels in one plan, not as separate plans. Add a storey with `addLevel` and `copy: "exterior"` to bring up the outer walls, then draw its partitions, rooms and openings with `levelId` on the batch. Prefix every ID with the level (`l1-bath`) because IDs are unique across levels. Place each staircase on the lower level: it links to the level above, takes its rise from the level heights and opens the floor above it. Read `get_project` again after `set_view({ levelId })`, since switching levels changes the revision.
+
 ## Service connections
 
 Record which circuit, water branch, drainage run, heating zone, data port or ventilation run feeds each point in `project.systems`, so the household can answer "which breaker do I switch off for the kitchen sockets?" years later. Read `get_systems` first: it lists each system with its `label` (breaker, valve, zone or port reference), `location` (where it starts, such as the consumer unit), circuit `rating` and `protection`, and its points with room, wall face, corner distances and centre height, plus the points not yet connected grouped by the kind they need.

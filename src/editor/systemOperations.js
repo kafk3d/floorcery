@@ -13,6 +13,7 @@ import { centreHeight, isWallMounted } from '../furniture/models/serviceTypes.js
 import { activeWalls, wallMetrics } from '../furniture/models/serviceWalls.js';
 import { projectRooms, roomAt } from '../insights/geometry.js';
 import { projectWalls } from './projectGeometry.js';
+import { allFurniture, levelProjects } from '../architecture/core/levels.js';
 
 export class SystemOperationError extends Error {
   constructor(code, message) {
@@ -109,7 +110,7 @@ export function applySystemOperation(project, operation, created) {
       );
     project.systems = [...(project.systems || []), system];
     for (const objectId of operation.connect || []) {
-      const item = project.furniture.find((value) => value.id === objectId);
+      const item = allFurniture(project).find((value) => value.id === objectId);
       if (!item) throw new SystemOperationError('NOT_FOUND', `Unknown object: ${objectId}`);
       connectToSystem(project, item, id);
     }
@@ -129,7 +130,7 @@ export function applySystemOperation(project, operation, created) {
     findSystem(project, operation.id);
     project.systems = project.systems.filter((system) => system.id !== operation.id);
     if (!project.systems.length) delete project.systems;
-    for (const item of project.furniture) if (item.system === operation.id) delete item.system;
+    for (const item of allFurniture(project)) if (item.system === operation.id) delete item.system;
   }
   return true;
 }
@@ -138,15 +139,16 @@ export function systemFootprint(project, operation) {
   return [
     project.systems?.find((system) => system.id === id) ?? null,
     operation.type === 'removeSystem'
-      ? project.furniture?.filter((item) => item.system === id)
+      ? allFurniture(project).filter((item) => item.system === id)
       : null,
   ];
 }
-function describePoint(item, rooms, walls) {
+function describePoint({ item, rooms, walls, levelId }) {
   const room = roomAt(rooms, { x: item.cx, y: item.cy });
   const metrics = isWallMounted(item) ? wallMetrics(item, walls) : null;
   return {
     id: item.id,
+    ...(levelId ? { levelId } : {}),
     type: item.type,
     name: item.name || item.type,
     room: room ? { id: room.id, name: room.name } : null,
@@ -163,30 +165,39 @@ function describePoint(item, rooms, walls) {
   };
 }
 export function describeSystems(project) {
-  const rooms = projectRooms(project);
-  const walls = activeWalls(projectWalls(project), project.demolished);
-  const points = (project.furniture || []).filter(isConnectable);
+  const floors = levelProjects(project);
+  const points = floors.flatMap((floor) => {
+    const rooms = projectRooms(floor.project),
+      walls = activeWalls(projectWalls(floor.project), floor.project.demolished),
+      levelId = floors.length > 1 ? floor.id : null;
+    return floor.project.furniture
+      .filter(isConnectable)
+      .map((item) => ({ item, rooms, walls, levelId }));
+  });
   const known = new Set((project.systems || []).map((system) => system.id));
   const systems = [...(project.systems || [])].sort(compareSystems).map((system) => {
-    const members = points.filter((item) => item.system === system.id);
+    const members = points.filter((point) => point.item.system === system.id);
     return {
       ...JSON.parse(JSON.stringify(system)),
       pointCount: members.length,
-      points: members.map((item) => describePoint(item, rooms, walls)),
+      points: members.map(describePoint),
     };
   });
   const unconnected = {};
-  for (const item of points) {
-    if (known.has(item.system)) continue;
-    const kind = systemKindsFor(item)[0];
-    (unconnected[kind] ||= []).push(describePoint(item, rooms, walls));
+  for (const point of points) {
+    if (known.has(point.item.system)) continue;
+    const kind = systemKindsFor(point.item)[0];
+    (unconnected[kind] ||= []).push(describePoint(point));
   }
   return {
     systems,
     unconnected,
     unconnectedCount: Object.values(unconnected).reduce((sum, list) => sum + list.length, 0),
     connections: Object.fromEntries(
-      [...new Set(points.map((item) => item.type))].map((type) => [type, systemKindsFor({ type })]),
+      [...new Set(points.map((point) => point.item.type))].map((type) => [
+        type,
+        systemKindsFor({ type }),
+      ]),
     ),
   };
 }

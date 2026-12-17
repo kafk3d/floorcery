@@ -41,10 +41,15 @@ const server = new McpServer(
   { name: 'floorcery', version: '0.1.0' },
   {
     instructions:
-      'List sessions first and explicitly choose the editor session. The browser keeps several plans; every tool except the plan tools works on the open plan. Call list_plans to see them, and create_plan or duplicate_plan for a new home or a variant instead of overwriting the open plan unless the user asked to change it. Read the project and catalog before editing. All dimensions are millimetres. Use apply_batch with the current revision and a unique requestId. Reuse that requestId only for an identical retry. Batches produce one undo step. Read diagnostics after edits; they are advisory. Use get_insights to see what the plan still needs, and prefer propose_batch for changes the user did not ask for: the user approves or rejects each proposal in the editor. Use find_notes to answer questions about the home from its recorded notes, and record facts with addNote with an honest source: never mark an inferred fact as measured, and leave unknown facts out. Record contractor quotes with addBid exactly as quoted and read compare_bids to explain differences and gaps; never call one contractor better.',
+      'List sessions first and explicitly choose the editor session. The browser keeps several plans; every tool except the plan tools works on the open plan. Call list_plans to see them, and create_plan or duplicate_plan for a new home or a variant instead of overwriting the open plan unless the user asked to change it. Read the project and catalog before editing. All dimensions are millimetres. Use apply_batch with the current revision and a unique requestId. Reuse that requestId only for an identical retry. Batches produce one undo step. Read diagnostics after edits; they are advisory. Use get_insights to see what the plan still needs, and prefer propose_batch for changes the user did not ask for: the user approves or rejects each proposal in the editor. Use find_notes to answer questions about the home from its recorded notes, and record facts with addNote with an honest source: never mark an inferred fact as measured, and leave unknown facts out. Record contractor quotes with addBid exactly as quoted and read compare_bids to explain differences and gaps; never call one contractor better. A plan is one building: put its storeys in levels (addLevel), not in separate plans, and target a level with levelId on a batch or operation.',
   },
 );
 const sessionId = z.string().min(1).describe('The editor session ID returned by list_sessions.');
+const levelId = z
+  .string()
+  .regex(/^[a-zA-Z0-9:_-]{1,60}$/)
+  .optional()
+  .describe('Level ID from get_project levels. Defaults to every level, or the active level.');
 const textResult = (value) => ({ content: [{ type: 'text', text: JSON.stringify(value) }] });
 const readOnly = {
   readOnlyHint: true,
@@ -99,8 +104,8 @@ function register(name, title, description, schema, annotations) {
 register(
   'get_project',
   'Read project',
-  'Read the current project, revision, rooms, stable object IDs, coordinate conventions and available floor materials. Use the returned revision as expectedRevision for edits. project.notes is the home record (facts with a kind, a source and attachment IDs, attached to objects, rooms, walls or the whole home) and project.attachments lists file metadata; use find_notes to search it.',
-  {},
+  'Read the current project, revision, rooms, stable object IDs, coordinate conventions and available floor materials. Use the returned revision as expectedRevision for edits. project.notes is the home record (facts with a kind, a source and attachment IDs, attached to objects, rooms, walls or the whole home) and project.attachments lists file metadata; use find_notes to search it. levels lists the storeys with elevation, height, slab and counts; the top-level project fields hold the active level and the other levels keep theirs in levels[].content. Pass levelId to read one level as a single-floor project.',
+  { levelId },
   readOnly,
 );
 register(
@@ -121,13 +126,13 @@ register(
   'get_estimate',
   'Read cost estimate',
   'Read quantities, original-currency prices, provenance, missing prices and exclusions. Pass renovation: true for wall and ceiling painting, wet-room and backsplash tiling, skirting and wall demolition, with per-room quantities and paint litres. Does not change the project. Set prices with setEstimateSettings (rate targetId is the row id, unit m2, m, item or pack) and freeze a quote with saveQuote through apply_batch.',
-  quoteReadSchema.shape,
+  { ...quoteReadSchema.shape, levelId },
   readOnly,
 );
 register(
   'apply_batch',
   'Apply edit batch',
-  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected, and repeating a requestId returns the original result. Wall service points (sockets, switches, data outlets, wall lights, water points, wall drains) can be placed exactly with addFurniture wall: { id, from: "start" | "end", distance, room, height } where distance is mm from that inner corner to the point centre along the wall face and height is the centre above the finished floor; wall IDs are in project.architecture.wallSegments. Use the intended room ID when a wall has more than one face. Service options such as standard, gangs, socketLayout (horizontal, vertical, grid), usb, switchKind, lightKind, water and finish go in properties. Record service connections with addSystem { system: { kind, name, label, location }, connect: [object IDs] }, updateSystem, removeSystem and updateFurniture patch.system (see get_systems). addNote, updateNote and removeNote record facts about an object, room, wall or the whole home with a kind and an honest source. addBid, updateBid and removeBid record a contractor quote against the contractor package bill: contractor, receivedAt, currency, lines by Ref with a status (priced, allowance, included-elsewhere, excluded or question) and amountMinor for priced and allowance lines, lumpSums with the refs they cover, extras and the total as quoted.',
+  'Apply up to 100 architecture, opening, room, measurement and furniture operations atomically as one undo step. Read get_project_schema for operation definitions. Stale revisions are rejected, and repeating a requestId returns the original result. Wall service points (sockets, switches, data outlets, wall lights, water points, wall drains) can be placed exactly with addFurniture wall: { id, from: "start" | "end", distance, room, height } where distance is mm from that inner corner to the point centre along the wall face and height is the centre above the finished floor; wall IDs are in project.architecture.wallSegments. Use the intended room ID when a wall has more than one face. Service options such as standard, gangs, socketLayout (horizontal, vertical, grid), usb, switchKind, lightKind, water and finish go in properties. Record service connections with addSystem { system: { kind, name, label, location }, connect: [object IDs] }, updateSystem, removeSystem and updateFurniture patch.system (see get_systems). addNote, updateNote and removeNote record facts about an object, room, wall or the whole home with a kind and an honest source. Levels: addLevel { level: { id, name }, position, copy: "exterior" } adds a storey (copy exterior brings up the outer walls with new IDs), updateLevel renames it or sets its slab, removeLevel deletes it. Set levelId on the batch or on an operation to edit another level; IDs are unique across levels. A staircase links to the level above (properties.toLevel), its rise follows the levels and the upper level gets an opening with railings. addBid, updateBid and removeBid record a contractor quote against the contractor package bill: contractor, receivedAt, currency, lines by Ref with a status (priced, allowance, included-elsewhere, excluded or question) and amountMinor for priced and allowance lines, lumpSums with the refs they cover, extras and the total as quoted.',
   batchSchema.shape,
   edit(true),
 );
@@ -155,7 +160,7 @@ register(
 register(
   'list_plans',
   'List plans',
-  'List the plans saved in this browser (each a separate home, floor or variant), which one is open, and the templates a new plan can start from. Every other tool reads and edits the open plan only.',
+  'List the plans saved in this browser (each a separate home or design variant; storeys of one building are levels inside a plan), which one is open, and the templates a new plan can start from. Every other tool reads and edits the open plan only.',
   {},
   readOnly,
 );
@@ -197,15 +202,15 @@ register(
 register(
   'diagnostics',
   'Check layout issues',
-  'Check the current layout after placing or moving furniture. Returns the project revision, a summary, and a list of findings, each with a kind (collision, clearance or walkway), a severity and the furniture ID involved. Findings are suggestions, not building-code checks, and the tool changes nothing.',
-  {},
+  'Check the current layout after placing or moving furniture. Returns the project revision, a summary, and a list of findings, each with a kind (collision, clearance or walkway), a severity, the furniture ID involved and, with several levels, its levelId. Findings are suggestions, not building-code checks, and the tool changes nothing.',
+  { levelId },
   readOnly,
 );
 register(
   'get_insights',
   'Read plan suggestions',
-  'Read what the plan still needs: overlapping furniture, blocked door swings, bed access, kitchen layout, bathroom ventilation and estimate gaps. Each suggestion has a severity, the affected room and furniture IDs, an English summary and, when one exists, a ready fix as apply_batch operations. Also returns detected room types and the status of your proposals. Suggestions are general guidance, not building-code compliance. Changes nothing.',
-  {},
+  'Read what the plan still needs: overlapping furniture, blocked door swings, bed access, kitchen layout, bathroom ventilation and estimate gaps. Each suggestion has a severity, the affected room and furniture IDs, an English summary and, when one exists, a ready fix as apply_batch operations. Also returns detected room types and the status of your proposals. With several levels each suggestion has a levelId and its fix already targets that level. Suggestions are general guidance, not building-code compliance. Changes nothing.',
+  { levelId },
   readOnly,
 );
 register(
@@ -265,16 +270,19 @@ register(
 );
 register(
   'set_view',
-  'Switch 2D or 3D view',
-  'Switch what the open editor shows between the 2D plan and the 3D scene, usually before capture_view. It only changes the display, never the project, and can be switched back at any time.',
-  { mode: z.enum(['2d', '3d']).describe('View to show: 2d plan or 3d scene.') },
+  'Switch view or level',
+  'Switch what the open editor shows between the 2D plan and the 3D scene, and which level is active, usually before capture_view. It never changes the project contents, but switching the level changes the revision and which level unqualified edits apply to, so read get_project again afterwards.',
+  {
+    mode: z.enum(['2d', '3d']).optional().describe('View to show: 2d plan or 3d scene.'),
+    levelId,
+  },
   edit(false),
 );
 register(
   'capture_view',
   'Capture editor view',
-  'Capture the current editor canvas as a PNG image for visual inspection. Call set_view first to choose 2D or 3D.',
-  {},
+  'Capture the current editor canvas as a PNG image for visual inspection. Call set_view first to choose 2D or 3D. Pass levelId to show that level first.',
+  { levelId },
   readOnly,
 );
 server.registerPrompt(

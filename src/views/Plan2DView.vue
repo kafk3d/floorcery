@@ -43,7 +43,15 @@
       </filter>
     </defs>
     <g id="gGrid"></g>
+    <g
+      id="gUnderlay"
+      pointer-events="none"
+    ></g>
     <g id="gRooms"></g>
+    <g
+      id="gVoids"
+      pointer-events="none"
+    ></g>
     <g id="gWalls"></g>
     <g id="gOpen"></g>
     <g id="gFurn"></g>

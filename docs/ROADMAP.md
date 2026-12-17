@@ -74,7 +74,11 @@ Still open: reading quotes from PDFs or photos, tracking a chosen contractor thr
 
 ## 11. Staircases (shipped)
 
-Straight, L-shaped and U-shaped parametric staircases with a plan symbol, 3D model, comfort guidance, estimate lines, a stairs work package, contractor bill references, new-work printing and a steep-stairs suggestion. Still open: spiral stairs, multi-floor linking and a real floor opening.
+Straight, L-shaped and U-shaped parametric staircases with a plan symbol, 3D model, comfort guidance, estimate lines, a stairs work package, contractor bill references, new-work printing and a steep-stairs suggestion. Levels link them: a staircase on one level leads to the level above, takes its rise from the level heights and opens the floor above it with railings. Still open: spiral stairs, winders, balustrade styles, headroom checks and walking up stairs in 3D.
+
+## 12. Levels (shipped)
+
+Several storeys in one plan with a level switcher (PageUp and PageDown), the level below as a tracing underlay, linked staircases with floor openings, stacked levels in 3D, per-level printing and contractor drawings, and whole-house estimates, work plans and insights. Agents target levels with `levelId` and add them with `addLevel`.
 
 ## Next experiments
 

@@ -7,6 +7,8 @@ import {
 import { renovationScope } from './renovationScope.js';
 import { isServicePoint, serviceGroup } from '../furniture/models/serviceTypes.js';
 import { isStair, stairSpec } from '../furniture/models/stairSpec.js';
+import { allFurniture, levelProjects, levelVoids } from '../architecture/core/levels.js';
+import { overlapArea } from '../architecture/core/polygonClip.js';
 
 const scale = 1000000n;
 function micro(value) {
@@ -79,7 +81,7 @@ function sameVariant(f, item) {
 export function projectQuoteSettings(project, overrides = {}) {
   const legacyCurrency =
     !project.estimateSettings &&
-    project.furniture?.some(
+    allFurniture(project).some(
       (item) => Number.isFinite(item.estimatePrice) && item.estimatePrice >= 0,
     )
       ? { currency: 'TWD' }
@@ -90,6 +92,30 @@ export function projectQuoteSettings(project, overrides = {}) {
     ...overrides,
   });
 }
+const round3 = (value) => Math.round(value * 1000) / 1000;
+function addNumbers(target, source) {
+  for (const [key, value] of Object.entries(source || {}))
+    if (typeof value === 'number') target[key] = round3((target[key] || 0) + value);
+  return target;
+}
+export function mergeRenovationScopes(entries) {
+  if (entries.length === 1) return entries[0].scope;
+  const phased = entries.filter(({ scope }) => scope.phases);
+  return {
+    settings: entries[0].scope.settings,
+    rooms: entries.flatMap(({ id, scope }) =>
+      scope.rooms.map((room) => ({ ...room, levelId: id })),
+    ),
+    totals: entries.reduce((sum, { scope }) => addNumbers(sum, scope.totals), {}),
+    demolition: entries.reduce((sum, { scope }) => addNumbers(sum, scope.demolition), {}),
+    phases: phased.length
+      ? phased.reduce((sum, { scope }) => addNumbers(sum, scope.phases), {
+          baseline: phased[0].scope.phases.baseline,
+        })
+      : null,
+    assumptions: entries[0].scope.assumptions,
+  };
+}
 export function createProjectQuote(
   project,
   {
@@ -98,40 +124,57 @@ export function createProjectQuote(
     offerRights = {},
     asOf = new Date().toISOString(),
     revision = null,
+    levelId = null,
     ...overrides
   } = {},
 ) {
   const settings = projectQuoteSettings(project, overrides);
   if (!Number.isFinite(Date.parse(asOf))) throw new Error('A valid quote timestamp is required.');
+  const stacked = levelProjects(project),
+    multiple = stacked.length > 1,
+    levels = stacked.filter((floor) => !levelId || floor.id === levelId);
+  if (levelId && !levels.length) throw new Error(`Unknown level: ${levelId}`);
   const rows = [],
     floors = new Map();
-  for (const room of project.architecture?.rooms || []) {
-    if (room.counted === false) continue;
-    const material = project.rooms?.[room.id]?.mat || room.mat || 'tile800';
-    if (!floors.has(material))
-      floors.set(material, {
-        id: `floor:${material}`,
-        name: material,
-        category: 'Flooring',
-        materialId: material,
-        roomIds: [],
-        netQuantity: 0,
-        quantityUnit: 'm2',
-      });
-    const row = floors.get(material);
-    row.netQuantity += polygonArea(room.poly);
-    row.roomIds.push(room.id);
+  for (const floor of levels) {
+    const voids = multiple ? levelVoids(project, floor.id) : [];
+    for (const room of floor.project.architecture?.rooms || []) {
+      if (room.counted === false) continue;
+      const material = floor.project.rooms?.[room.id]?.mat || room.mat || 'tile800';
+      if (!floors.has(material))
+        floors.set(material, {
+          id: `floor:${material}`,
+          name: material,
+          category: 'Flooring',
+          materialId: material,
+          roomIds: [],
+          ...(multiple ? { levelIds: [] } : {}),
+          netQuantity: 0,
+          quantityUnit: 'm2',
+        });
+      const row = floors.get(material);
+      const open = voids.reduce((sum, value) => sum + overlapArea(room.poly, value.poly), 0);
+      row.netQuantity += Math.max(0, polygonArea(room.poly) - open / 1e6);
+      row.roomIds.push(room.id);
+      if (multiple && !row.levelIds.includes(floor.id)) row.levelIds.push(floor.id);
+    }
   }
   rows.push(...floors.values());
   let scope = null;
   if (settings.renovation) {
-    scope = renovationScope(project, {
+    const scopeSettings = {
       ...(settings.paintCoats ? { paintCoats: settings.paintCoats } : {}),
       ...(settings.paintCoverageM2PerLiter
         ? { paintCoverageM2PerLiter: settings.paintCoverageM2PerLiter }
         : {}),
       ...(settings.wetWallTileHeight ? { wetWallTileHeight: settings.wetWallTileHeight } : {}),
-    });
+    };
+    scope = mergeRenovationScopes(
+      levels.map((floor) => ({
+        id: floor.id,
+        scope: renovationScope(floor.project, scopeSettings),
+      })),
+    );
     const liters = (areaM2) =>
       paintLiters({
         areaM2,
@@ -169,7 +212,9 @@ export function createProjectQuote(
         });
   }
   const points = new Map();
-  for (const f of project.furniture || []) {
+  for (const { f, level } of levels.flatMap((floor) =>
+    floor.project.furniture.map((f) => ({ f, level: floor.id })),
+  )) {
     if (isServicePoint(f)) {
       const item =
         catalog.find((value) => value.id === f.catalogItemId) ||
@@ -202,6 +247,7 @@ export function createProjectQuote(
           }
         : {}),
       instanceId: f.id,
+      ...(multiple ? { levelId: level } : {}),
       catalogItemId: f.catalogItemId || null,
       catalogVersion: f.catalogVersion || null,
       netQuantity: 1,

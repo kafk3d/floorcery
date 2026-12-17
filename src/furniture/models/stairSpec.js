@@ -272,10 +272,11 @@ export function resizeStair(f, width, depth, context = {}) {
   };
 }
 
-export function stairPropertyFields(f, { ceilingHeight } = {}) {
+export function stairPropertyFields(f, { ceilingHeight, levels = [] } = {}) {
   if (!isStair(f)) return [];
   const spec = stairSpec(f, { ceilingHeight }),
-    turning = f.type !== 'stair-straight';
+    turning = f.type !== 'stair-straight',
+    linked = !!f.toLevel;
   const number = (key, limits, value, step = 10) => ({
     key,
     type: 'number',
@@ -302,9 +303,35 @@ export function stairPropertyFields(f, { ceilingHeight } = {}) {
     label: `ui.property.stairs.${dotted(key)}`,
   });
   const fields = [
-    number('rise', stairLimits.rise, spec.rise),
+    ...(levels.length || linked
+      ? [
+          {
+            key: 'toLevel',
+            type: 'select',
+            value: f.toLevel || '',
+            options: [
+              { value: '', label: 'ui.levels.none' },
+              ...levels,
+              ...(linked && !levels.some((level) => level.value === f.toLevel)
+                ? [{ value: f.toLevel, label: f.toLevel }]
+                : []),
+            ],
+            label: 'ui.property.stairs.to.level',
+          },
+        ]
+      : []),
+    { ...number('rise', stairLimits.rise, spec.rise), hidden: linked },
     { ...number('h', stairLimits.rise, spec.rise), label: 'ui.property.height', hidden: true },
-    { key: 'matchCeiling', type: 'action', label: 'ui.property.stairs.match.ceiling' },
+    ...(linked
+      ? [
+          {
+            key: 'linkedRise',
+            type: 'readout',
+            value: `${spec.rise} mm`,
+            label: 'ui.property.stairs.linked.rise',
+          },
+        ]
+      : [{ key: 'matchCeiling', type: 'action', label: 'ui.property.stairs.match.ceiling' }]),
     toggle('stepsAuto', spec.stepsAuto),
     number('steps', stairLimits.steps, spec.steps, 1),
     number('going', stairLimits.going, spec.going, 5),

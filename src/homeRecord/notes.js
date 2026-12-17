@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { projectWalls } from '../editor/projectGeometry.js';
+import { levelProjects } from '../architecture/core/levels.js';
 import { projectRooms, roomAt } from '../insights/geometry.js';
 
 export const noteKinds = [
@@ -171,6 +172,9 @@ export const noteOperationTypes = new Set(['addNote', 'updateNote', 'removeNote'
 
 export function noteTargetExists(project, target) {
   if (!target || target.kind === 'project') return true;
+  return levelProjects(project).some((floor) => floorTargetExists(floor.project, target));
+}
+function floorTargetExists(project, target) {
   if (target.kind === 'furniture')
     return (project.furniture || []).some((item) => item.id === target.id);
   if (target.kind === 'room')
@@ -296,7 +300,22 @@ const polygonArea = (poly) =>
     }, 0),
   ) / 2;
 const round = (value) => Math.round(value);
-export function createTargetResolver(project, { label = (value) => value } = {}) {
+export function createTargetResolver(project, options = {}) {
+  const floors = levelProjects(project);
+  if (floors.length < 2) return floorResolver(project, options);
+  const resolvers = floors.map((floor) => [floor.id, floorResolver(floor.project, options)]);
+  return (target) => {
+    if (!target || target.kind === 'project') return resolvers[0][1](target);
+    let missing = null;
+    for (const [levelId, resolve] of resolvers) {
+      const value = resolve(target);
+      if (value.exists) return { ...value, levelId };
+      missing = value;
+    }
+    return missing;
+  };
+}
+function floorResolver(project, { label = (value) => value } = {}) {
   const rooms = projectRooms(project);
   const walls = projectWalls(project);
   const roomView = (room) => (room ? { id: room.id, name: label(room.name) } : null);

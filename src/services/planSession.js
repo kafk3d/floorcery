@@ -2,6 +2,7 @@ import { reactive } from 'vue';
 import { createPlanLibrary } from './planLibrary.js';
 import { getEditorHost } from './editorHost.js';
 import { t } from '../i18n/index.js';
+import { levelProjects } from '../architecture/core/levels.js';
 
 const ownerKey = 'floorcery:legacy-plan:v1';
 
@@ -19,7 +20,9 @@ let library,
   writing = Promise.resolve(true);
 
 export function projectArea(project) {
-  return (project?.architecture?.rooms || [])
+  if (!project) return 0;
+  return levelProjects(project)
+    .flatMap((floor) => floor.project.architecture?.rooms || [])
     .filter((room) => room.counted !== false && Array.isArray(room.poly) && room.poly.length > 2)
     .reduce((sum, room) => {
       const twice = room.poly.reduce((acc, point, index) => {

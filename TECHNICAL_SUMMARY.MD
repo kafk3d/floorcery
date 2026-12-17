@@ -183,6 +183,10 @@
 - docs/ROADMAP.md: milestones (scope takeoff, phase plans, work plan, services layer, contractor package, home record)
 - docs/BRAND.md, docs/PATCH_REVIEW.md
 
+## Levels
+
+`src/architecture/core/levels.js` holds the level model: the top-level floor fields hold the active level and the others live in `levels[].content`. It provides swapping, derived elevations, ID lookups across levels, linked stair rises and floor openings, and the `addLevel`, `updateLevel` and `removeLevel` operations used by `prepareBatch`. `src/stores/levelState.js` mirrors the stack for `LevelSwitcher.vue` and the 3D level visibility buttons.
+
 ## Staircases
 
 `src/furniture/models/stairSpec.js` holds the pure parameter model, layout, limits, resize mapping and property descriptors for `stair-straight`, `stair-l` and `stair-u`. `stairSymbols.js` draws the plan symbol and `stairFurniture.js` the Three.js model from the same geometry. Stairs are catalog section `stairs`, priced as `Stairs` estimate rows, listed in the contractor bill with `ST-` references and in the work plan as the `stairs` package.

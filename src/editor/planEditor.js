@@ -66,7 +66,20 @@ import {
   serviceGroup,
   mountServicePoint,
 } from '../furniture/models/serviceTypes.js';
-import { isStair, mountStair, resizeStair } from '../furniture/models/stairSpec.js';
+import { isStair, mountStair, resizeStair, stairFootprint } from '../furniture/models/stairSpec.js';
+import {
+  activeLevelId,
+  levelContent,
+  levelStack,
+  levelVoids,
+  projectLevels,
+  stairTarget,
+  swapActiveLevel,
+  syncLevelStairs,
+  withLevel,
+} from '../architecture/core/levels.js';
+import { levelState } from '../stores/levelState.js';
+import { projectWalls } from './projectGeometry.js';
 import { setStairLabels, stairLabelZone } from '../furniture/models/stairSymbols.js';
 import {
   snapServicePoint,
@@ -354,8 +367,34 @@ function load() {
   } catch (e) {}
   return null;
 }
+const emptyArchitecture = () => ({
+  version: ARCHITECTURE_VERSION,
+  walls: [],
+  windows: [],
+  doors: [],
+  slides: [],
+  rooms: [],
+});
 function fixState(s) {
   sanitizeProjectStrings(s);
+  const levels = projectLevels(s),
+    active = activeLevelId(s);
+  if (levels.length > 1) {
+    for (const level of levels)
+      if (level.id !== active)
+        withLevel(s, level.id, () => {
+          if (!hasArchitecture(s.architecture))
+            s.architecture = { ...emptyArchitecture(), ...s.architecture };
+          fixFloor(s);
+        });
+    if (!hasArchitecture(s.architecture))
+      s.architecture = { ...emptyArchitecture(), ...s.architecture };
+  }
+  fixFloor(s);
+  syncLevelStairs(s);
+  return s;
+}
+function fixFloor(s) {
   const type = LAYOUT_GUIDES[s.layoutType] ? s.layoutType : '3';
   const shouldRefreshDefaultArchitecture = !hasArchitecture(s.architecture);
   if (!shouldRefreshDefaultArchitecture && restoreArchitecture(s.architecture)) {
@@ -383,7 +422,6 @@ function fixState(s) {
   s.measures = s.measures || [];
   s.archVersion = s.archVersion || 0;
   s.architecture = captureArchitecture(s.rooms);
-  return s;
 }
 
 const PX_MM = 25.4 / 96;
@@ -450,6 +488,7 @@ const ui = {
     diagnostics: false,
     printView: false,
     circuitLabels: false,
+    levelBelow: true,
   },
   construction: false,
   savedLayers: null,
@@ -487,6 +526,7 @@ try {
     'phases',
     'printView',
     'circuitLabels',
+    'levelBelow',
   ])
     if (typeof layerPrefs[key] === 'boolean') ui.layers[key] = layerPrefs[key];
 } catch {}
@@ -612,6 +652,7 @@ const snap = () => history.snapshot(state);
 
 function recordChange(before) {
   syncArchitecture();
+  syncLevelStairs(state);
   if (!history.record(before, state)) return false;
   save();
   return true;
@@ -2923,14 +2964,103 @@ const svgRenderer = createSvgRenderer({
     renderPhases,
     renderNotes,
     renderPolygonTools,
+    renderLevels,
   ],
   afterRender: () => {
     renderPanel();
     updateHeader();
     syncModeHint();
+    syncLevels();
     sceneController?.sync();
   },
 });
+function syncLevels() {
+  const levels = levelStack(state).map(({ id, name, index, elevation, height, slab, active }) => ({
+    id,
+    name,
+    index,
+    elevation,
+    height,
+    slab,
+    active,
+  }));
+  const active = activeLevelId(state);
+  if (levelState.activeId !== active) levelState.activeId = active;
+  if (JSON.stringify(levelState.levels) !== JSON.stringify(levels)) levelState.levels = levels;
+}
+function setActiveLevel(id, { silent = false } = {}) {
+  if (id === activeLevelId(state)) return true;
+  if (drag || switching || !levelStack(state).some((level) => level.id === id)) return false;
+  if (['wallDraw', 'measure', 'measureArea', 'floorOutline'].includes(ui.tool) && !silent)
+    setTool('select');
+  ui.mA = null;
+  ui.wallStart = null;
+  syncArchitecture();
+  replaceProject(swapActiveLevel(JSON.parse(JSON.stringify(state)), id));
+  restoreArchitecture(state.architecture);
+  if (!silent) {
+    ui.sel = null;
+    selectionManager.clear?.();
+    multiFurniture.clear();
+    clearFurnitureGuides();
+  }
+  svgRenderer.invalidate();
+  renderAll();
+  if (!silent)
+    window.dispatchEvent(
+      new CustomEvent('floorplan:level-change', {
+        detail: { levelId: id, revision: projectStore.revision },
+      }),
+    );
+  return true;
+}
+function stepLevel(direction) {
+  const stack = levelStack(state),
+    index = stack.findIndex((level) => level.active),
+    next = stack[index + direction];
+  if (next) setActiveLevel(next.id);
+}
+function renderLevels() {
+  const stack = levelStack(state),
+    index = stack.findIndex((level) => level.active);
+  let under = '';
+  if (ui.layers.levelBelow && index > 0) {
+    const below = levelContent(state, stack[index - 1].id),
+      demolished = new Set(below.demolished || []);
+    const points = (poly) => poly.map((p) => p.join(',')).join(' ');
+    for (const room of below.architecture?.rooms || [])
+      if (room.poly?.length >= 3)
+        under += `<polygon points="${points(room.poly)}" fill="none" stroke="#b7afa2" stroke-width="1" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>`;
+    projectWalls({ architecture: below.architecture || {} }).forEach((wall, i) => {
+      if (demolished.has(wall.id) || demolished.has(`w${i}`)) return;
+      under += `<polygon points="${points(segmentFootprint(wall))}" fill="#cfc8bc" fill-opacity=".55"/>`;
+    });
+    for (const item of below.furniture || [])
+      if (isStair(item) && item.toLevel !== stack[index].id)
+        under += `<polygon points="${stairFootprint(item)
+          .map((p) => `${p.x},${p.y}`)
+          .join(
+            ' ',
+          )}" fill="none" stroke="#b7afa2" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+  }
+  setSvgLayerMarkup('#gUnderlay', under);
+  const voids = levelVoids(state, stack[index]?.id)
+    .map((opening) => {
+      const pts = opening.poly.map((p) => p.join(',')).join(' ');
+      const rails = opening.rails
+        .map(
+          ([a, b]) =>
+            `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#3d3833" stroke-width="2.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`,
+        )
+        .join('');
+      const cx = opening.poly.reduce((sum, p) => sum + p[0], 0) / opening.poly.length,
+        cy = opening.poly.reduce((sum, p) => sum + p[1], 0) / opening.poly.length,
+        size = Math.min(140, 11 / view.s);
+      return `<g data-void="${esc(opening.stairId)}"><polygon points="${pts}" fill="#fbf9f4"/><polygon points="${pts}" fill="url(#fc-hatch)" opacity=".16"/><polygon points="${pts}" fill="none" stroke="#59665c" stroke-width="1" stroke-dasharray="10 6" vector-effect="non-scaling-stroke"/>${rails}<text x="${cx}" y="${cy}" font-size="${size}" text-anchor="middle" dominant-baseline="central" fill="#59665c" stroke="#fbf9f4" stroke-width="${size * 0.24}" paint-order="stroke">${esc(T(opening.exit ? 'ui.levels.void.down' : 'ui.levels.void.open'))}</text></g>`;
+    })
+    .join('');
+  setSvgLayerMarkup('#gVoids', voids);
+}
 function fitLibraryPreviews(root) {
   const probe = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   probe.setAttribute(
@@ -3555,9 +3685,18 @@ function productNote(f, variant) {
       <p class="text-[11px] text-faint">${T('ui.catalog.product.disclaimer', { brand: product.brand })}</p>
     </div>`;
 }
+function levelName(level) {
+  return level.name || T('ui.levels.default', { n: level.index + 1 });
+}
+function stairLevelOptions() {
+  const stack = levelStack(state),
+    index = stack.findIndex((level) => level.active);
+  return stack.slice(index + 1).map((level) => ({ value: level.id, label: levelName(level) }));
+}
 function extraFurnFields(f) {
   return furniturePropertyFields(f, {
     ceilingHeight: projectCeilingHeight(state.architecture, state.demolished),
+    levels: stairLevelOptions(),
   })
     .filter((field) => !field.hidden)
     .map((field) => {
@@ -3593,9 +3732,18 @@ function bindFurnPanel(f) {
     });
   for (const field of furniturePropertyFields(f, {
     ceilingHeight: projectCeilingHeight(state.architecture, state.demolished),
+    levels: stairLevelOptions(),
   })) {
     const input = document.querySelector(`[data-furniture-property="${field.key}"]`);
     if (!input) continue;
+    if (field.key === 'toLevel') {
+      input.onchange = (event) =>
+        upd((g) => {
+          if (event.target.value) g.toLevel = event.target.value;
+          else delete g.toLevel;
+        });
+      continue;
+    }
     if (field.type === 'action') {
       input.onclick = () =>
         upd((g) =>
@@ -3926,6 +4074,10 @@ function addItem(it, x, y) {
   else if (modelAssetId?.id) Object.assign(f, placementProperties(describeCatalogItem(it, '')));
   mountServicePoint(f, projectCeilingHeight(state.architecture, state.demolished));
   mountStair(f, projectCeilingHeight(state.architecture, state.demolished));
+  if (isStair(f)) {
+    const target = stairTarget(state, activeLevelId(state));
+    if (target) f.toLevel = target;
+  }
   if (balconyPresets[type]) {
     const preset = balconyPresets[type],
       id = uid(),
@@ -5204,6 +5356,11 @@ document.addEventListener('keydown', (e) => {
     toggleFullscreen();
     return;
   }
+  if (k === 'pageup' || k === 'pagedown') {
+    e.preventDefault();
+    stepLevel(k === 'pageup' ? 1 : -1);
+    return;
+  }
   if (k === 't') setView(is3D() ? '2d' : '3d');
   else if (is3D() && ['v', 'm', 'x', 'f', '+', '=', '-'].includes(k)) return;
   else if (k === 'v') setTool('select');
@@ -5801,8 +5958,24 @@ function exportPlanPNG(construction = false) {
 function exportPNG() {
   exportPlanPNG(false);
 }
-function printSource() {
+function printSource({ levelId } = {}) {
+  const current = activeLevelId(state);
+  if (!levelId || levelId === current) return readPrintSource();
+  const selection = ui.sel;
+  ui.sel = null;
+  setActiveLevel(levelId, { silent: true });
+  try {
+    return readPrintSource();
+  } finally {
+    setActiveLevel(current, { silent: true });
+    ui.sel = selection;
+    renderAll();
+  }
+}
+function readPrintSource() {
   const markup = (selector) => $(selector)?.innerHTML || '';
+  const stack = levelStack(state),
+    level = stack.find((value) => value.active);
   const [x0, y0, x1, y1] = houseBounds(ROOMS);
   const margin = 1700;
   const counted = ROOMS.filter((r) => r.counted !== false);
@@ -5828,7 +6001,9 @@ function printSource() {
       labels: markup('#gLabels'),
       dimensions: markup('#gDims'),
       measures: markup('#gMeasure'),
+      voids: markup('#gVoids'),
     },
+    level: stack.length > 1 ? { id: level.id, name: levelName(level) } : null,
     rooms: counted.map((r) => [nm(state.rooms[r.id]?.name || r.name), areaUnit(area(r.poly))]),
     total: areaUnit(counted.reduce((sum, r) => sum + area(r.poly), 0)),
     site: state.site || null,
@@ -5900,8 +6075,9 @@ const TIPS = () => ({
   '2d': T(COARSE ? 'ui.tips.2d.touch' : 'ui.tips.2d.desktop'),
   '3d': T(COARSE ? 'ui.tips.3d.touch' : 'ui.tips.3d.desktop'),
 });
-async function setView(m) {
-  if (m === viewMode || switching) return;
+async function setView(m, { levelId } = {}) {
+  if (levelId) setActiveLevel(levelId);
+  if (!m || m === viewMode || switching) return;
   switching = true;
   document.body.classList.add('busy');
   try {
@@ -6523,10 +6699,16 @@ registerEditorHost({
   getProject: () => JSON.parse(JSON.stringify(state)),
   getRevision: () => projectStore.revision,
   isBusy: () => !!drag || !!libDrag || switching || !!sceneController?.editing(),
-  openProject: (value) => {
-    const next = fixState(
-      validateProject(sanitizeProjectStrings(JSON.parse(JSON.stringify(value)))),
-    );
+  openProject: (value, { keepLevel = false } = {}) => {
+    const incoming = sanitizeProjectStrings(JSON.parse(JSON.stringify(value))),
+      current = activeLevelId(state);
+    if (
+      keepLevel &&
+      current !== activeLevelId(incoming) &&
+      projectLevels(incoming).some((level) => level.id === current)
+    )
+      swapActiveLevel(incoming, current);
+    const next = fixState(validateProject(incoming));
     closeProposals();
     setTool(
       ['wall', 'measure', 'measureArea', 'floorOutline'].includes(ui.tool) ? 'select' : ui.tool,
@@ -6540,7 +6722,7 @@ registerEditorHost({
     clearFurnitureGuides();
     history.clear();
     svgRenderer.invalidate();
-    fitView();
+    if (!keepLevel) fitView();
     save();
     renderAll();
     window.dispatchEvent(
@@ -6556,7 +6738,13 @@ registerEditorHost({
   },
   newProjectFromLayout,
   replace: (value, label = 'host-project-update') => {
-    const next = validateProject(value);
+    const next = validateProject(value),
+      current = activeLevelId(state);
+    if (
+      current !== activeLevelId(next) &&
+      projectLevels(next).some((level) => level.id === current)
+    )
+      swapActiveLevel(next, current);
     mutate(() => {
       replaceProject(fixState(next));
       restoreArchitecture(state.architecture);
@@ -6565,6 +6753,8 @@ registerEditorHost({
   },
   flush: flushProjectBackups,
   setView,
+  setActiveLevel,
+  getLevels: () => levelStack(state),
   capture: async () => {
     if (is3D()) return sceneController.capture();
     const { capturePlan } = await import('../services/capturePlan.js');

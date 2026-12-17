@@ -181,6 +181,27 @@
               {{ $t('ui.night') }}
             </ToolButton>
           </div>
+          <template v-if="levelState.levels.length > 1">
+            <span :class="dividerClass"></span>
+            <div
+              class="grp flex items-center gap-0.5"
+              data-level-visibility
+            >
+              <ToolButton
+                v-for="option in levelViews"
+                :key="option.value"
+                :icon="option.icon"
+                variant="icon"
+                :data-levels-view="option.value"
+                :class="levelState.visibility3d === option.value && 'on'"
+                :aria-pressed="levelState.visibility3d === option.value"
+                :title="$t(option.label)"
+                @click="levelState.visibility3d = option.value"
+              >
+                {{ $t(option.label) }}
+              </ToolButton>
+            </div>
+          </template>
           <span :class="dividerClass"></span>
           <ToolButton
             icon="sun"
@@ -242,6 +263,15 @@
                 variant="toggle"
               >
                 {{ $t('ui.furniture') }}
+              </ToolButton>
+              <ToolButton
+                class="chip on"
+                data-layer="levelBelow"
+                icon="levels"
+                variant="toggle"
+                :title="$t('ui.levels.below.layer.help')"
+              >
+                {{ $t('ui.levels.below.layer') }}
               </ToolButton>
               <ToolButton
                 class="chip"
@@ -456,6 +486,7 @@
     <div
       class="pointer-events-none absolute inset-x-3 bottom-3 z-10 flex items-end gap-2 max-sm:inset-x-2 max-sm:bottom-2 rtl:flex-row-reverse"
     >
+      <LevelSwitcher />
       <div
         class="only2d pointer-events-auto flex items-center gap-0.5 p-[3px] in-[body.m3d]:hidden! @max-lg/stage:hidden pointer-coarse:p-px"
         :class="floatingClass"
@@ -644,10 +675,17 @@ import AppIcon from '../components/AppIcon.vue';
 import ToolButton from '../components/ToolButton.vue';
 import MenuPopover from '../components/MenuPopover.vue';
 import SunStudy from '../components/SunStudy.vue';
+import LevelSwitcher from '../components/LevelSwitcher.vue';
+import { levelState } from '../stores/levelState.js';
 import { sunStudy } from '../stores/sunStudy.js';
 import { viewState } from '../stores/viewState.js';
 import { dividerClass, floatingClass, labelClass } from '../components/ui.js';
 
+const levelViews = [
+  { value: 'active', icon: 'square', label: 'ui.levels.show.active' },
+  { value: 'below', icon: 'level-below', label: 'ui.levels.show.below' },
+  { value: 'all', icon: 'levels', label: 'ui.levels.show.all' },
+];
 const scaleClass =
   'btn inline-flex h-8 shrink-0 items-center rounded-lg px-2 font-mono text-[11.5px] text-mute tabular-nums transition-colors hover:bg-ink/[0.05] hover:text-ink [&.on]:bg-accent-50 [&.on]:text-accent-700';
 const arrange = [

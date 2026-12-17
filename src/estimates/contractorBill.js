@@ -2,6 +2,7 @@ import { createProjectQuote } from './quoteEngine.js';
 import { projectRooms, roomAt } from '../insights/geometry.js';
 import { quoteRowName } from '../services/quoteLabels.js';
 import { isStair, stairSpec } from '../furniture/models/stairSpec.js';
+import { allFurniture, levelProjects } from '../architecture/core/levels.js';
 
 export const billCategories = {
   Flooring: 'flooring',
@@ -117,14 +118,34 @@ export function contractorBill(
     quote = createProjectQuote(project, { catalog, renovation: true, asOf: date.toISOString() }),
   } = {},
 ) {
-  const rooms = projectRooms(project).map((room) => ({ ...room, name: roomLabel(room.name) }));
-  const furnitureRoom = new Map(
-    (project.furniture || []).map((item) => [
-      String(item.id),
-      roomAt(rooms, { x: item.cx, y: item.cy })?.name,
-    ]),
+  const floors = levelProjects(project),
+    multiple = floors.length > 1;
+  const levelName = (floor) => {
+    if (floor.name) return floor.name;
+    const named = t('ui.levels.default', { n: floor.index + 1 });
+    return /^ui\./.test(named) ? `Level ${floor.index + 1}` : named;
+  };
+  const inLevel = (floor, name) =>
+    multiple ? `${levelName(floor)} · ${roomLabel(name)}` : roomLabel(name);
+  const rooms = floors.flatMap((floor) =>
+    projectRooms(floor.project).map((room) => ({
+      ...room,
+      levelId: floor.id,
+      name: inLevel(floor, room.name),
+    })),
   );
-  const furniture = new Map((project.furniture || []).map((item) => [String(item.id), item]));
+  const furnitureRoom = new Map(
+    floors.flatMap((floor) =>
+      floor.project.furniture.map((item) => [
+        String(item.id),
+        roomAt(
+          rooms.filter((room) => room.levelId === floor.id),
+          { x: item.cx, y: item.cy },
+        )?.name,
+      ]),
+    ),
+  );
+  const furniture = new Map(allFurniture(project).map((item) => [String(item.id), item]));
   const label = (row) => {
     const name = quoteRowName(row, t);
     return /^ui\./.test(name) ? row.name : name;
@@ -144,7 +165,9 @@ export function contractorBill(
   const scopeRooms = (key) =>
     (quote.renovation?.rooms || [])
       .filter((room) => room[key] > 0)
-      .map((room) => roomLabel(room.name));
+      .map((room) =>
+        inLevel(floors.find((floor) => floor.id === room.levelId) || floors[0], room.name),
+      );
   const roomsFor = (row) => {
     if (row.roomIds) return row.roomIds.map((id) => rooms.find((room) => room.id === id)?.name);
     if (row.instanceId) return [furnitureRoom.get(String(row.instanceId))];

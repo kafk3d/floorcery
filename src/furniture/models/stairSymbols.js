@@ -134,8 +134,14 @@ export function stairPlanSymbol(type, w, d, color, handDrawn = false, f = null, 
       ty = first.origin.y + first.dir.y * Math.min(first.length * 0.5, spec.going * 1.7);
     markup += `<text class="stair-text" x="${n(tx)}" y="${n(ty)}" transform="rotate(${upright} ${n(tx)} ${n(ty)})" font-size="${n(size)}" font-family="Helvetica, Arial, sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${ink}" stroke="#fbf9f4" stroke-width="${n(size * 0.26)}" stroke-linejoin="round" paint-order="stroke" pointer-events="none">${escape(stairLabels.up)} · ${spec.steps}</text>`;
   }
-  if (spec.openingAbove)
-    markup += `<polygon class="stair-opening" points="${points(grow(geometry.outline, 70))}" fill="none" stroke="${ink}" stroke-width="1.3" stroke-dasharray="16 8" vector-effect="non-scaling-stroke" stroke-linejoin="round" pointer-events="none"/>`;
+  const box = [
+    [-geometry.w / 2 - 70, -geometry.d / 2 - 70],
+    [geometry.w / 2 + 70, -geometry.d / 2 - 70],
+    [geometry.w / 2 + 70, geometry.d / 2 + 70],
+    [-geometry.w / 2 - 70, geometry.d / 2 + 70],
+  ];
+  if (spec.openingAbove || item.toLevel)
+    markup += `<polygon class="stair-opening" points="${points(item.toLevel ? box : grow(geometry.outline, 70))}" fill="none" stroke="${ink}" stroke-width="1.3" stroke-dasharray="16 8" vector-effect="non-scaling-stroke" stroke-linejoin="round" pointer-events="none"/>`;
   return `${markup}</g>`;
 }
 

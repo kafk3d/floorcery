@@ -26,7 +26,14 @@ import { collectInsights, summarizeInsights } from '../insights/insightEngine.js
 import { roomUses } from '../insights/roomUses.js';
 import { captureBaseline } from '../architecture/core/phases.js';
 import { mountServicePoint, serviceOptions } from '../furniture/models/serviceTypes.js';
-import { isStair, mountStair, stairLimits, stairOptions } from '../furniture/models/stairSpec.js';
+import {
+  applyStairProperties,
+  isStair,
+  mountStair,
+  stairLimits,
+  stairOptions,
+  syncStair,
+} from '../furniture/models/stairSpec.js';
 import {
   activeWalls,
   resolveWallPlacement,
@@ -68,6 +75,26 @@ import {
   questionText,
 } from '../estimates/bidComparison.js';
 import { contractorBill } from '../estimates/contractorBill.js';
+import {
+  activeLevelId,
+  addLevel,
+  allFurniture,
+  levelContent,
+  levelCopyModes,
+  levelObjectIds,
+  LevelError,
+  levelProject,
+  levelProjects,
+  levelScoped,
+  levelStack,
+  maxLevels,
+  removeLevel,
+  slabLimits,
+  stairTarget,
+  syncLevelStairs,
+  updateLevel,
+  withLevel,
+} from '../architecture/core/levels.js';
 
 const id = z
   .string()
@@ -75,6 +102,10 @@ const id = z
   .max(120)
   .regex(/^[a-zA-Z0-9:_-]+$/);
 const color = z.string().regex(/^#[0-9a-f]{6}$/i);
+const levelId = z
+  .string()
+  .regex(/^[a-zA-Z0-9:_-]{1,60}$/)
+  .describe('Level ID from get_project levels.');
 const coordinate = z.number().finite().min(-1000000).max(1000000);
 const dimension = z.number().finite().min(10).max(100000);
 const furniturePatch = z
@@ -190,6 +221,12 @@ const furniturePatch = z
       .boolean()
       .optional()
       .describe('Staircases: draw the floor opening above as a dashed outline.'),
+    toLevel: levelId
+      .nullable()
+      .optional()
+      .describe(
+        'Staircases: level the stair climbs to. The rise follows the level elevations and the upper level gets a floor opening with railings. New stairs link to the level above by default; null unlinks.',
+      ),
     mountingHeight: z
       .number()
       .int()
@@ -248,7 +285,80 @@ const wallPlacement = z
   .describe(
     'Mount a wall service point flush on a wall face, facing into the room. Computes cx, cy and rot and stores wallId so the point follows the wall when updateWall moves it.',
   );
+const levelOperations = [
+  z
+    .object({
+      type: z.literal('addLevel'),
+      level: z
+        .object({
+          id: levelId.describe('New unique level ID, such as level-2.'),
+          name: z.string().min(1).max(60).optional().describe('Name such as First floor.'),
+          slab: z
+            .number()
+            .int()
+            .min(slabLimits.min)
+            .max(slabLimits.max)
+            .optional()
+            .describe('Floor structure thickness below this level in mm. Defaults to 250.'),
+        })
+        .strict(),
+      position: z.enum(['above', 'below']).default('above'),
+      relativeTo: levelId.optional().describe('Defaults to the active level.'),
+      copyFrom: levelId.optional().describe('Level to copy from. Defaults to relativeTo.'),
+      copy: z
+        .enum(levelCopyModes)
+        .default('none')
+        .describe(
+          'none starts empty with the same ceiling height; exterior copies outer and structural walls; walls copies every wall; all also copies rooms and objects. Copies get new IDs prefixed with the level ID.',
+        ),
+    })
+    .strict()
+    .describe(
+      `Add a storey. Levels share the plan coordinates, so walls copied up stay aligned. At most ${maxLevels} levels.`,
+    ),
+  z
+    .object({
+      type: z.literal('updateLevel'),
+      id: levelId,
+      patch: z
+        .object({
+          name: z.string().min(1).max(60).nullable().optional(),
+          slab: z.number().int().min(slabLimits.min).max(slabLimits.max).optional(),
+          elevation: z
+            .number()
+            .int()
+            .min(-100000)
+            .max(100000)
+            .optional()
+            .describe('Fix this level at an elevation in mm; the others derive from it.'),
+        })
+        .strict(),
+    })
+    .strict()
+    .describe('Rename a level or change its slab. Change its height with updateArchitecture.'),
+  z
+    .object({
+      type: z.literal('removeLevel'),
+      id: levelId,
+      removeContent: z
+        .literal(true)
+        .describe('Confirms that the walls, rooms and objects on the level are deleted.'),
+    })
+    .strict(),
+];
+const levelOperationTypes = new Set(levelOperations.map((schema) => schema.shape.type.value));
+const targeted = (schema) =>
+  levelScoped.has(schema.shape.type.value)
+    ? schema.extend({
+        levelId: levelId
+          .optional()
+          .describe(
+            'Level this operation edits. Defaults to the batch levelId, then the active level.',
+          ),
+      })
+    : schema;
 const operationSchemas = [
+  ...levelOperations,
   ...geometryOperations,
   ...systemOperations,
   z.object({ type: z.literal('setProjectFinishes'), finishes: projectFinishesSchema }).strict(),
@@ -318,7 +428,7 @@ const operationSchemas = [
     .strict(),
   ...noteOperations,
   ...bidOperations,
-];
+].map(targeted);
 const batchOf = (operations) =>
   z
     .object({
@@ -338,6 +448,11 @@ const batchOf = (operations) =>
         .max(120)
         .default('Agent edit')
         .describe('Short name for this edit in the undo history.'),
+      levelId: levelId
+        .optional()
+        .describe(
+          'Level that walls, rooms, openings, objects and measurements in this batch edit, unless an operation names its own levelId. Defaults to the active level.',
+        ),
       operations: z
         .array(z.discriminatedUnion('type', operations))
         .min(1)
@@ -349,6 +464,15 @@ const batchOf = (operations) =>
     .strict();
 export const batchSchema = batchOf(operationSchemas);
 export const editorBatchSchema = batchOf([...operationSchemas, attachmentOperation]);
+export function batchOperations(batch) {
+  return batch.levelId
+    ? batch.operations.map((operation) =>
+        levelScoped.has(operation.type) && !operation.levelId
+          ? { ...operation, levelId: batch.levelId }
+          : operation,
+      )
+    : batch.operations;
+}
 export const proposalSchema = batchSchema.extend({
   rationale: z
     .string()
@@ -414,20 +538,24 @@ export const setFloorPlanSchema = z
 export function prepareProjectReplacement(input, materials) {
   const command = replaceProjectSchema.parse(input);
   const next = validateProject(command.project);
-  next.architecture = {
-    version: 2,
-    walls: [],
-    windows: [],
-    doors: [],
-    slides: [],
-    rooms: [],
-    ...next.architecture,
-  };
-  normalizeProjectGeometry(next);
-  next.demolished ||= [];
-  next.measures ||= [];
+  for (const level of levelStack(next))
+    withLevel(next, level.id, () => {
+      next.architecture = {
+        version: 2,
+        walls: [],
+        windows: [],
+        doors: [],
+        slides: [],
+        rooms: [],
+        ...next.architecture,
+      };
+      normalizeProjectGeometry(next);
+      next.demolished ||= [];
+      next.measures ||= [];
+      validateRoomGeometry(next, materials);
+    });
   next.layoutType ||= 'empty';
-  validateRoomGeometry(next, materials);
+  syncLevelStairs(next);
   next.archVersion = (next.archVersion || 0) + 1;
   return { command, next, created: [] };
 }
@@ -454,6 +582,9 @@ const capabilities = [
   'notes',
   'systems',
   'bids',
+  'levels',
+  'levelTargeting',
+  'stairLevelLinks',
 ];
 export function getProjectSchema() {
   return {
@@ -468,6 +599,8 @@ export function getProjectSchema() {
     notes:
       'project.notes records facts about furniture, service points, rooms, walls or the whole home, each with a kind, a source (provenance) and optional date, status and attachment IDs. project.attachments lists file metadata only; files stay in the browser and cannot be uploaded by agents. Notes whose object was removed stay in the project as detached notes.',
     systemConnections,
+    levels:
+      'A project is one building. levels lists its storeys bottom to top; each has an ID, a name, a slab (structure below its floor, default 250 mm) and a height (its ceiling height). Elevations derive from the heights and slabs. All levels share the plan coordinates. Furniture, wall, room and opening IDs must be unique across levels, so prefix them per level (g-, l1-). Set levelId on a batch or an operation to edit a level other than the active one, and use addLevel with copy: exterior to start an upper floor from the outer walls. A staircase links to the level above (toLevel); its rise follows the levels and the upper level gets a floor opening with railings. Use separate plans only for separate homes or design variants.',
     bids: 'project.bids holds the quotes contractors sent back for the contractor package. Every amount is an integer in minor units of the quote currency, and each line refers to a bill line by its Ref. A line is priced, allowance, included-elsewhere (in a lump sum or another line), excluded or question; a bill line the quote does not mention is missing. Use compare_bids to read the comparison.',
   };
 }
@@ -480,62 +613,83 @@ export class EditorApiError extends Error {
   }
 }
 const plain = (value) => JSON.parse(JSON.stringify(value));
-export function proposalFootprint(project, operations) {
+function footprintOf(project, operation) {
   const furniture = (id) => project.furniture?.find((item) => item.id === id) ?? null;
   const room = (id) => [
     project.rooms?.[id] ?? null,
     project.architecture?.rooms?.find((value) => value.id === id) ?? null,
   ];
   const wall = (id) => projectWalls(project).find((value) => value.id === id) ?? null;
+  if (['addFurniture', 'updateFurniture', 'removeFurniture'].includes(operation.type))
+    return furniture(operation.id);
+  if (['updateOpening', 'removeOpening'].includes(operation.type)) return furniture(operation.id);
+  if (operation.type === 'addOpening') return furniture(operation.opening.id);
+  if (systemOperationTypes.includes(operation.type)) return systemFootprint(project, operation);
+  if (['updateRoom', 'removeRoom'].includes(operation.type)) return room(operation.id);
+  if (operation.type === 'addRoom') return room(operation.room.id);
+  if (['updateWall', 'removeWall'].includes(operation.type))
+    return [wall(operation.id), project.furniture?.filter((item) => item.wallId === operation.id)];
+  if (operation.type === 'addWall') return wall(operation.wall.id);
+  const openings = project.furniture?.filter((item) => /^(door|window)/.test(item.type || ''));
+  if (operation.type === 'setFloorPlan')
+    return [
+      project.architecture ?? null,
+      project.rooms ?? null,
+      project.measures ?? null,
+      project.areaMeasurements ?? null,
+      project.demolished ?? null,
+      operation.preserveFurniture === false ? (project.furniture ?? null) : openings,
+    ];
+  if (operation.type === 'updateArchitecture')
+    return [project.architecture ?? null, project.furniture?.filter((item) => item.wallId)];
+  if (operation.type === 'setMeasurements') return project.measures ?? null;
+  if (operation.type === 'setAreaMeasurements') return project.areaMeasurements ?? null;
+  if (operation.type === 'setProjectFinishes') return project.finishes ?? null;
+  if (operation.type === 'setEstimateSettings') return project.estimateSettings ?? null;
+  if (operation.type === 'setDismissedInsights') return project.insights ?? null;
+  if (operation.type === 'captureBaseline')
+    return [
+      project.baseline ?? null,
+      project.architecture ?? null,
+      project.demolished ?? null,
+      project.furniture?.filter((item) => /^(door|window)/.test(item.type || '')),
+    ];
+  if (operation.type === 'clearBaseline') return project.baseline ?? null;
+  if (operation.type === 'updateWorkPlan') return project.workPlan ?? null;
+  if (bidOperationTypes.has(operation.type))
+    return project.bids?.find((bid) => bid.id === operation.id) ?? null;
+  if (['addNote', 'updateNote', 'removeNote'].includes(operation.type))
+    return project.notes?.find((note) => note.id === operation.id) ?? null;
+  return null;
+}
+export function proposalFootprint(project, operations) {
+  const stack = levelStack(project).map(({ id, name, slab, height, elevation }) => ({
+    id,
+    name,
+    slab,
+    height,
+    elevation,
+  }));
   return JSON.stringify(
     operations.map((operation) => {
-      if (['addFurniture', 'updateFurniture', 'removeFurniture'].includes(operation.type))
-        return furniture(operation.id);
-      if (['updateOpening', 'removeOpening'].includes(operation.type))
-        return furniture(operation.id);
-      if (operation.type === 'addOpening') return furniture(operation.opening.id);
-      if (systemOperationTypes.includes(operation.type)) return systemFootprint(project, operation);
-      if (['updateRoom', 'removeRoom'].includes(operation.type)) return room(operation.id);
-      if (operation.type === 'addRoom') return room(operation.room.id);
-      if (['updateWall', 'removeWall'].includes(operation.type))
+      if (levelOperationTypes.has(operation.type))
         return [
-          wall(operation.id),
-          project.furniture?.filter((item) => item.wallId === operation.id),
+          stack,
+          operation.type === 'removeLevel' ? levelSummary(project, operation.id) : null,
         ];
-      if (operation.type === 'addWall') return wall(operation.wall.id);
-      const openings = project.furniture?.filter((item) => /^(door|window)/.test(item.type || ''));
-      if (operation.type === 'setFloorPlan')
-        return [
-          project.architecture ?? null,
-          project.rooms ?? null,
-          project.measures ?? null,
-          project.areaMeasurements ?? null,
-          project.demolished ?? null,
-          operation.preserveFurniture === false ? (project.furniture ?? null) : openings,
-        ];
-      if (operation.type === 'updateArchitecture')
-        return [project.architecture ?? null, project.furniture?.filter((item) => item.wallId)];
-      if (operation.type === 'setMeasurements') return project.measures ?? null;
-      if (operation.type === 'setAreaMeasurements') return project.areaMeasurements ?? null;
-      if (operation.type === 'setProjectFinishes') return project.finishes ?? null;
-      if (operation.type === 'setEstimateSettings') return project.estimateSettings ?? null;
-      if (operation.type === 'setDismissedInsights') return project.insights ?? null;
-      if (operation.type === 'captureBaseline')
-        return [
-          project.baseline ?? null,
-          project.architecture ?? null,
-          project.demolished ?? null,
-          project.furniture?.filter((item) => /^(door|window)/.test(item.type || '')),
-        ];
-      if (operation.type === 'clearBaseline') return project.baseline ?? null;
-      if (operation.type === 'updateWorkPlan') return project.workPlan ?? null;
-      if (bidOperationTypes.has(operation.type))
-        return project.bids?.find((bid) => bid.id === operation.id) ?? null;
-      if (['addNote', 'updateNote', 'removeNote'].includes(operation.type))
-        return project.notes?.find((note) => note.id === operation.id) ?? null;
-      return null;
+      if (!levelScoped.has(operation.type)) return footprintOf(project, operation);
+      const target = operation.levelId ?? activeLevelId(project);
+      if (!stack.some((level) => level.id === target)) return null;
+      return footprintOf(levelProject(project, target), operation);
     }),
   );
+}
+function levelSummary(project, id) {
+  try {
+    return levelContent(project, id);
+  } catch {
+    return null;
+  }
 }
 const placementWalls = (project) => activeWalls(projectWalls(project), project.demolished);
 function setProperties(item, patch, ceilingHeight) {
@@ -578,149 +732,216 @@ function placeOnWall(project, item, placement, patch = {}) {
     throw error;
   }
 }
+function linkStair(project, item, toLevel, placed = true) {
+  if (!toLevel) {
+    delete item.toLevel;
+    return;
+  }
+  const stack = levelStack(project),
+    own = stack.find((level) => level.id === activeLevelId(project)),
+    target = stack.find((level) => level.id === toLevel);
+  if (!target) throw new EditorApiError('NOT_FOUND', `Unknown level: ${toLevel}`);
+  if (target.elevation <= own.elevation)
+    throw new EditorApiError('INVALID_PROPERTY', `Level ${toLevel} is not above level ${own.id}.`);
+  item.toLevel = toLevel;
+  const rise = Math.min(
+    stairLimits.rise.max,
+    Math.max(stairLimits.rise.min, Math.round(target.elevation - own.elevation)),
+  );
+  if (placed) applyStairProperties(item, { rise }, { ceilingHeight: own.height });
+  else syncStair(Object.assign(item, { rise }), { ceilingHeight: own.height });
+}
+function applyOperation(next, operation, { catalog, materials, created, now }) {
+  if (bidOperationTypes.has(operation.type)) {
+    try {
+      const bidId = applyBidOperation(next, operation);
+      if (bidId) created.push(bidId);
+    } catch (error) {
+      if (error instanceof BidError) throw new EditorApiError(error.code, error.message);
+      throw error;
+    }
+    return;
+  }
+  if (noteOperationTypes.has(operation.type)) {
+    try {
+      const noteId = applyNoteOperation(next, operation, { now });
+      if (noteId) created.push(noteId);
+    } catch (error) {
+      if (error instanceof NoteError) throw new EditorApiError(error.code, error.message);
+      throw error;
+    }
+    return;
+  }
+  if (operation.type === 'setProjectFinishes') {
+    next.finishes = operation.finishes;
+    return;
+  }
+  if (operation.type === 'saveQuote') return;
+  if (operation.type === 'captureBaseline') {
+    next.baseline = captureBaseline(next, { label: operation.label });
+    return;
+  }
+  if (operation.type === 'clearBaseline') {
+    delete next.baseline;
+    return;
+  }
+  if (operation.type === 'updateWorkPlan') {
+    const { status, ...patch } = operation.patch;
+    next.workPlan = {
+      ...next.workPlan,
+      ...patch,
+      ...(status ? { status: { ...next.workPlan?.status, ...status } } : {}),
+    };
+    if (next.workPlan.startDate === null) delete next.workPlan.startDate;
+    return;
+  }
+  if (operation.type === 'setDismissedInsights') {
+    const dismissed = [...new Set(operation.ids)];
+    if (dismissed.length) next.insights = { ...next.insights, dismissed };
+    else if (next.insights) {
+      delete next.insights.dismissed;
+      if (!Object.keys(next.insights).length) delete next.insights;
+    }
+    return;
+  }
+  if (operation.type === 'setEstimateSettings') {
+    next.estimateSettings = operation.settings;
+    return;
+  }
+  if (applyGeometryOperation(next, operation, materials, created)) return;
+  if (systemStep(() => applySystemOperation(next, operation, created))) return;
+  if (operation.type === 'addFurniture') {
+    const item = resolveCatalogItem(catalog, operation.catalogId);
+    if (!item)
+      throw new EditorApiError('NOT_FOUND', `Unknown catalog item: ${operation.catalogId}`);
+    const objectId = operation.id || `f-${globalThis.crypto.randomUUID()}`;
+    const owner = levelObjectIds(next).get(objectId);
+    if (owner)
+      throw new EditorApiError(
+        'DUPLICATE_ID',
+        owner === activeLevelId(next) || levelStack(next).length < 2
+          ? `Object already exists: ${objectId}`
+          : `ID ${objectId} is already used on level ${owner}. IDs are unique across levels.`,
+      );
+    if (!operation.wall && (operation.cx === undefined || operation.cy === undefined))
+      throw new EditorApiError('INVALID_PLACEMENT', 'Pass cx and cy, or a wall placement.');
+    const ceilingHeight = projectCeilingHeight(next.architecture, next.demolished);
+    const added = {
+      id: objectId,
+      type: item.type,
+      ...placementProperties(item),
+      name: item.name,
+      cx: operation.cx ?? 0,
+      cy: operation.cy ?? 0,
+      w: item.w,
+      d: item.d,
+      ...(item.h ? { h: item.h } : {}),
+      rot: operation.rot,
+      color: operation.color || item.color,
+    };
+    mountServicePoint(added, ceilingHeight);
+    mountStair(added, ceilingHeight);
+    const { system, toLevel, ...properties } = operation.properties || {};
+    if (isStair(added))
+      linkStair(
+        next,
+        added,
+        toLevel === undefined ? stairTarget(next, activeLevelId(next)) : toLevel,
+        false,
+      );
+    else if (toLevel) throw new EditorApiError('INVALID_PROPERTY', 'Only staircases link levels.');
+    if (operation.properties) {
+      setProperties(added, properties, ceilingHeight);
+      if (isStair(added)) Object.assign(added, { cx: operation.cx ?? 0, cy: operation.cy ?? 0 });
+    }
+    if (operation.wall) placeOnWall(next, added, operation.wall, properties);
+    if (system !== undefined) systemStep(() => connectToSystem(next, added, system));
+    next.furniture.push(added);
+    created.push(objectId);
+  } else if (operation.type === 'updateRoom') {
+    if (!Object.hasOwn(next.rooms, operation.id))
+      throw new EditorApiError('NOT_FOUND', `Unknown room: ${operation.id}`);
+    if (operation.patch.mat && !Object.hasOwn(materials, operation.patch.mat))
+      throw new EditorApiError('INVALID_MATERIAL', `Unknown material: ${operation.patch.mat}`);
+    const { use, ...patch } = operation.patch;
+    Object.assign(next.rooms[operation.id], patch);
+    if (use) next.rooms[operation.id].use = use;
+    else if (use === null) delete next.rooms[operation.id].use;
+    updateRoomGeometry(next, operation.id, patch, materials);
+  } else {
+    const index = next.furniture.findIndex((item) => item.id === operation.id);
+    if (index < 0) throw new EditorApiError('NOT_FOUND', `Unknown object: ${operation.id}`);
+    if (operation.type === 'removeFurniture') next.furniture.splice(index, 1);
+    else {
+      const ceilingHeight = projectCeilingHeight(next.architecture, next.demolished);
+      const target = next.furniture[index];
+      const before = operation.wall ? wallMetrics(target, placementWalls(next)) : null;
+      const { system, toLevel, ...patch } = operation.patch;
+      if (toLevel !== undefined) {
+        if (!isStair(target))
+          throw new EditorApiError('INVALID_PROPERTY', 'Only staircases link levels.');
+        linkStair(next, target, toLevel);
+      }
+      setProperties(target, patch, ceilingHeight);
+      if (system !== undefined) systemStep(() => connectToSystem(next, target, system));
+      if (operation.wall) {
+        const wall = { ...operation.wall };
+        wall.id ??= before?.wall.id;
+        if (!wall.id)
+          throw new EditorApiError(
+            'INVALID_PLACEMENT',
+            `Object ${target.id} is not on a wall. Pass wall.id and wall.distance.`,
+          );
+        const same = before?.wall.id === wall.id;
+        if (same && !wall.side && !wall.room) wall.side = before.side;
+        if (same && wall.side === before.side && !wall.room) wall.near = before.s;
+        if (wall.distance === undefined) {
+          if (!same)
+            throw new EditorApiError(
+              'INVALID_PLACEMENT',
+              'Pass wall.distance when moving a point to another wall.',
+            );
+          wall.distance = wall.from === 'end' ? before.fromEnd : before.fromStart;
+        }
+        placeOnWall(next, target, wall, patch);
+      }
+    }
+  }
+}
+function levelStep(run) {
+  try {
+    return run();
+  } catch (error) {
+    if (error instanceof LevelError) throw new EditorApiError(error.code, error.message);
+    throw error;
+  }
+}
+function applyLevelOperation(next, operation, created) {
+  levelStep(() => {
+    if (operation.type === 'addLevel') created.push(addLevel(next, operation));
+    else if (operation.type === 'updateLevel') updateLevel(next, operation);
+    else removeLevel(next, operation);
+  });
+}
 export function prepareBatch(input, project, catalog, materials, options = {}) {
   const batch = (options.editor ? editorBatchSchema : batchSchema).parse(input);
   const next = plain(project),
     created = [],
-    now = options.now || new Date().toISOString();
-  for (const operation of batch.operations) {
-    if (bidOperationTypes.has(operation.type)) {
-      try {
-        const bidId = applyBidOperation(next, operation);
-        if (bidId) created.push(bidId);
-      } catch (error) {
-        if (error instanceof BidError) throw new EditorApiError(error.code, error.message);
-        throw error;
-      }
+    now = options.now || new Date().toISOString(),
+    context = { catalog, materials, created, now };
+  for (const operation of batchOperations(batch)) {
+    if (levelOperationTypes.has(operation.type)) {
+      applyLevelOperation(next, operation, created);
       continue;
     }
-    if (noteOperationTypes.has(operation.type)) {
-      try {
-        const noteId = applyNoteOperation(next, operation, { now });
-        if (noteId) created.push(noteId);
-      } catch (error) {
-        if (error instanceof NoteError) throw new EditorApiError(error.code, error.message);
-        throw error;
-      }
-      continue;
-    }
-    if (operation.type === 'setProjectFinishes') {
-      next.finishes = operation.finishes;
-      continue;
-    }
-    if (operation.type === 'saveQuote') continue;
-    if (operation.type === 'captureBaseline') {
-      next.baseline = captureBaseline(next, { label: operation.label });
-      continue;
-    }
-    if (operation.type === 'clearBaseline') {
-      delete next.baseline;
-      continue;
-    }
-    if (operation.type === 'updateWorkPlan') {
-      const { status, ...patch } = operation.patch;
-      next.workPlan = {
-        ...next.workPlan,
-        ...patch,
-        ...(status ? { status: { ...next.workPlan?.status, ...status } } : {}),
-      };
-      if (next.workPlan.startDate === null) delete next.workPlan.startDate;
-      continue;
-    }
-    if (operation.type === 'setDismissedInsights') {
-      const dismissed = [...new Set(operation.ids)];
-      if (dismissed.length) next.insights = { ...next.insights, dismissed };
-      else if (next.insights) {
-        delete next.insights.dismissed;
-        if (!Object.keys(next.insights).length) delete next.insights;
-      }
-      continue;
-    }
-    if (operation.type === 'setEstimateSettings') {
-      next.estimateSettings = operation.settings;
-      continue;
-    }
-    if (applyGeometryOperation(next, operation, materials, created)) continue;
-    if (systemStep(() => applySystemOperation(next, operation, created))) continue;
-    if (operation.type === 'addFurniture') {
-      const item = resolveCatalogItem(catalog, operation.catalogId);
-      if (!item)
-        throw new EditorApiError('NOT_FOUND', `Unknown catalog item: ${operation.catalogId}`);
-      const objectId = operation.id || `f-${globalThis.crypto.randomUUID()}`;
-      if (next.furniture.some((item) => item.id === objectId))
-        throw new EditorApiError('DUPLICATE_ID', `Object already exists: ${objectId}`);
-      if (!operation.wall && (operation.cx === undefined || operation.cy === undefined))
-        throw new EditorApiError('INVALID_PLACEMENT', 'Pass cx and cy, or a wall placement.');
-      const ceilingHeight = projectCeilingHeight(next.architecture, next.demolished);
-      const added = {
-        id: objectId,
-        type: item.type,
-        ...placementProperties(item),
-        name: item.name,
-        cx: operation.cx ?? 0,
-        cy: operation.cy ?? 0,
-        w: item.w,
-        d: item.d,
-        ...(item.h ? { h: item.h } : {}),
-        rot: operation.rot,
-        color: operation.color || item.color,
-      };
-      mountServicePoint(added, ceilingHeight);
-      mountStair(added, ceilingHeight);
-      const { system, ...properties } = operation.properties || {};
-      if (operation.properties) {
-        setProperties(added, properties, ceilingHeight);
-        if (isStair(added)) Object.assign(added, { cx: operation.cx ?? 0, cy: operation.cy ?? 0 });
-      }
-      if (operation.wall) placeOnWall(next, added, operation.wall, properties);
-      if (system !== undefined) systemStep(() => connectToSystem(next, added, system));
-      next.furniture.push(added);
-      created.push(objectId);
-    } else if (operation.type === 'updateRoom') {
-      if (!Object.hasOwn(next.rooms, operation.id))
-        throw new EditorApiError('NOT_FOUND', `Unknown room: ${operation.id}`);
-      if (operation.patch.mat && !Object.hasOwn(materials, operation.patch.mat))
-        throw new EditorApiError('INVALID_MATERIAL', `Unknown material: ${operation.patch.mat}`);
-      const { use, ...patch } = operation.patch;
-      Object.assign(next.rooms[operation.id], patch);
-      if (use) next.rooms[operation.id].use = use;
-      else if (use === null) delete next.rooms[operation.id].use;
-      updateRoomGeometry(next, operation.id, patch, materials);
-    } else {
-      const index = next.furniture.findIndex((item) => item.id === operation.id);
-      if (index < 0) throw new EditorApiError('NOT_FOUND', `Unknown object: ${operation.id}`);
-      if (operation.type === 'removeFurniture') next.furniture.splice(index, 1);
-      else {
-        const ceilingHeight = projectCeilingHeight(next.architecture, next.demolished);
-        const target = next.furniture[index];
-        const before = operation.wall ? wallMetrics(target, placementWalls(next)) : null;
-        const { system, ...patch } = operation.patch;
-        setProperties(target, patch, ceilingHeight);
-        if (system !== undefined) systemStep(() => connectToSystem(next, target, system));
-        if (operation.wall) {
-          const wall = { ...operation.wall };
-          wall.id ??= before?.wall.id;
-          if (!wall.id)
-            throw new EditorApiError(
-              'INVALID_PLACEMENT',
-              `Object ${target.id} is not on a wall. Pass wall.id and wall.distance.`,
-            );
-          const same = before?.wall.id === wall.id;
-          if (same && !wall.side && !wall.room) wall.side = before.side;
-          if (same && wall.side === before.side && !wall.room) wall.near = before.s;
-          if (wall.distance === undefined) {
-            if (!same)
-              throw new EditorApiError(
-                'INVALID_PLACEMENT',
-                'Pass wall.distance when moving a point to another wall.',
-              );
-            wall.distance = wall.from === 'end' ? before.fromEnd : before.fromStart;
-          }
-          placeOnWall(next, target, wall, patch);
-        }
-      }
-    }
+    const run = () => applyOperation(next, operation, context);
+    if (!levelScoped.has(operation.type)) run();
+    else if (operation.levelId) levelStep(() => withLevel(next, operation.levelId, run));
+    else if (['captureBaseline', 'clearBaseline'].includes(operation.type))
+      for (const level of levelStack(next)) withLevel(next, level.id, run);
+    else run();
   }
+  syncLevelStairs(next);
   const saves = batch.operations.filter((operation) => operation.type === 'saveQuote');
   if (saves.length > 1)
     throw new EditorApiError('INVALID_QUOTE', 'Save at most one quote per batch.');
@@ -824,12 +1045,49 @@ export function createEditorApi({
 
     return result;
   }
+  async function showView({ mode, levelId: level } = {}) {
+    if (mode !== undefined && !['2d', '3d'].includes(mode))
+      throw new EditorApiError('INVALID_VIEW', 'Choose 2d or 3d.');
+    if (level !== undefined && !levelStack(getState()).some((value) => value.id === level))
+      throw new EditorApiError('NOT_FOUND', `Unknown level: ${level}`);
+    if (mode === undefined && level === undefined)
+      throw new EditorApiError('INVALID_VIEW', 'Pass a mode, a levelId or both.');
+    if (isBusy()) throw new EditorApiError('BUSY', 'Finish the current interaction first.');
+    await setView(mode, { levelId: level });
+    return {
+      ...(mode ? { mode } : {}),
+      activeLevelId: activeLevelId(getState()),
+      revision: getRevision(),
+    };
+  }
   return {
-    get_project() {
+    get_project(input = {}) {
+      const { levelId: level } = z.object({ levelId: levelId.optional() }).strict().parse(input);
+      const state = getState(),
+        stack = levelStack(state);
+      if (level && !stack.some((value) => value.id === level))
+        throw new EditorApiError('NOT_FOUND', `Unknown level: ${level}`);
       return {
         schemaVersion: 2,
         capabilities,
         revision: getRevision(),
+        activeLevelId: activeLevelId(state),
+        levels: stack.map(({ id, name, index, elevation, height, slab, active }) => {
+          const content = levelContent(state, id);
+          return {
+            id,
+            name,
+            index,
+            elevation,
+            height,
+            slab,
+            active,
+            walls: projectWalls(content).length,
+            rooms: content.architecture?.rooms?.length || 0,
+            objects: content.furniture?.length || 0,
+          };
+        }),
+        ...(level ? { levelId: level } : {}),
         units: 'mm',
         coordinates: {
           origin: 'plan origin',
@@ -838,9 +1096,9 @@ export function createEditorApi({
           rotation: 'degrees clockwise',
           position: 'furniture center',
         },
-        project: plain(getState()),
+        project: plain(level ? levelProject(state, level) : state),
         propertyDefinitions: Object.fromEntries(
-          [...new Set(getState().furniture.map((item) => item.type))]
+          [...new Set(allFurniture(state).map((item) => item.type))]
             .map((type) => [
               type,
               fieldsFor({ type }).map(({ key, type, min, max, options }) => ({
@@ -871,9 +1129,10 @@ export function createEditorApi({
         properties: fieldsFor({ ...item, ...item.defaults }),
       });
     },
-    get_estimate(input = {}) {
+    get_estimate({ levelId: level, ...input } = {}) {
       return createProjectQuote(getState(), {
         ...quoteReadSchema.parse(input),
+        ...(level ? { levelId: levelId.parse(level) } : {}),
         catalog: getCatalog(),
         revision: getRevision(),
       });
@@ -952,20 +1211,26 @@ export function createEditorApi({
       const command = replaceProjectSchema.parse(input);
       return commitAgent(command, 'replace', () => prepareProjectReplacement(command, materials));
     },
-    get_insights() {
+    get_insights(input = {}) {
+      const { levelId: level } = z.object({ levelId: levelId.optional() }).strict().parse(input);
       const result = collectInsights(getState(), { catalog: getCatalog() });
+      const scoped = result.insights.filter(
+        (insight) => !level || !insight.levelId || insight.levelId === level,
+      );
       return {
         revision: getRevision(),
         ...result,
-        summary: summarizeInsights(result.insights),
-        insights: result.insights.filter((insight) => !insight.dismissed),
+        summary: summarizeInsights(scoped),
+        insights: scoped.filter((insight) => !insight.dismissed),
         proposals: proposals.map(viewProposal),
       };
     },
     propose_batch(input, meta = {}) {
       const { rationale, ...fields } = proposalSchema.parse(input);
       const author = z.string().trim().min(1).max(60).optional().parse(meta.author);
-      const batch = batchSchema.parse(fields);
+      const parsed = batchSchema.parse(fields);
+      const batch = { ...parsed, operations: batchOperations(parsed) };
+      delete batch.levelId;
       const signature = JSON.stringify({ kind: 'proposal', rationale, ...batch });
       const existing = proposals.find((proposal) => proposal.requestId === batch.requestId);
       if (existing) {
@@ -1089,9 +1354,18 @@ export function createEditorApi({
       publishProposals();
       return { ...viewProposal(proposal), ...result };
     },
-    diagnostics() {
-      const state = getState(),
-        issues = collectPlanIssues(state.furniture, projectWalls(state));
+    diagnostics(input = {}) {
+      const { levelId: level } = z.object({ levelId: levelId.optional() }).strict().parse(input);
+      const floors = levelProjects(getState());
+      if (level && !floors.some((floor) => floor.id === level))
+        throw new EditorApiError('NOT_FOUND', `Unknown level: ${level}`);
+      const issues = floors
+        .filter((floor) => !level || floor.id === level)
+        .flatMap((floor) =>
+          collectPlanIssues(floor.project.furniture, projectWalls(floor.project)).map((issue) =>
+            floors.length > 1 ? { ...issue, levelId: floor.id } : issue,
+          ),
+        );
       return { revision: getRevision(), summary: chooseIssueSummary(issues), issues };
     },
     async undo_agent_batch({ expectedRevision }) {
@@ -1110,13 +1384,11 @@ export function createEditorApi({
         return { revision: getRevision(), persistence: 'failed' };
       }
     },
-    capture_view: async () => ({ mimeType: 'image/png', data: (await capture()).split(',')[1] }),
-    async set_view({ mode }) {
-      if (!['2d', '3d'].includes(mode))
-        throw new EditorApiError('INVALID_VIEW', 'Choose 2d or 3d.');
-      if (isBusy()) throw new EditorApiError('BUSY', 'Finish the current interaction first.');
-      await setView(mode);
-      return { mode };
+    async capture_view(input = {}) {
+      const { levelId: level } = z.object({ levelId: levelId.optional() }).strict().parse(input);
+      if (level) await showView({ levelId: level });
+      return { mimeType: 'image/png', data: (await capture()).split(',')[1] };
     },
+    set_view: (input) => showView(input),
   };
 }

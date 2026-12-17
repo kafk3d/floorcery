@@ -144,6 +144,47 @@ Wall IDs are in `get_project.project.architecture.wallSegments` (`start`, `end`,
 
 Use the intended room ID when mounting a point on a shared wall. A room and explicit side must refer to the same face at the chosen position. For a socket and switch directly above each other, use the same wall, room, and distance, and give each its own centre height. They remain separate objects. The editor groups them at one position and the electrical sheet lists each device and height from the finished floor. A multi-module socket plate is one object with its own centre height.
 
+## Levels
+
+A plan is one building. `get_project` returns `levels` bottom to top, each with its `elevation`, `height` (the level's ceiling height), `slab` (structure below its floor, 250 mm by default) and wall, room and object counts, plus `activeLevelId`. The top-level `furniture`, `rooms`, `architecture`, `demolished`, `measures`, `areaMeasurements` and `baseline` hold the active level; the other levels keep theirs in `levels[].content`. `get_project({ levelId })` returns one level as a single-floor project.
+
+Edits apply to the active level unless the batch or an operation sets `levelId`. Furniture, wall, room and opening IDs are unique across levels, so prefix them per level. Elevations derive from the heights and slabs: change a height with `updateArchitecture` and the `levelId`, and a slab with `updateLevel`. A three-storey shell in one batch:
+
+```json
+{
+  "requestId": "storeys-1",
+  "expectedRevision": 12,
+  "operations": [
+    { "type": "updateLevel", "id": "level-1", "patch": { "name": "Ground floor" } },
+    { "type": "addLevel", "level": { "id": "l1", "name": "First floor" }, "copy": "exterior" },
+    {
+      "type": "addLevel",
+      "level": { "id": "l2", "name": "Attic", "slab": 300 },
+      "relativeTo": "l1",
+      "copy": "exterior"
+    },
+    { "type": "updateArchitecture", "levelId": "l2", "patch": { "ceilingHeight": 2400 } },
+    {
+      "type": "addFurniture",
+      "catalogId": "floorcery:variant:00335",
+      "id": "g-stair",
+      "cx": 1900,
+      "cy": 7350
+    },
+    {
+      "type": "addFurniture",
+      "levelId": "l1",
+      "catalogId": "floorcery:variant:00335",
+      "id": "l1-stair",
+      "cx": 1900,
+      "cy": 7350
+    }
+  ]
+}
+```
+
+`addLevel` copies `none` (empty, same ceiling height), `exterior` (outer and structural walls), `walls` or `all` (rooms and objects too) from `copyFrom` or `relativeTo`, giving the copies new IDs prefixed with the level ID. Adding a level above links that level's unlinked staircases to it. `removeLevel` needs `removeContent: true`. `set_view({ levelId })` changes the active level, which also changes the revision; read `get_project` again afterwards. `get_estimate`, `get_insights`, `get_work_plan` and `diagnostics` cover every level, tag rows and findings with `levelId`, and `get_estimate`, `get_insights` and `diagnostics` accept a `levelId` filter. Insight fixes already carry the right `levelId`.
+
 ## Staircases
 
 Search the `stairs` section, then place a staircase at an exact position and rotation. Dimensions are derived from the parameters, so pass parameters rather than `w` and `d`:
@@ -160,6 +201,8 @@ Search the `stairs` section, then place a staircase at an exact position and rot
 ```
 
 Limits: `rise` 1200 to 5000, `steps` 8 to 30 (computed from the rise until set; `stepsAuto: true` restores it), `going` 200 to 350, `width` 600 to 1500, `landing` 600 to 1500 (L and U only). `matchCeiling: true` sets the rise to the ceiling height plus 250 mm. Updating parameters keeps the bottom of the first flight in place unless `cx` and `cy` are given. `get_insights` reports `stairs.steep` with a ready `updateFurniture` fix, and `get_estimate` returns one `Stairs` row per staircase.
+
+With levels, a new staircase links to the level above (`toLevel`); pass `properties.toLevel` to choose another level above, or `null` to unlink it. A linked rise follows the level elevations and cannot be set directly, and the level above gets a floor opening around the staircase with railings on every edge except the exit. Flooring quantities on that level leave the opening out.
 
 ## Service connections
 

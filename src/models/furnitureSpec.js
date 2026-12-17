@@ -128,7 +128,7 @@ export function furnitureHeight(f, fallback = heightDefaults[f.type] ?? 800) {
   const min = f.representationId?.endsWith(':mesh-v1') ? 50 : (minimumHeights[f.type] ?? 50);
   return Number.isFinite(f.h) && f.h >= min ? Math.min(6000, f.h) : fallback;
 }
-export function furniturePropertyFields(f, { ceilingHeight = 2800 } = {}) {
+export function furniturePropertyFields(f, { ceilingHeight = 2800, levels } = {}) {
   const fields = [];
   const bundledMesh = f.representationId?.endsWith(':mesh-v1');
   if (isWindow(f)) {
@@ -224,7 +224,7 @@ export function furniturePropertyFields(f, { ceilingHeight = 2800 } = {}) {
       for (const field of fields) if (field.key === 'elev') field.hidden = true;
     fields.push(...service);
   }
-  if (isStair(f)) fields.push(...stairPropertyFields(f, { ceilingHeight }));
+  if (isStair(f)) fields.push(...stairPropertyFields(f, { ceilingHeight, levels }));
   if (f.type === 'pipe')
     for (const field of fields) {
       if (field.key === 'h') field.hidden = f.vertical === false;

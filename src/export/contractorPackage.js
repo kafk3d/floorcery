@@ -10,6 +10,7 @@ import {
 import { roomAt } from '../insights/geometry.js';
 import { toCsv } from './csv.js';
 import { systemTitle } from '../furniture/models/serviceSystems.js';
+import { levelProjects } from '../architecture/core/levels.js';
 
 export const packageLimitBytes = 40 * 1024 * 1024;
 const sheetFiles = {
@@ -58,6 +59,8 @@ const projectFields = [
   'finishes',
   'baseline',
   'archVersion',
+  'levels',
+  'activeLevelId',
 ];
 const privateKey =
   /price|cost|amount|paid|money|currency|supplier|vendor|merchant|retail|owner|owned|offer|procure|purchase|order|sku|budget|receipt|invoice|url|href|note/i;
@@ -93,12 +96,7 @@ function shareRoom(room) {
     ),
   );
 }
-export function shareableProject(project) {
-  const copy = structuredClone(
-    Object.fromEntries(
-      projectFields.filter((key) => key in project).map((key) => [key, project[key]]),
-    ),
-  );
+function shareFloor(copy) {
   if (copy.furniture) copy.furniture = copy.furniture.map(shareFurniture);
   if (copy.rooms)
     copy.rooms = Object.fromEntries(
@@ -113,15 +111,47 @@ export function shareableProject(project) {
   if (copy.baseline) copy.baseline.label = '';
   return copy;
 }
+export function shareableProject(project) {
+  const copy = shareFloor(
+    structuredClone(
+      Object.fromEntries(
+        projectFields.filter((key) => key in project).map((key) => [key, project[key]]),
+      ),
+    ),
+  );
+  if (copy.levels)
+    copy.levels = copy.levels.map((level) => {
+      const { id, name, slab, elevation, content } = level;
+      return Object.fromEntries(
+        Object.entries({
+          id,
+          name,
+          slab,
+          elevation,
+          content: content && shareFloor(content),
+        }).filter(([, value]) => value !== undefined),
+      );
+    });
+  return copy;
+}
 function pointRows(project, rooms, catalog, t) {
   const systems = new Map((project.systems || []).map((system) => [system.id, system]));
-  return (project.furniture || []).filter(isServicePoint).map((item, index) => ({
-    ref: `E${pad(index + 1)}`,
-    point: serviceGroupLabel(serviceGroup(item), t),
-    room: roomAt(rooms, { x: item.cx, y: item.cy })?.name || '',
-    height: isWallMounted(item) ? centreHeight(item) : Math.round(Number(item.elev) || 0),
-    system: systems.has(item.system) ? systemTitle(systems.get(item.system)) : '',
-  }));
+  const floors = levelProjects(project);
+  return floors
+    .flatMap((floor) =>
+      floor.project.furniture.filter(isServicePoint).map((item) => ({ item, levelId: floor.id })),
+    )
+    .map(({ item, levelId }, index) => ({
+      ref: `E${pad(index + 1)}`,
+      point: serviceGroupLabel(serviceGroup(item), t),
+      room:
+        roomAt(
+          rooms.filter((room) => !room.levelId || room.levelId === levelId),
+          { x: item.cx, y: item.cy },
+        )?.name || '',
+      height: isWallMounted(item) ? centreHeight(item) : Math.round(Number(item.elev) || 0),
+      system: systems.has(item.system) ? systemTitle(systems.get(item.system)) : '',
+    }));
 }
 function table(headers, rows, numeric = [], blank = []) {
   const cls = (index) =>
@@ -358,7 +388,7 @@ ${sheets.length ? `<h2>${escape(t('ui.package.drawings'))}</h2>` : ''}${sheets
         ]
       : []),
     ...sheets.map((sheet) => ({
-      name: `drawings/${sheetFile(sheet.id)}`,
+      name: `drawings/${sheet.folder || ''}${sheetFile(sheet.id)}`,
       content: `<?xml version="1.0" encoding="UTF-8"?>\n${xmlSafe(sheet.svg)}`,
     })),
     {
@@ -373,7 +403,9 @@ ${sheets.length ? `<h2>${escape(t('ui.package.drawings'))}</h2>` : ''}${sheets
         '',
         'quote-request.html, scope.csv, rooms.csv, work-plan.csv',
         points.length ? 'services.csv' : '',
-        sheets.length ? `drawings/: ${sheets.map((sheet) => sheetFile(sheet.id)).join(', ')}` : '',
+        sheets.length
+          ? `drawings/: ${sheets.map((sheet) => `${sheet.folder || ''}${sheetFile(sheet.id)}`).join(', ')}`
+          : '',
         includeProject ? 'project.floorcery.json' : '',
         '',
         'Floorcery · https://floorcery.app',

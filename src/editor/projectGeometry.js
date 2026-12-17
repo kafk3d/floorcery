@@ -154,7 +154,7 @@ export function projectWalls(project) {
   const angled = a.angledWalls || (a.wallSegments || []).filter((w) => !w.legacyRect);
   return [...straight, ...angled];
 }
-function saveWalls(project, walls) {
+export function saveWalls(project, walls) {
   const straight = [],
     angled = [];
   for (const wall of walls) {
