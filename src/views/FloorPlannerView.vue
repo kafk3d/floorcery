@@ -648,15 +648,38 @@
       :title="`${$t('ui.sun.north')} ${Math.round(viewState.site.north || 0)}°`"
       aria-hidden="true"
     >
-      <span
-        class="absolute inset-1.5 flex justify-center"
-        :style="{ transform: `rotate(${viewState.site.north || 0}deg)` }"
+      <svg
+        viewBox="0 0 44 44"
+        class="size-full"
+        data-north-arrow
       >
-        <span
-          class="mt-0.5 h-0 w-0 border-x-[5px] border-b-[12px] border-x-transparent border-b-ink"
-        ></span>
-      </span>
-      <span class="mt-3 font-mono text-[9px] font-medium text-ink">N</span>
+        <g :transform="`rotate(${viewState.site.north || 0} 22 22)`">
+          <path
+            d="M22 11.5 25.2 22 18.8 22Z"
+            class="fill-accent-600"
+          />
+          <path
+            d="M18.8 22 25.2 22 22 32.5Z"
+            class="fill-rule"
+          />
+          <circle
+            cx="22"
+            cy="22"
+            r="1.6"
+            class="fill-paper"
+          />
+          <text
+            x="22"
+            y="8.6"
+            text-anchor="middle"
+            dominant-baseline="central"
+            :transform="`rotate(${-(viewState.site.north || 0)} 22 8.6)`"
+            class="fill-ink font-mono text-[7.5px] font-semibold"
+          >
+            N
+          </text>
+        </g>
+      </svg>
     </div>
     <aside
       id="diagnosticsList"
