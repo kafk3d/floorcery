@@ -7,14 +7,14 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('the compass opens the sun study on the plan and sunlight falls through the windows', async ({
+test('the sunlight button opens the sun study on the plan and sunlight falls through the windows', async ({
   page,
 }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
-  const compass = page.locator('[data-north-arrow]');
+  const compass = page.locator('[data-sun-toggle]');
   await expect(compass).toBeVisible();
   await expect(page.locator('#gSun polygon')).toHaveCount(0);
   await compass.click();
@@ -30,7 +30,6 @@ test('the compass opens the sun study on the plan and sunlight falls through the
   const morning = await lit(540);
   const evening = await lit(1080);
   expect(morning + evening).toBeGreaterThan(0);
-  await expect(page.locator('[data-sun-mark]')).toBeVisible();
   expect(await lit(30)).toBe(0);
   await lit(1110);
   await page.screenshot({ path: 'test-results/sun-2d.png' });

@@ -1,7 +1,7 @@
 <template>
   <div
     class="pointer-events-auto flex items-center gap-0.5 p-[3px] pointer-coarse:p-px"
-    :class="floatingClass"
+    :class="[floatingClass, levelState.levels.length < 2 && '@max-md/stage:hidden']"
     data-level-switcher
   >
     <ToolButton

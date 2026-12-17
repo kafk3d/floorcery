@@ -218,6 +218,17 @@
         :class="floatingClass"
       >
         <div class="only2d flex items-center gap-0.5 in-[body.m3d]:hidden!">
+          <ToolButton
+            icon="sun"
+            data-sun-toggle
+            :class="sunStudy.active && 'on'"
+            :aria-pressed="sunStudy.active"
+            :title="$t('ui.sun.title')"
+            @click="sunStudy.active = !sunStudy.active"
+          >
+            <span class="@max-2xl/stage:sr-only">{{ $t('ui.sun.title') }}</span>
+          </ToolButton>
+          <span :class="dividerClass"></span>
           <MenuPopover
             name="layers"
             icon="layers"
@@ -641,66 +652,6 @@
       </ToolButton>
     </div>
     <SunStudy />
-    <button
-      type="button"
-      class="only2d group absolute top-3 left-3 z-10 size-9 rounded-full drop-shadow-[0_1px_1px_rgb(255_255_255/0.9)] transition-transform outline-none hover:scale-110 focus-visible:ring-2 focus-visible:ring-accent-600/40 in-[body.m3d]:hidden! max-sm:left-2"
-      data-north-arrow
-      :aria-pressed="sunStudy.active"
-      :aria-label="$t('ui.sun.title')"
-      :title="`${$t('ui.sun.title')} · ${$t('ui.sun.north')} ${Math.round(north)}°`"
-      @click="sunStudy.active = !sunStudy.active"
-    >
-      <svg
-        viewBox="0 0 44 44"
-        class="size-full"
-        aria-hidden="true"
-      >
-        <circle
-          v-if="sunStudy.active"
-          cx="22"
-          cy="22"
-          r="19"
-          class="fill-none stroke-amber-400/50"
-          stroke-width="1"
-          stroke-dasharray="2 3"
-        />
-        <g :transform="`rotate(${north} 22 22)`">
-          <path
-            d="M22 11.5 25.2 22 18.8 22Z"
-            class="fill-accent-600"
-          />
-          <path
-            d="M18.8 22 25.2 22 22 32.5Z"
-            class="fill-rule group-hover:fill-mute"
-          />
-          <circle
-            cx="22"
-            cy="22"
-            r="1.6"
-            class="fill-paper"
-          />
-          <text
-            x="22"
-            y="8.6"
-            text-anchor="middle"
-            dominant-baseline="central"
-            :transform="`rotate(${-north} 22 8.6)`"
-            class="fill-ink font-mono text-[7.5px] font-semibold"
-          >
-            N
-          </text>
-        </g>
-        <circle
-          v-if="sunMark"
-          :cx="sunMark.x"
-          :cy="sunMark.y"
-          r="3.6"
-          class="fill-amber-400 stroke-paper"
-          stroke-width="1.2"
-          data-sun-mark
-        />
-      </svg>
-    </button>
     <aside
       id="diagnosticsList"
       class="diagnostics-list absolute top-16 right-3 z-20 max-h-[calc(100%-80px)] w-[min(310px,calc(100%-24px))] overflow-auto p-3 text-sm"
@@ -720,27 +671,10 @@ import MenuPopover from '../components/MenuPopover.vue';
 import SunStudy from '../components/SunStudy.vue';
 import LevelSwitcher from '../components/LevelSwitcher.vue';
 import { levelState } from '../stores/levelState.js';
-import { computed } from 'vue';
-import { defaultSite } from '../data/cities.js';
-import { isoDateInZone, sunAt } from '../services/solarPosition.js';
 import { sunStudy } from '../stores/sunStudy.js';
 import { viewState } from '../stores/viewState.js';
 import { dividerClass, floatingClass, labelClass } from '../components/ui.js';
 
-const north = computed(() => viewState.site?.north || 0);
-const sunMark = computed(() => {
-  if (!sunStudy.active) return null;
-  const site = viewState.site || defaultSite(),
-    position = sunAt(
-      sunStudy.date || isoDateInZone(new Date(), site.timeZone),
-      sunStudy.minutes,
-      site,
-    );
-  if (position.altitude <= 0) return null;
-  const turn = position.azimuth + (north.value * Math.PI) / 180,
-    radius = 19 - (12 * position.altitude) / (Math.PI / 2);
-  return { x: 22 + Math.sin(turn) * radius, y: 22 - Math.cos(turn) * radius };
-});
 const levelViews = [
   { value: 'active', icon: 'square', label: 'ui.levels.show.active' },
   { value: 'below', icon: 'level-below', label: 'ui.levels.show.below' },
