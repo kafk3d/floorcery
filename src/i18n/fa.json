@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "ارتفاع (مطابق طبقه‌ها)",
   "ui.print.field.level": "طبقه",
   "ui.template.two.storey.townhouse": "خانه ردیفی دوطبقه",
-  "ui.template.two.storey.townhouse.description": "خانه ردیفی ۱۱۲ متری در دو طبقه: همکف با نشیمن، آشپزخانه و سرویس بهداشتی، و طبقه اول با دو اتاق خواب، حمام و پاگرد که با یک پله مستقیم به هم وصل می‌شوند."
+  "ui.template.two.storey.townhouse.description": "خانه ردیفی ۱۱۲ متری در دو طبقه: همکف با نشیمن، آشپزخانه و سرویس بهداشتی، و طبقه اول با دو اتاق خواب، حمام و پاگرد که با یک پله مستقیم به هم وصل می‌شوند.",
+  "ui.split.view": "نمای دوتایی",
+  "ui.split.resize": "تغییر اندازه نمای دوتایی"
 }

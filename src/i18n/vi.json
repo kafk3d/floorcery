@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "Chiều cao (theo tầng)",
   "ui.print.field.level": "Tầng",
   "ui.template.two.storey.townhouse": "Nhà phố hai tầng",
-  "ui.template.two.storey.townhouse.description": "Nhà phố 112 m² hai tầng: tầng trệt có phòng khách, bếp và WC, tầng một có hai phòng ngủ, phòng tắm và sảnh cầu thang, nối bằng cầu thang thẳng."
+  "ui.template.two.storey.townhouse.description": "Nhà phố 112 m² hai tầng: tầng trệt có phòng khách, bếp và WC, tầng một có hai phòng ngủ, phòng tắm và sảnh cầu thang, nối bằng cầu thang thẳng.",
+  "ui.split.view": "Chế độ chia đôi",
+  "ui.split.resize": "Đổi kích thước chế độ chia đôi"
 }

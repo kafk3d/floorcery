@@ -11,6 +11,7 @@
 <script setup>
 import {
   Layers2,
+  Columns2,
   ArrowUpFromLine,
   CopyPlus,
   Baby,
@@ -242,6 +243,7 @@ const icons = {
   command: Command,
   layers: Layers,
   levels: Layers2,
+  split: Columns2,
   'level-above': ArrowUpFromLine,
   'level-below': ArrowDownToLine,
   'copy-plus': CopyPlus,

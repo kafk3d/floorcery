@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "Altura (según plantas)",
   "ui.print.field.level": "Planta",
   "ui.template.two.storey.townhouse": "Adosado de dos plantas",
-  "ui.template.two.storey.townhouse.description": "Un adosado de 112 m² en dos plantas: planta baja con salón, cocina y aseo, y primera planta con dos dormitorios, baño y distribuidor, unidas por una escalera recta."
+  "ui.template.two.storey.townhouse.description": "Un adosado de 112 m² en dos plantas: planta baja con salón, cocina y aseo, y primera planta con dos dormitorios, baño y distribuidor, unidas por una escalera recta.",
+  "ui.split.view": "Vista dividida",
+  "ui.split.resize": "Ajustar la vista dividida"
 }

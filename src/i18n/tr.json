@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "Yükseklik (katlara göre)",
   "ui.print.field.level": "Kat",
   "ui.template.two.storey.townhouse": "İki katlı sıra ev",
-  "ui.template.two.storey.townhouse.description": "İki katlı 112 m² sıra ev: oturma odası, mutfak ve WC bulunan zemin kat ile iki yatak odası, banyo ve sahanlık bulunan birinci kat, düz bir merdivenle bağlanır."
+  "ui.template.two.storey.townhouse.description": "İki katlı 112 m² sıra ev: oturma odası, mutfak ve WC bulunan zemin kat ile iki yatak odası, banyo ve sahanlık bulunan birinci kat, düz bir merdivenle bağlanır.",
+  "ui.split.view": "Bölünmüş görünüm",
+  "ui.split.resize": "Bölünmüş görünümü ayarla"
 }

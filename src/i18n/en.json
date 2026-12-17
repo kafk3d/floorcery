@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "Rise (follows levels)",
   "ui.print.field.level": "Level",
   "ui.template.two.storey.townhouse": "Two-storey townhouse",
-  "ui.template.two.storey.townhouse.description": "A 112 m² townhouse on two levels: the ground floor with living room, kitchen and WC, and a first floor with two bedrooms, a bathroom and a landing, joined by a straight staircase."
+  "ui.template.two.storey.townhouse.description": "A 112 m² townhouse on two levels: the ground floor with living room, kitchen and WC, and a first floor with two bedrooms, a bathroom and a landing, joined by a straight staircase.",
+  "ui.split.view": "Split view",
+  "ui.split.resize": "Resize split view"
 }

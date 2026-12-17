@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "Alzata (segue i piani)",
   "ui.print.field.level": "Piano",
   "ui.template.two.storey.townhouse": "Villetta a schiera su due piani",
-  "ui.template.two.storey.townhouse.description": "Una villetta a schiera di 112 m² su due piani: piano terra con soggiorno, cucina e WC, primo piano con due camere, bagno e disimpegno, collegati da una scala dritta."
+  "ui.template.two.storey.townhouse.description": "Una villetta a schiera di 112 m² su due piani: piano terra con soggiorno, cucina e WC, primo piano con due camere, bagno e disimpegno, collegati da una scala dritta.",
+  "ui.split.view": "Vista divisa",
+  "ui.split.resize": "Ridimensiona la vista divisa"
 }

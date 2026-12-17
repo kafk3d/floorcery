@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "高度（隨樓層）",
   "ui.print.field.level": "樓層",
   "ui.template.two.storey.townhouse": "兩層透天厝",
-  "ui.template.two.storey.townhouse.description": "112 m² 的兩層透天厝：一樓有客廳、廚房和廁所，二樓有兩間臥室、浴室和樓梯間，由直梯連接。"
+  "ui.template.two.storey.townhouse.description": "112 m² 的兩層透天厝：一樓有客廳、廚房和廁所，二樓有兩間臥室、浴室和樓梯間，由直梯連接。",
+  "ui.split.view": "分割檢視",
+  "ui.split.resize": "調整分割檢視"
 }

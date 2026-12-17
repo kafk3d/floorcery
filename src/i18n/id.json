@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "Tinggi (mengikuti lantai)",
   "ui.print.field.level": "Lantai",
   "ui.template.two.storey.townhouse": "Rumah deret dua lantai",
-  "ui.template.two.storey.townhouse.description": "Rumah deret 112 m² dua lantai: lantai dasar dengan ruang keluarga, dapur, dan WC, serta lantai atas dengan dua kamar tidur, kamar mandi, dan selasar, dihubungkan tangga lurus."
+  "ui.template.two.storey.townhouse.description": "Rumah deret 112 m² dua lantai: lantai dasar dengan ruang keluarga, dapur, dan WC, serta lantai atas dengan dua kamar tidur, kamar mandi, dan selasar, dihubungkan tangga lurus.",
+  "ui.split.view": "Tampilan terbagi",
+  "ui.split.resize": "Ubah ukuran tampilan terbagi"
 }

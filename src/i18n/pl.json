@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "Wysokość (wg kondygnacji)",
   "ui.print.field.level": "Kondygnacja",
   "ui.template.two.storey.townhouse": "Dom szeregowy piętrowy",
-  "ui.template.two.storey.townhouse.description": "Dom szeregowy o powierzchni 112 m² na dwóch kondygnacjach: parter z salonem, kuchnią i WC oraz piętro z dwiema sypialniami, łazienką i korytarzem, połączone prostymi schodami."
+  "ui.template.two.storey.townhouse.description": "Dom szeregowy o powierzchni 112 m² na dwóch kondygnacjach: parter z salonem, kuchnią i WC oraz piętro z dwiema sypialniami, łazienką i korytarzem, połączone prostymi schodami.",
+  "ui.split.view": "Widok podzielony",
+  "ui.split.resize": "Zmień podział widoku"
 }

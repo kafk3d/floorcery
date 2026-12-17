@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "高度（随楼层）",
   "ui.print.field.level": "楼层",
   "ui.template.two.storey.townhouse": "两层联排别墅",
-  "ui.template.two.storey.townhouse.description": "112 m² 的两层联排别墅：一层有客厅、厨房和卫生间，二层有两间卧室、浴室和楼梯平台，由直跑楼梯连接。"
+  "ui.template.two.storey.townhouse.description": "112 m² 的两层联排别墅：一层有客厅、厨房和卫生间，二层有两间卧室、浴室和楼梯平台，由直跑楼梯连接。",
+  "ui.split.view": "分屏视图",
+  "ui.split.resize": "调整分屏"
 }

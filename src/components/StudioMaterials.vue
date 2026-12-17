@@ -14,7 +14,7 @@
           {{ $t('ui.three.d.scene') }}
         </h3>
         <ToolButton
-          v-if="viewState.mode !== '3d'"
+          v-if="viewState.mode === '2d'"
           icon="orbit"
           variant="outline"
           class="h-7! gap-1! px-2! text-[11px]!"

@@ -189,6 +189,12 @@ Whole-house readers (quote, renovation scope, work plan, contractor bill and pac
 
 In 3D the active level stays at y = 0 and other levels are built by the same builder into separate groups offset by their elevation difference, so cameras, picking, the gizmo and walking need no level awareness. The 3D bar chooses the active level only, the levels below (default) or all levels. The 2D plan draws the level below as a faint underlay that can be turned off in the View menu.
 
+## Split view
+
+The stage holds two panes: `#pane2d` with the plan and its overlays, and `#pane3d` with the scene and the 3D toolbar. `body.m3d` marks the 3D view and `body.msplit` the split view; in split both panes are visible side by side, sized by the `--split` ratio that `SplitResize.vue` keeps between 25 and 75 per cent and stores in `floorcery:split-ratio`. Split is offered above 1100 px only and falls back to the last used pane when the window narrows. The panes do not set a container type, because containment would create stacking contexts that hide shared overlays, so overlays still measure `#stage` and use `body.msplit` variants to stay compact.
+
+The 3D renderer sizes itself from `#view3d`. Entering or leaving split skips the fly animation; the scene frames the whole home and the plan refits its pane. While a plan drag is in progress the editor asks the scene for a coalesced `syncSoon`, and when only positions and rotations changed the scene moves the existing objects to absolute positions recorded at build time instead of rebuilding them; architecture rebuilds during a drag are throttled. Keyboard shortcuts, library drops, click-to-add, exports and `capture_view` act on the pane that last received a pointer, and `Shift+T` toggles split.
+
 ## Staircases
 
 Staircases are parametric furniture (`stair-straight`, `stair-l`, `stair-u`) defined in `src/furniture/models/stairSpec.js`. The object stores parameters (`rise`, optional `steps`, `going`, `width`, `turn`, `landing`, `openRisers`, `handrail`, `walkLine`, `openingAbove`); `w`, `d` and `h` are derived from them by `syncStair`, so every consumer that already understands furniture footprints (collisions, wall snap, suggestions, print) works unchanged. Steps default to `rise / 175 mm` rounded and clamped to 8 to 30 until `steps` is set; `stepsAuto: true` clears the override. The default rise is the project ceiling height plus a 250 mm slab, set when the item is placed or when `matchCeiling` is applied.

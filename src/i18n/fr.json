@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "Hauteur (suit les niveaux)",
   "ui.print.field.level": "Niveau",
   "ui.template.two.storey.townhouse": "Maison de ville à étage",
-  "ui.template.two.storey.townhouse.description": "Une maison de ville de 112 m² sur deux niveaux : rez-de-chaussée avec séjour, cuisine et WC, et étage avec deux chambres, une salle de bains et un palier, reliés par un escalier droit."
+  "ui.template.two.storey.townhouse.description": "Une maison de ville de 112 m² sur deux niveaux : rez-de-chaussée avec séjour, cuisine et WC, et étage avec deux chambres, une salle de bains et un palier, reliés par un escalier droit.",
+  "ui.split.view": "Vue partagée",
+  "ui.split.resize": "Redimensionner la vue partagée"
 }

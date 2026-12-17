@@ -1,7 +1,7 @@
 <template>
   <div
     id="view3d"
-    class="invisible absolute inset-0 opacity-0 transition-opacity duration-300 in-[.is3d]:visible in-[.is3d]:opacity-100 [&_canvas]:block [&_canvas]:outline-none"
+    class="pointer-events-auto invisible absolute inset-0 opacity-0 transition-opacity duration-300 in-[.is3d]:visible in-[.is3d]:opacity-100 in-[body.msplit]:visible in-[body.msplit]:opacity-100 [&_canvas]:block [&_canvas]:outline-none"
   >
     <div
       id="walkOverlay"

@@ -68,7 +68,7 @@
       <span :class="dividerClass"></span>
       <div
         id="viewSeg"
-        class="grp seg flex items-center gap-0.5 rounded-lg bg-ink/[0.05] p-0.5 in-[body.busy]:pointer-events-none [&_.btn]:h-7 [&_.btn]:px-2.5 [&_.btn]:text-mute pointer-coarse:[&_.btn]:h-9 [&_.pill]:hidden not-in-[body.m3d]:[&_[data-view='2d']]:bg-paper not-in-[body.m3d]:[&_[data-view='2d']]:text-ink not-in-[body.m3d]:[&_[data-view='2d']]:shadow-sm in-[body.m3d]:[&_[data-view='3d']]:bg-paper in-[body.m3d]:[&_[data-view='3d']]:text-ink in-[body.m3d]:[&_[data-view='3d']]:shadow-sm"
+        class="grp seg flex items-center gap-0.5 rounded-lg bg-ink/[0.05] p-0.5 in-[body.busy]:pointer-events-none [&_.btn]:h-7 [&_.btn]:px-2.5 [&_.btn]:text-mute pointer-coarse:[&_.btn]:h-9 [&_.pill]:hidden not-in-[body.m3d]:not-in-[body.msplit]:[&_[data-view='2d']]:bg-paper not-in-[body.m3d]:not-in-[body.msplit]:[&_[data-view='2d']]:text-ink not-in-[body.m3d]:not-in-[body.msplit]:[&_[data-view='2d']]:shadow-sm in-[body.m3d]:[&_[data-view='3d']]:bg-paper in-[body.m3d]:[&_[data-view='3d']]:text-ink in-[body.m3d]:[&_[data-view='3d']]:shadow-sm in-[body.msplit]:[&_[data-view='split']]:bg-paper in-[body.msplit]:[&_[data-view='split']]:text-ink in-[body.msplit]:[&_[data-view='split']]:shadow-sm"
         :title="$t('ui.editor.switch.2d.3d.t')"
         data-en-title="Switch 2D / 3D (T)"
       >
@@ -79,6 +79,15 @@
           collapse="view"
         >
           {{ $t('ui.two.d.plan') }}
+        </ToolButton>
+        <ToolButton
+          data-view="split"
+          icon="split"
+          variant="icon"
+          class="max-[1100px]:hidden!"
+          :title="`${$t('ui.split.view')} (Shift+T)`"
+        >
+          {{ $t('ui.split.view') }}
         </ToolButton>
         <ToolButton
           data-view="3d"

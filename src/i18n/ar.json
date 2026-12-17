@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "الارتفاع (يتبع الطوابق)",
   "ui.print.field.level": "الطابق",
   "ui.template.two.storey.townhouse": "منزل متلاصق من طابقين",
-  "ui.template.two.storey.townhouse.description": "منزل متلاصق بمساحة 116 م² على طابقين: طابق أرضي فيه صالة ومطبخ ودورة مياه، وطابق أول فيه غرفتا نوم وحمام وبسطة، يصل بينهما درج مستقيم."
+  "ui.template.two.storey.townhouse.description": "منزل متلاصق بمساحة 116 م² على طابقين: طابق أرضي فيه صالة ومطبخ ودورة مياه، وطابق أول فيه غرفتا نوم وحمام وبسطة، يصل بينهما درج مستقيم.",
+  "ui.split.view": "عرض مقسوم",
+  "ui.split.resize": "تغيير حجم العرض المقسوم"
 }

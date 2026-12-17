@@ -183,7 +183,7 @@ Edits apply to the active level unless the batch or an operation sets `levelId`.
 }
 ```
 
-`addLevel` copies `none` (empty, same ceiling height), `exterior` (outer and structural walls), `walls` or `all` (rooms and objects too) from `copyFrom` or `relativeTo`, giving the copies new IDs prefixed with the level ID. Adding a level above links that level's unlinked staircases to it. `removeLevel` needs `removeContent: true`. `set_view({ levelId })` changes the active level, which also changes the revision; read `get_project` again afterwards. `get_estimate`, `get_insights`, `get_work_plan` and `diagnostics` cover every level, tag rows and findings with `levelId`, and `get_estimate`, `get_insights` and `diagnostics` accept a `levelId` filter. Insight fixes already carry the right `levelId`.
+`addLevel` copies `none` (empty, same ceiling height), `exterior` (outer and structural walls), `walls` or `all` (rooms and objects too) from `copyFrom` or `relativeTo`, giving the copies new IDs prefixed with the level ID. Adding a level above links that level's unlinked staircases to it. `removeLevel` needs `removeContent: true`. `set_view` also accepts `mode: "split"` for the plan and 3D side by side on wide screens; `capture_view` then captures the pane the user last used. `set_view({ levelId })` changes the active level, which also changes the revision; read `get_project` again afterwards. `get_estimate`, `get_insights`, `get_work_plan` and `diagnostics` cover every level, tag rows and findings with `levelId`, and `get_estimate`, `get_insights` and `diagnostics` accept a `levelId` filter. Insight fixes already carry the right `levelId`.
 
 ## Staircases
 

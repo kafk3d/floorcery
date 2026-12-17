@@ -585,6 +585,7 @@ const capabilities = [
   'levels',
   'levelTargeting',
   'stairLevelLinks',
+  'splitView',
 ];
 export function getProjectSchema() {
   return {
@@ -1046,8 +1047,8 @@ export function createEditorApi({
     return result;
   }
   async function showView({ mode, levelId: level } = {}) {
-    if (mode !== undefined && !['2d', '3d'].includes(mode))
-      throw new EditorApiError('INVALID_VIEW', 'Choose 2d or 3d.');
+    if (mode !== undefined && !['2d', 'split', '3d'].includes(mode))
+      throw new EditorApiError('INVALID_VIEW', 'Choose 2d, split or 3d.');
     if (level !== undefined && !levelStack(getState()).some((value) => value.id === level))
       throw new EditorApiError('NOT_FOUND', `Unknown level: ${level}`);
     if (mode === undefined && level === undefined)

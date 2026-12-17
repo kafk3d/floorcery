@@ -273,7 +273,12 @@ register(
   'Switch view or level',
   'Switch what the open editor shows between the 2D plan and the 3D scene, and which level is active, usually before capture_view. It never changes the project contents, but switching the level changes the revision and which level unqualified edits apply to, so read get_project again afterwards.',
   {
-    mode: z.enum(['2d', '3d']).optional().describe('View to show: 2d plan or 3d scene.'),
+    mode: z
+      .enum(['2d', 'split', '3d'])
+      .optional()
+      .describe(
+        'View to show: 2d plan, split (plan and 3D side by side on wide screens) or 3d scene.',
+      ),
     levelId,
   },
   edit(false),

@@ -498,6 +498,8 @@ const ui = {
   savedLayers: null,
 };
 let view = { x0: 0, y0: 0, s: 0.06 };
+let lastW = 0,
+  lastH = 0;
 const PLAN_FONT = "-apple-system,'PingFang SC','Microsoft YaHei',sans-serif";
 const measureText = createTextMeasurer(PLAN_FONT, () =>
   document.createElement('canvas').getContext('2d'),
@@ -3326,7 +3328,7 @@ function bindOverview() {
     (tr) =>
       (tr.onclick = () => {
         select({ kind: 'room', id: tr.dataset.room });
-        if (is3D()) sceneController.flyToRoom(tr.dataset.room);
+        if (has3D()) sceneController.flyToRoom(tr.dataset.room);
       }),
   );
   $('#clearMeasure').onclick = () => {
@@ -4495,6 +4497,8 @@ function fitView() {
   view.s = Math.min(W / BOUNDS.w, H / BOUNDS.h);
   view.x0 = BOUNDS.x - (W / view.s - BOUNDS.w) / 2 - left / view.s;
   view.y0 = BOUNDS.y - (H / view.s - BOUNDS.h) / 2;
+  lastW = svg.clientWidth;
+  lastH = svg.clientHeight;
   applyView();
 }
 function zoomAt(ns, mx, my) {
@@ -5325,7 +5329,10 @@ const onEditorWheel = (e) => {
 };
 const pointerController = createPointerController(svg, {
   onDown: onEditorPointerDown,
-  onMove: onEditorPointerMove,
+  onMove: (e) => {
+    onEditorPointerMove(e);
+    if (viewMode === 'split') sceneController?.syncSoon?.();
+  },
   onUp: onPointerEnd,
   onCancel: onPointerEnd,
   onWheel: onEditorWheel,
@@ -5406,8 +5413,9 @@ document.addEventListener('keydown', (e) => {
     stepLevel(k === 'pageup' ? 1 : -1);
     return;
   }
-  if (k === 't') setView(is3D() ? '2d' : '3d');
-  else if (is3D() && ['v', 'm', 'x', 'f', '+', '=', '-'].includes(k)) return;
+  if (k === 't')
+    setView(e.shiftKey ? (viewMode === 'split' ? '2d' : 'split') : viewMode === '2d' ? '3d' : '2d');
+  else if (focus3D() && ['v', 'm', 'x', 'f', '+', '=', '-'].includes(k)) return;
   else if (k === 'v') setTool('select');
   else if (k === 'm') setTool(e.shiftKey ? 'measureArea' : 'measure');
   else if (k === 'x') setTool('demolish');
@@ -5874,7 +5882,7 @@ function dropPoint(x, y) {
       ?.closest('aside.open,[data-panel-flyout],#fab,#walkOverlay,#joy,#walkExit')
   )
     return null;
-  if (is3D()) return sceneController?.groundAt(x, y) || null;
+  if (in3DPane(x, y)) return sceneController?.groundAt(x, y) || null;
   const p = toMM({ clientX: x, clientY: y });
   return { x: p.x, y: p.y, s: view.s };
 }
@@ -5893,7 +5901,10 @@ addEventListener('pointermove', (e) => {
   }
 
   const g = libDrag.ghost,
-    s = Math.max(dropPoint(e.clientX, e.clientY)?.s || (is3D() ? 0.05 : view.s), 0.02);
+    s = Math.max(
+      dropPoint(e.clientX, e.clientY)?.s || (in3DPane(e.clientX, e.clientY) ? 0.05 : view.s),
+      0.02,
+    );
   Object.assign(g.style, {
     width: Math.max(28, it[2] * s) + 'px',
     height: Math.max(20, it[3] * s) + 'px',
@@ -5916,7 +5927,10 @@ function endLibDrag(e, ok) {
     if (p) {
       addItem(d.it, p.x, p.y);
       recordLibraryRecent(d.it);
-    } else if (is3D() && e.clientX > $('#stage').getBoundingClientRect().left)
+    } else if (
+      in3DPane(e.clientX, e.clientY) &&
+      e.clientX > $('#stage').getBoundingClientRect().left
+    )
       toast(tr('ui.editor.drop.it.on.the.floor'));
     return;
   }
@@ -5928,8 +5942,8 @@ function placeLibraryItem(item) {
   if (ui.sel?.kind === 'room') {
     const b = bbox(ROOMS.find((r) => r.id === ui.sel.id).poly);
     p = { x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 };
-  } else if (is3D()) {
-    const r = $('#stage').getBoundingClientRect();
+  } else if (focus3D()) {
+    const r = $('#view3d').getBoundingClientRect();
     p = sceneController.groundAt(r.left + r.width / 2, r.top + r.height / 2);
   }
   if (!p)
@@ -5950,7 +5964,7 @@ async function download(name, blob) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 function exportPlanPNG(construction = false) {
-  if (is3D() && !construction) return sceneController.shot();
+  if (focus3D() && !construction) return sceneController.shot();
   const clone = svg.cloneNode(true),
     W = 3200,
     H = Math.round((W * BOUNDS.h) / BOUNDS.w);
@@ -6114,37 +6128,65 @@ function toast(msg) {
 }
 
 let viewMode = '2d',
-  switching = false;
+  switching = false,
+  focusPane = '2d';
 const is3D = () => viewMode === '3d';
+const has3D = () => viewMode !== '2d';
+const focus3D = () => viewMode === '3d' || (viewMode === 'split' && focusPane === '3d');
+function in3DPane(x, y) {
+  if (viewMode === '3d') return true;
+  if (viewMode !== 'split') return false;
+  const r = $('#view3d').getBoundingClientRect();
+  return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+}
 const TIPS = () => ({
   '2d': T(COARSE ? 'ui.tips.2d.touch' : 'ui.tips.2d.desktop'),
   '3d': T(COARSE ? 'ui.tips.3d.touch' : 'ui.tips.3d.desktop'),
 });
 async function setView(m, { levelId } = {}) {
   if (levelId) setActiveLevel(levelId);
+  if (m === 'split' && narrow()) m = viewMode === '2d' ? '3d' : '2d';
   if (!m || m === viewMode || switching) return;
   switching = true;
   document.body.classList.add('busy');
   try {
     await ensureScene();
+    const from = viewMode;
     viewMode = m;
     if (viewState) viewState.mode = m;
     if (m === '3d') {
       if (ui.tool !== 'select') setTool('select');
       ui.mA = null;
-      document.body.classList.add('m3d');
-      await sceneController.enter();
-    } else {
-      document.body.classList.remove('m3d');
+    }
+    document.body.classList.toggle('m3d', m === '3d');
+    document.body.classList.toggle('msplit', m === 'split');
+    if (m === 'split') {
+      focusPane = from === '3d' ? '3d' : '2d';
+      if (from === '2d') await sceneController.enter({ animate: false, split: true });
+      else sceneController.setSplit(true);
+      requestAnimationFrame(fitView);
+    } else if (from === 'split') {
+      if (m === '3d') sceneController.setSplit(false);
+      else {
+        await sceneController.exit({ animate: false });
+        requestAnimationFrame(fitView);
+      }
+    } else if (m === '3d') await sceneController.enter();
+    else {
       await sceneController.exit();
       applyView();
     }
-    $('#tip').textContent = TIPS()[m];
+    $('#tip').textContent = TIPS()[m === 'split' ? '2d' : m];
   } finally {
     switching = false;
     document.body.classList.remove('busy');
   }
 }
+$('#pane2d')?.addEventListener('pointerdown', () => (focusPane = '2d'), true);
+$('#pane3d')?.addEventListener('pointerdown', () => (focusPane = '3d'), true);
+matchMedia('(max-width:1100px)').addEventListener('change', (event) => {
+  if (event.matches && viewMode === 'split') setView(focusPane === '3d' ? '3d' : '2d');
+});
 document
   .querySelectorAll('.menu-pop .btn')
   .forEach((b) => b.addEventListener('click', () => (b.closest('details').open = false)));
@@ -6291,8 +6333,6 @@ $('#reset').onclick = () => {
   }
 };
 
-let lastW = 0,
-  lastH = 0;
 new ResizeObserver(() => {
   const w = svg.clientWidth,
     h = svg.clientHeight;
@@ -6611,7 +6651,7 @@ const editorApi = createEditorApi({
     !!drag || !!libDrag || switching || isManualInteraction() || !!sceneController?.editing(),
   flush: flushProjectBackups,
   capture: async () => {
-    if (is3D()) return sceneController.capture();
+    if (focus3D()) return sceneController.capture();
     const { capturePlan } = await import('../services/capturePlan.js');
     return capturePlan(svg);
   },
@@ -6801,7 +6841,7 @@ registerEditorHost({
   setActiveLevel,
   getLevels: () => levelStack(state),
   capture: async () => {
-    if (is3D()) return sceneController.capture();
+    if (focus3D()) return sceneController.capture();
     const { capturePlan } = await import('../services/capturePlan.js');
     return capturePlan(svg);
   },

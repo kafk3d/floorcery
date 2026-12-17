@@ -85,8 +85,8 @@ const OX = 6000,
 const wx = (x) => (x - OX) / 1000,
   wz = (y) => (y - OY) / 1000,
   M = (v) => v / 1000;
-const SW = () => stage.clientWidth,
-  SH = () => stage.clientHeight;
+const SW = () => host.clientWidth || stage.clientWidth,
+  SH = () => host.clientHeight || stage.clientHeight;
 const opt = { cut: 2.8, furn: true, labels: true, night: false, hour: 10, mode: 'orbit' };
 let study = null,
   studyRestore = null,
@@ -391,7 +391,8 @@ function init() {
     labelRenderer.setSize(SW(), SH());
     camera.aspect = SW() / SH();
     camera.updateProjectionMatrix();
-  }).observe(stage);
+    renderDirty = true;
+  }).observe(host);
   bindUI();
 }
 
@@ -4124,7 +4125,9 @@ function layerFurniture(object, rank) {
   });
 }
 
+let furnitureBuilds = 0;
 function buildFurn() {
+  furnitureBuilds++;
   transform?.detach();
   clearGroup(furnG);
   state.furniture
@@ -4186,6 +4189,11 @@ function buildFurn() {
       g.userData.fid = f.id;
       furnG.add(g);
     });
+  const byId = new Map(state.furniture.map((f) => [f.id, f]));
+  for (const group of furnG.children) {
+    const f = byId.get(group.userData.fid);
+    if (f) group.userData.base = { x: group.position.x - wx(f.cx), z: group.position.z - wz(f.cy) };
+  }
   furnG.visible = opt.furn;
   selKey = null;
   applyGrow();
@@ -4228,6 +4236,47 @@ function buildLabels() {
   );
 }
 
+let queuedSync = 0,
+  archDeferred = 0,
+  lastArchBuild = 0,
+  lastFurniture = [];
+function syncSoon() {
+  if (queuedSync) return;
+  queuedSync = requestAnimationFrame(() => {
+    queuedSync = 0;
+    sync();
+  });
+}
+const poseKeys = new Set(['cx', 'cy', 'rot']);
+function poseChanges(next) {
+  if (next.length !== lastFurniture.length) return null;
+  const moved = [];
+  for (let i = 0; i < next.length; i++) {
+    const a = lastFurniture[i],
+      b = next[i];
+    if (a.id !== b.id) return null;
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    let changed = false;
+    for (const key of keys) {
+      if (a[key] === b[key]) continue;
+      if (!poseKeys.has(key) || /^(window|door)/.test(b.type)) return null;
+      changed = true;
+    }
+    if (changed) moved.push([a, b]);
+  }
+  return moved;
+}
+function moveFurniture(moved) {
+  for (const [, after] of moved)
+    for (const group of furnG.children)
+      if (group.userData.fid === after.id && group.userData.base) {
+        group.position.x = group.userData.base.x + wx(after.cx);
+        group.position.z = group.userData.base.z + wz(after.cy);
+        group.rotation.y = (-(after.rot || 0) * Math.PI) / 180;
+      }
+  selKey = null;
+  updateSel();
+}
 function sync(force) {
   renderDirty = true;
   if (!inited || (!active && !force)) return;
@@ -4247,14 +4296,27 @@ function sync(force) {
     l = JSON.stringify([state.rooms, opt.cut]);
   let built = false;
   if (force || a !== sigArch) {
-    sigArch = a;
-    buildArch();
-    built = true;
+    const now = performance.now();
+    if (!force && drag && now - lastArchBuild < 150) {
+      clearTimeout(archDeferred);
+      archDeferred = setTimeout(() => sync(), 160);
+    } else {
+      sigArch = a;
+      lastArchBuild = now;
+      buildArch();
+      built = true;
+    }
   }
   if (force || f !== sigFurn) {
+    const next = JSON.parse(f),
+      moved = force ? null : poseChanges(next);
     sigFurn = f;
-    buildFurn();
-    built = true;
+    lastFurniture = next;
+    if (moved) moveFurniture(moved);
+    else {
+      buildFurn();
+      built = true;
+    }
   }
   if (built) refreshStudyShadows();
   if (force || l !== sigLabels) {
@@ -4565,9 +4627,12 @@ const clamp01 = (t) => Math.max(0, Math.min(1, t));
 const pose = (t, p) => ({ t, p });
 
 function planPose() {
-  const cx = view.x0 + SW() / 2 / view.s,
-    cy = view.y0 + SH() / 2 / view.s,
-    visH = SH() / view.s / 1000;
+  const plan = $('#plan'),
+    width = plan?.clientWidth || SW(),
+    height = plan?.clientHeight || SH();
+  const cx = view.x0 + width / 2 / view.s,
+    cy = view.y0 + height / 2 / view.s,
+    visH = height / view.s / 1000;
   const dist = visH / 2 / Math.tan(((FOV / 2) * Math.PI) / 180),
     t = new THREE.Vector3(wx(cx), 0, wz(cy));
   return pose(t, new THREE.Vector3(t.x, dist, t.z + 1e-4));
@@ -4578,6 +4643,22 @@ function isoFrom(P) {
   return pose(P.t.clone(), P.t.clone().addScaledVector(dir, d));
 }
 const isoWhole = () => pose(new THREE.Vector3(0, 0, 0), new THREE.Vector3(5.5, 15.5, 10));
+function homePose() {
+  const points = ROOMS.flatMap((room) => room.poly || []);
+  if (!points.length) return isoWhole();
+  const xs = points.map((p) => p[0]),
+    ys = points.map((p) => p[1]),
+    t = new THREE.Vector3(
+      wx((Math.min(...xs) + Math.max(...xs)) / 2),
+      0,
+      wz((Math.min(...ys) + Math.max(...ys)) / 2),
+    ),
+    span = M(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys))),
+    fit = Math.min(1, SW() / Math.max(1, SH())),
+    distance = (span * 0.62) / Math.tan(((FOV / 2) * Math.PI) / 180) / Math.max(0.55, fit),
+    dir = new THREE.Vector3(0.3, 0.82, 0.49).normalize();
+  return pose(t, t.clone().addScaledVector(dir, THREE.MathUtils.clamp(distance, 6, 60)));
+}
 const topWhole = () => pose(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 19, 1e-4));
 const curPose = () => pose(orbit.target.clone(), camera.position.clone());
 
@@ -4637,7 +4718,11 @@ function flyToRoom(id) {
   );
 }
 
-async function enter() {
+function setSplit(on) {
+  stage.classList.toggle('is3d', !on);
+  renderDirty = true;
+}
+async function enter({ animate: animated = true, split = false } = {}) {
   init();
   active = true;
   renderer.setSize(SW(), SH());
@@ -4646,6 +4731,18 @@ async function enter() {
   camera.updateProjectionMatrix();
   sync(true);
   opt.mode = 'orbit';
+  if (!animated) {
+    grow = furnGrow = 1;
+    applyGrow();
+    setPose(split ? homePose() : isoFrom(planPose()));
+    orbit.enabled = true;
+    showLabels(opt.labels);
+    if (!split) stage.classList.add('is3d');
+    startLoop();
+    drawScene();
+    updateSel();
+    return;
+  }
   orbit.enabled = false;
   showLabels(false);
   const A = planPose(),
@@ -4670,7 +4767,7 @@ async function enter() {
   stage.classList.remove('animating');
   updateSel();
 }
-async function exit() {
+async function exit({ animate: animated = true } = {}) {
   if (opt.mode === 'walk') {
     walkCtl.unlock();
     stopTouchWalk();
@@ -4686,6 +4783,15 @@ async function exit() {
   fly = null;
   orbit.enabled = false;
   showLabels(false);
+  if (!animated) {
+    stage.classList.remove('is3d');
+    transform?.detach();
+    active = false;
+    cancelAnimationFrame(raf);
+    raf = 0;
+    lastRender = 0;
+    return;
+  }
   stage.classList.add('animating');
   const A = curPose(),
     B = planPose();
@@ -5193,6 +5299,9 @@ registerScene({
           max: box.max.toArray(),
         };
       }),
+  syncSoon,
+  setSplit,
+  furnitureBuilds: () => furnitureBuilds,
   levelGroups: () =>
     (levelsG?.children || []).map((group) => ({
       id: group.userData.levelId,

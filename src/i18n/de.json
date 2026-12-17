@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "Steighöhe (folgt den Geschossen)",
   "ui.print.field.level": "Geschoss",
   "ui.template.two.storey.townhouse": "Zweigeschossiges Reihenhaus",
-  "ui.template.two.storey.townhouse.description": "Ein 112 m² großes Reihenhaus auf zwei Geschossen: Erdgeschoss mit Wohnzimmer, Küche und WC, Obergeschoss mit zwei Schlafzimmern, Bad und Flur, verbunden durch eine gerade Treppe."
+  "ui.template.two.storey.townhouse.description": "Ein 112 m² großes Reihenhaus auf zwei Geschossen: Erdgeschoss mit Wohnzimmer, Küche und WC, Obergeschoss mit zwei Schlafzimmern, Bad und Flur, verbunden durch eine gerade Treppe.",
+  "ui.split.view": "Geteilte Ansicht",
+  "ui.split.resize": "Geteilte Ansicht anpassen"
 }

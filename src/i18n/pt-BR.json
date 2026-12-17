@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "Altura (segue os pavimentos)",
   "ui.print.field.level": "Pavimento",
   "ui.template.two.storey.townhouse": "Sobrado de dois pavimentos",
-  "ui.template.two.storey.townhouse.description": "Um sobrado de 112 m² em dois pavimentos: térreo com sala, cozinha e lavabo, e pavimento superior com dois quartos, banheiro e hall, ligados por uma escada reta."
+  "ui.template.two.storey.townhouse.description": "Um sobrado de 112 m² em dois pavimentos: térreo com sala, cozinha e lavabo, e pavimento superior com dois quartos, banheiro e hall, ligados por uma escada reta.",
+  "ui.split.view": "Visão dividida",
+  "ui.split.resize": "Ajustar a visão dividida"
 }

@@ -1906,5 +1906,7 @@
   "ui.property.stairs.linked.rise": "ความสูง (ตามชั้น)",
   "ui.print.field.level": "ชั้น",
   "ui.template.two.storey.townhouse": "ทาวน์เฮาส์สองชั้น",
-  "ui.template.two.storey.townhouse.description": "ทาวน์เฮาส์ 112 m² สองชั้น: ชั้นล่างมีห้องนั่งเล่น ครัว และห้องน้ำ ชั้นบนมีห้องนอนสองห้อง ห้องน้ำ และโถงบันได เชื่อมด้วยบันไดตรง"
+  "ui.template.two.storey.townhouse.description": "ทาวน์เฮาส์ 112 m² สองชั้น: ชั้นล่างมีห้องนั่งเล่น ครัว และห้องน้ำ ชั้นบนมีห้องนอนสองห้อง ห้องน้ำ และโถงบันได เชื่อมด้วยบันไดตรง",
+  "ui.split.view": "มุมมองแบบแยก",
+  "ui.split.resize": "ปรับขนาดมุมมองแบบแยก"
 }
