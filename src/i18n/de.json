@@ -1891,7 +1891,7 @@
   "ui.levels.duplicate": "Geschoss duplizieren",
   "ui.levels.delete": "Geschoss löschen",
   "ui.levels.delete.confirm": "{name} mit Wänden, Räumen und Objekten löschen? Das lässt sich rückgängig machen.",
-  "ui.levels.name": "Name",
+  "ui.levels.name": "Bezeichnung",
   "ui.levels.height": "Raumhöhe",
   "ui.levels.slab": "Deckenaufbau",
   "ui.levels.below.layer": "Geschoss darunter",
