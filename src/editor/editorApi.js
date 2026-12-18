@@ -43,6 +43,8 @@ import {
 import { projectOpenings } from '../architecture/core/openings.js';
 import { createWorkPlan, workPlanSettingsSchema } from '../estimates/workPlan.js';
 import { planFacts } from '../insights/planFacts.js';
+import { readableId, usedIds } from '../models/readableIds.js';
+import { tidyIds } from './tidyIds.js';
 import {
   applyNoteOperation,
   attachmentOperation,
@@ -398,6 +400,7 @@ const operationSchemas = [
     })
     .strict(),
   z.object({ type: z.literal('clearBaseline') }).strict(),
+  z.object({ type: z.literal('tidyIds') }).strict(),
   z.object({ type: z.literal('updateWorkPlan'), patch: workPlanSettingsSchema }).strict(),
   z
     .object({
@@ -628,6 +631,7 @@ const capabilities = [
   'splitView',
   'flooringProducts',
   'roomFacts',
+  'readableIds',
 ];
 export function getProjectSchema() {
   return {
@@ -828,6 +832,10 @@ function applyOperation(next, operation, { catalog, materials, created, now }) {
     delete next.baseline;
     return;
   }
+  if (operation.type === 'tidyIds') {
+    tidyIds(next);
+    return;
+  }
   if (operation.type === 'updateWorkPlan') {
     const { status, ...patch } = operation.patch;
     next.workPlan = {
@@ -857,7 +865,7 @@ function applyOperation(next, operation, { catalog, materials, created, now }) {
     const item = resolveCatalogItem(catalog, operation.catalogId);
     if (!item)
       throw new EditorApiError('NOT_FOUND', `Unknown catalog item: ${operation.catalogId}`);
-    const objectId = operation.id || `f-${globalThis.crypto.randomUUID()}`;
+    const objectId = operation.id || readableId(item.type, usedIds(next));
     const owner = levelObjectIds(next).get(objectId);
     if (owner)
       throw new EditorApiError(
