@@ -130,6 +130,10 @@ Sockets, switches, data outlets, wall lights, water points and wall wastes can b
 
 `distance` is measured along the wall face from the inner corner to the centre of the socket, and `height` is the centre above the finished floor. The socket lands flush on the face inside the room, facing into it, and follows the wall if `updateWall` moves it. If rooms lie on both faces of the wall, add `"room": "ROOM_ID"` (or `"side": "left"`/`"right"`). Move it later with `updateFurniture` and a partial `wall`, such as `{ "height": 1100 }`. Options such as `gangs`, `usb`, `switchKind`, `lightKind`, `water` and `finish` are listed in `search_catalog` properties. Check the result with `set_view` 3D and `capture_view`; an `INVALID_PLACEMENT` error states the allowed distance or height.
 
+## Measurements
+
+Read `get_room_facts` before answering a question about sizes: room areas, wall lengths and wall areas come from it, already measured, so do not add up coordinates yourself. Each room lists its wall faces in `sides` with the compass direction they face, the room or outside beyond them, their doors and windows and their net area. Find a wall described by what is on it or where it faces (the wall with the window, the north wall) in those sides.
+
 ## Staircases
 
 Use `search_catalog` with `section: "stairs"` for `stair-straight`, `stair-l`, `stair-u` and `stair-spiral`. Place them with `addFurniture` and `properties` such as `{ "width": 1000, "turn": "right" }`; the footprint follows the parameters and the stair rises towards the top of the object at rotation 0. L and U stairs take `landingType: "winders"` for tapered corner treads, and spiral stairs a `diameter`. Keep 2R + G (two risers plus the going) near 600 to 640 mm and the riser at or below 200 mm; this is planning guidance, not a building-code check. Leave steps unset so they follow the rise. In a plan with levels, a staircase links to the level above, takes its rise from the level heights and opens that floor; in a single-level plan, set `rise` and `openingAbove: true` to draw the opening.

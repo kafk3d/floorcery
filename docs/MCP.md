@@ -31,6 +31,8 @@ The bridge accepts authenticated loopback traffic, validates the host and browse
 | `get_insights`          | Read suggestions with ready fixes, room types and proposal status          |
 | `propose_batch`         | Queue a validated batch for the user to approve or reject                  |
 | `get_work_plan`         | Read ordered trade packages, durations, dates and rooms out of use         |
+| `get_room_facts`        | Read room areas and each wall face: facing, length, openings, net area     |
+| `search_flooring`       | Find real laminate and vinyl products with plank sizes and pack contents   |
 | `find_notes`            | Search the home record: notes, their objects and attachment metadata       |
 | `check_replacement_fit` | Compare installation dimensions and look up recorded room services         |
 | `get_systems`           | Read circuits, water, drainage, heating and data systems and their points  |
@@ -144,6 +146,10 @@ Wall IDs are in `get_project.project.architecture.wallSegments` (`start`, `end`,
 
 Use the intended room ID when mounting a point on a shared wall. A room and explicit side must refer to the same face at the chosen position. For a socket and switch directly above each other, use the same wall, room, and distance, and give each its own centre height. They remain separate objects. The editor groups them at one position and the electrical sheet lists each device and height from the finished floor. A multi-module socket plate is one object with its own centre height.
 
+## Room facts
+
+`get_room_facts({ roomId?, levelId? })` returns measured facts per room: floor area, perimeter, ceiling height, `sizeMm` for rectangular rooms, the floor finish or flooring product, door and window counts, gross, opening and net wall area, ceiling area, skirting length and the objects inside. `sides` lists each interior wall face with a `ref` such as `kitchen/s1`, `lengthMm`, `facing` (the compass direction it looks out to, from the plan north), `planSide` (`top`, `right` and so on, on the drawing), `kind` (`exterior`, `shared` with `neighbours`, or `open` where no wall stands), the `wallIds` behind it, its doors and windows, and `grossM2`, `openingsM2` and `netM2`. Answer "the area of the kitchen wall with the window" from the side whose `openings` hold that window. The totals match `get_estimate` with `renovation: true`, which uses the same faces.
+
 ## Flooring products
 
 `search_flooring({ query, category, market })` returns real laminate and vinyl products: brand, collection, decor and code, plank length, width and thickness in mm, wear class when the maker publishes it, pack coverage in m² and boards per pack, waste per laying pattern, an approximate decor tone and the source pages. Lay one in a room with `updateRoom` `patch.mat` set to its `materialId` and `patch.layout: { pattern, angle }`, where `pattern` is `straight` (rows offset by a third, 7 % waste), `brick` (half offset, 8 %) or `random` (6 %) and `angle` is the board direction in degrees; diagonal directions add 5 %. `get_estimate` then reports `packs` and the `wasteRate` used for that flooring line.
@@ -159,15 +165,27 @@ Edits apply to the active level unless the batch or an operation sets `levelId`.
   "requestId": "storeys-1",
   "expectedRevision": 12,
   "operations": [
-    { "type": "updateLevel", "id": "level-1", "patch": { "name": "Ground floor" } },
-    { "type": "addLevel", "level": { "id": "l1", "name": "First floor" }, "copy": "exterior" },
+    {
+      "type": "updateLevel",
+      "id": "level-1",
+      "patch": { "name": "Ground floor" }
+    },
+    {
+      "type": "addLevel",
+      "level": { "id": "l1", "name": "First floor" },
+      "copy": "exterior"
+    },
     {
       "type": "addLevel",
       "level": { "id": "l2", "name": "Attic", "slab": 300 },
       "relativeTo": "l1",
       "copy": "exterior"
     },
-    { "type": "updateArchitecture", "levelId": "l2", "patch": { "ceilingHeight": 2400 } },
+    {
+      "type": "updateArchitecture",
+      "levelId": "l2",
+      "patch": { "ceilingHeight": 2400 }
+    },
     {
       "type": "addFurniture",
       "catalogId": "floorcery:variant:00335",
@@ -200,7 +218,12 @@ Search the `stairs` section, then place a staircase at an exact position and rot
   "cx": 3200,
   "cy": 2400,
   "rot": 90,
-  "properties": { "rise": 2700, "width": 1000, "turn": "left", "handrail": "both" }
+  "properties": {
+    "rise": 2700,
+    "width": 1000,
+    "turn": "left",
+    "handrail": "both"
+  }
 }
 ```
 
@@ -303,7 +326,11 @@ Record facts honestly. Use the source that matches how the fact was learned, kee
       { "ref": "CP-SKIRT", "status": "included-elsewhere" }
     ],
     "lumpSums": [
-      { "label": "Floors and skirting", "amountMinor": 240000, "covers": ["FL-WOOD", "CP-SKIRT"] }
+      {
+        "label": "Floors and skirting",
+        "amountMinor": 240000,
+        "covers": ["FL-WOOD", "CP-SKIRT"]
+      }
     ],
     "extras": [{ "label": "Skip hire", "amountMinor": 35000 }],
     "totalMinor": 711470
