@@ -1,11 +1,11 @@
 ---
 name: floor-plans
-description: Plan, furnish and change a home in Floorcery through its MCP tools. Use when the user asks about their floor plan, room sizes, whether furniture fits, where sockets or pipes are, renovation scope or cost, or wants to draw a new home or a variant of one.
+description: Plan, furnish and change a home in Floorcery through its MCP tools. Use when the user asks about their floor plan, room sizes or wall areas, whether furniture fits, flooring or paint, where sockets or pipes are, renovation scope, cost or duration, or wants to draw a new home, add a storey or try a variant.
 ---
 
 # Working on Floorcery floor plans
 
-Floorcery keeps each home as a project with walls, rooms, doors, windows, furniture and electrical and plumbing points, measured in millimetres. You edit it through the `floorcery` MCP server.
+Floorcery keeps each home as a project with levels, walls, rooms, doors, windows, staircases, furniture and electrical and plumbing points, measured in millimetres. You edit it through the `floorcery` MCP server.
 
 ## Connect
 
@@ -14,11 +14,21 @@ If Floorcery tools fail with an authentication error, ask the user to run `/mcp`
 ## Workflow
 
 1. `list_projects`, then pick the project the user means. If they want a different home or a variant to compare, use `create_project` (blank, or with a full project snapshot) instead of overwriting the current one.
-2. `get_project` for rooms, object IDs and the current `revision`. Read `get_project_schema` before building walls and rooms from scratch.
-3. `search_catalog` for real sizes before placing furniture. Use the returned `catalogId`.
+2. `get_project` for levels, rooms, object IDs and the current `revision`. Read `get_project_schema` before building walls and rooms from scratch.
+3. `search_catalog` for real sizes before placing furniture, including IKEA, MUJI, Article and Herman Miller products by article number. Use the returned `catalogId`. `search_flooring` finds laminate and vinyl products to lay with `updateRoom` `patch.mat` and `patch.layout`.
 4. Edit with `apply_batch`, or `set_floor_plan` for walls, rooms and openings. Pass `expectedRevision` from the last read and a new `requestId`. Each batch is one undo step. On `REVISION_CONFLICT`, read again and reconsider.
 5. For changes the user did not ask for, use `propose_batch` with a short rationale. The user approves or rejects it in the editor.
 6. Check `diagnostics` and `get_insights`, then `capture_view` in 2D or 3D to show the result.
+
+## Measurements
+
+Answer area and wall questions from `get_room_facts`, never from your own geometry. Each room lists its sides (`kitchen/s1`, `kitchen/s2`, …) with the compass direction they face, what is behind them (exterior, a neighbouring room or open), length, doors and windows, and gross and net wall area. "The wall with the window" or "the north wall" is the side whose openings or facing match; "wall area" means the net area unless the user says otherwise. Paint litres, tiles, flooring packs and skirting come from `get_estimate` with `renovation: true`; durations and days without a kitchen from `get_work_plan`.
+
+## IDs, mentions and levels
+
+Objects have readable IDs such as `sofa-otter` or `wall-comet`. Users may paste `@sofa-otter` for an object or `@kitchen/s1` for a wall face; resolve them against the project. Omit `id` when adding objects to get a readable one. If the project still has machine IDs, the batch operation `{ "type": "tidyIds" }` renames them in one undoable step; ask first, because saved quotes keep the old IDs.
+
+A project is one building. Edits apply to the active level unless the batch or operation sets `levelId`; `addLevel` adds a storey, and a staircase placed on the lower level links to the one above.
 
 ## Electrical and plumbing points
 

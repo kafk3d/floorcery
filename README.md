@@ -1,44 +1,76 @@
 # Floorcery
 
-Open-source floor planner and renovation planner that runs in your browser.
+Open-source floor planner, 3D home planner and renovation planner that runs in your browser.
 
 [![CI](https://github.com/kafk3d/floorcery/actions/workflows/ci.yml/badge.svg)](https://github.com/kafk3d/floorcery/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![MCP](https://img.shields.io/badge/MCP-local%20%2B%20hosted-orange.svg)](docs/MCP.md)
 
-[Open the app](https://app.floorcery.app) · [Website](https://floorcery.app) · [Documentation](#documentation) · [MCP](docs/MCP.md)
+[Open the app](https://app.floorcery.app) · [Website](https://floorcery.app) · [Features](#features) · [Quick start](#quick-start) · [AI agents](#connect-an-ai-agent-mcp) · [Docs](#documentation)
 
-![Floorcery 2D plan editor](docs/assets/floorcery-2d.png)
+![A two-storey townhouse in Floorcery: the furnished 2D plan and the 3D model side by side](docs/assets/floorcery-split.png)
 
-Draw a plan, furnish it in 3D, and turn it into a priced renovation scope that contractors can quote against. Projects stay in your browser. No account or backend is required.
+Draw your home to scale, furnish it with real products, walk through it in 3D, and turn it into a measured renovation that contractors can quote on the same basis. Keep the measurements, manuals and connections you will need years later. Everything runs locally: no account, no backend, no tracking.
+
+## Why Floorcery
+
+- **Measures, not just draws.** Every room and every wall face has its length, facing, doors and windows and net area. Paint litres, tiles, skirting, flooring packs and demolition come from the same numbers.
+- **One plan from idea to handover.** Existing and proposed phases, a work plan, a contractor package and a line-by-line quote comparison, without spreadsheets.
+- **Real sizes.** More than 750 IKEA, Samsung, MUJI, Article and Herman Miller products by article number, 240 planning sizes and real laminate and vinyl collections with pack counts.
+- **Built for AI agents.** A local MCP server, readable object IDs such as `sofa-otter` and validated, undoable edits or proposals you approve. Use any agent or model; the editor contains none.
+- **Yours to keep.** MIT licensed, local-first, exports to JSON or a ZIP home archive, and builds to static files you can host anywhere.
+
+Comparing tools? See [six floor planners compared](https://floorcery.app/compare/).
 
 ## Features
 
-**Design**
+**Draw**
 
-- 2D plan editing with walls, doors, windows, dimensions and snapping.
-- 3D view with walkthrough, materials, lighting and custom GLB models.
-- Searchable library of generic furniture, 240 planning sizes, CC0 textured models, more than 750 IKEA, Samsung, MUJI, Article and Herman Miller products by article number, floor finishes and paint colours.
-- An electrical and plumbing group: sockets, switches, light points, extractor fans, water points and drains at typical mounting heights.
+- Walls, doors, sliding doors and windows in millimetres with live dimension chains, snapping and alignment.
+- Room polygons with net areas in m² or ft², plus a ceiling height for the plan and a height for any single wall.
+- Several storeys in one project, with straight, L-shaped, U-shaped and spiral staircases that link levels and open the floor above.
+- Trace over a photo, scan or PDF of an existing plan, or start from one of 11 furnished templates.
+- Several plans per browser, named design versions and a comparison between them.
 
-**Review**
+**Furnish**
 
-- Suggestions that flag overlaps, blocked door swings, cramped beds, kitchen layout, windowless bathrooms and missing sockets, each with a one-click fix you can undo.
-- Replacement fit checks for two appliances against your measurements and their installation guides. Open the editor with `?fit=example` to try the dishwasher example, then save your own comparison to the Home record.
+- About 1,190 objects: generic pieces, planning sizes, CC0 textured models and branded products with published dimensions. Search by name or article number, filter by room or brand, or find what **fits within** a gap.
+- Flooring products from Quick-Step, EGGER, Arbiton, Pergo and COREtec, laid in a pattern and direction you choose, with waste and whole packs in the estimate.
+- Wall and ceiling paint colours, custom GLB models and an optional **Furnished** plan style.
 
-**Renovate**
+**See**
 
-- Takeoff for wall and ceiling paint, tiling, skirting, demolition and new partitions, with priced estimates.
-- Existing and proposed phases: mark the current plan as existing, then print demolition and new work drawings.
-- A work plan that orders trade packages, estimates durations and schedules working days.
-- Scale print sheets from 1:20 to 1:1000 on A4, A3, A2, Letter or Tabloid, saved as PDF or SVG.
-- A contractor package: one ZIP with a request for quotation, bill of quantities, CSV schedules and drawings. Prices are never included.
+- A lit 3D model you can orbit or walk through, alone or side by side with the plan.
+- The current level, the levels below it, or the whole house in 3D. Walk up a linked staircase.
+- A sunlight study for any city and date, in 3D and on the 2D plan.
+
+**Check and renovate**
+
+- Suggestions for overlaps, blocked door swings, beds reachable from one side, narrow walkways, kitchen layout, windowless bathrooms and missing sockets, with one-click fixes you can undo.
+- Room facts: every wall face with its facing, neighbour, length, openings and net area, highlighted on the plan.
+- Existing and proposed phases with demolition and new work drawings.
+- Quantities for paint, wall tiles, skirting, demolition and new partitions, with priced estimates.
+- A work plan with trade order, rough durations, dates and rooms out of use.
+- Print to scale from 1:20 to 1:1000 on A4, A3, A2, Letter or Tabloid, or save as PDF or SVG.
+- A contractor package: drawings, a bill of quantities, schedules and the work plan in one ZIP, without your prices or address. Compare the quotes that come back line by line.
+- Electrical and plumbing points at mounting heights, on their own plan, linked to circuits, water branches and heating zones.
+
+**Remember**
+
+- A home record: notes, measurements, manuals, warranties, paint codes and photos attached to objects, rooms and walls.
+- Replacement fit checks for appliances against measured openings. Open the editor with `?fit=example` to try it.
+- A home archive with the plan, notes and files in one ZIP.
 
 **Work your way**
 
-- A local MCP server lets any agent read the plan and propose changes that you approve or reject.
-- 20 interface languages.
-- Project JSON import and export, local saves, recovery backups and design versions.
-- Builds to static files you can host anywhere.
+- 20 interface languages with right-to-left layouts, on desktop, tablet and phone.
+- Readable IDs you can copy from the properties panel and mention as `@sofa-otter` or `@kitchen/s1`.
+- Project JSON import and export, local saves and recovery backups.
+
+<p>
+  <img src="docs/assets/floorcery-2d.png" width="49%" alt="The kitchen selected in the plan, with each of its four wall faces listed by facing, length and net area">
+  <img src="docs/assets/floorcery-3d.png" width="49%" alt="The two-storey townhouse in 3D with both storeys shown">
+</p>
 
 ## Quick start
 
@@ -56,23 +88,21 @@ Open the local URL printed by Vite. To build for production, run `npm run build`
 
 ## Connect an AI agent (MCP)
 
-**Claude.** Search for **Floorcery** in Claude’s Connectors Directory, select **Connect**, and approve the cloud projects Claude may read or edit. You can try a sample home during sign-in. [Claude setup and first prompt](https://floorcery.app/agents/#client-claude)
+**The editor on your machine.** Floorcery ships a local stdio MCP server, so Claude Code, Codex, Cursor or a client running a local model can work on the plans open in your browser. The browser stays in charge of the project, history and saving.
 
-**Claude Code.** Install the Floorcery plugin from the project’s GitHub marketplace to add the connector and a floor-planning skill. Then run `/mcp` to sign in.
+1. Run `npm run dev` and choose **Connect agents** to enable access for one tab.
+2. For Codex, run `npm run mcp:setup`. For other clients, register `mcp/server.mjs` by its absolute path.
+3. Ask about the plan. The agent reads rooms, wall faces, suggestions, the estimate and the work plan, searches the catalog and flooring, and edits or queues proposals for you to approve. Every change is one undo step.
+
+**Hosted cloud projects.** Search for **Floorcery** in Claude’s Connectors Directory, or add `https://app.floorcery.app/mcp` to ChatGPT, Cursor, VS Code or Gemini CLI, and choose which cloud projects the client may read or edit. [Setup by client](https://floorcery.app/agents/)
+
+**Claude Code plugin.** Adds the hosted connector and a floor-planning skill:
 
 ```text
 /plugin install floorcery --marketplace kafk3d/floorcery
 ```
 
-**ChatGPT, Cursor, and other MCP clients.** Use the hosted endpoint `https://app.floorcery.app/mcp` to connect your Floorcery cloud projects. [Setup by client](https://floorcery.app/agents/)
-
-**The open-source editor on your machine.** Floorcery also ships a local stdio MCP server, so Claude Code, Codex, Cursor or a client running a local model can work on the plans open in your browser. The browser stays in charge of the project, history and saving.
-
-1. Run `npm run dev` and choose **Connect agents** to enable access for one tab.
-2. For Codex, run `npm run mcp:setup`. For other clients, register `mcp/server.mjs` by its absolute path.
-3. The agent reads the plan, suggestions and estimate, creates or switches plans, and edits or queues proposals for you to approve. Every change is one undo step.
-
-Floorcery contains no model code or API keys. See [MCP setup and tools](docs/MCP.md) and the [agent guide](docs/AGENT_GUIDE.md).
+The open-source editor contains no model code or API keys. See [MCP setup and tools](docs/MCP.md) and the [agent guide](docs/AGENT_GUIDE.md).
 
 ## Development
 
@@ -84,17 +114,17 @@ npx playwright install chromium
 npm run test:e2e      # browser and MCP tests, for UI, persistence or MCP changes
 ```
 
-CI runs `npm run format:check`, `npm test`, `npm run build` and `npm run test:e2e`.
+CI runs `npm run format:check`, `npm test`, `npm run build` and `npm run test:e2e`. With a dev server on port 5276, `node scripts/refresh-previews.mjs` regenerates the screenshots in this README.
 
 ## Documentation
 
-- [Architecture](docs/ARCHITECTURE.md): editing boundary, agent bridge, suggestions, phases, work plan
-- [MCP](docs/MCP.md): tools, coordinates, batches, revisions and proposals
+- [Architecture](docs/ARCHITECTURE.md): editing boundary, agent bridge, room facts, readable IDs, suggestions, phases and work plan
+- [MCP](docs/MCP.md): tools, coordinates, batches, revisions, levels and proposals
 - [Agent guide](docs/AGENT_GUIDE.md): the recommended agent workflow
 - [AI and agents](docs/AI.md): bring your own model and the host contract
 - [Catalog and quotes](docs/CATALOG.md): library, asset rights, quantities and prices
 - [Product references](docs/PRODUCT_REFERENCES.md): manufacturer article data
-- [Roadmap](docs/ROADMAP.md): renovation milestones
+- [Roadmap](docs/ROADMAP.md)
 - [Self-hosting](docs/SELF_HOSTING.md)
 - [Security policy](SECURITY.md): report vulnerabilities privately
 
@@ -104,4 +134,4 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.m
 
 ## License
 
-[MIT](LICENSE). Floorcery is a fork of [wy51ai/floorplan-3d](https://github.com/wy51ai/floorplan-3d). The original MIT license and copyright notice are preserved. Third-party assets retain their own licenses; see [asset credits](public/catalog/ATTRIBUTION.md).
+[MIT](LICENSE). Floorcery is a fork of [wy51ai/floorplan-3d](https://github.com/wy51ai/floorplan-3d). The original MIT license and copyright notice are preserved. Third-party assets retain their own licenses; see [asset credits](public/catalog/ATTRIBUTION.md). Product names and marks belong to their owners, and Floorcery is not affiliated with them.

@@ -1,36 +1,59 @@
 import { chromium } from '@playwright/test';
+
+const url = process.env.FLOORCERY_PREVIEW_URL || 'http://localhost:5276';
+const shot = (page, name) =>
+  page.screenshot({ timeout: 60000, path: `docs/assets/floorcery-${name}.png` });
+const host = (page, run, value) =>
+  page.evaluate(
+    async ([source, value]) => {
+      const editor = await (await import('/src/services/editorHost.js')).getEditorHost();
+      return new Function('editor', 'value', `return (${source})(editor, value)`)(editor, value);
+    },
+    [run.toString(), value],
+  );
+
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.setDefaultTimeout(60000);
   await page.addInitScript(() => {
     localStorage.setItem('floorplan:guide-enabled:v1', '0');
     localStorage.setItem('floorplan:guide-seen:v1', '1');
+    localStorage.setItem('floorplan:render-style', 'furnished');
   });
-  await page.goto(process.env.FLOORCERY_PREVIEW_URL || 'http://localhost:5276');
+  await page.goto(url);
   await page.locator('html[data-editor-ready="true"]').waitFor();
-  await page.waitForTimeout(800);
-  await page.screenshot({ timeout: 60000, path: 'docs/assets/floorcery-2d.png' });
-  await page.locator('button[data-view="3d"]').click();
+  await page.addStyleTag({ content: '#hint3d { display: none !important; }' });
+  await page.evaluate(async () => {
+    const { planTemplates } = await import('/src/templates/index.js');
+    const { createPlan } = await import('/src/services/planSession.js');
+    const template = planTemplates.find((item) => item.id === 'template:two-storey-townhouse');
+    await createPlan({
+      name: 'Two-storey townhouse',
+      project: structuredClone(template.project),
+      template: template.id,
+    });
+  });
+  await page.waitForTimeout(1500);
+
+  await host(page, (editor) => editor.setView('split'));
   await page.locator('#view3d canvas').waitFor({ timeout: 45000 });
   await page.waitForTimeout(4000);
-  await page.screenshot({ timeout: 60000, path: 'docs/assets/floorcery-3d.png' });
-  await page.locator('[data-mode="walk"]').click();
-  await page.waitForTimeout(1500);
-  await page.screenshot({ timeout: 60000, path: 'docs/assets/floorcery-walk.png' });
-  await page
-    .locator('#walkExit')
-    .click({ force: true })
-    .catch(() => {});
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator('button[data-view="2d"]').click();
-  await page.waitForTimeout(1200);
-  await page.screenshot({ timeout: 60000, path: 'docs/assets/floorcery-mobile.png' });
-  await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.locator('aside.lib .panel-heading button').click();
-  await page.locator('aside.right .panel-heading button').click();
+  await shot(page, 'split');
+
+  await host(page, (editor) => editor.setView('3d'));
+  await page.waitForTimeout(3000);
+  await page.locator('[data-levels-view="all"]').click();
+  await page.waitForTimeout(4000);
+  await shot(page, '3d');
+
+  await host(page, (editor) => editor.setView('2d'));
   await page.waitForTimeout(800);
-  await page.screenshot({ timeout: 60000, path: 'docs/assets/floorcery-compact.png' });
+  await host(page, (editor) => editor.focus({ roomId: 'kitchen' }));
+  await page.locator('#panel [data-room-walls] summary').click();
+  await page.locator('#panel tr[data-side]').first().hover();
+  await page.waitForTimeout(800);
+  await shot(page, '2d');
 } finally {
   await browser.close();
 }

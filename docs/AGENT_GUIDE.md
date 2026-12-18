@@ -1,6 +1,6 @@
 # Floorcery agent guide
 
-Floorcery is an open-source interior editor at https://app.floorcery.app. The hosted editor runs entirely in the browser. The live MCP connection currently requires a local checkout, a running development server, and an explicitly enabled browser tab.
+Floorcery is an open-source floor planner, 3D home planner and renovation planner at https://app.floorcery.app. The editor runs entirely in the browser. This guide covers the local MCP server, which needs a local checkout, a running development server and an explicitly enabled browser tab. Cloud projects connect through the hosted endpoint `https://app.floorcery.app/mcp` with the same operations; see https://floorcery.app/agents.md.
 
 ## Set up the local editor
 
@@ -20,7 +20,7 @@ For Codex, run `npm run mcp:setup`, then reconnect MCP or start a new session. F
 
 1. Call `list_sessions` and choose the intended browser tab by its returned ID.
 2. Read `get_project`. Retain its revision and actual object/room IDs.
-3. Use `search_catalog` to discover catalog IDs and supported property ranges. Never invent IDs.
+3. Use `search_catalog` to discover catalog IDs and supported property ranges, and `search_flooring` for laminate and vinyl products. Never invent IDs. Answer size and area questions with `get_room_facts`.
 4. Plan against room polygons and furniture footprints in millimetres. X increases rightward; Y increases downward. Positions are object centers and rotations are clockwise degrees.
 5. Apply a small `apply_batch` with the current `expectedRevision` and a unique `requestId`. Add furniture, then update its detailed properties in the same batch if needed. One accepted batch creates one undo step.
 6. Read `diagnostics` and inspect `capture_view` in 2D and 3D. Explain overlaps that are intentional, such as a table on a rug.
@@ -129,6 +129,10 @@ Sockets, switches, data outlets, wall lights, water points and wall wastes can b
 ```
 
 `distance` is measured along the wall face from the inner corner to the centre of the socket, and `height` is the centre above the finished floor. The socket lands flush on the face inside the room, facing into it, and follows the wall if `updateWall` moves it. If rooms lie on both faces of the wall, add `"room": "ROOM_ID"` (or `"side": "left"`/`"right"`). Move it later with `updateFurniture` and a partial `wall`, such as `{ "height": 1100 }`. Options such as `gangs`, `usb`, `switchKind`, `lightKind`, `water` and `finish` are listed in `search_catalog` properties. Check the result with `set_view` 3D and `capture_view`; an `INVALID_PLACEMENT` error states the allowed distance or height.
+
+## IDs and mentions
+
+Objects get readable IDs such as `sofa-otter`, `window-heron` or `wall-comet` when added without an `id`. The editor shows them as copyable chips, so users may paste `@sofa-otter` for an object or `@kitchen/s1` for side `s1` of the kitchen from `get_room_facts`. Resolve a mention against the project before acting on it. Older projects may still hold machine IDs; `{ "type": "tidyIds" }` renames them in one undoable batch. Ask first, because saved quotes and contractor bids keep the IDs they were made with.
 
 ## Measurements
 
