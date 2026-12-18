@@ -200,13 +200,6 @@
         </ToolButton>
         <span class="mx-1 my-1 h-px shrink-0 bg-line"></span>
         <ToolButton
-          id="tidyIds"
-          icon="tag"
-          variant="row"
-        >
-          {{ $t('ui.ids.tidy') }}
-        </ToolButton>
-        <ToolButton
           id="reset"
           class="danger"
           icon="refresh"

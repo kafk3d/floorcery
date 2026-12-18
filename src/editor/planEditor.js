@@ -80,7 +80,6 @@ import { isStair, mountStair, resizeStair, stairFootprint } from '../furniture/m
 import {
   activeLevelId,
   levelContent,
-  levelObjectIds,
   levelStack,
   levelVoids,
   projectLevels,
@@ -185,7 +184,7 @@ import { R, shell, entry } from '../layouts/shared.js';
 import { MATS, LIB, typeColor } from '../data/catalog.js';
 import { isSizePreset } from '../data/furnitureSizePresets.js';
 import { F, uid } from '../models/furniture.js';
-import { isOpaqueId, readableId, usedIds } from '../models/readableIds.js';
+import { readableId, usedIds } from '../models/readableIds.js';
 import { createEmptyGeometry } from '../layouts/EmptyLayout.js';
 import { showsCounterFixtures } from '../models/counterFixtures.js';
 import { houseBounds, resizeArchitecture } from '../models/houseGeometry.js';
@@ -6582,24 +6581,6 @@ $('#fileIn').onchange = (e) => {
     }
   });
   e.target.value = '';
-};
-$('#tidyIds').onclick = async () => {
-  const opaque = [...levelObjectIds(state).keys()].filter(isOpaqueId).length;
-  if (!opaque) return toast(T('ui.ids.tidy.none'));
-  if (!confirm(T('ui.ids.tidy.confirm', { count: opaque }))) return;
-  try {
-    await editorApi.apply_batch(
-      {
-        requestId: `tidy-ids-${crypto.randomUUID()}`,
-        expectedRevision: projectStore.revision,
-        operations: [{ type: 'tidyIds' }],
-      },
-      { origin: 'user' },
-    );
-    toast(T('ui.ids.tidy.done', { count: opaque }));
-  } catch (error) {
-    toast(error?.message || T('ui.ids.tidy.failed'));
-  }
 };
 $('#reset').onclick = () => {
   if (confirm(tr('ui.editor.reset.to.the.default.design.undoable'))) {

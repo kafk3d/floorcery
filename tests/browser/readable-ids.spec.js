@@ -71,27 +71,9 @@ test('the room panel lists each wall face with its facing, length and net area',
   await expect(page.locator('#panel [data-room-walls]')).toHaveAttribute('open', '');
 });
 
-test('tidy ids renames machine ids in one undoable step', async ({ page }) => {
+test('the File menu has no manual ID migration action', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
-  const before = await host(page, (editor) => editor.getProject());
-  const legacy = before.furniture.filter((item) => opaque(item.id));
-  expect(legacy.length).toBeGreaterThan(0);
-  page.on('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'File', exact: true }).click();
-  await page.getByRole('button', { name: 'Tidy IDs', exact: true }).click();
-  await expect(page.locator('#toast')).toContainText('IDs renamed');
-  const after = await host(page, (editor) => editor.getProject());
-  expect(after.furniture.filter((item) => opaque(item.id))).toEqual([]);
-  expect(after.furniture).toHaveLength(before.furniture.length);
-  expect(after.furniture.map((item) => item.id).every((id) => readable.test(id))).toBe(true);
-  await page.keyboard.press('Control+z');
-  const undone = await host(page, (editor) => editor.getProject());
-  expect(undone.furniture.map((item) => item.id)).toEqual(before.furniture.map((item) => item.id));
-  await page.getByRole('button', { name: 'File', exact: true }).click();
-  await page.getByRole('button', { name: 'Tidy IDs', exact: true }).click();
-  await expect(page.locator('#toast')).toContainText('IDs renamed');
-  await page.getByRole('button', { name: 'File', exact: true }).click();
-  await page.getByRole('button', { name: 'Tidy IDs', exact: true }).click();
-  await expect(page.locator('#toast')).toContainText('already readable');
+  await expect(page.getByRole('button', { name: 'Tidy IDs', exact: true })).toHaveCount(0);
 });

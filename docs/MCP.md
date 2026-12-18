@@ -154,7 +154,7 @@ Use the intended room ID when mounting a point on a shared wall. A room and expl
 
 Objects added without an `id` get a short readable one: a type prefix and a word, such as `sofa-otter`, `window-heron` or `stair-comet`. Words are never reused while any object, note, system or dismissed suggestion in the project still names the ID. Choose your own IDs when you need to refer to objects later in the same batch. Older projects may still hold opaque IDs such as `fmjx3k2pq7` or `wall-<uuid>`; the `{ "type": "tidyIds" }` batch operation renames those across every level in one undoable step and updates every reference inside the project (openings on walls, notes, systems, demolition, the existing condition, other levels and dismissed suggestions). Saved quotes and contractor bids keep the IDs they were made with, so ask the owner before tidying a project that was already sent out for quotes. Read `get_project` again afterwards.
 
-In the editor, objects placed, duplicated or drawn by the user get the same kind of ID, the properties panel shows the selected object's ID as a copyable `@id` chip, the status bar shows the ID of the object under the pointer, and **File → Tidy IDs** runs the same operation after a confirmation. Mention an object as `@sofa-otter` or a wall face as `@kitchen/s1` (the room panel's **Walls** list copies face references).
+In the editor, objects placed, duplicated or drawn by the user get the same kind of ID, the properties panel shows the selected object's ID as a copyable `@id` chip, the status bar shows the ID of the object under the pointer. Mention an object as `@sofa-otter` or a wall face as `@kitchen/s1` (the room panel's **Walls** list copies face references).
 
 ## Flooring products
 
