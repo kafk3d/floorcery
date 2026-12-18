@@ -439,7 +439,7 @@
           </button>
         </div>
         <div
-          class="scalebar pointer-events-none flex h-10 flex-col items-start justify-center rounded-xl border border-line bg-paper/95 px-2.5 font-mono text-[11px] text-mute tabular-nums shadow-float backdrop-blur-md in-[.is3d]:opacity-0 pointer-coarse:h-11"
+          class="scalebar pointer-events-none flex h-10 flex-col items-start justify-center rounded-xl border border-line bg-paper/95 px-2.5 font-mono text-[11px] text-mute tabular-nums shadow-float backdrop-blur-md in-[.is3d]:opacity-0 @max-3xl/stage:in-[#stage:has(#canvasDock>*)]:hidden pointer-coarse:h-11"
           id="scalebar"
         >
           <span id="sbText">1 m</span>
