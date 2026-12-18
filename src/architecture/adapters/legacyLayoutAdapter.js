@@ -1,4 +1,5 @@
 import { length } from '../core/geometry.js';
+import { readableId } from '../../models/readableIds.js';
 const kinds = { b: 'structural', e: 'exterior', n: 'partition', low: 'low' };
 const legacyKinds = { structural: 'b', exterior: 'e', partition: 'n', low: 'low' };
 const round = (v) => Math.round(v * 1000) / 1000;
@@ -8,14 +9,14 @@ export function signatureOfWall(w) {
 function wallId() {
   return `wall-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;
 }
-export function legacyWallToSegment(w, previous) {
+export function legacyWallToSegment(w, previous, fresh = wallId) {
   if (!Array.isArray(w) || w.length < 4 || !w.slice(0, 4).every(Number.isFinite))
     throw new TypeError('Invalid legacy wall coordinates');
   const [x0, y0, x1, y1, k = 'n'] = w;
   if (x1 <= x0 || y1 <= y0) throw new RangeError('Legacy walls must be nonzero rectangles');
   const horizontal = x1 - x0 >= y1 - y0;
   const segment = {
-    id: previous?.id || wallId(),
+    id: previous?.id || fresh(),
     start: horizontal ? { x: x0, y: (y0 + y1) / 2 } : { x: (x0 + x1) / 2, y: y0 },
     end: horizontal ? { x: x1, y: (y0 + y1) / 2 } : { x: (x0 + x1) / 2, y: y1 },
     thickness: horizontal ? y1 - y0 : x1 - x0,
@@ -50,8 +51,15 @@ export function segmentToLegacyWall(s) {
     ];
   throw new Error('Angled walls require the segment renderer');
 }
-export function synchronizeWallSegments(walls, previous = []) {
+export function synchronizeWallSegments(walls, previous = [], taken = () => []) {
   const buckets = new Map();
+  let used;
+  const fresh = () => {
+    used ??= new Set([...taken(), ...(previous || []).map((s) => s.id)]);
+    const id = readableId('wall', used);
+    used.add(id);
+    return id;
+  };
   for (const s of previous || []) {
     const key = s.legacyRect ? signatureOfWall(s.legacyRect) : null;
     if (key) {
@@ -59,7 +67,7 @@ export function synchronizeWallSegments(walls, previous = []) {
       buckets.get(key).push(s);
     }
   }
-  return walls.map((w) => legacyWallToSegment(w, buckets.get(signatureOfWall(w))?.shift()));
+  return walls.map((w) => legacyWallToSegment(w, buckets.get(signatureOfWall(w))?.shift(), fresh));
 }
 export function normalizeArchitecture(a) {
   const walls = Array.isArray(a?.walls)

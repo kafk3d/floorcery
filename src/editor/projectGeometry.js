@@ -147,11 +147,12 @@ export const geometryOperations = [
 ];
 export function projectWalls(project) {
   const a = project.architecture || {};
+  const angled = a.angledWalls || (a.wallSegments || []).filter((w) => !w.legacyRect);
   const straight = synchronizeWallSegments(
     a.walls || (a.wallSegments || []).filter((w) => w.legacyRect).map((w) => w.legacyRect),
     a.wallSegments || [],
+    () => angled.map((w) => w.id),
   );
-  const angled = a.angledWalls || (a.wallSegments || []).filter((w) => !w.legacyRect);
   return [...straight, ...angled];
 }
 export function saveWalls(project, walls) {

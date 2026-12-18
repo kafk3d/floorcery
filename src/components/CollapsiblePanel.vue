@@ -263,7 +263,7 @@ function refreshSections() {
     .filter((element) => !element.hidden)
     .map((element, index) => {
       const heading = element.querySelector(props.labelSelector)?.cloneNode(true);
-      heading?.querySelectorAll('small').forEach((node) => node.remove());
+      heading?.querySelectorAll('small, [data-copy-id]').forEach((node) => node.remove());
       return {
         element,
         icon:

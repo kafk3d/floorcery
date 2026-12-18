@@ -68,6 +68,7 @@ import {
 import { createEditorApi } from './editorApi.js';
 import { inferRoomUse, roomUses } from '../insights/roomUse.js';
 import { renovationScope } from '../estimates/renovationScope.js';
+import { roomFacts } from '../insights/planFacts.js';
 import {
   centreHeight,
   isServicePoint,
@@ -79,6 +80,7 @@ import { isStair, mountStair, resizeStair, stairFootprint } from '../furniture/m
 import {
   activeLevelId,
   levelContent,
+  levelObjectIds,
   levelStack,
   levelVoids,
   projectLevels,
@@ -183,6 +185,7 @@ import { R, shell, entry } from '../layouts/shared.js';
 import { MATS, LIB, typeColor } from '../data/catalog.js';
 import { isSizePreset } from '../data/furnitureSizePresets.js';
 import { F, uid } from '../models/furniture.js';
+import { isOpaqueId, readableId, usedIds } from '../models/readableIds.js';
 import { createEmptyGeometry } from '../layouts/EmptyLayout.js';
 import { showsCounterFixtures } from '../models/counterFixtures.js';
 import { houseBounds, resizeArchitecture } from '../models/houseGeometry.js';
@@ -198,6 +201,7 @@ const WALLS = [],
   SLIDES = [],
   ROOMS = [];
 let WALL_SEGMENTS = [];
+let stateReady = false;
 let ceilingHeight;
 const ANGLED_WALLS = [];
 
@@ -338,7 +342,7 @@ function captureArchitecture(roomSettings = {}) {
     ...(Number.isFinite(ceilingHeight) ? { ceilingHeight } : {}),
     walls: structuredClone(WALLS),
     wallSegments: structuredClone([
-      ...(WALL_SEGMENTS = synchronizeWallSegments(WALLS, WALL_SEGMENTS)),
+      ...(WALL_SEGMENTS = synchronizeWallSegments(WALLS, WALL_SEGMENTS, takenIds)),
       ...ANGLED_WALLS,
     ]),
     angledWalls: structuredClone(ANGLED_WALLS),
@@ -469,6 +473,7 @@ let areaCursor = null;
 const initialStoredProject = load();
 const projectStore = createProjectStore(initialStoredProject || defaultState());
 let state = projectStore.getState();
+stateReady = true;
 
 function replaceProject(next) {
   floorOutline = null;
@@ -2990,6 +2995,10 @@ function renderSel() {
     if (ui.sel?.kind === 'furn' && ui.sel.id === f.id) continue;
     s += `<g transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})"><rect x="${-f.w / 2}" y="${-f.d / 2}" width="${f.w}" height="${f.d}" fill="rgba(30,136,180,.10)" stroke="#198cbd" stroke-width="2" vector-effect="non-scaling-stroke" stroke-dasharray="7 5" pointer-events="none"/></g>`;
   }
+  if (ui.sel?.kind === 'room' && ui.sideHover) {
+    const [[x0, y0], [x1, y1]] = [ui.sideHover.from, ui.sideHover.to];
+    s += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#e8492b" stroke-width="7" stroke-linecap="round" stroke-opacity=".85" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+  }
   setSvgLayerMarkup('#gSel', s);
   refreshArrangementButtons();
   refreshGroupButtons();
@@ -3234,6 +3243,27 @@ function wallSegmentOf(w) {
     (seg) => seg.legacyRect && seg.legacyRect.slice(0, 5).join(':') === key,
   );
 }
+function selectedIds() {
+  const sel = ui.sel;
+  if (sel?.kind === 'furn') return multiFurniture.size > 1 ? [...multiFurniture] : [sel.id];
+  if (sel?.kind === 'room') return [sel.id];
+  if (sel?.kind === 'wall')
+    return [WALLS[sel.index] && wallSegmentOf(WALLS[sel.index])?.id].filter(Boolean);
+  if (sel?.kind === 'angledWall') return [ANGLED_WALLS[sel.index]?.id].filter(Boolean);
+  return [];
+}
+const idChip = (id) =>
+  id
+    ? `<button type="button" class="ms-auto inline-flex max-w-[62%] min-w-0 items-center gap-1 self-center rounded-md border border-line bg-sheet px-1.5 py-0.5 font-mono text-[11px] tracking-normal text-graphite normal-case hover:border-accent-600 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-600" data-copy-id="${esc(id)}" title="${esc(T('ui.id.copy'))}" aria-label="${esc(T('ui.id.copy.label', { id }))}"><span class="truncate">@${esc(id)}</span>${iconMarkup('copy', 12)}</button>`
+    : '';
+async function copyId(id) {
+  try {
+    await navigator.clipboard.writeText(`@${id}`);
+    toast(T('ui.id.copied', { id }));
+  } catch {
+    toast(T('ui.id.copy.failed', { id }));
+  }
+}
 function syncNoteTarget() {
   const sel = ui.sel;
   let target = null;
@@ -3270,6 +3300,11 @@ function renderPanel() {
   syncNoteTarget();
   renderFab();
   const p = $('#panel');
+  if (ui.sideHover && ui.sel?.kind !== 'room') ui.sideHover = null;
+  p.onclick = (event) => {
+    const chip = event.target.closest?.('[data-copy-id]');
+    if (chip) copyId(chip.dataset.copyId);
+  };
   if (ui.sel?.kind === 'furn' && multiFurniture.size > 1) {
     p.innerHTML = `<div class="section"><h3>${T('ui.room.multi.selection', { count: multiFurniture.size })}</h3><p class="muted text-xs leading-relaxed text-mute">${T('ui.room.multi.help')}</p><label>${T('ui.room.multi.rotation')}<input type="number" id="multiRotAngle" value="45" step="1"></label><div class="${actionsClass}"><button class="${btnClass}" id="multiRotApply">${T('ui.room.multi.rotate.all')}</button><button class="${btnClass}" id="clearFurnMulti">${T('ui.keyboard.deselect.description')}</button></div></div>`;
     $('#multiRotApply').onclick = () => rotateFurnitureSelection(Number($('#multiRotAngle').value));
@@ -3524,7 +3559,7 @@ function roomPanel(r) {
         `<option value="${use}" ${st.use === use ? 'selected' : ''}>${T(`ui.room.use.${use}`)}</option>`,
     )
     .join('');
-  return `<section><h3>${tr('ui.rooms.2')}</h3>
+  return `<section><h3>${tr('ui.rooms.2')}${idChip(r.id)}</h3>
     <div class="${formClass}"><label class="full col-span-full">${tr('ui.prop.name')}<input id="rName" value="${esc(nm(st.name))}"></label>
     <label class="full col-span-full">${tr('ui.room.use')}<select id="rUse" data-enhance><option value="">${tr('ui.room.use.auto', { value1: detected ? T(`ui.room.use.${detected}`) : tr('ui.room.use.unknown') })}</option>${uses}</select></label></div>
     <div class="${statsClass}" style="margin-top:10px">
@@ -3533,6 +3568,7 @@ function roomPanel(r) {
       <div><small>${tr('ui.prop.width')}</small><span class="${statValueClass}">${x1 - x0}</span> mm</div>
       <div><small>${tr('ui.prop.depth')}</small><span class="${statValueClass}">${y1 - y0}</span> mm</div></div>
     <div class="${actionsClass}"><button type="button" class="${btnClass}" id="editFloorOutline">${iconMarkup('floor-outline')} ${T('ui.floor.outline')}</button></div>
+    ${roomWalls(r)}
     <div class="muted text-xs leading-relaxed text-mute" data-testid="room-scope">${scope ? tr('ui.property.wall.paint', { paint: fmt(scope.wallPaintM2, 1), tile: fmt(scope.wallTileM2, 1), skirting: fmt(scope.skirtingM, 1), height: fmt(scope.ceilingHeightMm / 1000, 2) }) : tr('ui.property.wall.area', { height: fmt(projectCeilingHeight(state.architecture, state.demolished) / 1000, 2), area: fmt((perim(r.poly) * projectCeilingHeight(state.architecture, state.demolished)) / 1000, 1) })}</div></section>
   ${flooringSection(r, st, a)}
   <section><h3>${tr('ui.editor.flooring')}</h3><div class="mats grid grid-cols-2 gap-2">${mats}</div>
@@ -3541,8 +3577,52 @@ function roomPanel(r) {
     <table>${inside.map((f) => `<tr class="click cursor-pointer hover:bg-sheet" data-fid="${esc(f.id)}"><td>${esc(nm(f.name))}</td><td class="r muted text-right text-xs leading-relaxed text-mute">${f.w}×${f.d}</td></tr>`).join('') || `<tr><td class="muted text-xs leading-relaxed text-mute">${tr('ui.editor.none')}</td></tr>`}</table>
     <div class="${actionsClass}">${r.zone ? `<button class="${btnClass} danger" id="removeZone">${tr('ui.editor.delete.this.space.and.its.preset.furniture')}</button>` : ''}<button class="${btnClass}" id="back">${tr('ui.editor.back.to.overview')}</button></div></section>`;
 }
+let roomWallsOpen = false;
+function roomWalls(r) {
+  const [facts] = roomFacts(state, { levelId: activeLevelId(state), roomId: r.id });
+  if (!facts?.sides.length) return '';
+  const names = (ids) => ids.map((id) => nm(state.rooms[id]?.name || id)).join(', ');
+  const count = (side, kind) => {
+    const n = side.openings.filter((opening) => opening.kind === kind).length;
+    return n
+      ? `<span class="inline-flex items-center gap-0.5" title="${esc(T(`ui.room.walls.${kind}s`, { count: n }))}">${iconMarkup(kind, 12)}${n}</span>`
+      : '';
+  };
+  const rows = facts.sides
+    .map((side, index) => {
+      const beyond =
+        side.kind === 'shared'
+          ? T('ui.room.walls.shared', { rooms: names(side.neighbours) })
+          : T(`ui.room.walls.${side.kind}`);
+      return `<tr class="click cursor-pointer hover:bg-sheet focus-visible:outline-2 focus-visible:outline-accent-600" tabindex="0" data-side="${index}" data-side-ref="${esc(side.ref)}" title="${esc(T('ui.id.copy.label', { id: side.ref }))}"><td><span class="inline-block min-w-7 pe-1.5 font-mono text-ink">${esc(T(`ui.compass.${side.facing.toLowerCase()}`))}</span><span class="text-mute">${esc(beyond)}</span> <span class="inline-flex gap-1.5 align-middle text-mute">${count(side, 'window')}${count(side, 'door')}</span></td><td class="r">${fmt(side.lengthMm / 1000, 2)} m</td><td class="r">${areaUnit(side.netM2, 1)}</td></tr>`;
+    })
+    .join('');
+  return `<details class="group my-2 rounded-lg border border-line" data-room-walls ${roomWallsOpen ? 'open' : ''}><summary class="flex cursor-pointer list-none items-center gap-2 px-2.5 py-1.5 text-[12.5px] text-graphite hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="flex-1">${esc(T('ui.room.walls'))} <span class="text-mute">· ${facts.sides.length}</span></span><span class="font-mono text-[11.5px] text-ink tabular-nums">${areaUnit(facts.wallNetM2, 1)}</span><span class="transition-transform group-open:rotate-90">${iconMarkup('chevron-right', 14)}</span></summary><div class="border-t border-line px-2.5 pt-1 pb-2"><table>${rows}</table><p class="mt-1.5 text-[11px] leading-snug text-faint">${esc(T('ui.room.walls.help', { gross: fmt(facts.wallGrossM2, 1), openings: fmt(facts.openingsM2, 1) }))}</p></div></details>`;
+}
+function bindRoomWalls(id) {
+  const details = $('#panel [data-room-walls]');
+  if (!details) return;
+  details.ontoggle = () => (roomWallsOpen = details.open);
+  const [facts] = roomFacts(state, { levelId: activeLevelId(state), roomId: id });
+  const hover = (side) => {
+    ui.sideHover = side ? { from: side.from, to: side.to } : null;
+    renderSel();
+  };
+  details.querySelectorAll('tr[data-side]').forEach((row) => {
+    const side = facts?.sides[+row.dataset.side];
+    row.onmouseenter = row.onfocus = () => hover(side);
+    row.onmouseleave = row.onblur = () => hover(null);
+    row.onclick = () => copyId(row.dataset.sideRef);
+    row.onkeydown = (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      copyId(row.dataset.sideRef);
+    };
+  });
+}
 function bindRoomPanel() {
   const id = ui.sel.id;
+  bindRoomWalls(id);
   $('#editFloorOutline').onclick = openFloorOutline;
   $('#rName').onchange = (e) =>
     mutate(() => (state.rooms[id].name = e.target.value.trim() || state.rooms[id].name));
@@ -3743,7 +3823,7 @@ function moveConnectedAngledEndpoints(oldPoint, newPoint, excludedIndex = -1) {
 function angledWallPanel(index) {
   const w = ANGLED_WALLS[index];
   if (!w) return '';
-  return `<section><h3>${T('ui.wall.angled.properties')}</h3><div class="${formClass}">
+  return `<section><h3>${T('ui.wall.angled.properties')}${idChip(w.id)}</h3><div class="${formClass}">
     <label>${T('ui.wall.start.x')}<input id="ax0" type="number" value="${Math.round(w.start.x)}"></label>
     <label>${T('ui.wall.start.y')}<input id="ay0" type="number" value="${Math.round(w.start.y)}"></label>
     <label>${T('ui.wall.end.x')}<input id="ax1" type="number" value="${Math.round(w.end.x)}"></label>
@@ -3786,7 +3866,7 @@ function wallPanel(index) {
   if (!w) return '';
   const [x0, y0, x1, y1, k] = w,
     thickness = Math.min(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  return `<section><h3>${T('ui.wall.properties')}</h3><div class="${formClass}">
+  return `<section><h3>${T('ui.wall.properties')}${idChip(wallSegmentOf(w)?.id)}</h3><div class="${formClass}">
     <label>${T('ui.wall.start.x')}<input id="wx0" type="number" value="${x0}" step="10"></label><label>${T('ui.wall.start.y')}<input id="wy0" type="number" value="${y0}" step="10"></label>
     <label>${T('ui.wall.end.x')}<input id="wx1" type="number" value="${x1}" step="10"></label><label>${T('ui.wall.end.y')}<input id="wy1" type="number" value="${y1}" step="10"></label>
     <label>${T('ui.wall.thickness')} (mm)<input id="wThick" type="number" value="${thickness}" min="50" step="10"></label><label class="full col-span-full">${T('ui.wall.type')}<select id="wType" data-enhance><option value="n">${T('ui.wall.type.partition')}</option><option value="b">${T('ui.wall.type.bearing')}</option><option value="e">${T('ui.wall.type.exterior')}</option><option value="low">${T('ui.wall.type.low')}</option></select></label>
@@ -3832,7 +3912,7 @@ function furnPanel(f) {
     (item) =>
       item.id === f.catalogItemId && item.type === f.type && item.version === f.catalogVersion,
   );
-  return `<section><h3>${T('ui.furniture.properties')}</h3>
+  return `<section><h3>${T('ui.furniture.properties')}${idChip(f.id)}</h3>
     <div class="${formClass}">
       <label class="full col-span-full">${T('ui.prop.name')}<input id="fName" value="${esc(nm(f.name))}"></label>
       <label>${T('ui.prop.width')} (mm)<input type="number" id="fW" value="${f.w}" min="50" step="10"></label>
@@ -4041,13 +4121,21 @@ const setRoomRect = (r, x0, y0, x1, y1) => {
   r.poly = R(x0, y0, x1, y1);
   r.at = [(x0 + x1) / 2, (y0 + y1) / 2];
 };
-function nextRoomId() {
-  let n = 1,
-    id;
-  do {
-    id = `room-${n++}`;
-  } while (ROOMS.some((r) => r.id === id));
+function takenIds() {
+  return new Set([
+    ...(stateReady ? usedIds(state) : []),
+    ...ROOMS.map((r) => r.id),
+    ...WALL_SEGMENTS.map((w) => w.id),
+    ...ANGLED_WALLS.map((w) => w.id),
+  ]);
+}
+function freshId(kind, used = takenIds()) {
+  const id = readableId(kind, used);
+  used.add(id);
   return id;
+}
+function nextRoomId() {
+  return freshId('room');
 }
 function splitRoomsByWall(w) {
   const [wx0, wy0, wx1, wy1] = w,
@@ -4216,10 +4304,11 @@ function duplicateSel() {
   if (ui.sel?.kind !== 'furn') return;
   if (multiFurniture.size > 1) {
     const current = selectedFurniture();
-    const groupRemap = new Map();
+    const groupRemap = new Map(),
+      used = takenIds();
     const copies = current.map((f) => ({
       ...f,
-      id: uid(),
+      id: freshId(f.type, used),
       cx: f.cx + 200,
       cy: f.cy + 200,
       groupId: f.groupId
@@ -4235,7 +4324,7 @@ function duplicateSel() {
     return;
   }
   const f = getF(ui.sel.id),
-    n = { ...f, id: uid(), cx: f.cx + 200, cy: f.cy + 200, groupId: null };
+    n = { ...f, id: freshId(f.type), cx: f.cx + 200, cy: f.cy + 200, groupId: null };
   ui.sel = { kind: 'furn', id: n.id };
   mutate(() => state.furniture.push(n));
 }
@@ -4257,7 +4346,9 @@ function pushOut(f) {
 }
 function addItem(it, x, y) {
   const [type, name, w, d, color, modelAssetId] = it,
-    f = F(type, name, Math.round(x / 10) * 10, Math.round(y / 10) * 10, w, d, 0, color);
+    f = F(type, name, Math.round(x / 10) * 10, Math.round(y / 10) * 10, w, d, 0, color),
+    used = takenIds();
+  f.id = freshId(type, used);
   if (type === 'customglb') f.modelAssetId = modelAssetId;
   else if (modelAssetId?.id) Object.assign(f, placementProperties(describeCatalogItem(it, '')));
   mountServicePoint(f, projectCeilingHeight(state.architecture, state.demolished));
@@ -4268,14 +4359,14 @@ function addItem(it, x, y) {
   }
   if (balconyPresets[type]) {
     const preset = balconyPresets[type],
-      id = uid(),
+      id = freshId('room', used),
       box = [f.cx - w / 2, f.cy - d / 2, f.cx + w / 2, f.cy + d / 2];
     mutate(() => {
       const remaining = [];
       for (const r of ROOMS) {
         const parts = subtractZone(r.poly, box);
         parts.forEach((poly, i) => {
-          const rid = i ? uid() : r.id;
+          const rid = i ? freshId('room', used) : r.id;
           const bounds = bbox(poly);
           remaining.push({
             ...r,
@@ -4297,7 +4388,11 @@ function addItem(it, x, y) {
       ROOMS.splice(0, ROOMS.length, ...remaining);
       state.rooms[id] = { name: preset.name, mat: preset.mat };
       for (const [t, n, dx, dy, fw, fd] of preset.items)
-        state.furniture.push({ ...F(t, n, f.cx + dx, f.cy + dy, fw, fd), zoneId: id });
+        state.furniture.push({
+          ...F(t, n, f.cx + dx, f.cy + dy, fw, fd),
+          id: freshId(t, used),
+          zoneId: id,
+        });
       state.archVersion = (state.archVersion || 0) + 1;
       ui.sel = { kind: 'room', id };
     });
@@ -5072,7 +5167,7 @@ const onEditorPointerDown = (e) => {
       ui.wallCursor = null;
       if (segmentLength(a, q) >= 100) {
         const w = {
-          id: uid(),
+          id: freshId('wall'),
           start: { ...a },
           end: { ...q },
           thickness: 180,
@@ -5273,10 +5368,14 @@ const onEditorPointerMove = (e) => {
   $('#cx').textContent = Math.round(p.x) + ' mm';
   $('#cy').textContent = Math.round(p.y) + ' mm';
   if (!drag) {
-    const room = e.target.closest && e.target.closest('[data-room]');
-    $('#hover').innerHTML = room
-      ? `<b>${esc(state.rooms[room.dataset.room].name)}</b> ${areaUnit(area(ROOMS.find((r) => r.id === room.dataset.room).poly))}`
-      : '';
+    const room = e.target.closest && e.target.closest('[data-room]'),
+      item = e.target.closest?.('[data-fid]'),
+      f = item && getF(item.dataset.fid);
+    $('#hover').innerHTML = f
+      ? `<b>${esc(nm(f.name))}</b> <span class="font-mono">@${esc(f.id)}</span>`
+      : room
+        ? `<b>${esc(nm(state.rooms[room.dataset.room].name))}</b> ${areaUnit(area(ROOMS.find((r) => r.id === room.dataset.room).poly))} <span class="font-mono">@${esc(room.dataset.room)}</span>`
+        : '';
     if (ui.tool === 'wallDraw' && ui.wallStart) {
       let q = snapDrawWallPoint(p);
       if (e.shiftKey) {
@@ -6484,6 +6583,24 @@ $('#fileIn').onchange = (e) => {
   });
   e.target.value = '';
 };
+$('#tidyIds').onclick = async () => {
+  const opaque = [...levelObjectIds(state).keys()].filter(isOpaqueId).length;
+  if (!opaque) return toast(T('ui.ids.tidy.none'));
+  if (!confirm(T('ui.ids.tidy.confirm', { count: opaque }))) return;
+  try {
+    await editorApi.apply_batch(
+      {
+        requestId: `tidy-ids-${crypto.randomUUID()}`,
+        expectedRevision: projectStore.revision,
+        operations: [{ type: 'tidyIds' }],
+      },
+      { origin: 'user' },
+    );
+    toast(T('ui.ids.tidy.done', { count: opaque }));
+  } catch (error) {
+    toast(error?.message || T('ui.ids.tidy.failed'));
+  }
+};
 $('#reset').onclick = () => {
   if (confirm(tr('ui.editor.reset.to.the.default.design.undoable'))) {
     const b = snap(),
@@ -6937,6 +7054,7 @@ async function focusNoteTarget(target, inset) {
 }
 registerEditorHost({
   focusNote: focusNoteTarget,
+  getSelection: selectedIds,
   applyBatch: (input, meta = { origin: 'user' }) => editorApi.apply_batch(input, meta),
   getInsights: () => editorApi.get_insights(),
   proposeBatch: (input, meta) => editorApi.propose_batch(input, meta),

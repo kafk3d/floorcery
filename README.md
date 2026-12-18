@@ -17,7 +17,7 @@ Draw a plan, furnish it in 3D, and turn it into a priced renovation scope that c
 
 - 2D plan editing with walls, doors, windows, dimensions and snapping.
 - 3D view with walkthrough, materials, lighting and custom GLB models.
-- Searchable library of generic furniture, CC0 textured models, IKEA and Samsung products by article number, floor finishes and paint colours.
+- Searchable library of generic furniture, 240 planning sizes, CC0 textured models, more than 750 IKEA, Samsung, MUJI, Article and Herman Miller products by article number, floor finishes and paint colours.
 - An electrical and plumbing group: sockets, switches, light points, extractor fans, water points and drains at typical mounting heights.
 
 **Review**

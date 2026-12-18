@@ -214,3 +214,24 @@ test('tidy ids leaves saved quotes and contractor bids as recorded', () => {
   assert.equal(project.bids[0].lines[0].id, 'fmjx3k2pq7');
   assert.deepEqual(tidyIds(project), []);
 });
+
+test('new straight walls get readable ids that avoid taken ids and keep existing ones', async () => {
+  const { synchronizeWallSegments } =
+    await import('../src/architecture/adapters/legacyLayoutAdapter.js');
+  const walls = [
+    [0, 0, 4000, 200, 'e'],
+    [0, 0, 200, 3000, 'n'],
+  ];
+  const first = synchronizeWallSegments(walls, [], () => ['wall-otter']);
+  for (const wall of first) {
+    assert.match(wall.id, /^wall-[a-z]+(-\d+)?$/);
+    assert.notEqual(wall.id, 'wall-otter');
+  }
+  assert.notEqual(first[0].id, first[1].id);
+  const next = synchronizeWallSegments([...walls, [3800, 0, 4000, 3000, 'n']], first);
+  assert.deepEqual(
+    next.slice(0, 2).map((wall) => wall.id),
+    first.map((wall) => wall.id),
+  );
+  assert.ok(!first.some((wall) => wall.id === next[2].id));
+});
