@@ -76,6 +76,8 @@ test('readable ids join a type prefix and a word without repeating a used id', (
   assert.equal(isOpaqueId('fmjx3k2pq7'), true);
   assert.equal(isOpaqueId('f-0d5e8f7a-1b2c-4d3e-8f9a-0b1c2d3e4f5a'), true);
   assert.equal(isOpaqueId('wall-0d5e8f7a-1b2c-4d3e-8f9a-0b1c2d3e4f5a'), true);
+  assert.equal(isOpaqueId('f-kz7-washer'), true);
+  assert.equal(isOpaqueId('wall-19aeaddd01cd872d'), true);
   assert.equal(isOpaqueId('sofa-otter'), false);
   assert.equal(isOpaqueId('kitchen-window'), false);
 });

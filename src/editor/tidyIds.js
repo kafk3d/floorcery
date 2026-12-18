@@ -37,6 +37,7 @@ export function tidyIds(project) {
     for (const wall of [...(architecture.wallSegments || []), ...(architecture.angledWalls || [])])
       take(wall.id, 'wall');
     for (const room of architecture.rooms || []) take(room.id, 'room');
+    for (const id of Object.keys(content.rooms || {})) take(id, 'room');
   }
   for (const [key, value] of Object.entries(project))
     if (!history.has(key)) project[key] = remap(value, rename);

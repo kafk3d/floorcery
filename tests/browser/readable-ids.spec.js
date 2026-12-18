@@ -36,6 +36,7 @@ test('placed furniture gets a readable id the user can copy for the assistant', 
   expect(project.furniture.some((item) => item.id === id)).toBe(true);
   const chip = page.locator('#panel [data-copy-id]');
   await expect(chip).toHaveText(`@${id}`);
+  await expect(page.locator('#panel h3 .sr-only')).toHaveText('Furniture Properties');
   await chip.click();
   await expect(page.locator('#toast')).toContainText(`@${id}`);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`@${id}`);

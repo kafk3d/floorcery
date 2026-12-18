@@ -3254,7 +3254,7 @@ function selectedIds() {
 }
 const idChip = (id) =>
   id
-    ? `<button type="button" class="ms-auto inline-flex max-w-[62%] min-w-0 items-center gap-1 self-center rounded-md border border-line bg-sheet px-1.5 py-0.5 font-mono text-[11px] tracking-normal text-graphite normal-case hover:border-accent-600 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-600" data-copy-id="${esc(id)}" title="${esc(T('ui.id.copy'))}" aria-label="${esc(T('ui.id.copy.label', { id }))}"><span class="truncate">@${esc(id)}</span>${iconMarkup('copy', 12)}</button>`
+    ? `<button type="button" class="inline-flex max-w-full min-w-0 items-center gap-1 self-center rounded-md border border-line bg-sheet px-1.5 py-0.5 font-mono text-[11px] tracking-normal text-graphite normal-case hover:border-accent-600 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-600" data-copy-id="${esc(id)}" title="${esc(T('ui.id.copy'))}" aria-label="${esc(T('ui.id.copy.label', { id }))}"><span class="truncate">@${esc(id)}</span>${iconMarkup('copy', 12)}</button>`
     : '';
 async function copyId(id) {
   try {
@@ -3559,7 +3559,7 @@ function roomPanel(r) {
         `<option value="${use}" ${st.use === use ? 'selected' : ''}>${T(`ui.room.use.${use}`)}</option>`,
     )
     .join('');
-  return `<section><h3>${tr('ui.rooms.2')}${idChip(r.id)}</h3>
+  return `<section><h3><span class="sr-only">${tr('ui.rooms.2')}</span>${idChip(r.id)}</h3>
     <div class="${formClass}"><label class="full col-span-full">${tr('ui.prop.name')}<input id="rName" value="${esc(nm(st.name))}"></label>
     <label class="full col-span-full">${tr('ui.room.use')}<select id="rUse" data-enhance><option value="">${tr('ui.room.use.auto', { value1: detected ? T(`ui.room.use.${detected}`) : tr('ui.room.use.unknown') })}</option>${uses}</select></label></div>
     <div class="${statsClass}" style="margin-top:10px">
@@ -3823,7 +3823,7 @@ function moveConnectedAngledEndpoints(oldPoint, newPoint, excludedIndex = -1) {
 function angledWallPanel(index) {
   const w = ANGLED_WALLS[index];
   if (!w) return '';
-  return `<section><h3>${T('ui.wall.angled.properties')}${idChip(w.id)}</h3><div class="${formClass}">
+  return `<section><h3><span class="sr-only">${T('ui.wall.angled.properties')}</span>${idChip(w.id)}</h3><div class="${formClass}">
     <label>${T('ui.wall.start.x')}<input id="ax0" type="number" value="${Math.round(w.start.x)}"></label>
     <label>${T('ui.wall.start.y')}<input id="ay0" type="number" value="${Math.round(w.start.y)}"></label>
     <label>${T('ui.wall.end.x')}<input id="ax1" type="number" value="${Math.round(w.end.x)}"></label>
@@ -3866,7 +3866,7 @@ function wallPanel(index) {
   if (!w) return '';
   const [x0, y0, x1, y1, k] = w,
     thickness = Math.min(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  return `<section><h3>${T('ui.wall.properties')}${idChip(wallSegmentOf(w)?.id)}</h3><div class="${formClass}">
+  return `<section><h3><span class="sr-only">${T('ui.wall.properties')}</span>${idChip(wallSegmentOf(w)?.id)}</h3><div class="${formClass}">
     <label>${T('ui.wall.start.x')}<input id="wx0" type="number" value="${x0}" step="10"></label><label>${T('ui.wall.start.y')}<input id="wy0" type="number" value="${y0}" step="10"></label>
     <label>${T('ui.wall.end.x')}<input id="wx1" type="number" value="${x1}" step="10"></label><label>${T('ui.wall.end.y')}<input id="wy1" type="number" value="${y1}" step="10"></label>
     <label>${T('ui.wall.thickness')} (mm)<input id="wThick" type="number" value="${thickness}" min="50" step="10"></label><label class="full col-span-full">${T('ui.wall.type')}<select id="wType" data-enhance><option value="n">${T('ui.wall.type.partition')}</option><option value="b">${T('ui.wall.type.bearing')}</option><option value="e">${T('ui.wall.type.exterior')}</option><option value="low">${T('ui.wall.type.low')}</option></select></label>
@@ -3912,7 +3912,7 @@ function furnPanel(f) {
     (item) =>
       item.id === f.catalogItemId && item.type === f.type && item.version === f.catalogVersion,
   );
-  return `<section><h3>${T('ui.furniture.properties')}${idChip(f.id)}</h3>
+  return `<section><h3><span class="sr-only">${T('ui.furniture.properties')}</span>${idChip(f.id)}</h3>
     <div class="${formClass}">
       <label class="full col-span-full">${T('ui.prop.name')}<input id="fName" value="${esc(nm(f.name))}"></label>
       <label>${T('ui.prop.width')} (mm)<input type="number" id="fW" value="${f.w}" min="50" step="10"></label>
