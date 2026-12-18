@@ -1,13 +1,10 @@
-import { projectOpenings } from "../architecture/core/openings.js";
-import { projectCeilingHeight } from "../architecture/core/projectHeights.js";
-import { projectWalls } from "../editor/projectGeometry.js";
-import { pointInPolygon, projectRooms } from "../insights/geometry.js";
-import {
-  openingAreaBelow as below,
-  openingTouches as touches,
-} from "../insights/planFacts.js";
-import { inferRoomUse } from "../insights/roomUse.js";
-import { phaseChanges } from "../architecture/core/phases.js";
+import { projectOpenings } from '../architecture/core/openings.js';
+import { projectCeilingHeight } from '../architecture/core/projectHeights.js';
+import { projectWalls } from '../editor/projectGeometry.js';
+import { pointInPolygon, projectRooms } from '../insights/geometry.js';
+import { openingAreaBelow as below, openingTouches as touches } from '../insights/planFacts.js';
+import { inferRoomUse } from '../insights/roomUse.js';
+import { phaseChanges } from '../architecture/core/phases.js';
 
 export { projectOpenings };
 
@@ -18,14 +15,13 @@ export const renovationDefaults = Object.freeze({
   backsplashHeight: 600,
   doorHeight: 2100,
 });
-const tiledUses = new Set(["bathroom", "toilet"]);
-const backsplashTypes = new Set(["counter", "basecabinet"]);
+const tiledUses = new Set(['bathroom', 'toilet']);
+const backsplashTypes = new Set(['counter', 'basecabinet']);
 const m2 = (value) => Math.round(value * 1000) / 1000;
 const length = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
 const perimeter = (polygon) =>
   polygon.reduce(
-    (sum, point, index) =>
-      sum + length(point, polygon[(index + 1) % polygon.length]),
+    (sum, point, index) => sum + length(point, polygon[(index + 1) % polygon.length]),
     0,
   );
 const area = (polygon) =>
@@ -37,36 +33,23 @@ const area = (polygon) =>
   ) / 2;
 export function renovationScope(project, overrides = {}) {
   const settings = { ...renovationDefaults, ...overrides };
-  const ceiling = projectCeilingHeight(
-    project.architecture,
-    project.demolished,
-  );
+  const ceiling = projectCeilingHeight(project.architecture, project.demolished);
   const openings = projectOpenings(project, settings);
   const rooms = projectRooms(project).map((room) => {
     const { use } = inferRoomUse(room, project.furniture, room.settings);
     const edge = perimeter(room.polygon),
       floor = area(room.polygon);
-    const adjacent = openings.filter((opening) =>
-      touches(opening, room.polygon),
-    );
-    const openingArea = adjacent.reduce(
-      (sum, opening) => sum + below(opening, ceiling),
-      0,
-    );
+    const adjacent = openings.filter((opening) => touches(opening, room.polygon));
+    const openingArea = adjacent.reduce((sum, opening) => sum + below(opening, ceiling), 0);
     const doorWidth = adjacent
-      .filter((opening) => opening.kind === "door")
+      .filter((opening) => opening.kind === 'door')
       .reduce((sum, opening) => sum + opening.width, 0);
-    const tileHeight = tiledUses.has(use)
-      ? Math.min(settings.wetWallTileHeight, ceiling)
-      : 0;
+    const tileHeight = tiledUses.has(use) ? Math.min(settings.wetWallTileHeight, ceiling) : 0;
     const wetTile = tileHeight
       ? Math.max(
           0,
           edge * tileHeight -
-            adjacent.reduce(
-              (sum, opening) => sum + below(opening, tileHeight),
-              0,
-            ),
+            adjacent.reduce((sum, opening) => sum + below(opening, tileHeight), 0),
         )
       : 0;
     const backsplash = (project.furniture || [])
@@ -93,8 +76,8 @@ export function renovationScope(project, overrides = {}) {
       wallPaintM2: m2((netWall - tiled) / 1e6),
       ceilingPaintM2: m2(floor / 1e6),
       skirtingM: m2(Math.max(0, edge - doorWidth) / 1000),
-      doors: adjacent.filter((opening) => opening.kind === "door").length,
-      windows: adjacent.filter((opening) => opening.kind === "window").length,
+      doors: adjacent.filter((opening) => opening.kind === 'door').length,
+      windows: adjacent.filter((opening) => opening.kind === 'window').length,
     };
   });
   const demolished = new Set(project.demolished || []);
@@ -109,9 +92,7 @@ export function renovationScope(project, overrides = {}) {
         walls: sum.walls + 1,
         lengthM: sum.lengthM + span / 1000,
         areaM2: sum.areaM2 + (span * height) / 1e6,
-        volumeM3:
-          sum.volumeM3 +
-          (span * height * (Number(wall.thickness) || 100)) / 1e9,
+        volumeM3: sum.volumeM3 + (span * height * (Number(wall.thickness) || 100)) / 1e9,
       };
     },
     { walls: 0, lengthM: 0, areaM2: 0, volumeM3: 0 },
@@ -129,12 +110,12 @@ export function renovationScope(project, overrides = {}) {
     settings,
     rooms,
     totals: {
-      wallPaintM2: total("wallPaintM2"),
-      ceilingPaintM2: total("ceilingPaintM2"),
-      wallTileM2: total("wallTileM2"),
-      skirtingM: total("skirtingM"),
-      doors: openings.filter((opening) => opening.kind === "door").length,
-      windows: openings.filter((opening) => opening.kind === "window").length,
+      wallPaintM2: total('wallPaintM2'),
+      ceilingPaintM2: total('ceilingPaintM2'),
+      wallTileM2: total('wallTileM2'),
+      skirtingM: total('skirtingM'),
+      doors: openings.filter((opening) => opening.kind === 'door').length,
+      windows: openings.filter((opening) => opening.kind === 'window').length,
     },
     demolition: {
       walls: demolition.walls,
@@ -147,6 +128,6 @@ export function renovationScope(project, overrides = {}) {
       ...phases.totals,
     },
     assumptions:
-      "Wall areas use room perimeters and the project ceiling height, minus doors and windows on each room boundary. Wet-room walls are tiled to the tile height and kitchen counters get a backsplash; the rest is painted. With an existing condition saved, demolition is the walls removed since then and new walls are partitions, with drywall sheets of 1.2 × 2.4 m on both faces and studs at 600 mm centres. Quantities are planning estimates, not a surveyed bill of quantities.",
+      'Wall areas use room perimeters and the project ceiling height, minus doors and windows on each room boundary. Wet-room walls are tiled to the tile height and kitchen counters get a backsplash; the rest is painted. With an existing condition saved, demolition is the walls removed since then and new walls are partitions, with drywall sheets of 1.2 × 2.4 m on both faces and studs at 600 mm centres. Quantities are planning estimates, not a surveyed bill of quantities.',
   };
 }

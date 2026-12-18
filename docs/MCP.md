@@ -165,27 +165,15 @@ Edits apply to the active level unless the batch or an operation sets `levelId`.
   "requestId": "storeys-1",
   "expectedRevision": 12,
   "operations": [
-    {
-      "type": "updateLevel",
-      "id": "level-1",
-      "patch": { "name": "Ground floor" }
-    },
-    {
-      "type": "addLevel",
-      "level": { "id": "l1", "name": "First floor" },
-      "copy": "exterior"
-    },
+    { "type": "updateLevel", "id": "level-1", "patch": { "name": "Ground floor" } },
+    { "type": "addLevel", "level": { "id": "l1", "name": "First floor" }, "copy": "exterior" },
     {
       "type": "addLevel",
       "level": { "id": "l2", "name": "Attic", "slab": 300 },
       "relativeTo": "l1",
       "copy": "exterior"
     },
-    {
-      "type": "updateArchitecture",
-      "levelId": "l2",
-      "patch": { "ceilingHeight": 2400 }
-    },
+    { "type": "updateArchitecture", "levelId": "l2", "patch": { "ceilingHeight": 2400 } },
     {
       "type": "addFurniture",
       "catalogId": "floorcery:variant:00335",
@@ -218,12 +206,7 @@ Search the `stairs` section, then place a staircase at an exact position and rot
   "cx": 3200,
   "cy": 2400,
   "rot": 90,
-  "properties": {
-    "rise": 2700,
-    "width": 1000,
-    "turn": "left",
-    "handrail": "both"
-  }
+  "properties": { "rise": 2700, "width": 1000, "turn": "left", "handrail": "both" }
 }
 ```
 
@@ -326,11 +309,7 @@ Record facts honestly. Use the source that matches how the fact was learned, kee
       { "ref": "CP-SKIRT", "status": "included-elsewhere" }
     ],
     "lumpSums": [
-      {
-        "label": "Floors and skirting",
-        "amountMinor": 240000,
-        "covers": ["FL-WOOD", "CP-SKIRT"]
-      }
+      { "label": "Floors and skirting", "amountMinor": 240000, "covers": ["FL-WOOD", "CP-SKIRT"] }
     ],
     "extras": [{ "label": "Skip hire", "amountMinor": 35000 }],
     "totalMinor": 711470

@@ -1,26 +1,21 @@
-import { projectOpenings } from "../architecture/core/openings.js";
-import { projectCeilingHeight } from "../architecture/core/projectHeights.js";
-import { levelProjects } from "../architecture/core/levels.js";
-import { flooringProduct } from "../catalog/flooring.js";
-import { projectWalls } from "../editor/projectGeometry.js";
-import {
-  edgeDistance,
-  pointInPolygon,
-  projectRooms,
-  roomAt,
-} from "./geometry.js";
-import { inferRoomUse } from "./roomUse.js";
+import { projectOpenings } from '../architecture/core/openings.js';
+import { projectCeilingHeight } from '../architecture/core/projectHeights.js';
+import { levelProjects } from '../architecture/core/levels.js';
+import { flooringProduct } from '../catalog/flooring.js';
+import { projectWalls } from '../editor/projectGeometry.js';
+import { edgeDistance, pointInPolygon, projectRooms, roomAt } from './geometry.js';
+import { inferRoomUse } from './roomUse.js';
 
-const compass = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const planSides = [
-  "top",
-  "top-right",
-  "right",
-  "bottom-right",
-  "bottom",
-  "bottom-left",
-  "left",
-  "top-left",
+  'top',
+  'top-right',
+  'right',
+  'bottom-right',
+  'bottom',
+  'bottom-left',
+  'left',
+  'top-left',
 ];
 const m2 = (value) => Math.round(value / 1e4) / 100;
 const metres = (value) => Math.round(value / 10) / 100;
@@ -46,8 +41,7 @@ export function openingTouches(opening, polygon) {
   return edgeDistance([centre(opening.polygon)], polygon) <= depth / 2 + 30;
 }
 export const openingAreaBelow = (opening, limit) =>
-  opening.width *
-  Math.max(0, Math.min(opening.sill + opening.height, limit) - opening.sill);
+  opening.width * Math.max(0, Math.min(opening.sill + opening.height, limit) - opening.sill);
 
 export function bearing(vector, north = 0) {
   const degrees = (Math.atan2(vector.x, -vector.y) * 180) / Math.PI - north;
@@ -60,10 +54,7 @@ function segmentDistance(point, a, b) {
     dy = b.y - a.y,
     span = dx * dx + dy * dy;
   const t = span
-    ? Math.max(
-        0,
-        Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / span),
-      )
+    ? Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / span))
     : 0;
   return Math.hypot(point.x - a.x - t * dx, point.y - a.y - t * dy);
 }
@@ -79,15 +70,13 @@ function mergedEdges(polygon) {
       vx = second.b.x - second.a.x,
       vy = second.b.y - second.a.y;
     return (
-      Math.abs(ux * vy - uy * vx) <=
-        0.001 * Math.hypot(ux, uy) * Math.hypot(vx, vy) && ux * vx + uy * vy > 0
+      Math.abs(ux * vy - uy * vx) <= 0.001 * Math.hypot(ux, uy) * Math.hypot(vx, vy) &&
+      ux * vx + uy * vy > 0
     );
   };
   const kept = edges.filter((edge) => length(edge.a, edge.b) > 1);
   if (kept.length < 3) return kept;
-  let start = kept.findIndex(
-    (edge, index) => !straight(kept.at(index - 1), edge),
-  );
+  let start = kept.findIndex((edge, index) => !straight(kept.at(index - 1), edge));
   if (start < 0) start = 0;
   const ordered = [...kept.slice(start), ...kept.slice(0, start)],
     merged = [];
@@ -106,10 +95,7 @@ function outward(edge, polygon) {
       y: -(edge.b.x - edge.a.x) / span,
     },
     mid = { x: (edge.a.x + edge.b.x) / 2, y: (edge.a.y + edge.b.y) / 2 };
-  return pointInPolygon(
-    { x: mid.x + normal.x * 20, y: mid.y + normal.y * 20 },
-    polygon,
-  )
+  return pointInPolygon({ x: mid.x + normal.x * 20, y: mid.y + normal.y * 20 }, polygon)
     ? { x: -normal.x, y: -normal.y }
     : normal;
 }
@@ -126,11 +112,9 @@ function wallsBehind(edge, normal, walls) {
       wy = wall.end.y - wall.start.y,
       wl = Math.hypot(wx, wy);
     if (!wl || Math.abs(wx * along.y - wy * along.x) > 0.02 * wl) return false;
-    const offset = (point) =>
-      (point.x - edge.a.x) * normal.x + (point.y - edge.a.y) * normal.y;
+    const offset = (point) => (point.x - edge.a.x) * normal.x + (point.y - edge.a.y) * normal.y;
     if (Math.abs(offset(wall.start) - half) > half + 40) return false;
-    const project = (point) =>
-      (point.x - edge.a.x) * along.x + (point.y - edge.a.y) * along.y;
+    const project = (point) => (point.x - edge.a.x) * along.x + (point.y - edge.a.y) * along.y;
     const lo = Math.min(project(wall.start), project(wall.end)),
       hi = Math.max(project(wall.start), project(wall.end));
     return Math.min(hi, span) - Math.max(lo, 0) > Math.min(200, span / 2);
@@ -153,21 +137,14 @@ function neighbours(edge, normal, depth, room, rooms) {
   return [...found];
 }
 
-export function roomSides(
-  room,
-  { openings, rooms, walls, ceiling, north = 0, names = new Map() },
-) {
+export function roomSides(room, { openings, rooms, walls, ceiling, north = 0, names = new Map() }) {
   const edges = mergedEdges(room.polygon);
-  const touching = openings.filter((opening) =>
-    openingTouches(opening, room.polygon),
-  );
+  const touching = openings.filter((opening) => openingTouches(opening, room.polygon));
   const assigned = new Map(edges.map((edge) => [edge, []]));
   for (const opening of touching) {
     const at = centre(opening.polygon);
     const nearest = edges.reduce((best, edge) =>
-      segmentDistance(at, edge.a, edge.b) < segmentDistance(at, best.a, best.b)
-        ? edge
-        : best,
+      segmentDistance(at, edge.a, edge.b) < segmentDistance(at, best.a, best.b) ? edge : best,
     );
     assigned.get(nearest).push(opening);
   }
@@ -175,18 +152,12 @@ export function roomSides(
     const normal = outward(edge, room.polygon),
       span = length(edge.a, edge.b),
       backing = wallsBehind(edge, normal, walls),
-      depth = Math.max(
-        0,
-        ...backing.map((wall) => Number(wall.thickness) || 100),
-      ),
+      depth = Math.max(0, ...backing.map((wall) => Number(wall.thickness) || 100)),
       next = neighbours(edge, normal, depth, room, rooms),
       direction = bearing(normal, north),
       planDirection = bearing(normal, 0),
       list = assigned.get(edge),
-      openingArea = list.reduce(
-        (sum, opening) => sum + openingAreaBelow(opening, ceiling),
-        0,
-      ),
+      openingArea = list.reduce((sum, opening) => sum + openingAreaBelow(opening, ceiling), 0),
       gross = span * ceiling;
     return {
       ref: `${room.id}/s${index + 1}`,
@@ -196,7 +167,7 @@ export function roomSides(
       facing: compass[octant(direction)],
       bearing: Math.round(direction),
       planSide: planSides[octant(planDirection)],
-      kind: next.length ? "shared" : backing.length ? "exterior" : "open",
+      kind: next.length ? 'shared' : backing.length ? 'exterior' : 'open',
       ...(next.length ? { neighbours: next } : {}),
       wallIds: backing.map((wall) => String(wall.id)),
       openings: list.map((opening) => ({
@@ -220,10 +191,7 @@ function rectangle(sides) {
     const next = sides[(index + 1) % 4];
     const u = [side.to[0] - side.from[0], side.to[1] - side.from[1]],
       v = [next.to[0] - next.from[0], next.to[1] - next.from[1]];
-    return (
-      Math.abs(u[0] * v[0] + u[1] * v[1]) <=
-      0.01 * Math.hypot(...u) * Math.hypot(...v)
-    );
+    return Math.abs(u[0] * v[0] + u[1] * v[1]) <= 0.01 * Math.hypot(...u) * Math.hypot(...v);
   });
   return square ? [sides[0].lengthMm, sides[1].lengthMm] : null;
 }
@@ -235,12 +203,8 @@ function floorFinish(settings) {
     material: settings.mat,
     ...(product
       ? {
-          product: `${product.brand} ${product.series} ${product.decor}${product.code && product.code !== product.decor ? ` ${product.code}` : ""}`,
-          plankMm: [
-            product.plank.length,
-            product.plank.width,
-            product.plank.thickness,
-          ],
+          product: `${product.brand} ${product.series} ${product.decor}${product.code && product.code !== product.decor ? ` ${product.code}` : ''}`,
+          plankMm: [product.plank.length, product.plank.width, product.plank.thickness],
         }
       : {}),
     ...(settings.layout ? { layout: settings.layout } : {}),
@@ -280,7 +244,7 @@ function floorFacts(floor, { north, roomId }) {
         perimeter = sides.reduce((sum, side) => sum + side.lengthMm, 0),
         all = sides.flatMap((side) => side.openings),
         doorWidth = all
-          .filter((opening) => opening.kind === "door")
+          .filter((opening) => opening.kind === 'door')
           .reduce((sum, opening) => sum + opening.widthMm, 0),
         size = rectangle(sides);
       const sum = (key) => sides.reduce((total, side) => total + side[key], 0);
@@ -294,11 +258,11 @@ function floorFacts(floor, { north, roomId }) {
         ceilingMm: ceiling,
         ...(size ? { sizeMm: size } : {}),
         floor: floorFinish(room.settings),
-        windows: all.filter((opening) => opening.kind === "window").length,
-        doors: all.filter((opening) => opening.kind === "door").length,
-        wallGrossM2: m2(sum("grossMm2")),
-        openingsM2: m2(sum("openingsMm2")),
-        wallNetM2: m2(sum("netMm2")),
+        windows: all.filter((opening) => opening.kind === 'window').length,
+        doors: all.filter((opening) => opening.kind === 'door').length,
+        wallGrossM2: m2(sum('grossMm2')),
+        openingsM2: m2(sum('openingsMm2')),
+        wallNetM2: m2(sum('netMm2')),
         ceilingM2: m2(floorArea),
         skirtingM: metres(Math.max(0, perimeter - doorWidth)),
         sides: sides.map(({ grossMm2, openingsMm2, netMm2, ...side }) => ({
@@ -310,18 +274,14 @@ function floorFacts(floor, { north, roomId }) {
         objects: placed
           .filter(
             (item) =>
-              !/^(door|window)/.test(item.type || "") &&
+              !/^(door|window)/.test(item.type || '') &&
               pointInPolygon({ x: item.cx, y: item.cy }, room.polygon),
           )
           .map((item) => ({
             id: String(item.id),
             type: item.type,
             ...(item.name ? { name: item.name } : {}),
-            sizeMm: [
-              item.w,
-              item.d,
-              ...(Number.isFinite(item.h) ? [item.h] : []),
-            ].map(Math.round),
+            sizeMm: [item.w, item.d, ...(Number.isFinite(item.h) ? [item.h] : [])].map(Math.round),
           })),
       };
     });
@@ -350,11 +310,11 @@ export function planFacts(project, { levelId, roomId } = {}) {
           elevationMm: floor.elevation,
           ceilingMm: floor.height,
           rooms: list.length,
-          floorM2: total(list, "floorM2"),
-          wallNetM2: total(list, "wallNetM2"),
+          floorM2: total(list, 'floorM2'),
+          wallNetM2: total(list, 'wallNetM2'),
         };
       }),
     rooms,
-    note: "Lengths are interior wall faces in mm; areas in m². Wall areas use the level ceiling height; openings are deducted up to that height. facing is the compass direction the face looks out to, from the plan north; planSide is the same direction on the drawing.",
+    note: 'Lengths are interior wall faces in mm; areas in m². Wall areas use the level ceiling height; openings are deducted up to that height. facing is the compass direction the face looks out to, from the plan north; planSide is the same direction on the drawing.',
   };
 }
