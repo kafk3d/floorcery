@@ -1,6 +1,6 @@
 # Floorcery
 
-> Floorcery is an open-source 2D and 3D floor planner for design, renovation and home maintenance. Compare appliance installation dimensions, document service connections, and keep notes and files with the plan. Connect an AI assistant through MCP to read the plan, run checks, or propose edits.
+> Floorcery is an open-source 2D and 3D floor planner for design, renovation and home maintenance. Compare appliance installation dimensions, document service connections, and keep notes and files with the plan. Plan several storeys linked by staircases, lay real flooring products with pack counts, and see the plan and 3D side by side. Connect an AI assistant through MCP to read the plan, run checks, or propose edits.
 
 ## Guides
 

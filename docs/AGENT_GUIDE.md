@@ -132,7 +132,7 @@ Sockets, switches, data outlets, wall lights, water points and wall wastes can b
 
 ## Staircases
 
-Use `search_catalog` with `section: "stairs"` for `stair-straight`, `stair-l` and `stair-u`. Place them with `addFurniture` and `properties` such as `{ "rise": 2700, "width": 1000, "turn": "right" }`; the footprint follows the parameters and the stair rises towards the top of the object at rotation 0. Keep 2R + G (two risers plus the going) near 600 to 640 mm and the riser at or below 200 mm; this is planning guidance, not a building-code check. Leave steps unset so they follow the rise. Set `openingAbove: true` to draw the floor opening on the plan.
+Use `search_catalog` with `section: "stairs"` for `stair-straight`, `stair-l`, `stair-u` and `stair-spiral`. Place them with `addFurniture` and `properties` such as `{ "width": 1000, "turn": "right" }`; the footprint follows the parameters and the stair rises towards the top of the object at rotation 0. L and U stairs take `landingType: "winders"` for tapered corner treads, and spiral stairs a `diameter`. Keep 2R + G (two risers plus the going) near 600 to 640 mm and the riser at or below 200 mm; this is planning guidance, not a building-code check. Leave steps unset so they follow the rise. In a plan with levels, a staircase links to the level above, takes its rise from the level heights and opens that floor; in a single-level plan, set `rise` and `openingAbove: true` to draw the opening.
 
 ## Levels
 
