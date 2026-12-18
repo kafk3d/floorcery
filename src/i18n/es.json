@@ -1943,7 +1943,7 @@
   "ui.id.copied": "@{id} copiado",
   "ui.id.copy.failed": "No se pudo copiar. El ID es @{id}",
   "ui.room.walls": "Paredes",
-  "ui.room.walls.exterior": "exterior",
+  "ui.room.walls.exterior": "da al exterior",
   "ui.room.walls.shared": "junto a {rooms}",
   "ui.room.walls.open": "lado abierto",
   "ui.room.walls.windows": "Ventanas: {count}",
