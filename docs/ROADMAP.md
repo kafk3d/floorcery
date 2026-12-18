@@ -74,7 +74,7 @@ Still open: reading quotes from PDFs or photos, tracking a chosen contractor thr
 
 ## 11. Staircases (shipped)
 
-Straight, L-shaped and U-shaped parametric staircases with a plan symbol, 3D model, comfort guidance, estimate lines, a stairs work package, contractor bill references, new-work printing and a steep-stairs suggestion. Levels link them: a staircase on one level leads to the level above, takes its rise from the level heights and opens the floor above it with railings. Still open: spiral stairs, winders, balustrade styles, headroom checks and walking up stairs in 3D.
+Straight, L-shaped and U-shaped parametric staircases with a plan symbol, 3D model, comfort guidance, estimate lines, a stairs work package, contractor bill references, new-work printing and a steep-stairs suggestion. Levels link them: a staircase on one level leads to the level above, takes its rise from the level heights and opens the floor above it with railings. Spiral staircases, winders on L and U stairs, glass railings around openings, a warning for furniture over an opening and walking up and down stairs between levels in 3D. Still open: balustrade styles, custom opening shapes and headroom checks for partial openings.
 
 ## 13. Split view (shipped)
 

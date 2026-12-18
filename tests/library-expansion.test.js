@@ -27,9 +27,9 @@ import { defaultFinishes } from '../src/materials/projectFinishes.js';
 const added = catalog.filter((item) => item.identity === 'generic' && item.defaults.h);
 const near = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
-test('expanded catalog has 126 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
-  assert.equal(added.length, 126);
-  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 192);
+test('expanded catalog has 127 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
+  assert.equal(added.length, 127);
+  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 193);
   assert.equal(Object.keys(MATS).length, 36);
   assert.equal(searchCatalog(catalog, { representation: 'mesh', limit: 100 }).length, 22);
   const fits = searchCatalog(catalog, {
@@ -56,7 +56,7 @@ test('expanded catalog has 126 dimensioned expansion variants, distinct renderer
   }
 });
 test('all expanded procedural types render nonempty geometry and plan symbols at their declared dimensions', () => {
-  assert.equal(expandedTypes.length, 70);
+  assert.equal(expandedTypes.length, 71);
   for (const type of expandedTypes) {
     const item = added.find((item) => item.type === type),
       f = { ...item, ...placementProperties(item) };
@@ -84,7 +84,7 @@ test('all expanded procedural types render nonempty geometry and plan symbols at
       near(bounds.min.y, (f.elev || 0) / 1000);
     }
     const symbol = expandedPlanSymbol(type, f.w, f.d, f.color);
-    assert.match(symbol, /<(rect|path|ellipse)/);
+    assert.match(symbol, /<(rect|path|ellipse|polygon)/);
     assert.doesNotMatch(symbol, /NaN|undefined/);
     model.traverse((node) => {
       node.geometry?.dispose();
@@ -224,7 +224,7 @@ test('textured assets use furniture-only plan footprints without decorative grou
     const symbol = texturedPlanSymbol(item.type, item.w, item.d, item.color, {
       catalogItemId: item.id,
     });
-    assert.match(symbol, /<(rect|path|ellipse)/);
+    assert.match(symbol, /<(rect|path|ellipse|polygon)/);
     assert.doesNotMatch(symbol, /<g[ >]|NaN|undefined/);
   }
   assert.equal(

@@ -202,7 +202,7 @@ Search the `stairs` section, then place a staircase at an exact position and rot
 
 Limits: `rise` 1200 to 5000, `steps` 8 to 30 (computed from the rise until set; `stepsAuto: true` restores it), `going` 200 to 350, `width` 600 to 1500, `landing` 600 to 1500 (L and U only). `matchCeiling: true` sets the rise to the ceiling height plus 250 mm. Updating parameters keeps the bottom of the first flight in place unless `cx` and `cy` are given. `get_insights` reports `stairs.steep` with a ready `updateFurniture` fix, and `get_estimate` returns one `Stairs` row per staircase.
 
-With levels, a new staircase links to the level above (`toLevel`); pass `properties.toLevel` to choose another level above, or `null` to unlink it. A linked rise follows the level elevations and cannot be set directly, and the level above gets a floor opening around the staircase with railings on every edge except the exit. Flooring quantities on that level leave the opening out.
+`stair-spiral` (`floorcery:variant:00338`) takes `diameter` (1200 to 2600) and `turn`; L and U staircases take `landingType: "winders"` for tapered corner treads instead of a flat landing. With levels, a new staircase links to the level above (`toLevel`); pass `properties.toLevel` to choose another level above, or `null` to unlink it. A linked rise follows the level elevations and cannot be set directly, and the level above gets a floor opening around the staircase with railings on every edge except the exit. Flooring quantities on that level leave the opening out.
 
 ## Service connections
 

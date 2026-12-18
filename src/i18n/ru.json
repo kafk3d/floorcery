@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "Двухэтажный таунхаус",
   "ui.template.two.storey.townhouse.description": "Таунхаус 116 м² на двух этажах: первый этаж с гостиной, кухней и санузлом, второй этаж с двумя спальнями, ванной и холлом, соединённые прямой лестницей.",
   "ui.split.view": "Разделённый вид",
-  "ui.split.resize": "Изменить разделение вида"
+  "ui.split.resize": "Изменить разделение вида",
+  "ui.catalog.stairs.spiral": "Винтовая лестница",
+  "ui.property.stairs.diameter": "Диаметр",
+  "ui.property.stairs.landing.type": "Поворот",
+  "ui.stairs.landing.type.landing": "Площадка",
+  "ui.stairs.landing.type.winders": "Забежные ступени",
+  "ui.insights.stairs.void.title": "{name} стоит над лестничным проёмом",
+  "ui.insights.stairs.void.detail": "Предмет стоит там, где в перекрытии проём для лестницы снизу. Переставьте его на пол."
 }

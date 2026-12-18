@@ -173,6 +173,85 @@ function buildLanding(landing, spec, riser, materials) {
   return group;
 }
 
+function wedgeShape(poly) {
+  const shape = new THREE.Shape();
+  poly.forEach(([x, y], i) => shape[i ? 'lineTo' : 'moveTo'](mm(x), -mm(y)));
+  shape.closePath();
+  return shape;
+}
+function slab(poly, bottom, top, material, part) {
+  const geometry = new THREE.ExtrudeGeometry(wedgeShape(poly), {
+    depth: Math.max(0.001, top - bottom),
+    bevelEnabled: false,
+  });
+  geometry.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.y = bottom;
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.userData.part = part;
+  return mesh;
+}
+function buildWinders(geometry, spec, riser, materials) {
+  const group = new THREE.Group();
+  for (const wedge of geometry.wedges) {
+    const top = wedge.level * riser;
+    group.add(slab(wedge.poly, top - treadThickness, top, materials.tread, 'winder'));
+    if (!spec.openRisers)
+      group.add(slab(wedge.poly, 0, top - treadThickness, materials.riser, 'support'));
+  }
+  return group;
+}
+function buildSpiral(geometry, spec, riser, materials) {
+  const group = new THREE.Group(),
+    radius = mm(geometry.w / 2),
+    side = spec.turn === 'left' ? -1 : 1,
+    total = mm(spec.rise);
+  for (const wedge of geometry.wedges) {
+    const top = wedge.level * riser;
+    group.add(slab(wedge.poly, top - treadThickness, top, materials.tread, 'tread'));
+  }
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.06, 0.06, total + railHeight, 20),
+    materials.rail,
+  );
+  pole.position.y = (total + railHeight) / 2;
+  pole.castShadow = true;
+  pole.userData.part = 'pole';
+  group.add(pole);
+  if (spec.handrail === 'none') return group;
+  const angle = geometry.sweep / Math.max(1, geometry.wedges.length),
+    start = Math.PI / 2,
+    rail = radius - 0.04,
+    points = [];
+  for (let i = 0; i <= geometry.wedges.length; i++) {
+    const a = start + i * angle;
+    points.push(
+      new THREE.Vector3(
+        side * rail * Math.cos(a),
+        Math.max(1, i) * riser + railHeight,
+        rail * Math.sin(a),
+      ),
+    );
+  }
+  const handrail = new THREE.Mesh(
+    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), points.length * 6, 0.02, 8),
+    materials.rail,
+  );
+  handrail.userData.part = 'rail';
+  group.add(handrail);
+  geometry.wedges.forEach((wedge, i) => {
+    const a = start + (i + 0.5) * angle,
+      low = wedge.level * riser,
+      post = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.012, 0.012, railHeight, 6),
+        materials.rail,
+      );
+    post.position.set(side * rail * Math.cos(a), low + railHeight / 2, rail * Math.sin(a));
+    post.userData.part = 'rail';
+    group.add(post);
+  });
+  return group;
+}
 export function buildStairFurniture(f, context = {}) {
   if (!isStair(f)) return null;
   const geometry = stairGeometry(f, context),
@@ -180,8 +259,11 @@ export function buildStairFurniture(f, context = {}) {
     riser = mm(spec.rise) / spec.steps,
     materials = materialsFor(f),
     group = new THREE.Group();
+  if (f.type === 'stair-spiral') group.add(buildSpiral(geometry, spec, riser, materials));
   for (const flight of geometry.flights) group.add(buildFlight(flight, spec, riser, materials));
   if (geometry.landing) group.add(buildLanding(geometry.landing, spec, riser, materials));
+  if (f.type !== 'stair-spiral' && geometry.wedges?.length)
+    group.add(buildWinders(geometry, spec, riser, materials));
   group.userData.expandedType = f.type;
   group.userData.stair = { steps: spec.steps, rise: spec.rise, riser: spec.riser };
   return group;

@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "Villetta a schiera su due piani",
   "ui.template.two.storey.townhouse.description": "Una villetta a schiera di 112 m² su due piani: piano terra con soggiorno, cucina e WC, primo piano con due camere, bagno e disimpegno, collegati da una scala dritta.",
   "ui.split.view": "Vista divisa",
-  "ui.split.resize": "Ridimensiona la vista divisa"
+  "ui.split.resize": "Ridimensiona la vista divisa",
+  "ui.catalog.stairs.spiral": "Scala a chiocciola",
+  "ui.property.stairs.diameter": "Diametro",
+  "ui.property.stairs.landing.type": "Svolta",
+  "ui.stairs.landing.type.landing": "Pianerottolo",
+  "ui.stairs.landing.type.winders": "Gradini a ventaglio",
+  "ui.insights.stairs.void.title": "{name} si trova sopra il foro scala",
+  "ui.insights.stairs.void.detail": "È dove il solaio è aperto per la scala sottostante. Spostalo sul pavimento."
 }

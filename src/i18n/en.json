@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "Two-storey townhouse",
   "ui.template.two.storey.townhouse.description": "A 112 m² townhouse on two levels: the ground floor with living room, kitchen and WC, and a first floor with two bedrooms, a bathroom and a landing, joined by a straight staircase.",
   "ui.split.view": "Split view",
-  "ui.split.resize": "Resize split view"
+  "ui.split.resize": "Resize split view",
+  "ui.catalog.stairs.spiral": "Spiral staircase",
+  "ui.property.stairs.diameter": "Diameter",
+  "ui.property.stairs.landing.type": "Turn",
+  "ui.stairs.landing.type.landing": "Flat landing",
+  "ui.stairs.landing.type.winders": "Winders",
+  "ui.insights.stairs.void.title": "{name} stands over the stair opening",
+  "ui.insights.stairs.void.detail": "It sits where the floor is open for the staircase below. Move it onto the floor."
 }

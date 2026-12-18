@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "Двоповерховий таунхаус",
   "ui.template.two.storey.townhouse.description": "Таунхаус 116 м² на двох поверхах: перший поверх із вітальнею, кухнею та вбиральнею, другий поверх із двома спальнями, ванною та холом, з’єднані прямими сходами.",
   "ui.split.view": "Розділений вигляд",
-  "ui.split.resize": "Змінити поділ вигляду"
+  "ui.split.resize": "Змінити поділ вигляду",
+  "ui.catalog.stairs.spiral": "Гвинтові сходи",
+  "ui.property.stairs.diameter": "Діаметр",
+  "ui.property.stairs.landing.type": "Поворот",
+  "ui.stairs.landing.type.landing": "Майданчик",
+  "ui.stairs.landing.type.winders": "Забіжні сходинки",
+  "ui.insights.stairs.void.title": "{name} стоїть над сходовим отвором",
+  "ui.insights.stairs.void.detail": "Предмет стоїть там, де в перекритті отвір для сходів знизу. Пересуньте його на підлогу."
 }

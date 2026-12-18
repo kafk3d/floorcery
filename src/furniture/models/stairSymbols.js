@@ -93,6 +93,16 @@ export function stairPlanSymbol(type, w, d, color, handDrawn = false, f = null, 
       markup += rect(tread, geometry.heightOf(tread.level) > cutHeight);
   if (geometry.landing)
     markup += rect(geometry.landing, geometry.heightOf(geometry.landing.level) > cutHeight);
+  for (const wedge of geometry.wedges || []) {
+    const upper = geometry.heightOf(wedge.level) > cutHeight;
+    markup += `<polygon class="stair-line stair-wedge${upper ? ' stair-upper' : ''}" points="${points(wedge.poly)}" fill="none" ${line} ${upper ? dash : ''}/>`;
+  }
+  if (type === 'stair-spiral') {
+    const radius = geometry.w / 2;
+    markup += `<circle class="stair-pole" cx="0" cy="0" r="60" fill="#fff" ${line}/>`;
+    if (spec.handrail !== 'none')
+      markup += `<circle class="stair-rail" cx="0" cy="0" r="${n(radius - 40)}" fill="none" stroke="${ink}" stroke-width="0.7" vector-effect="non-scaling-stroke" opacity=".85"/>`;
+  }
   const cut = cutEdge(geometry);
   if (cut)
     markup += `<polyline class="stair-cut" points="${points(breakLine(cut.from, cut.to, cut.forward, Math.min(80, spec.going * 0.4)))}" fill="none" stroke="${ink}" stroke-width="1.4" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
@@ -130,8 +140,13 @@ export function stairPlanSymbol(type, w, d, color, handDrawn = false, f = null, 
     markup += `<circle class="stair-walk-start" cx="${n(start[0])}" cy="${n(start[1])}" r="34" fill="${ink}" stroke="none"/>`;
     const first = geometry.flights[0],
       size = Math.min(110, spec.width * 0.2, spec.going * 0.62),
-      tx = first.origin.x + first.dir.x * Math.min(first.length * 0.5, spec.going * 1.7),
-      ty = first.origin.y + first.dir.y * Math.min(first.length * 0.5, spec.going * 1.7);
+      label = first
+        ? [
+            first.origin.x + first.dir.x * Math.min(first.length * 0.5, spec.going * 1.7),
+            first.origin.y + first.dir.y * Math.min(first.length * 0.5, spec.going * 1.7),
+          ]
+        : [walk[0][0] * 0.55, walk[0][1] * 0.55],
+      [tx, ty] = label;
     markup += `<text class="stair-text" x="${n(tx)}" y="${n(ty)}" transform="rotate(${upright} ${n(tx)} ${n(ty)})" font-size="${n(size)}" font-family="Helvetica, Arial, sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${ink}" stroke="#fbf9f4" stroke-width="${n(size * 0.26)}" stroke-linejoin="round" paint-order="stroke" pointer-events="none">${escape(stairLabels.up)} · ${spec.steps}</text>`;
   }
   const box = [

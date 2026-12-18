@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "Maison de ville à étage",
   "ui.template.two.storey.townhouse.description": "Une maison de ville de 112 m² sur deux niveaux : rez-de-chaussée avec séjour, cuisine et WC, et étage avec deux chambres, une salle de bains et un palier, reliés par un escalier droit.",
   "ui.split.view": "Vue partagée",
-  "ui.split.resize": "Redimensionner la vue partagée"
+  "ui.split.resize": "Redimensionner la vue partagée",
+  "ui.catalog.stairs.spiral": "Escalier hélicoïdal",
+  "ui.property.stairs.diameter": "Diamètre",
+  "ui.property.stairs.landing.type": "Virage",
+  "ui.stairs.landing.type.landing": "Palier",
+  "ui.stairs.landing.type.winders": "Marches balancées",
+  "ui.insights.stairs.void.title": "{name} se trouve au-dessus de la trémie",
+  "ui.insights.stairs.void.detail": "Il est placé là où le plancher est ouvert pour l’escalier du dessous. Déplacez-le sur le sol."
 }

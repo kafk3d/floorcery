@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "İki katlı sıra ev",
   "ui.template.two.storey.townhouse.description": "İki katlı 112 m² sıra ev: oturma odası, mutfak ve WC bulunan zemin kat ile iki yatak odası, banyo ve sahanlık bulunan birinci kat, düz bir merdivenle bağlanır.",
   "ui.split.view": "Bölünmüş görünüm",
-  "ui.split.resize": "Bölünmüş görünümü ayarla"
+  "ui.split.resize": "Bölünmüş görünümü ayarla",
+  "ui.catalog.stairs.spiral": "Döner merdiven",
+  "ui.property.stairs.diameter": "Çap",
+  "ui.property.stairs.landing.type": "Dönüş",
+  "ui.stairs.landing.type.landing": "Sahanlık",
+  "ui.stairs.landing.type.winders": "Balansmanlı basamaklar",
+  "ui.insights.stairs.void.title": "{name} merdiven boşluğunun üzerinde",
+  "ui.insights.stairs.void.detail": "Alttaki merdiven için döşemenin açık olduğu yerde duruyor. Zemine taşıyın."
 }

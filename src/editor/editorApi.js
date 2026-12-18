@@ -162,7 +162,15 @@ const furniturePatch = z
     drainKind: z.enum(serviceOptions.drainKind).optional(),
     water: z.enum(serviceOptions.water).optional(),
     mount: z.enum(serviceOptions.mount).optional(),
-    diameter: z.number().int().min(20).max(200).optional(),
+    diameter: z
+      .number()
+      .int()
+      .min(20)
+      .max(stairLimits.diameter.max)
+      .optional()
+      .describe(
+        'Drains: pipe diameter in mm, 20 to 200. Spiral staircases: overall diameter in mm, 1200 to 2600.',
+      ),
     rise: z
       .number()
       .int()
@@ -215,6 +223,13 @@ const furniturePatch = z
       .optional()
       .describe('L and U staircases: whether the stair turns left or right walking up.'),
     handrail: z.enum(stairOptions.handrail).optional().describe('Staircases: handrail side.'),
+    landingType: z
+      .enum(stairOptions.landingType)
+      .optional()
+      .describe(
+        'L and U staircases: landing for a flat landing, or winders for tapered treads that turn the corner (3 on an L, 6 on a U) and shorten the stair.',
+      ),
+
     openRisers: z.boolean().optional().describe('Staircases: open instead of closed risers.'),
     walkLine: z.boolean().optional().describe('Staircases: draw the walk line arrow on the plan.'),
     openingAbove: z

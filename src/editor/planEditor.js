@@ -6525,6 +6525,7 @@ function wallHeightOf(w) {
   return wallSegmentOf(w)?.height;
 }
 export {
+  setActiveLevel,
   printSource,
   nm as roomLabel,
   wallHeightOf,

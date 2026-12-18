@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "Διώροφη κατοικία",
   "ui.template.two.storey.townhouse.description": "Κατοικία 112 m² σε δύο ορόφους: ισόγειο με σαλόνι, κουζίνα και WC, και πρώτος όροφος με δύο υπνοδωμάτια, μπάνιο και πλατύσκαλο, που ενώνονται με ευθεία σκάλα.",
   "ui.split.view": "Διαιρεμένη προβολή",
-  "ui.split.resize": "Αλλαγή μεγέθους διαιρεμένης προβολής"
+  "ui.split.resize": "Αλλαγή μεγέθους διαιρεμένης προβολής",
+  "ui.catalog.stairs.spiral": "Ελικοειδής σκάλα",
+  "ui.property.stairs.diameter": "Διάμετρος",
+  "ui.property.stairs.landing.type": "Στροφή",
+  "ui.stairs.landing.type.landing": "Πλατύσκαλο",
+  "ui.stairs.landing.type.winders": "Σκαλοπάτια στροφής",
+  "ui.insights.stairs.void.title": "Το {name} βρίσκεται πάνω από το άνοιγμα της σκάλας",
+  "ui.insights.stairs.void.detail": "Βρίσκεται εκεί όπου το δάπεδο είναι ανοιχτό για τη σκάλα από κάτω. Μετακινήστε το στο δάπεδο."
 }

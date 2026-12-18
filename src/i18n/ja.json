@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "2階建てタウンハウス",
   "ui.template.two.storey.townhouse.description": "112 m² の2階建てタウンハウス。1階はリビング・キッチン・トイレ、2階は寝室2室・浴室・ホールで、直階段でつながります。",
   "ui.split.view": "分割表示",
-  "ui.split.resize": "分割表示のサイズ変更"
+  "ui.split.resize": "分割表示のサイズ変更",
+  "ui.catalog.stairs.spiral": "らせん階段",
+  "ui.property.stairs.diameter": "直径",
+  "ui.property.stairs.landing.type": "回り方向",
+  "ui.stairs.landing.type.landing": "踊り場",
+  "ui.stairs.landing.type.winders": "回り段",
+  "ui.insights.stairs.void.title": "{name}が階段の吹き抜けの上にあります",
+  "ui.insights.stairs.void.detail": "下の階段のために床が開いている場所にあります。床の上に移動してください。"
 }

@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "خانه ردیفی دوطبقه",
   "ui.template.two.storey.townhouse.description": "خانه ردیفی ۱۱۲ متری در دو طبقه: همکف با نشیمن، آشپزخانه و سرویس بهداشتی، و طبقه اول با دو اتاق خواب، حمام و پاگرد که با یک پله مستقیم به هم وصل می‌شوند.",
   "ui.split.view": "نمای دوتایی",
-  "ui.split.resize": "تغییر اندازه نمای دوتایی"
+  "ui.split.resize": "تغییر اندازه نمای دوتایی",
+  "ui.catalog.stairs.spiral": "پله گرد",
+  "ui.property.stairs.diameter": "قطر",
+  "ui.property.stairs.landing.type": "چرخش",
+  "ui.stairs.landing.type.landing": "پاگرد",
+  "ui.stairs.landing.type.winders": "پله‌های بادبزنی",
+  "ui.insights.stairs.void.title": "{name} روی بازشوی پله است",
+  "ui.insights.stairs.void.detail": "جایی قرار دارد که کف برای پله طبقه پایین باز است. آن را روی کف ببرید."
 }

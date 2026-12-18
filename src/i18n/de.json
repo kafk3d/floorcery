@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "Zweigeschossiges Reihenhaus",
   "ui.template.two.storey.townhouse.description": "Ein 112 m² großes Reihenhaus auf zwei Geschossen: Erdgeschoss mit Wohnzimmer, Küche und WC, Obergeschoss mit zwei Schlafzimmern, Bad und Flur, verbunden durch eine gerade Treppe.",
   "ui.split.view": "Geteilte Ansicht",
-  "ui.split.resize": "Geteilte Ansicht anpassen"
+  "ui.split.resize": "Geteilte Ansicht anpassen",
+  "ui.catalog.stairs.spiral": "Wendeltreppe",
+  "ui.property.stairs.diameter": "Durchmesser",
+  "ui.property.stairs.landing.type": "Wendung",
+  "ui.stairs.landing.type.landing": "Podest",
+  "ui.stairs.landing.type.winders": "Gewendelte Stufen",
+  "ui.insights.stairs.void.title": "{name} steht über dem Treppenloch",
+  "ui.insights.stairs.void.detail": "Es steht dort, wo die Decke für die Treppe darunter offen ist. Verschieben Sie es auf den Boden."
 }

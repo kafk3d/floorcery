@@ -443,3 +443,23 @@ test('whole-house readers add up every level of the two-storey template', async 
   assert.ok(describeSystems(project));
   if (projectArea) assert.ok(projectArea(project) > 100);
 });
+
+test('furniture standing over a stair opening is flagged on its level', async () => {
+  const { collectInsights } = await import('../src/insights/insightEngine.js');
+  const project = house();
+  addLevel(project, { level: { id: 'up' } });
+  const stair = project.furniture[0];
+  levelContent(project, 'up').furniture.push({
+    id: 'up-chair',
+    type: 'chair',
+    name: 'Chair',
+    cx: stair.cx,
+    cy: stair.cy,
+    w: 450,
+    d: 450,
+  });
+  const found = collectInsights(project).insights.filter((value) => value.rule === 'stairs.void');
+  assert.equal(found.length, 1);
+  assert.equal(found[0].levelId, 'up');
+  assert.deepEqual(found[0].furnitureIds, ['up-chair']);
+});

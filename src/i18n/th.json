@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "ทาวน์เฮาส์สองชั้น",
   "ui.template.two.storey.townhouse.description": "ทาวน์เฮาส์ 112 m² สองชั้น: ชั้นล่างมีห้องนั่งเล่น ครัว และห้องน้ำ ชั้นบนมีห้องนอนสองห้อง ห้องน้ำ และโถงบันได เชื่อมด้วยบันไดตรง",
   "ui.split.view": "มุมมองแบบแยก",
-  "ui.split.resize": "ปรับขนาดมุมมองแบบแยก"
+  "ui.split.resize": "ปรับขนาดมุมมองแบบแยก",
+  "ui.catalog.stairs.spiral": "บันไดวน",
+  "ui.property.stairs.diameter": "เส้นผ่านศูนย์กลาง",
+  "ui.property.stairs.landing.type": "ทิศทางเลี้ยว",
+  "ui.stairs.landing.type.landing": "ชานพัก",
+  "ui.stairs.landing.type.winders": "ขั้นบันไดเลี้ยว",
+  "ui.insights.stairs.void.title": "{name} อยู่เหนือช่องเปิดบันได",
+  "ui.insights.stairs.void.detail": "วางอยู่ตรงที่พื้นเปิดไว้สำหรับบันไดชั้นล่าง ย้ายไปวางบนพื้น"
 }

@@ -107,9 +107,9 @@ test('the plan symbol draws treads, a cut line, a walk line with the riser count
     assert.match(svg, /class="stair-body"/);
     assert.match(svg, /class="stair-walk"/);
     assert.match(svg, /UP · 15/);
-    assert.match(svg, /class="stair-cut"/);
+    if (type !== 'stair-spiral') assert.match(svg, /class="stair-cut"/);
     assert.match(svg, /stair-opening/);
-    assert.match(svg, /stair-line stair-upper/);
+    assert.match(svg, /stair-upper/);
     assert.doesNotMatch(svg, /NaN|undefined/);
     assert.doesNotMatch(
       stairPlanSymbol(type, f.w, f.d, '#fff', false, { ...f, walkLine: false }),
@@ -122,11 +122,11 @@ test('the catalog lists stairs in their own section and search finds them', () =
   const stairs = searchCatalog(catalog, { section: 'stairs' });
   assert.deepEqual(
     stairs.map((entry) => entry.type),
-    ['stair-straight', 'stair-l', 'stair-u'],
+    ['stair-straight', 'stair-l', 'stair-u', 'stair-spiral'],
   );
   for (const word of ['stairs', 'staircase', 'stairwell', 'steps'])
-    assert.equal(searchCatalog(catalog, { query: word, section: 'stairs' }).length, 3, word);
-  assert.ok(searchCatalog(catalog, { section: 'stairs', room: 'entry' }).length === 3);
+    assert.equal(searchCatalog(catalog, { query: word, section: 'stairs' }).length, 4, word);
+  assert.ok(searchCatalog(catalog, { section: 'stairs', room: 'entry' }).length === 4);
   assert.ok(item('stair-l').defaults.landing >= item('stair-l').defaults.width);
 });
 
@@ -273,4 +273,72 @@ test('the townhouse template has a real staircase and no balustrade wall', () =>
   assert.ok(!project.architecture.wallSegments.some((wall) => wall.id === 'stair-balustrade'));
   assert.equal(stairSpec(stair).comfort, 'low');
   assert.equal(mountStair({ ...stair }, 2600).rise, 2850);
+});
+
+test('spiral stairs fit a circle with wedge treads around a centre pole', async () => {
+  const { buildStairFurniture } = await import('../src/furniture/models/stairFurniture.js');
+  const f = make('stair-spiral', { diameter: 1800, turn: 'left' });
+  assert.deepEqual([f.w, f.d, f.diameter], [1800, 1800, 1800]);
+  const geometry = stairGeometry(f);
+  assert.equal(geometry.wedges.length, geometry.spec.steps - 1);
+  assert.equal(geometry.flights.length, 0);
+  for (const wedge of geometry.wedges)
+    for (const [x, y] of wedge.poly) assert.ok(Math.hypot(x, y) <= 900.5);
+  const right = stairGeometry({ ...f, turn: 'right' });
+  assert.equal(right.wedges[1].poly[0][0], -geometry.wedges[1].poly[0][0]);
+  const model = buildStairFurniture(f);
+  const parts = {};
+  model.traverse(
+    (node) =>
+      node.userData.part && (parts[node.userData.part] = (parts[node.userData.part] || 0) + 1),
+  );
+  assert.equal(parts.tread, geometry.wedges.length);
+  assert.equal(parts.pole, 1);
+  assert.ok(parts.rail > geometry.wedges.length);
+  assert.equal(resizeStair(f, 2000, 1500).patch.diameter, 2000);
+});
+
+test('winders replace the landing with tapered treads and shorten the stair', () => {
+  const landing = make('stair-l', { steps: 16 });
+  const winders = make('stair-l', { steps: 16, landingType: 'winders' });
+  const geometry = stairGeometry(winders);
+  assert.equal(geometry.landing, null);
+  assert.equal(geometry.wedges.length, 3);
+  assert.equal(winders.landing, winders.width);
+  assert.ok(winders.w + winders.d < landing.w + landing.d);
+  const levels = [
+    ...geometry.flights.flatMap((flight) => flight.treads.map((tread) => tread.level)),
+    ...geometry.wedges.map((wedge) => wedge.level),
+  ].sort((a, b) => a - b);
+  assert.deepEqual(
+    levels,
+    Array.from({ length: 15 }, (_, i) => i + 1),
+  );
+  const u = stairGeometry(make('stair-u', { steps: 18, landingType: 'winders' }));
+  assert.equal(u.wedges.length, 6);
+  const area = (poly) =>
+    Math.abs(
+      poly.reduce((sum, [x, y], i) => {
+        const [nx, ny] = poly[(i + 1) % poly.length];
+        return sum + x * ny - nx * y;
+      }, 0),
+    ) / 2;
+  const fan = u.wedges.reduce((sum, wedge) => sum + area(wedge.poly), 0);
+  assert.ok(Math.abs(fan - u.w * u.spec.landing) < 1);
+});
+
+test('the walking height rises along the stair and is empty off it', async () => {
+  const { stairHeightAt } = await import('../src/furniture/models/stairSpec.js');
+  const f = make('stair-straight', { cx: 1000, cy: 2000 });
+  const bottom = stairHeightAt(f, { x: 1000, y: 2000 + f.d / 2 - 10 }),
+    middle = stairHeightAt(f, { x: 1000, y: 2000 }),
+    top = stairHeightAt(f, { x: 1000, y: 2000 - f.d / 2 + 5 });
+  assert.ok(bottom < 150);
+  assert.ok(Math.abs(middle - f.rise / 2) < f.rise * 0.1);
+  assert.ok(top > f.rise * 0.95);
+  assert.equal(stairHeightAt(f, { x: 3000, y: 2000 }), null);
+  const turned = make('stair-straight', { cx: 0, cy: 0, rot: 90 });
+  assert.ok(stairHeightAt(turned, { x: turned.d / 2 - 5, y: 0 }) > turned.rise * 0.95);
+  const spiral = make('stair-spiral', { cx: 0, cy: 0 });
+  assert.notEqual(stairHeightAt(spiral, { x: -300, y: 300 }), null);
 });

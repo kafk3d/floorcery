@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "منزل متلاصق من طابقين",
   "ui.template.two.storey.townhouse.description": "منزل متلاصق بمساحة 116 م² على طابقين: طابق أرضي فيه صالة ومطبخ ودورة مياه، وطابق أول فيه غرفتا نوم وحمام وبسطة، يصل بينهما درج مستقيم.",
   "ui.split.view": "عرض مقسوم",
-  "ui.split.resize": "تغيير حجم العرض المقسوم"
+  "ui.split.resize": "تغيير حجم العرض المقسوم",
+  "ui.catalog.stairs.spiral": "درج حلزوني",
+  "ui.property.stairs.diameter": "القطر",
+  "ui.property.stairs.landing.type": "الالتفاف",
+  "ui.stairs.landing.type.landing": "بسطة",
+  "ui.stairs.landing.type.winders": "درجات مروحية",
+  "ui.insights.stairs.void.title": "{name} فوق فتحة الدرج",
+  "ui.insights.stairs.void.detail": "يقع حيث الأرضية مفتوحة للدرج في الأسفل. انقله إلى الأرضية."
 }

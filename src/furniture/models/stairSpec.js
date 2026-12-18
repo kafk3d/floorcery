@@ -1,4 +1,4 @@
-export const stairTypes = Object.freeze(['stair-straight', 'stair-l', 'stair-u']);
+export const stairTypes = Object.freeze(['stair-straight', 'stair-l', 'stair-u', 'stair-spiral']);
 export const isStair = (item) => stairTypes.includes(item?.type);
 
 export const stairLimits = Object.freeze({
@@ -7,15 +7,19 @@ export const stairLimits = Object.freeze({
   going: { min: 200, max: 350 },
   width: { min: 600, max: 1500 },
   landing: { min: 600, max: 1500 },
+  diameter: { min: 1200, max: 2600 },
 });
 export const stairOptions = Object.freeze({
   turn: ['left', 'right'],
   handrail: ['none', 'left', 'right', 'both'],
+  landingType: ['landing', 'winders'],
 });
 export const slabAllowance = 250;
 export const targetRiser = 175;
 export const wellGap = 100;
 export const cutHeight = 1200;
+export const spiralPole = 60;
+export const winderCounts = Object.freeze({ 'stair-l': 3, 'stair-u': 6 });
 export const comfortRange = Object.freeze({ min: 600, max: 640 });
 export const steepRange = Object.freeze({ min: 550, max: 700, maxRiser: 200 });
 export const stairDefaults = Object.freeze({
@@ -24,6 +28,7 @@ export const stairDefaults = Object.freeze({
   width: 900,
   handrail: 'right',
   turn: 'right',
+  diameter: 1600,
 });
 
 const dotted = (value) => value.replace(/[A-Z]/g, (letter) => '.' + letter.toLowerCase());
@@ -53,7 +58,16 @@ export function stairSpec(f, { ceilingHeight } = {}) {
     stairDefaults.width,
   );
   const going = whole(f?.going, stairLimits.going, stairDefaults.going);
-  const landing = Math.max(width, whole(f?.landing, stairLimits.landing, width));
+  const spiral = f?.type === 'stair-spiral',
+    diameter = spiral
+      ? whole(f?.diameter ?? f?.w, stairLimits.diameter, stairDefaults.diameter)
+      : null,
+    landingType = winderCounts[f?.type] && f?.landingType === 'winders' ? 'winders' : 'landing';
+  const clear = spiral ? Math.round(diameter / 2 - spiralPole) : width;
+  const landing =
+    landingType === 'winders'
+      ? clear
+      : Math.max(clear, whole(f?.landing, stairLimits.landing, clear));
   const riser = rise / steps;
   const sum = 2 * riser + going;
   return {
@@ -62,8 +76,10 @@ export function stairSpec(f, { ceilingHeight } = {}) {
     steps,
     stepsAuto: !stepsGiven,
     going,
-    width,
+    width: clear,
     landing,
+    diameter,
+    landingType,
     turn: pick(f?.turn, stairOptions.turn, stairDefaults.turn),
     handrail: pick(f?.handrail, stairOptions.handrail, stairDefaults.handrail),
     openRisers: f?.openRisers === true,
@@ -86,13 +102,21 @@ const round = (value) => Math.round(value * 10) / 10;
 
 function layoutCounts(spec) {
   const treads = spec.steps - 1;
-  if (spec.type === 'stair-straight') return { treads, first: treads, second: 0 };
-  const rest = treads - 1;
+  if (spec.type === 'stair-straight' || spec.type === 'stair-spiral')
+    return { treads, first: treads, second: 0, turn: 0 };
+  const turn = spec.landingType === 'winders' ? winderCounts[spec.type] : 1;
+  const rest = Math.max(0, treads - turn);
   const first = spec.type === 'stair-l' ? Math.floor(rest / 2) : Math.ceil(rest / 2);
-  return { treads, first, second: rest - first };
+  return { treads, first, second: rest - first, turn };
 }
 
+export const spiralAngle = (spec) => {
+  const walk = spiralPole + (spec.diameter / 2 - spiralPole) * 0.6;
+  return Math.min((40 * Math.PI) / 180, Math.max((18 * Math.PI) / 180, spec.going / walk));
+};
+
 export function stairSize(spec) {
+  if (spec.type === 'stair-spiral') return { w: spec.diameter, d: spec.diameter };
   const { first, second } = layoutCounts(spec);
   if (spec.type === 'stair-l')
     return { w: spec.width + second * spec.going, d: first * spec.going + spec.landing };
@@ -116,9 +140,98 @@ function flightTreads(origin, dir, width, count, base, going) {
   return treads;
 }
 
+function exitPoint([x0, y0, x1, y1], [px, py], angle) {
+  const dx = Math.cos(angle),
+    dy = Math.sin(angle);
+  let t = Infinity;
+  if (dx > 1e-9) t = Math.min(t, (x1 - px) / dx);
+  if (dx < -1e-9) t = Math.min(t, (x0 - px) / dx);
+  if (dy > 1e-9) t = Math.min(t, (y1 - py) / dy);
+  if (dy < -1e-9) t = Math.min(t, (y0 - py) / dy);
+  return [px + dx * t, py + dy * t];
+}
+function fanWedges(rect, pivot, start, sweep, count, level) {
+  const [x0, y0, x1, y1] = rect,
+    corners = [
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1],
+    ],
+    turn = (angle) => (((angle - start) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  const wedges = [];
+  for (let i = 0; i < count; i++) {
+    const a0 = start + (sweep * i) / count,
+      a1 = start + (sweep * (i + 1)) / count;
+    const inside = corners
+      .map((corner) => ({
+        corner,
+        angle: turn(Math.atan2(corner[1] - pivot[1], corner[0] - pivot[0])),
+      }))
+      .filter(
+        ({ corner, angle }) =>
+          Math.hypot(corner[0] - pivot[0], corner[1] - pivot[1]) > 1 &&
+          angle > turn(a0) + 1e-6 &&
+          angle < turn(a0) + sweep / count - 1e-6,
+      )
+      .sort((a, b) => a.angle - b.angle)
+      .map(({ corner }) => corner);
+    wedges.push({
+      poly: [pivot, exitPoint(rect, pivot, a0), ...inside, exitPoint(rect, pivot, a1)],
+      level: level + i,
+    });
+  }
+  return wedges;
+}
+function spiralGeometry(spec) {
+  const R = spec.diameter / 2,
+    angle = spiralAngle(spec),
+    treads = spec.steps - 1,
+    start = Math.PI / 2,
+    arc = (radius, from, to, segments) =>
+      Array.from({ length: segments + 1 }, (_, i) => {
+        const a = from + ((to - from) * i) / segments;
+        return [radius * Math.cos(a), radius * Math.sin(a)];
+      });
+  const wedges = [];
+  for (let i = 0; i < treads; i++) {
+    const a0 = start + i * angle,
+      a1 = a0 + angle;
+    wedges.push({
+      poly: [...arc(R, a0, a1, 4), ...arc(spiralPole, a1, a0, 1)],
+      level: i + 1,
+    });
+  }
+  const walkRadius = spiralPole + (R - spiralPole) * 0.6,
+    sweep = Math.min(treads * angle, 2 * Math.PI - angle / 2);
+  return {
+    wedges,
+    outline: arc(R, 0, 2 * Math.PI, 36).slice(0, -1),
+    walk: arc(walkRadius, start + angle * 0.3, start + sweep, Math.max(6, Math.ceil(treads))),
+    sweep: treads * angle,
+  };
+}
 export function stairGeometry(f, context = {}) {
-  const spec = stairSpec(f, context),
-    { first, second, treads } = layoutCounts(spec),
+  const spec = stairSpec(f, context);
+  if (spec.type === 'stair-spiral') {
+    const spiral = spiralGeometry(spec),
+      mirror = (points) => points.map(([x, y]) => [round(spec.turn === 'left' ? -x : x), round(y)]);
+    return {
+      spec,
+      w: spec.diameter,
+      d: spec.diameter,
+      treads: spec.steps - 1,
+      flights: [],
+      landing: null,
+      wedges: spiral.wedges.map((wedge) => ({ ...wedge, poly: mirror(wedge.poly) })),
+      outline: mirror(spiral.outline),
+      walk: mirror(spiral.walk),
+      sweep: spiral.sweep,
+      heightOf: (level) => level * spec.riser,
+      anchor: { x: 0, y: 0 },
+    };
+  }
+  const { first, second, treads, turn } = layoutCounts(spec),
     { w, d } = stairSize(spec),
     g = spec.going,
     W = spec.width,
@@ -126,6 +239,7 @@ export function stairGeometry(f, context = {}) {
     mx = (x) => x * sx;
   const flights = [];
   let landing = null,
+    wedges = [],
     outline,
     walk;
   const flight = (origin, dir, count, base) => {
@@ -157,8 +271,17 @@ export function stairGeometry(f, context = {}) {
   } else if (spec.type === 'stair-l') {
     const lx = -w / 2 + W / 2;
     flight({ x: lx, y: d / 2 }, { x: 0, y: -1 }, first, 0);
-    landing = rectOf(mx(-w / 2), -d / 2, mx(-w / 2 + W), -d / 2 + spec.landing, first + 1);
-    flight({ x: -w / 2 + W, y: -d / 2 + W / 2 }, { x: 1, y: 0 }, second, first + 1);
+    if (turn > 1)
+      wedges = fanWedges(
+        [-w / 2, -d / 2, -w / 2 + W, -d / 2 + W],
+        [-w / 2 + W, -d / 2 + W],
+        Math.PI,
+        Math.PI / 2,
+        turn,
+        first + 1,
+      );
+    else landing = rectOf(mx(-w / 2), -d / 2, mx(-w / 2 + W), -d / 2 + spec.landing, first + 1);
+    flight({ x: -w / 2 + W, y: -d / 2 + W / 2 }, { x: 1, y: 0 }, second, first + turn);
     outline = [
       [-w / 2, -d / 2],
       [w / 2, -d / 2],
@@ -177,8 +300,10 @@ export function stairGeometry(f, context = {}) {
       x2 = w / 2 - W / 2,
       top = -d / 2 + spec.landing;
     flight({ x: x1, y: d / 2 }, { x: 0, y: -1 }, first, 0);
-    landing = rectOf(mx(-w / 2), -d / 2, mx(w / 2), top, first + 1);
-    flight({ x: x2, y: top }, { x: 0, y: 1 }, second, first + 1);
+    if (turn > 1)
+      wedges = fanWedges([-w / 2, -d / 2, w / 2, top], [0, top], Math.PI, Math.PI, turn, first + 1);
+    else landing = rectOf(mx(-w / 2), -d / 2, mx(w / 2), top, first + 1);
+    flight({ x: x2, y: top }, { x: 0, y: 1 }, second, first + turn);
     const end = top + second * g;
     outline = [
       [-w / 2, -d / 2],
@@ -206,6 +331,7 @@ export function stairGeometry(f, context = {}) {
     treads,
     flights,
     landing,
+    wedges: wedges.map((wedge) => ({ ...wedge, poly: mirror(wedge.poly) })),
     outline: mirror(outline),
     walk: mirror(walk),
     heightOf,
@@ -222,7 +348,10 @@ export function syncStair(f, context = {}) {
   f.width = spec.width;
   f.w = Math.round(geometry.w);
   f.d = Math.round(geometry.d);
-  if (spec.type !== 'stair-straight') f.landing = Math.max(spec.width, f.landing ?? spec.width);
+  if (spec.type === 'stair-spiral') f.diameter = spec.diameter;
+  else if (spec.type !== 'stair-straight')
+    f.landing =
+      spec.landingType === 'winders' ? spec.width : Math.max(spec.width, f.landing ?? spec.width);
   return f;
 }
 
@@ -239,6 +368,10 @@ const rotate = (x, y, degrees) => {
 
 export function resizeStair(f, width, depth, context = {}) {
   const spec = stairSpec(f, context);
+  if (spec.type === 'stair-spiral') {
+    const fitted = syncStair({ ...f, diameter: Math.round(Math.max(width, depth)) }, context);
+    return { patch: { diameter: fitted.diameter, rise: fitted.rise }, w: fitted.w, d: fitted.d };
+  }
   const next = { ...f, width: spec.width, going: spec.going, landing: spec.landing };
   const { treads } = layoutCounts(spec);
   if (spec.type === 'stair-straight') {
@@ -335,13 +468,20 @@ export function stairPropertyFields(f, { ceilingHeight, levels = [] } = {}) {
     toggle('stepsAuto', spec.stepsAuto),
     number('steps', stairLimits.steps, spec.steps, 1),
     number('going', stairLimits.going, spec.going, 5),
-    number('width', stairLimits.width, spec.width),
   ];
-  if (turning) {
+  if (f.type === 'stair-spiral')
+    fields.push(
+      number('diameter', stairLimits.diameter, spec.diameter),
+      select('turn', spec.turn, stairOptions.turn),
+    );
+  else fields.push(number('width', stairLimits.width, spec.width));
+  if (turning && f.type !== 'stair-spiral') {
     fields.push(
       select('turn', spec.turn, stairOptions.turn),
-      number('landing', stairLimits.landing, spec.landing),
+      select('landingType', spec.landingType, stairOptions.landingType),
     );
+    if (spec.landingType === 'landing')
+      fields.push(number('landing', stairLimits.landing, spec.landing));
   }
   fields.push(
     toggle('openRisers', spec.openRisers),
@@ -431,12 +571,16 @@ export function stairCatalogItem(type) {
       h: item.h,
       rise: item.rise,
       going: item.going,
-      width: item.width,
+      ...(type === 'stair-spiral' ? {} : { width: item.width }),
       handrail: stairDefaults.handrail,
       openRisers: false,
       walkLine: true,
       openingAbove: false,
-      ...(type === 'stair-straight' ? {} : { turn: stairDefaults.turn, landing: item.landing }),
+      ...(type === 'stair-straight'
+        ? {}
+        : type === 'stair-spiral'
+          ? { turn: stairDefaults.turn, diameter: item.diameter }
+          : { turn: stairDefaults.turn, landing: item.landing, landingType: 'landing' }),
     },
   };
 }
@@ -447,4 +591,41 @@ export function stairFootprint(f, context = {}) {
     const point = rotate(x, y, f.rot);
     return { x: Math.round(f.cx + point.x), y: Math.round(f.cy + point.y) };
   });
+}
+
+const insideOutline = ([x, y], poly) => {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [ax, ay] = poly[i],
+      [bx, by] = poly[j];
+    if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) hit = !hit;
+  }
+  return hit;
+};
+
+export function stairHeightAt(f, point, context = {}) {
+  if (!isStair(f)) return null;
+  const geometry = stairGeometry(f, context),
+    back = rotate(point.x - f.cx, point.y - f.cy, -(Number(f.rot) || 0)),
+    local = [back.x, back.y];
+  if (!insideOutline(local, geometry.outline)) return null;
+  const walk = geometry.walk;
+  let total = 0,
+    best = { distance: Infinity, along: 0 };
+  for (let i = 0; i < walk.length - 1; i++) {
+    const [ax, ay] = walk[i],
+      [bx, by] = walk[i + 1],
+      dx = bx - ax,
+      dy = by - ay,
+      length = Math.hypot(dx, dy) || 1,
+      t = Math.min(
+        1,
+        Math.max(0, ((local[0] - ax) * dx + (local[1] - ay) * dy) / (length * length)),
+      ),
+      distance = Math.hypot(local[0] - ax - dx * t, local[1] - ay - dy * t);
+    if (distance < best.distance) best = { distance, along: total + length * t };
+    total += length;
+  }
+  const progress = total ? best.along / total : 0;
+  return Math.min(geometry.spec.rise, Math.max(0, progress * geometry.spec.rise));
 }

@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "Adosado de dos plantas",
   "ui.template.two.storey.townhouse.description": "Un adosado de 112 m² en dos plantas: planta baja con salón, cocina y aseo, y primera planta con dos dormitorios, baño y distribuidor, unidas por una escalera recta.",
   "ui.split.view": "Vista dividida",
-  "ui.split.resize": "Ajustar la vista dividida"
+  "ui.split.resize": "Ajustar la vista dividida",
+  "ui.catalog.stairs.spiral": "Escalera de caracol",
+  "ui.property.stairs.diameter": "Diámetro",
+  "ui.property.stairs.landing.type": "Giro",
+  "ui.stairs.landing.type.landing": "Descansillo",
+  "ui.stairs.landing.type.winders": "Peldaños compensados",
+  "ui.insights.stairs.void.title": "{name} está sobre el hueco de la escalera",
+  "ui.insights.stairs.void.detail": "Está donde el forjado se abre para la escalera de abajo. Muévelo al suelo."
 }

@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "兩層透天厝",
   "ui.template.two.storey.townhouse.description": "112 m² 的兩層透天厝：一樓有客廳、廚房和廁所，二樓有兩間臥室、浴室和樓梯間，由直梯連接。",
   "ui.split.view": "分割檢視",
-  "ui.split.resize": "調整分割檢視"
+  "ui.split.resize": "調整分割檢視",
+  "ui.catalog.stairs.spiral": "旋轉樓梯",
+  "ui.property.stairs.diameter": "直徑",
+  "ui.property.stairs.landing.type": "轉向",
+  "ui.stairs.landing.type.landing": "平台",
+  "ui.stairs.landing.type.winders": "扇形踏階",
+  "ui.insights.stairs.void.title": "{name}位於樓梯開口上方",
+  "ui.insights.stairs.void.detail": "它放在為下方樓梯開口的位置。請移到地板上。"
 }

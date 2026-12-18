@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "两层联排别墅",
   "ui.template.two.storey.townhouse.description": "112 m² 的两层联排别墅：一层有客厅、厨房和卫生间，二层有两间卧室、浴室和楼梯平台，由直跑楼梯连接。",
   "ui.split.view": "分屏视图",
-  "ui.split.resize": "调整分屏"
+  "ui.split.resize": "调整分屏",
+  "ui.catalog.stairs.spiral": "螺旋楼梯",
+  "ui.property.stairs.diameter": "直径",
+  "ui.property.stairs.landing.type": "转向",
+  "ui.stairs.landing.type.landing": "平台",
+  "ui.stairs.landing.type.winders": "扇形踏步",
+  "ui.insights.stairs.void.title": "{name}位于楼梯洞口上方",
+  "ui.insights.stairs.void.detail": "它放在为下方楼梯开洞的位置。请移到地板上。"
 }

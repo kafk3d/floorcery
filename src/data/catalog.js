@@ -1541,6 +1541,14 @@ const stairEntries = [
     'u-shaped',
     ['half', 'turn', 'landing', 'switchback'],
   ],
+  [
+    'stair-spiral',
+    'Spiral Staircase',
+    'ui.catalog.stairs.spiral',
+    'floorcery:variant:00338',
+    'spiral',
+    ['spiral', 'helical', 'circular', 'compact'],
+  ],
 ].map(([type, name, labelKey, id, slug, tags]) => {
   const { w, d, defaults } = stairCatalogItem(type);
   return [

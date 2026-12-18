@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "Dom szeregowy piętrowy",
   "ui.template.two.storey.townhouse.description": "Dom szeregowy o powierzchni 112 m² na dwóch kondygnacjach: parter z salonem, kuchnią i WC oraz piętro z dwiema sypialniami, łazienką i korytarzem, połączone prostymi schodami.",
   "ui.split.view": "Widok podzielony",
-  "ui.split.resize": "Zmień podział widoku"
+  "ui.split.resize": "Zmień podział widoku",
+  "ui.catalog.stairs.spiral": "Schody kręcone",
+  "ui.property.stairs.diameter": "Średnica",
+  "ui.property.stairs.landing.type": "Zakręt",
+  "ui.stairs.landing.type.landing": "Spocznik",
+  "ui.stairs.landing.type.winders": "Stopnie zabiegowe",
+  "ui.insights.stairs.void.title": "{name} stoi nad otworem schodowym",
+  "ui.insights.stairs.void.detail": "Znajduje się tam, gdzie w stropie jest otwór na schody z dołu. Przesuń go na podłogę."
 }

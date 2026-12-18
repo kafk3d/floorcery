@@ -1,4 +1,5 @@
-import { createInsightContext } from './context.js';
+import { createInsightContext, finding } from './context.js';
+import { pointInPolygon } from './geometry.js';
 import { layoutRules } from './rules/layout.js';
 import { accessRules } from './rules/access.js';
 import { kitchenRules } from './rules/kitchen.js';
@@ -7,7 +8,7 @@ import { bedroomRules } from './rules/bedroom.js';
 import { estimateRules } from './rules/estimate.js';
 import { servicesRules } from './rules/services.js';
 import { stairsRules } from './rules/stairs.js';
-import { levelProjects, levelScoped } from '../architecture/core/levels.js';
+import { levelProjects, levelScoped, levelVoids } from '../architecture/core/levels.js';
 
 export const insightRules = [
   layoutRules,
@@ -36,6 +37,39 @@ const onLevel = (insight, levelId) => ({
       }
     : {}),
 });
+const overVoid = /^(door|window|rug|roomzone|stair)/;
+function voidInsights(project, floors) {
+  return floors.flatMap((floor) => {
+    const voids = levelVoids(project, floor.id);
+    if (!voids.length) return [];
+    return floor.project.furniture
+      .filter((item) => !overVoid.test(item.type || ''))
+      .flatMap((item) => {
+        const opening = voids.find((value) =>
+          pointInPolygon(
+            { x: item.cx, y: item.cy },
+            value.poly.map(([x, y]) => ({ x, y })),
+          ),
+        );
+        if (!opening) return [];
+        return [
+          {
+            ...finding('stairs.void', 'warning', [item.id, opening.stairId], {
+              title: 'ui.insights.stairs.void.title',
+              detail: 'ui.insights.stairs.void.detail',
+              params: { name: item.name || item.type },
+              summary: `${item.name || item.type} stands over the floor opening of staircase ${opening.stairId}.`,
+              furnitureIds: [item.id],
+              roomId: null,
+              at: [Math.round(item.cx), Math.round(item.cy)],
+              fix: null,
+            }),
+            levelId: floor.id,
+          },
+        ];
+      });
+  });
+}
 export function collectInsights(project, options = {}) {
   const floors = levelProjects(project);
   const contexts = floors.map((floor) => ({
@@ -55,6 +89,7 @@ export function collectInsights(project, options = {}) {
               .map((insight) => onLevel(insight, floor.id)),
           ),
           ...estimateRules({ ...context, project }),
+          ...voidInsights(project, floors),
         ]
       : insightRules.flatMap((rule) => rule(context));
   const insights = found

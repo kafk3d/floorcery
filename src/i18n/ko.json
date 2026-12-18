@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "2층 타운하우스",
   "ui.template.two.storey.townhouse.description": "112 m² 2층 타운하우스: 1층은 거실, 주방, 화장실, 2층은 침실 2개, 욕실, 계단 홀로 구성되며 곧은 계단으로 연결됩니다.",
   "ui.split.view": "분할 보기",
-  "ui.split.resize": "분할 보기 크기 조정"
+  "ui.split.resize": "분할 보기 크기 조정",
+  "ui.catalog.stairs.spiral": "나선형 계단",
+  "ui.property.stairs.diameter": "지름",
+  "ui.property.stairs.landing.type": "회전",
+  "ui.stairs.landing.type.landing": "계단참",
+  "ui.stairs.landing.type.winders": "회전 디딤판",
+  "ui.insights.stairs.void.title": "{name}이(가) 계단 개구부 위에 있습니다",
+  "ui.insights.stairs.void.detail": "아래층 계단을 위해 바닥이 뚫린 곳에 있습니다. 바닥 위로 옮기세요."
 }

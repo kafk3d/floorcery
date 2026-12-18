@@ -10,7 +10,8 @@ import {
 import { defaultFinishes } from '../materials/projectFinishes.js';
 import { furnitureHeight, applyFurnitureProperties } from '../models/furnitureSpec.js';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.js';
-import { levelProject, levelStack, levelVoids } from '../architecture/core/levels.js';
+import { levelContent, levelProject, levelStack, levelVoids } from '../architecture/core/levels.js';
+import { isStair, stairHeightAt, stairSpec } from '../furniture/models/stairSpec.js';
 import { convexIntersection, polygonArea } from '../architecture/core/polygonClip.js';
 import {
   normalizeArchitecture,
@@ -65,6 +66,7 @@ import {
   snapMove,
   drag,
   download,
+  setActiveLevel,
 } from '../editor/planEditor.js';
 import { areaShort } from '../editor/planMetrics.js';
 
@@ -3518,6 +3520,30 @@ function buildArchFrom(source) {
       lampG.add(pl);
     }
   });
+  const railMat = mat('#2f3237', { roughness: 0.45, metalness: 0.35 });
+  for (const opening of source.floorVoids || [])
+    for (const [a, b] of opening.rails) {
+      const dx = b[0] - a[0],
+        dy = b[1] - a[1],
+        length = M(Math.hypot(dx, dy));
+      if (length < 0.05) continue;
+      const rail = new THREE.Group();
+      rail.position.set(wx((a[0] + b[0]) / 2), 0, wz((a[1] + b[1]) / 2));
+      rail.rotation.y = -Math.atan2(dy, dx);
+      rail.userData.balustrade = opening.stairId;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(length + 0.04, 0.04, 0.05), railMat);
+      top.position.y = 0.98;
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(length, 0.86, 0.012), glassMat);
+      glass.position.y = 0.51;
+      rail.add(top, glass);
+      for (const end of [-length / 2, length / 2]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1, 0.04), railMat);
+        post.position.set(end, 0.5, 0);
+        post.castShadow = true;
+        rail.add(post);
+      }
+      archUp.add(rail);
+    }
   [...DOORS, ...SLIDES].forEach((d) => {
     const [x0, y0, x1, y1] = d.rect;
     const s = box(
@@ -5091,6 +5117,40 @@ function stepWalk(dt) {
   const p = camera.position;
   if (!blocked(p.x + mv.x, p.z)) p.x += mv.x;
   if (!blocked(p.x, p.z + mv.z)) p.z += mv.z;
+  climb(dt);
+}
+const eye = 1.6;
+function standingOn(x, z) {
+  const point = { x: x * 1000 + OX, y: z * 1000 + OY };
+  for (const item of state.furniture) {
+    if (!isStair(item)) continue;
+    const height = stairHeightAt(item, point);
+    if (height !== null) return { height, item, up: true };
+  }
+  const stack = levelStack(state),
+    index = stack.findIndex((level) => level.active);
+  if (index > 0)
+    for (const item of levelContent(state, stack[index - 1].id).furniture || []) {
+      if (!isStair(item) || item.toLevel !== stack[index].id) continue;
+      const height = stairHeightAt(item, point);
+      if (height !== null)
+        return { height: height - stairSpec(item).rise, item, up: false, to: stack[index - 1].id };
+    }
+  return { height: 0 };
+}
+function climb(dt) {
+  const p = camera.position,
+    ground = standingOn(p.x, p.z),
+    target = eye + M(ground.height);
+  p.y += (target - p.y) * Math.min(1, dt * 12);
+  if (!ground.item) return;
+  const spec = stairSpec(ground.item),
+    half = spec.riser / 2;
+  if (ground.up && ground.item.toLevel && ground.height >= spec.rise - half) {
+    if (setActiveLevel(ground.item.toLevel, { silent: true })) p.y -= M(spec.rise);
+  } else if (!ground.up && ground.height <= -spec.rise + half) {
+    if (setActiveLevel(ground.to, { silent: true })) p.y += M(spec.rise);
+  }
 }
 addEventListener('keydown', (e) => {
   if (!active || e.target.matches('input,select,textarea')) return;
@@ -5302,6 +5362,17 @@ registerScene({
   syncSoon,
   setSplit,
   furnitureBuilds: () => furnitureBuilds,
+  walkTo: (x, y) => {
+    camera.position.set(wx(x), eye, wz(y));
+    climb(1);
+    return { y: camera.position.y, level: state.activeLevelId || null };
+  },
+  standingHeight: () => standingOn(camera.position.x, camera.position.z).height,
+  balustrades: () => {
+    const found = [];
+    archUp?.traverse((node) => node.userData.balustrade && found.push(node.userData.balustrade));
+    return found;
+  },
   levelGroups: () =>
     (levelsG?.children || []).map((group) => ({
       id: group.userData.levelId,

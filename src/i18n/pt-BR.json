@@ -1908,5 +1908,12 @@
   "ui.template.two.storey.townhouse": "Sobrado de dois pavimentos",
   "ui.template.two.storey.townhouse.description": "Um sobrado de 112 m² em dois pavimentos: térreo com sala, cozinha e lavabo, e pavimento superior com dois quartos, banheiro e hall, ligados por uma escada reta.",
   "ui.split.view": "Visão dividida",
-  "ui.split.resize": "Ajustar a visão dividida"
+  "ui.split.resize": "Ajustar a visão dividida",
+  "ui.catalog.stairs.spiral": "Escada caracol",
+  "ui.property.stairs.diameter": "Diâmetro",
+  "ui.property.stairs.landing.type": "Curva",
+  "ui.stairs.landing.type.landing": "Patamar",
+  "ui.stairs.landing.type.winders": "Degraus em leque",
+  "ui.insights.stairs.void.title": "{name} está sobre o vão da escada",
+  "ui.insights.stairs.void.detail": "Está onde a laje é aberta para a escada de baixo. Mova-o para o piso."
 }

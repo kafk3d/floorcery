@@ -25,7 +25,7 @@ test('a staircase comes from the library, is edited in properties and drawn in 2
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search furniture', exact: true }).fill('stairwell');
-  await expect(page.locator('#lib .item:visible')).toHaveCount(3);
+  await expect(page.locator('#lib .item:visible')).toHaveCount(4);
   await page.locator('#lib .item:visible').first().click();
   const symbol = page.locator('#gFurn [data-type="stair-straight"]');
   await expect(symbol).toHaveCount(1);
@@ -177,7 +177,12 @@ test('agents place and tune staircases over MCP and read their estimate and sugg
       query: 'staircase',
       section: 'stairs',
     });
-    expect(found.map((item) => item.type)).toEqual(['stair-straight', 'stair-l', 'stair-u']);
+    expect(found.map((item) => item.type)).toEqual([
+      'stair-straight',
+      'stair-l',
+      'stair-u',
+      'stair-spiral',
+    ]);
     const keys = found[1].properties.map((property) => property.key);
     expect(keys).toEqual(expect.arrayContaining(['rise', 'steps', 'width', 'turn', 'landing']));
     const project = await call('get_project', { sessionId });
