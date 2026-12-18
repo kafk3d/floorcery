@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "پاگرد",
   "ui.stairs.landing.type.winders": "پله‌های بادبزنی",
   "ui.insights.stairs.void.title": "{name} روی بازشوی پله است",
-  "ui.insights.stairs.void.detail": "جایی قرار دارد که کف برای پله طبقه پایین باز است. آن را روی کف ببرید."
+  "ui.insights.stairs.void.detail": "جایی قرار دارد که کف برای پله طبقه پایین باز است. آن را روی کف ببرید.",
+  "ui.flooring.products": "کف‌پوش‌های کاتالوگ",
+  "ui.flooring.search": "جستجوی برند، مجموعه یا طرح",
+  "ui.flooring.all": "همه انواع",
+  "ui.flooring.category.laminate": "لمینت",
+  "ui.flooring.category.vinyl": "وینیل",
+  "ui.flooring.pack": "{area} م² در هر بسته · {pieces} تخته",
+  "ui.flooring.packs": "حدود {packs} بسته برای این اتاق با {waste}٪ پرت",
+  "ui.flooring.pattern": "الگوی نصب",
+  "ui.flooring.pattern.straight": "جابه‌جایی یک‌سوم",
+  "ui.flooring.pattern.brick": "جابه‌جایی نصف",
+  "ui.flooring.pattern.random": "جابه‌جایی تصادفی",
+  "ui.flooring.angle": "جهت تخته‌ها (°)",
+  "ui.flooring.source": "صفحه محصول",
+  "ui.flooring.tone": "رنگ‌ها تقریبی هستند. پیش از خرید نمونه واقعی را ببینید.",
+  "ui.flooring.none": "محصولی پیدا نشد."
 }

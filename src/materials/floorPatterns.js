@@ -1,8 +1,10 @@
 import { MATS } from '../data/catalog.js';
+import { plankPatternMarkup } from './plankLayout.js';
 export function expandedFloorPatterns() {
   return Object.entries(MATS)
     .filter(([, material]) => material.pattern)
     .map(([id, m]) => {
+      if (m.pattern === 'plank') return plankPatternMarkup(id, m, null, `m-${id}`);
       const width = Math.round(m.sx * 1000),
         height = Math.round((m.pattern === 'wood' && m.sy > 0.5 ? 0.36 : m.sy) * 1000);
       const base = `<rect width="${width}" height="${height}" fill="${m.sw}"/>`;

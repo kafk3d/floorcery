@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "平台",
   "ui.stairs.landing.type.winders": "扇形踏階",
   "ui.insights.stairs.void.title": "{name}位於樓梯開口上方",
-  "ui.insights.stairs.void.detail": "它放在為下方樓梯開口的位置。請移到地板上。"
+  "ui.insights.stairs.void.detail": "它放在為下方樓梯開口的位置。請移到地板上。",
+  "ui.flooring.products": "目錄地板",
+  "ui.flooring.search": "搜尋品牌、系列或花色",
+  "ui.flooring.all": "全部類型",
+  "ui.flooring.category.laminate": "超耐磨地板",
+  "ui.flooring.category.vinyl": "塑膠地板",
+  "ui.flooring.pack": "每包 {area} m² · {pieces} 片",
+  "ui.flooring.packs": "此房間約需 {packs} 包（含 {waste}% 損耗）",
+  "ui.flooring.pattern": "鋪設方式",
+  "ui.flooring.pattern.straight": "錯縫三分之一",
+  "ui.flooring.pattern.brick": "錯縫一半",
+  "ui.flooring.pattern.random": "隨機錯縫",
+  "ui.flooring.angle": "地板方向 (°)",
+  "ui.flooring.source": "產品頁面",
+  "ui.flooring.tone": "顏色僅供參考，購買前請查看實品樣本。",
+  "ui.flooring.none": "沒有符合的產品。"
 }

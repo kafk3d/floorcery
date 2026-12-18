@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "Майданчик",
   "ui.stairs.landing.type.winders": "Забіжні сходинки",
   "ui.insights.stairs.void.title": "{name} стоїть над сходовим отвором",
-  "ui.insights.stairs.void.detail": "Предмет стоїть там, де в перекритті отвір для сходів знизу. Пересуньте його на підлогу."
+  "ui.insights.stairs.void.detail": "Предмет стоїть там, де в перекритті отвір для сходів знизу. Пересуньте його на підлогу.",
+  "ui.flooring.products": "Підлогові покриття з каталогу",
+  "ui.flooring.search": "Пошук за брендом, колекцією або декором",
+  "ui.flooring.all": "Усі типи",
+  "ui.flooring.category.laminate": "Ламінат",
+  "ui.flooring.category.vinyl": "Вініл",
+  "ui.flooring.pack": "{area} м² в упаковці · {pieces} дощок",
+  "ui.flooring.packs": "Близько {packs} упаковок на кімнату із запасом {waste}%",
+  "ui.flooring.pattern": "Спосіб укладання",
+  "ui.flooring.pattern.straight": "Зміщення на третину",
+  "ui.flooring.pattern.brick": "Зміщення на половину",
+  "ui.flooring.pattern.random": "Довільне зміщення",
+  "ui.flooring.angle": "Напрямок дощок (°)",
+  "ui.flooring.source": "Сторінка товару",
+  "ui.flooring.tone": "Кольори приблизні. Перед покупкою перевірте зразок.",
+  "ui.flooring.none": "Відповідних товарів немає."
 }

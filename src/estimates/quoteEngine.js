@@ -9,6 +9,7 @@ import { isServicePoint, serviceGroup } from '../furniture/models/serviceTypes.j
 import { isStair, stairSpec } from '../furniture/models/stairSpec.js';
 import { allFurniture, levelProjects, levelVoids } from '../architecture/core/levels.js';
 import { overlapArea } from '../architecture/core/polygonClip.js';
+import { flooringProduct, flooringWaste } from '../catalog/flooring.js';
 
 const scale = 1000000n;
 function micro(value) {
@@ -140,13 +141,22 @@ export function createProjectQuote(
     const voids = multiple ? levelVoids(project, floor.id) : [];
     for (const room of floor.project.architecture?.rooms || []) {
       if (room.counted === false) continue;
-      const material = floor.project.rooms?.[room.id]?.mat || room.mat || 'tile800';
+      const material = floor.project.rooms?.[room.id]?.mat || room.mat || 'tile800',
+        product = flooringProduct(material);
       if (!floors.has(material))
         floors.set(material, {
           id: `floor:${material}`,
-          name: material,
+          name: product?.name || material,
           category: 'Flooring',
           materialId: material,
+          ...(product
+            ? {
+                productId: product.id,
+                packCoverageM2: product.packM2,
+                piecesPerPack: product.piecesPerPack,
+                patternWaste: 0,
+              }
+            : {}),
           roomIds: [],
           ...(multiple ? { levelIds: [] } : {}),
           netQuantity: 0,
@@ -156,6 +166,11 @@ export function createProjectQuote(
       const open = voids.reduce((sum, value) => sum + overlapArea(room.poly, value.poly), 0);
       row.netQuantity += Math.max(0, polygonArea(room.poly) - open / 1e6);
       row.roomIds.push(room.id);
+      if (product)
+        row.patternWaste = Math.max(
+          row.patternWaste,
+          flooringWaste(floor.project.rooms?.[room.id]?.layout),
+        );
       if (multiple && !row.levelIds.includes(floor.id)) row.levelIds.push(floor.id);
     }
   }
@@ -352,8 +367,12 @@ export function createProjectQuote(
       row,
       row.quantityUnit !== 'item'
         ? purchaseQuantity(row.netQuantity, {
-            wasteRate: row.waste === false ? 0 : settings.floorWasteRate,
-            coveragePerPack: priced && rate.unit === 'pack' ? rate.coveragePerPack : undefined,
+            wasteRate:
+              row.waste === false ? 0 : Math.max(settings.floorWasteRate, row.patternWaste || 0),
+            coveragePerPack:
+              priced && rate.unit === 'pack'
+                ? (rate.coveragePerPack ?? row.packCoverageM2)
+                : undefined,
             unit: row.quantityUnit,
           })
         : {
@@ -372,6 +391,14 @@ export function createProjectQuote(
         ? safe((BigInt(rate.money.amountMinor) * micro(row.purchaseQuantity) + scale / 2n) / scale)
         : null;
     row.reason = row.status === 'unpriced' ? reason : null;
+    if (row.packCoverageM2) {
+      const { purchaseQuantity: packs } = purchaseQuantity(row.netQuantity, {
+        wasteRate: Math.max(settings.floorWasteRate, row.patternWaste || 0),
+        coveragePerPack: row.packCoverageM2,
+      });
+      row.packs = packs;
+      row.wasteRate = Math.max(settings.floorWasteRate, row.patternWaste || 0);
+    }
     row.currency = settings.currency;
     row.quantity = row.purchaseQuantity;
     row.unit = row.purchaseUnit;
@@ -379,6 +406,7 @@ export function createProjectQuote(
       row.unitPriceMinor === null ? null : minorToMajor(row.unitPriceMinor, settings.currency);
     row.total = row.amountMinor === null ? null : minorToMajor(row.amountMinor, settings.currency);
     delete row.object;
+    delete row.patternWaste;
     delete row.waste;
     delete row.stepTargets;
     delete row.stairSteps;

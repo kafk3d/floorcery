@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "Bordes",
   "ui.stairs.landing.type.winders": "Anak tangga belok",
   "ui.insights.stairs.void.title": "{name} berada di atas lubang tangga",
-  "ui.insights.stairs.void.detail": "Benda ini berada di tempat lantai terbuka untuk tangga di bawahnya. Pindahkan ke lantai."
+  "ui.insights.stairs.void.detail": "Benda ini berada di tempat lantai terbuka untuk tangga di bawahnya. Pindahkan ke lantai.",
+  "ui.flooring.products": "Lantai dari katalog",
+  "ui.flooring.search": "Cari merek, koleksi, atau motif",
+  "ui.flooring.all": "Semua jenis",
+  "ui.flooring.category.laminate": "Laminasi",
+  "ui.flooring.category.vinyl": "Vinil",
+  "ui.flooring.pack": "{area} m² per kemasan · {pieces} papan",
+  "ui.flooring.packs": "Sekitar {packs} kemasan untuk ruangan ini dengan sisa {waste}%",
+  "ui.flooring.pattern": "Pola pemasangan",
+  "ui.flooring.pattern.straight": "Geser sepertiga",
+  "ui.flooring.pattern.brick": "Geser setengah",
+  "ui.flooring.pattern.random": "Geser acak",
+  "ui.flooring.angle": "Arah papan (°)",
+  "ui.flooring.source": "Halaman produk",
+  "ui.flooring.tone": "Warna hanya perkiraan. Periksa sampel asli sebelum membeli.",
+  "ui.flooring.none": "Tidak ada produk yang cocok."
 }

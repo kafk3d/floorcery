@@ -76,6 +76,12 @@ import {
 } from '../estimates/bidComparison.js';
 import { contractorBill } from '../estimates/contractorBill.js';
 import {
+  flooringWaste,
+  layoutPatterns,
+  normalLayout,
+  searchFlooring,
+} from '../catalog/flooring.js';
+import {
   activeLevelId,
   addLevel,
   allFurniture,
@@ -437,6 +443,24 @@ const operationSchemas = [
           poly: z.array(pair).min(3).max(500).optional(),
           at: pair.optional(),
           use: z.enum(roomUses).nullable().optional(),
+          layout: z
+            .object({
+              pattern: z
+                .enum(layoutPatterns)
+                .describe(
+                  'straight offsets rows by a third, brick by half, random varies the joints.',
+                ),
+              angle: z
+                .number()
+                .finite()
+                .min(-360)
+                .max(360)
+                .describe('Board direction in degrees clockwise from the plan x axis.'),
+            })
+            .strict()
+            .nullable()
+            .optional()
+            .describe('Laying pattern and direction for flooring products. null clears it.'),
         })
         .strict(),
     })
@@ -601,6 +625,7 @@ const capabilities = [
   'levelTargeting',
   'stairLevelLinks',
   'splitView',
+  'flooringProducts',
 ];
 export function getProjectSchema() {
   return {
@@ -879,10 +904,12 @@ function applyOperation(next, operation, { catalog, materials, created, now }) {
       throw new EditorApiError('NOT_FOUND', `Unknown room: ${operation.id}`);
     if (operation.patch.mat && !Object.hasOwn(materials, operation.patch.mat))
       throw new EditorApiError('INVALID_MATERIAL', `Unknown material: ${operation.patch.mat}`);
-    const { use, ...patch } = operation.patch;
+    const { use, layout, ...patch } = operation.patch;
     Object.assign(next.rooms[operation.id], patch);
     if (use) next.rooms[operation.id].use = use;
     else if (use === null) delete next.rooms[operation.id].use;
+    if (layout) next.rooms[operation.id].layout = normalLayout(layout);
+    else if (layout === null) delete next.rooms[operation.id].layout;
     updateRoomGeometry(next, operation.id, patch, materials);
   } else {
     const index = next.furniture.findIndex((item) => item.id === operation.id);
@@ -1135,6 +1162,30 @@ export function createEditorApi({
         ...item,
         properties: fieldsFor({ ...item, ...item.defaults }),
       }));
+    },
+    search_flooring(input = {}) {
+      const options = z
+        .object({
+          query: z.string().max(120).optional(),
+          category: z.enum(['laminate', 'vinyl']).optional(),
+          market: z
+            .string()
+            .regex(/^[A-Za-z]{2}$/)
+            .optional(),
+          limit: z.number().int().min(1).max(100).optional(),
+        })
+        .strict()
+        .parse(input);
+      return {
+        products: searchFlooring(options).map((product) => ({
+          ...product,
+          materialId: product.id,
+          waste: Object.fromEntries(
+            layoutPatterns.map((pattern) => [pattern, flooringWaste({ pattern })]),
+          ),
+        })),
+        note: 'Set a product on a room with updateRoom patch.mat = materialId and choose patch.layout { pattern, angle }. Plank sizes, wear class and pack contents come from the listed source pages; decor tones are approximate.',
+      };
     },
     get_catalog_item({ id }) {
       const item = resolveCatalogItem(getCatalog(), id);

@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "Patamar",
   "ui.stairs.landing.type.winders": "Degraus em leque",
   "ui.insights.stairs.void.title": "{name} está sobre o vão da escada",
-  "ui.insights.stairs.void.detail": "Está onde a laje é aberta para a escada de baixo. Mova-o para o piso."
+  "ui.insights.stairs.void.detail": "Está onde a laje é aberta para a escada de baixo. Mova-o para o piso.",
+  "ui.flooring.products": "Pisos do catálogo",
+  "ui.flooring.search": "Buscar marca, coleção ou padrão",
+  "ui.flooring.all": "Todos os tipos",
+  "ui.flooring.category.laminate": "Laminado",
+  "ui.flooring.category.vinyl": "Vinílico",
+  "ui.flooring.pack": "{area} m² por caixa · {pieces} réguas",
+  "ui.flooring.packs": "Cerca de {packs} caixas para este cômodo com {waste}% de perda",
+  "ui.flooring.pattern": "Paginação",
+  "ui.flooring.pattern.straight": "Desencontro de um terço",
+  "ui.flooring.pattern.brick": "Desencontro de meia régua",
+  "ui.flooring.pattern.random": "Desencontro aleatório",
+  "ui.flooring.angle": "Direção das réguas (°)",
+  "ui.flooring.source": "Página do produto",
+  "ui.flooring.tone": "As cores são aproximadas. Confira uma amostra antes de comprar.",
+  "ui.flooring.none": "Nenhum produto encontrado."
 }

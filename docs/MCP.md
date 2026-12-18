@@ -144,6 +144,10 @@ Wall IDs are in `get_project.project.architecture.wallSegments` (`start`, `end`,
 
 Use the intended room ID when mounting a point on a shared wall. A room and explicit side must refer to the same face at the chosen position. For a socket and switch directly above each other, use the same wall, room, and distance, and give each its own centre height. They remain separate objects. The editor groups them at one position and the electrical sheet lists each device and height from the finished floor. A multi-module socket plate is one object with its own centre height.
 
+## Flooring products
+
+`search_flooring({ query, category, market })` returns real laminate and vinyl products: brand, collection, decor and code, plank length, width and thickness in mm, wear class when the maker publishes it, pack coverage in m² and boards per pack, waste per laying pattern, an approximate decor tone and the source pages. Lay one in a room with `updateRoom` `patch.mat` set to its `materialId` and `patch.layout: { pattern, angle }`, where `pattern` is `straight` (rows offset by a third, 7 % waste), `brick` (half offset, 8 %) or `random` (6 %) and `angle` is the board direction in degrees; diagonal directions add 5 %. `get_estimate` then reports `packs` and the `wasteRate` used for that flooring line.
+
 ## Levels
 
 A plan is one building. `get_project` returns `levels` bottom to top, each with its `elevation`, `height` (the level's ceiling height), `slab` (structure below its floor, 250 mm by default) and wall, room and object counts, plus `activeLevelId`. The top-level `furniture`, `rooms`, `architecture`, `demolished`, `measures`, `areaMeasurements` and `baseline` hold the active level; the other levels keep theirs in `levels[].content`. `get_project({ levelId })` returns one level as a single-floor project.

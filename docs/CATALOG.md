@@ -35,6 +35,10 @@ Every built-in variant has an explicit, permanent `floorcery:variant:*` ID. It i
 
 A rights record identifies the source, rights holder, license, attribution, territories, expiry and separate permissions for redistribution, hosted display, MCP use, exports, modification and caching. `canUseAsset` denies missing, malformed, expired or out-of-territory permissions. This is a technical policy record, not proof that a supplier granted those rights.
 
+## Flooring products
+
+`src/data/flooringProducts.json` lists flooring collections with the brand, collection, category, markets, plank length, width and thickness, wear class and edge when the maker publishes them, pack coverage and boards per pack, and the source pages the facts come from, with the date they were read. Each decor has its name, article code where published, its own page and an approximate tone chosen from the name; tones are not colour-managed product colours and the editor says so. No manufacturer images are copied. `src/catalog/flooring.js` turns every decor into a material whose key starts with `flooring:`, so rooms, validation, estimates and both renderers use it like any other material, and `src/materials/plankLayout.js` draws boards to scale in third, half or random offset at any angle for the plan and the 3D texture. Pack coverage is checked against the plank size and boards per pack in the tests. Add collections only from a manufacturer or retailer page that states the dimensions and pack contents.
+
 ## Quantities and prices
 
 `createProjectQuote` is the pure quantity and quote engine used by the editor and MCP. It aggregates counted room polygons by flooring material, applies the project waste percentage, then rounds up whole packs. Twenty square meters with 8% waste and 2.2 square meters per pack requires ten packs. Different flooring materials are never pooled. Room-only estimates round packs independently and must not be added to reproduce the project purchase total.

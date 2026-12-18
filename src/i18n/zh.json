@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "平台",
   "ui.stairs.landing.type.winders": "扇形踏步",
   "ui.insights.stairs.void.title": "{name}位于楼梯洞口上方",
-  "ui.insights.stairs.void.detail": "它放在为下方楼梯开洞的位置。请移到地板上。"
+  "ui.insights.stairs.void.detail": "它放在为下方楼梯开洞的位置。请移到地板上。",
+  "ui.flooring.products": "目录地板",
+  "ui.flooring.search": "搜索品牌、系列或花色",
+  "ui.flooring.all": "全部类型",
+  "ui.flooring.category.laminate": "强化复合地板",
+  "ui.flooring.category.vinyl": "乙烯基地板",
+  "ui.flooring.pack": "每包 {area} m² · {pieces} 块",
+  "ui.flooring.packs": "此房间约需 {packs} 包（含 {waste}% 损耗）",
+  "ui.flooring.pattern": "铺装方式",
+  "ui.flooring.pattern.straight": "错缝三分之一",
+  "ui.flooring.pattern.brick": "错缝一半",
+  "ui.flooring.pattern.random": "随机错缝",
+  "ui.flooring.angle": "地板方向 (°)",
+  "ui.flooring.source": "产品页面",
+  "ui.flooring.tone": "颜色仅供参考，购买前请查看实物样品。",
+  "ui.flooring.none": "没有匹配的产品。"
 }

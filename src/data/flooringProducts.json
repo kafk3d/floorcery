@@ -1,0 +1,234 @@
+{
+  "retrievedAt": "2026-12-18",
+  "toneNote": "Decor tones are approximate swatches chosen from the decor name; they are not colour-managed product colours.",
+  "collections": [
+    {
+      "id": "quick-step-impressive",
+      "brand": "Quick-Step",
+      "series": "Impressive",
+      "category": "laminate",
+      "markets": ["BE", "DE", "FR", "GB", "IE", "IT", "NL", "PL"],
+      "plank": { "length": 1380, "width": 190, "thickness": 8 },
+      "wear": "AC4",
+      "edge": "4-sided V-groove",
+      "packM2": 1.835,
+      "piecesPerPack": 7,
+      "sources": [
+        "https://www.builderdepot.co.uk/quick-step-impressive-im1847-classic-oak-beige-laminate-flooring",
+        "https://www.onlinecarpets.co.uk/products/soft-oak-natural-im1855-quick-step-impressive-8mm-laminate-flooring"
+      ],
+      "decors": [
+        {
+          "code": "IM1847",
+          "name": "Classic Oak Beige",
+          "tone": "#c9ae8c",
+          "url": "https://www.builderdepot.co.uk/quick-step-impressive-im1847-classic-oak-beige-laminate-flooring"
+        },
+        {
+          "code": "IM1854",
+          "name": "Soft Oak Light",
+          "tone": "#d9c3a0",
+          "url": "https://www.onlinecarpets.co.uk/products/soft-oak-light-im1854-quick-step-impressive-8mm-laminate-flooring"
+        },
+        {
+          "code": "IM1855",
+          "name": "Soft Oak Natural",
+          "tone": "#c39a6b",
+          "url": "https://www.onlinecarpets.co.uk/products/soft-oak-natural-im1855-quick-step-impressive-8mm-laminate-flooring"
+        },
+        {
+          "code": "IM1856",
+          "name": "Soft Oak Medium",
+          "tone": "#a77a4f",
+          "url": "https://www.builderdepot.co.uk/quick-step-impressive-im1856-soft-oak-medium-laminate-flooring"
+        },
+        {
+          "code": "IM1859",
+          "name": "White Planks",
+          "tone": "#ece6dc",
+          "url": "https://www.onlinecarpets.co.uk/products/white-planks-im1859-quick-step-impressive-8mm-laminate-flooring"
+        },
+        {
+          "code": "IM1860",
+          "name": "Natural Pine",
+          "tone": "#d2a874",
+          "url": "https://www.onlinecarpets.co.uk/products/natural-pine-im1860-quick-step-impressive-8mm-laminate-flooring"
+        }
+      ]
+    },
+    {
+      "id": "egger-pro-classic-8",
+      "brand": "EGGER",
+      "series": "PRO Classic 8 mm",
+      "category": "laminate",
+      "markets": ["AT", "CZ", "DE", "DK", "EE", "GB", "LV", "PL"],
+      "plank": { "length": 1292, "width": 193, "thickness": 8 },
+      "wear": null,
+      "edge": null,
+      "packM2": 1.99,
+      "piecesPerPack": 8,
+      "sources": [
+        "https://www.egger.com/en/flooring/decor-detail/EPL064/1469405?country=EE",
+        "https://flooringking.co.uk/product/egger-pro-8mm-classic-grey-soria-oak-epl180/"
+      ],
+      "decors": [
+        {
+          "code": "EPL189",
+          "name": "Beige Melba Oak",
+          "tone": "#cdb594",
+          "url": "https://www.egger.com/en/flooring/decor-detail/EPL189/1468580?country=GB"
+        },
+        {
+          "code": "EPL028",
+          "name": "White Inverey Pine",
+          "tone": "#e6ddcf",
+          "url": "https://www.egger.com/en/flooring/decor-detail/EPL028/1469404?country=LV"
+        },
+        {
+          "code": "EPL064",
+          "name": "Natural Abergele Oak",
+          "tone": "#c49a68",
+          "url": "https://www.egger.com/en/flooring/decor-detail/EPL064/1469405?country=EE"
+        },
+        {
+          "code": "EPL085",
+          "name": "White Village Oak",
+          "tone": "#e2d6c3",
+          "url": "https://www.egger.com/en/flooring/decor-detail/EPL085/1469491?country=DK"
+        },
+        {
+          "code": "EPL034",
+          "name": "Cortina Oak White",
+          "tone": "#dfd2bf",
+          "url": "https://www.egger.com/en/flooring/decor-detail/EPL034/1469488?country=MT"
+        },
+        {
+          "code": "EPL031",
+          "name": "Dark Inverey Pine",
+          "tone": "#6f5541",
+          "url": "https://www.egger.com/en/flooring/decor-detail/EPL031/1469482?country=MT"
+        },
+        {
+          "code": "EPL178",
+          "name": "Light Grey Soria Oak",
+          "tone": "#bdb4a6",
+          "url": "https://www.egger.com/en/flooring/decor-detail/EPL178/1469367?country=CY"
+        },
+        {
+          "code": "EPL068",
+          "name": "Dark Abergele Oak",
+          "tone": "#6b4b33",
+          "url": "https://www.egger.com/en/flooring/decor-detail/EPL068/1469399?country=EE"
+        },
+        {
+          "code": "EPL093",
+          "name": "Polar Oak",
+          "tone": "#ede7dc",
+          "url": "https://www.egger.com/en/flooring/decor-detail/EPL093/1468339?country=MT"
+        }
+      ]
+    },
+    {
+      "id": "arbiton-amaron-wood",
+      "brand": "Arbiton",
+      "series": "Amaron Wood",
+      "category": "vinyl",
+      "markets": ["DE", "DK", "PL", "RO"],
+      "plank": { "length": 1220, "width": 229, "thickness": 5 },
+      "wear": "0.55 mm wear layer",
+      "edge": "design bevel",
+      "packM2": 2.235,
+      "piecesPerPack": 8,
+      "sources": [
+        "https://arbiton.com/en/vinyl-flooring/vinyl-click-flooring/vinyl-flooring-arbiton-amaron-wood-yankee-oak-5mm-0-55mm",
+        "https://media.bodenhaus.de/bh/technicaldatasheet/as.96375423.pdf"
+      ],
+      "decors": [
+        {
+          "code": "Yankee Oak",
+          "name": "Yankee Oak",
+          "tone": "#b8946a",
+          "url": "https://arbiton.com/en/vinyl-flooring/vinyl-click-flooring/vinyl-flooring-arbiton-amaron-wood-yankee-oak-5mm-0-55mm"
+        }
+      ]
+    },
+    {
+      "id": "pergo-outlast-plus",
+      "brand": "Pergo",
+      "series": "Outlast+",
+      "category": "laminate",
+      "markets": ["US"],
+      "plank": { "length": 1200, "width": 190, "thickness": 12 },
+      "wear": null,
+      "edge": null,
+      "packM2": 1.8237,
+      "piecesPerPack": 8,
+      "sources": [
+        "https://www.pergoflooring.com/shop/laminate/outlast/detail/LF000997/soft-oak-glazed",
+        "https://build.com/pergo-lpe05-lf034/s1797550"
+      ],
+      "decors": [
+        {
+          "code": "LF000997",
+          "name": "Soft Oak Glazed",
+          "tone": "#d7c4a5",
+          "url": "https://www.pergoflooring.com/shop/laminate/outlast/detail/LF000997/soft-oak-glazed"
+        },
+        {
+          "code": "LF000996",
+          "name": "Montage Grey Oak",
+          "tone": "#a9a094",
+          "url": "https://www.pergoflooring.com/shop/laminate/outlast/detail/LF000996/montage-grey-oak"
+        },
+        {
+          "code": "LF000925",
+          "name": "Vienna Oak",
+          "tone": "#b98a5c",
+          "url": "https://www.pergoflooring.com/shop/laminate/outlast/detail/LF000925/vienna-oak"
+        },
+        {
+          "code": "LF001014",
+          "name": "Pure Black Oak",
+          "tone": "#3e3631",
+          "url": "https://www.homedepot.com/p/Pergo-Outlast-Pure-Black-Oak-12-mm-T-x-7-4-in-W-Waterproof-Laminate-Wood-Flooring-19-63-sqft-case-LF001014/314537737"
+        },
+        {
+          "code": "LF000848",
+          "name": "Vintage Pewter Oak",
+          "tone": "#8f8678",
+          "url": "https://www.homedepot.com/p/Pergo-Outlast-Vintage-Pewter-Oak-12-mm-T-x-7-4-in-W-Waterproof-Laminate-Wood-Flooring-19-63-sqft-case-LF000848/206860377"
+        }
+      ]
+    },
+    {
+      "id": "coretec-plus-enhanced-7",
+      "brand": "COREtec",
+      "series": "Plus Enhanced Planks 7\"",
+      "category": "vinyl",
+      "markets": ["US"],
+      "plank": { "length": 1220, "width": 180, "thickness": 8 },
+      "wear": "0.5 mm (20 mil) wear layer",
+      "edge": null,
+      "packM2": 2.196,
+      "piecesPerPack": 10,
+      "sources": [
+        "https://cdn.shopify.com/s/files/1/0106/7945/1707/files/Specification_COREtec_Plus_Enhanced_Plank_7__-_VV012_pdf_generated_on_12_28_2021.pdf",
+        "https://nfm.com/coretec-plus-enhanced-aden-oak-7-x-48-vinyl-plank-3409903/3409903.html"
+      ],
+      "decors": [
+        {
+          "code": "Aden Oak",
+          "name": "Aden Oak",
+          "tone": "#b48f66",
+          "url": "https://nfm.com/coretec-plus-enhanced-aden-oak-7-x-48-vinyl-plank-3409903/3409903.html"
+        },
+        {
+          "code": "Nares Oak",
+          "name": "Nares Oak",
+          "tone": "#a49a8b",
+          "url": "https://www.nfm.com/coretec-plus-enhanced-nares-oak-7-x-48-vinyl-plank-3118850/3118850.html"
+        }
+      ]
+    }
+  ]
+}

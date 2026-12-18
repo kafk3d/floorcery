@@ -30,7 +30,7 @@ const near = (actual, expected) =>
 test('expanded catalog has 127 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
   assert.equal(added.length, 127);
   assert.equal(catalog.filter((item) => item.identity === 'generic').length, 193);
-  assert.equal(Object.keys(MATS).length, 36);
+  assert.equal(Object.values(MATS).filter((material) => !material.product).length, 36);
   assert.equal(searchCatalog(catalog, { representation: 'mesh', limit: 100 }).length, 22);
   const fits = searchCatalog(catalog, {
     query: 'freezer',

@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "Pianerottolo",
   "ui.stairs.landing.type.winders": "Gradini a ventaglio",
   "ui.insights.stairs.void.title": "{name} si trova sopra il foro scala",
-  "ui.insights.stairs.void.detail": "È dove il solaio è aperto per la scala sottostante. Spostalo sul pavimento."
+  "ui.insights.stairs.void.detail": "È dove il solaio è aperto per la scala sottostante. Spostalo sul pavimento.",
+  "ui.flooring.products": "Pavimenti a catalogo",
+  "ui.flooring.search": "Cerca marca, collezione o decoro",
+  "ui.flooring.all": "Tutti i tipi",
+  "ui.flooring.category.laminate": "Laminato",
+  "ui.flooring.category.vinyl": "Vinilico",
+  "ui.flooring.pack": "{area} m² per pacco · {pieces} doghe",
+  "ui.flooring.packs": "Circa {packs} pacchi per questa stanza con il {waste}% di sfrido",
+  "ui.flooring.pattern": "Posa",
+  "ui.flooring.pattern.straight": "Sfalsata di un terzo",
+  "ui.flooring.pattern.brick": "Sfalsata a metà",
+  "ui.flooring.pattern.random": "Sfalsata casuale",
+  "ui.flooring.angle": "Direzione delle doghe (°)",
+  "ui.flooring.source": "Pagina del prodotto",
+  "ui.flooring.tone": "I colori sono indicativi. Controlla un campione prima di acquistare.",
+  "ui.flooring.none": "Nessun prodotto corrisponde."
 }

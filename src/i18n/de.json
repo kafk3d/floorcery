@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "Podest",
   "ui.stairs.landing.type.winders": "Gewendelte Stufen",
   "ui.insights.stairs.void.title": "{name} steht über dem Treppenloch",
-  "ui.insights.stairs.void.detail": "Es steht dort, wo die Decke für die Treppe darunter offen ist. Verschieben Sie es auf den Boden."
+  "ui.insights.stairs.void.detail": "Es steht dort, wo die Decke für die Treppe darunter offen ist. Verschieben Sie es auf den Boden.",
+  "ui.flooring.products": "Bodenbeläge aus dem Katalog",
+  "ui.flooring.search": "Marke, Kollektion oder Dekor suchen",
+  "ui.flooring.all": "Alle Arten",
+  "ui.flooring.category.laminate": "Laminat",
+  "ui.flooring.category.vinyl": "Vinylboden",
+  "ui.flooring.pack": "{area} m² pro Paket · {pieces} Dielen",
+  "ui.flooring.packs": "Etwa {packs} Pakete für diesen Raum mit {waste} % Verschnitt",
+  "ui.flooring.pattern": "Verlegemuster",
+  "ui.flooring.pattern.straight": "Drittelverband",
+  "ui.flooring.pattern.brick": "Halbverband",
+  "ui.flooring.pattern.random": "Wilder Verband",
+  "ui.flooring.angle": "Dielenrichtung (°)",
+  "ui.flooring.source": "Produktseite",
+  "ui.flooring.tone": "Farben sind ungefähr. Prüfen Sie vor dem Kauf ein Muster.",
+  "ui.flooring.none": "Keine passenden Produkte."
 }

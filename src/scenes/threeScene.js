@@ -18,6 +18,8 @@ import {
   signatureOfWall,
 } from '../architecture/adapters/legacyLayoutAdapter.js';
 import { levelState } from '../stores/levelState.js';
+import { normalLayout } from '../catalog/flooring.js';
+import { plankPatternId, plankTile, shadeColor } from '../materials/plankLayout.js';
 import { watch } from 'vue';
 import { authorizeExport } from '../services/exportAccess.js';
 import { loadCustomFurniture } from '../furniture/models/modelLoader.js';
@@ -447,7 +449,54 @@ async function waitForSceneAssets() {
   while (pendingSurfaceAssets.size || pendingFurnitureAssets.size)
     await Promise.allSettled([...pendingSurfaceAssets, ...pendingFurnitureAssets]);
 }
-function floorMat(kind) {
+function plankMat(kind, material, layout) {
+  const { angle } = normalLayout(layout),
+    key = `${kind}|${plankPatternId(kind, layout)}`;
+  if (floorMats[key]) return floorMats[key];
+  const tile = plankTile(
+      { length: Math.round(material.sx * 1000), width: Math.round(material.sy * 1000) },
+      layout,
+    ),
+    scale = 1024 / tile.width,
+    cv = document.createElement('canvas');
+  cv.width = 1024;
+  cv.height = Math.max(8, Math.round(tile.height * scale));
+  const g = cv.getContext('2d'),
+    R = rng(kind.length * 131 + tile.height);
+  for (const board of tile.boards) {
+    const x = board.x * scale,
+      y = board.y * scale,
+      w = board.w * scale,
+      h = board.h * scale,
+      tone = shadeColor(material.sw, board.shade);
+    g.fillStyle = tone;
+    g.fillRect(x, y, w, h);
+    g.strokeStyle = shadeColor(material.sw, board.shade * 0.86);
+    g.globalAlpha = 0.3;
+    g.lineWidth = 1;
+    for (let k = 0; k < 5; k++) {
+      const line = y + 3 + R() * (h - 6);
+      g.beginPath();
+      g.moveTo(x, line);
+      for (let px = x; px <= x + w; px += 32) g.lineTo(px, line + Math.sin(px * 0.03 + k) * 1.6);
+      g.stroke();
+    }
+    g.globalAlpha = 1;
+    g.fillStyle = shadeColor(material.sw, 0.6);
+    g.fillRect(x, y, w, 1.2);
+    g.fillRect(x + w - 1, y, 1.2, h);
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1000 / tile.width, 1000 / tile.height);
+  t.rotation = (-angle * Math.PI) / 180;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return (floorMats[key] = new THREE.MeshStandardMaterial({ map: t, roughness: material.rough }));
+}
+function floorMat(kind, layout) {
+  if (MATS[kind]?.pattern === 'plank' && editorPreferences.renderStyle !== 'handDrawn')
+    return plankMat(kind, MATS[kind], layout);
   if (floorMats[kind]) return floorMats[kind];
   const isHand = editorPreferences.renderStyle === 'handDrawn';
   const material = MATS[kind],
@@ -463,7 +512,7 @@ function floorMat(kind) {
       : TEX[kind] || TEX.tile800,
     R = rng(kind.length * 977 + 13),
     cv = document.createElement('canvas');
-  const wood = pattern === 'wood' || pattern === 'walnut';
+  const wood = pattern === 'wood' || pattern === 'walnut' || pattern === 'plank';
   if (isHand && wood && material?.assetKey) s.sy = 0.36;
   cv.width = wood ? 1024 : 512;
   cv.height = wood ? 205 : 512;
@@ -3478,7 +3527,7 @@ function buildArchFrom(source) {
         : state.finishes?.wallColor || defaultFinishes.wallColor,
     );
   ROOMS.forEach((r) => {
-    const m = floorMat(state.rooms[r.id]?.mat || r.mat),
+    const m = floorMat(state.rooms[r.id]?.mat || r.mat, state.rooms[r.id]?.layout),
       bay = r.counted === false;
     const geo = bay
       ? new THREE.ExtrudeGeometry(shapeOf(r.poly), { depth: 0.45, bevelEnabled: false })

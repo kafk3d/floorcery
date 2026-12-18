@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "Descansillo",
   "ui.stairs.landing.type.winders": "Peldaños compensados",
   "ui.insights.stairs.void.title": "{name} está sobre el hueco de la escalera",
-  "ui.insights.stairs.void.detail": "Está donde el forjado se abre para la escalera de abajo. Muévelo al suelo."
+  "ui.insights.stairs.void.detail": "Está donde el forjado se abre para la escalera de abajo. Muévelo al suelo.",
+  "ui.flooring.products": "Suelos del catálogo",
+  "ui.flooring.search": "Buscar marca, colección o decorado",
+  "ui.flooring.all": "Todos los tipos",
+  "ui.flooring.category.laminate": "Laminado",
+  "ui.flooring.category.vinyl": "Vinílico",
+  "ui.flooring.pack": "{area} m² por paquete · {pieces} lamas",
+  "ui.flooring.packs": "Unos {packs} paquetes para esta estancia con un {waste} % de recortes",
+  "ui.flooring.pattern": "Colocación",
+  "ui.flooring.pattern.straight": "Desfase de un tercio",
+  "ui.flooring.pattern.brick": "Desfase de la mitad",
+  "ui.flooring.pattern.random": "Desfase aleatorio",
+  "ui.flooring.angle": "Dirección de las lamas (°)",
+  "ui.flooring.source": "Página del producto",
+  "ui.flooring.tone": "Los colores son aproximados. Revisa una muestra antes de comprar.",
+  "ui.flooring.none": "Ningún producto coincide."
 }

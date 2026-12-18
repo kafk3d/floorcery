@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "ชานพัก",
   "ui.stairs.landing.type.winders": "ขั้นบันไดเลี้ยว",
   "ui.insights.stairs.void.title": "{name} อยู่เหนือช่องเปิดบันได",
-  "ui.insights.stairs.void.detail": "วางอยู่ตรงที่พื้นเปิดไว้สำหรับบันไดชั้นล่าง ย้ายไปวางบนพื้น"
+  "ui.insights.stairs.void.detail": "วางอยู่ตรงที่พื้นเปิดไว้สำหรับบันไดชั้นล่าง ย้ายไปวางบนพื้น",
+  "ui.flooring.products": "พื้นจากแคตตาล็อก",
+  "ui.flooring.search": "ค้นหาแบรนด์ คอลเลกชัน หรือลาย",
+  "ui.flooring.all": "ทุกประเภท",
+  "ui.flooring.category.laminate": "ลามิเนต",
+  "ui.flooring.category.vinyl": "ไวนิล",
+  "ui.flooring.pack": "{area} m² ต่อกล่อง · {pieces} แผ่น",
+  "ui.flooring.packs": "ประมาณ {packs} กล่องสำหรับห้องนี้ รวมเผื่อเสีย {waste}%",
+  "ui.flooring.pattern": "รูปแบบการปู",
+  "ui.flooring.pattern.straight": "เหลื่อมหนึ่งในสาม",
+  "ui.flooring.pattern.brick": "เหลื่อมครึ่งแผ่น",
+  "ui.flooring.pattern.random": "เหลื่อมแบบสุ่ม",
+  "ui.flooring.angle": "ทิศทางแผ่น (°)",
+  "ui.flooring.source": "หน้าสินค้า",
+  "ui.flooring.tone": "สีเป็นค่าโดยประมาณ ควรดูตัวอย่างจริงก่อนซื้อ",
+  "ui.flooring.none": "ไม่มีสินค้าที่ตรงกัน"
 }

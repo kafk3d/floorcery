@@ -1,3 +1,4 @@
+import { flooringMaterials } from '../catalog/flooring.js';
 import expandedCatalog from './expandedCatalog.json' with { type: 'json' };
 import productReferences from './productReferences.json' with { type: 'json' };
 import expandedMaterials from './expandedMaterials.json' with { type: 'json' };
@@ -1569,7 +1570,7 @@ const stairEntries = [
   ];
 });
 LIB.push({ cat: 'Stairs', labelKey: 'ui.catalog.group.stairs', items: stairEntries });
-Object.assign(MATS, expandedMaterials);
+Object.assign(MATS, expandedMaterials, flooringMaterials());
 for (const entry of expandedCatalog)
   LIB[entry.category].items.push([
     entry.type,

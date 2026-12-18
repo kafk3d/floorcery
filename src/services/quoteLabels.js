@@ -6,6 +6,7 @@ export function quoteRowName(row, translate) {
   if (row.labelParts)
     return serviceGroupLabel({ labelKey: row.labelKey, ...row, parts: row.labelParts }, translate);
   if (row.labelKey) return translate(row.labelKey);
+  if (row.productId) return row.name;
   if (row.materialId && Object.hasOwn(MATS, row.materialId))
     return translate(`ui.materials.floor.${row.materialId}`);
   for (let ci = 0; ci < LIB.length; ci++) {

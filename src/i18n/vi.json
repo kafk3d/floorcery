@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "Chiếu nghỉ",
   "ui.stairs.landing.type.winders": "Bậc rẻ quạt",
   "ui.insights.stairs.void.title": "{name} nằm trên lỗ thông cầu thang",
-  "ui.insights.stairs.void.detail": "Nó nằm ở chỗ sàn được mở cho cầu thang bên dưới. Hãy chuyển nó lên sàn."
+  "ui.insights.stairs.void.detail": "Nó nằm ở chỗ sàn được mở cho cầu thang bên dưới. Hãy chuyển nó lên sàn.",
+  "ui.flooring.products": "Sàn trong danh mục",
+  "ui.flooring.search": "Tìm thương hiệu, bộ sưu tập hoặc mẫu vân",
+  "ui.flooring.all": "Tất cả loại",
+  "ui.flooring.category.laminate": "Sàn gỗ công nghiệp",
+  "ui.flooring.category.vinyl": "Sàn vinyl",
+  "ui.flooring.pack": "{area} m² mỗi hộp · {pieces} tấm",
+  "ui.flooring.packs": "Khoảng {packs} hộp cho phòng này với {waste}% hao hụt",
+  "ui.flooring.pattern": "Kiểu lát",
+  "ui.flooring.pattern.straight": "Lệch một phần ba",
+  "ui.flooring.pattern.brick": "Lệch một nửa",
+  "ui.flooring.pattern.random": "Lệch ngẫu nhiên",
+  "ui.flooring.angle": "Hướng ván (°)",
+  "ui.flooring.source": "Trang sản phẩm",
+  "ui.flooring.tone": "Màu sắc chỉ gần đúng. Hãy xem mẫu thật trước khi mua.",
+  "ui.flooring.none": "Không có sản phẩm phù hợp."
 }

@@ -17,6 +17,7 @@ import {
   systemsSchema,
 } from '../furniture/models/serviceSystems.js';
 import { estimateSettingsSchema, savedQuoteSchema, identifier } from '../catalog/contracts.js';
+import { layoutPatterns } from '../catalog/flooring.js';
 import {
   activeLevelId,
   hasLevels,
@@ -216,6 +217,13 @@ const floorFields = {
       .object({
         name: z.string().max(200).optional(),
         mat: z.string().regex(materialPattern).optional(),
+        layout: z
+          .object({
+            pattern: z.enum(layoutPatterns),
+            angle: z.number().finite().min(-360).max(360),
+          })
+          .strict()
+          .optional(),
       })
       .passthrough(),
   ),

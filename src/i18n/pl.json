@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "Spocznik",
   "ui.stairs.landing.type.winders": "Stopnie zabiegowe",
   "ui.insights.stairs.void.title": "{name} stoi nad otworem schodowym",
-  "ui.insights.stairs.void.detail": "Znajduje się tam, gdzie w stropie jest otwór na schody z dołu. Przesuń go na podłogę."
+  "ui.insights.stairs.void.detail": "Znajduje się tam, gdzie w stropie jest otwór na schody z dołu. Przesuń go na podłogę.",
+  "ui.flooring.products": "Podłogi z katalogu",
+  "ui.flooring.search": "Szukaj marki, kolekcji lub dekoru",
+  "ui.flooring.all": "Wszystkie rodzaje",
+  "ui.flooring.category.laminate": "Panele laminowane",
+  "ui.flooring.category.vinyl": "Panele winylowe",
+  "ui.flooring.pack": "{area} m² w paczce · {pieces} desek",
+  "ui.flooring.packs": "Około {packs} paczek na to pomieszczenie z {waste}% zapasu",
+  "ui.flooring.pattern": "Sposób układania",
+  "ui.flooring.pattern.straight": "Przesunięcie o 1/3",
+  "ui.flooring.pattern.brick": "Przesunięcie o 1/2",
+  "ui.flooring.pattern.random": "Przesunięcie losowe",
+  "ui.flooring.angle": "Kierunek desek (°)",
+  "ui.flooring.source": "Strona produktu",
+  "ui.flooring.tone": "Kolory są przybliżone. Przed zakupem sprawdź próbkę.",
+  "ui.flooring.none": "Brak pasujących produktów."
 }

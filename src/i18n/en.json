@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "Flat landing",
   "ui.stairs.landing.type.winders": "Winders",
   "ui.insights.stairs.void.title": "{name} stands over the stair opening",
-  "ui.insights.stairs.void.detail": "It sits where the floor is open for the staircase below. Move it onto the floor."
+  "ui.insights.stairs.void.detail": "It sits where the floor is open for the staircase below. Move it onto the floor.",
+  "ui.flooring.products": "Flooring products",
+  "ui.flooring.search": "Search brand, collection or decor",
+  "ui.flooring.all": "All types",
+  "ui.flooring.category.laminate": "Laminate",
+  "ui.flooring.category.vinyl": "Vinyl",
+  "ui.flooring.pack": "{area} m² per pack · {pieces} boards",
+  "ui.flooring.packs": "About {packs} packs for this room with {waste}% waste",
+  "ui.flooring.pattern": "Laying pattern",
+  "ui.flooring.pattern.straight": "Third offset",
+  "ui.flooring.pattern.brick": "Half offset",
+  "ui.flooring.pattern.random": "Random offset",
+  "ui.flooring.angle": "Board direction (°)",
+  "ui.flooring.source": "Product page",
+  "ui.flooring.tone": "Colours are approximate. Check a real sample before you buy.",
+  "ui.flooring.none": "No products match."
 }

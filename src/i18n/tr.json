@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "Sahanlık",
   "ui.stairs.landing.type.winders": "Balansmanlı basamaklar",
   "ui.insights.stairs.void.title": "{name} merdiven boşluğunun üzerinde",
-  "ui.insights.stairs.void.detail": "Alttaki merdiven için döşemenin açık olduğu yerde duruyor. Zemine taşıyın."
+  "ui.insights.stairs.void.detail": "Alttaki merdiven için döşemenin açık olduğu yerde duruyor. Zemine taşıyın.",
+  "ui.flooring.products": "Katalog zemin kaplamaları",
+  "ui.flooring.search": "Marka, koleksiyon veya desen ara",
+  "ui.flooring.all": "Tüm türler",
+  "ui.flooring.category.laminate": "Laminat",
+  "ui.flooring.category.vinyl": "Vinil",
+  "ui.flooring.pack": "Paket başına {area} m² · {pieces} parça",
+  "ui.flooring.packs": "Bu oda için %{waste} fireyle yaklaşık {packs} paket",
+  "ui.flooring.pattern": "Döşeme düzeni",
+  "ui.flooring.pattern.straight": "Üçte bir kaydırma",
+  "ui.flooring.pattern.brick": "Yarım kaydırma",
+  "ui.flooring.pattern.random": "Rastgele kaydırma",
+  "ui.flooring.angle": "Parke yönü (°)",
+  "ui.flooring.source": "Ürün sayfası",
+  "ui.flooring.tone": "Renkler yaklaşıktır. Satın almadan önce numuneyi kontrol edin.",
+  "ui.flooring.none": "Eşleşen ürün yok."
 }

@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "踊り場",
   "ui.stairs.landing.type.winders": "回り段",
   "ui.insights.stairs.void.title": "{name}が階段の吹き抜けの上にあります",
-  "ui.insights.stairs.void.detail": "下の階段のために床が開いている場所にあります。床の上に移動してください。"
+  "ui.insights.stairs.void.detail": "下の階段のために床が開いている場所にあります。床の上に移動してください。",
+  "ui.flooring.products": "カタログの床材",
+  "ui.flooring.search": "ブランド・シリーズ・柄で検索",
+  "ui.flooring.all": "すべての種類",
+  "ui.flooring.category.laminate": "ラミネート",
+  "ui.flooring.category.vinyl": "ビニル",
+  "ui.flooring.pack": "1パック {area} m² · {pieces} 枚",
+  "ui.flooring.packs": "この部屋には約 {packs} パック（ロス {waste}%）",
+  "ui.flooring.pattern": "張り方",
+  "ui.flooring.pattern.straight": "3分の1ずらし",
+  "ui.flooring.pattern.brick": "半分ずらし",
+  "ui.flooring.pattern.random": "ランダムずらし",
+  "ui.flooring.angle": "板の向き (°)",
+  "ui.flooring.source": "製品ページ",
+  "ui.flooring.tone": "色はおおよそです。購入前に実物サンプルを確認してください。",
+  "ui.flooring.none": "該当する製品はありません。"
 }

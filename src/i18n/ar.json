@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "بسطة",
   "ui.stairs.landing.type.winders": "درجات مروحية",
   "ui.insights.stairs.void.title": "{name} فوق فتحة الدرج",
-  "ui.insights.stairs.void.detail": "يقع حيث الأرضية مفتوحة للدرج في الأسفل. انقله إلى الأرضية."
+  "ui.insights.stairs.void.detail": "يقع حيث الأرضية مفتوحة للدرج في الأسفل. انقله إلى الأرضية.",
+  "ui.flooring.products": "أرضيات من الكتالوج",
+  "ui.flooring.search": "ابحث عن علامة أو مجموعة أو نقشة",
+  "ui.flooring.all": "كل الأنواع",
+  "ui.flooring.category.laminate": "لامينيت",
+  "ui.flooring.category.vinyl": "فينيل",
+  "ui.flooring.pack": "{area} م² في العبوة · {pieces} ألواح",
+  "ui.flooring.packs": "نحو {packs} عبوات لهذه الغرفة مع هدر {waste}%",
+  "ui.flooring.pattern": "طريقة التركيب",
+  "ui.flooring.pattern.straight": "إزاحة بمقدار الثلث",
+  "ui.flooring.pattern.brick": "إزاحة بمقدار النصف",
+  "ui.flooring.pattern.random": "إزاحة عشوائية",
+  "ui.flooring.angle": "اتجاه الألواح (°)",
+  "ui.flooring.source": "صفحة المنتج",
+  "ui.flooring.tone": "الألوان تقريبية. تحقق من عينة حقيقية قبل الشراء.",
+  "ui.flooring.none": "لا توجد منتجات مطابقة."
 }

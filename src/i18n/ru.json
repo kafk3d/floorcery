@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "Площадка",
   "ui.stairs.landing.type.winders": "Забежные ступени",
   "ui.insights.stairs.void.title": "{name} стоит над лестничным проёмом",
-  "ui.insights.stairs.void.detail": "Предмет стоит там, где в перекрытии проём для лестницы снизу. Переставьте его на пол."
+  "ui.insights.stairs.void.detail": "Предмет стоит там, где в перекрытии проём для лестницы снизу. Переставьте его на пол.",
+  "ui.flooring.products": "Напольные покрытия из каталога",
+  "ui.flooring.search": "Поиск по бренду, коллекции или декору",
+  "ui.flooring.all": "Все типы",
+  "ui.flooring.category.laminate": "Ламинат",
+  "ui.flooring.category.vinyl": "Винил",
+  "ui.flooring.pack": "{area} м² в упаковке · {pieces} досок",
+  "ui.flooring.packs": "Около {packs} упаковок на комнату с запасом {waste}%",
+  "ui.flooring.pattern": "Способ укладки",
+  "ui.flooring.pattern.straight": "Смещение на треть",
+  "ui.flooring.pattern.brick": "Смещение на половину",
+  "ui.flooring.pattern.random": "Произвольное смещение",
+  "ui.flooring.angle": "Направление досок (°)",
+  "ui.flooring.source": "Страница товара",
+  "ui.flooring.tone": "Цвета примерные. Перед покупкой проверьте образец.",
+  "ui.flooring.none": "Подходящих товаров нет."
 }

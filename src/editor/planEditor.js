@@ -83,6 +83,14 @@ import { sunStudy } from '../stores/sunStudy.js';
 import { defaultSite } from '../data/cities.js';
 import { isoDateInZone, sunAt } from '../services/solarPosition.js';
 import { sunPatches, sunShadows } from '../architecture/core/sunPatches.js';
+import { plankPatternId, plankPatternMarkup } from '../materials/plankLayout.js';
+import {
+  flooringProduct,
+  flooringWaste,
+  layoutPatterns,
+  normalLayout,
+  searchFlooring,
+} from '../catalog/flooring.js';
 import { projectWalls } from './projectGeometry.js';
 import { setStairLabels, stairLabelZone } from '../furniture/models/stairSymbols.js';
 import {
@@ -140,10 +148,12 @@ import {
   btnIconClass,
   btnNarrowClass,
   btnOutlineClass,
+  btnRowClass,
   checkInputClass,
   checkMarkClass,
   checkWrapperClass,
   formClass,
+  inputClass,
   statValueClass,
   statsClass,
   totalClass,
@@ -750,6 +760,7 @@ function shade(h, k) {
 }
 
 function buildDefs() {
+  plankDefs.clear();
   const isHand = editorPreferences.renderStyle === 'handDrawn';
   const plank = (
     id,
@@ -2395,11 +2406,25 @@ const NOLABEL = [
   'toilet',
   'bidettoilet',
 ];
+const plankDefs = new Set();
+function roomFill(settings) {
+  const material = MATS[settings?.mat];
+  if (!material?.product || !settings.layout) return `url(#m-${settings?.mat})`;
+  const id = plankPatternId(settings.mat, settings.layout);
+  if (!plankDefs.has(id)) {
+    plankDefs.add(id);
+    $('#defs').insertAdjacentHTML(
+      'beforeend',
+      plankPatternMarkup(settings.mat, material, settings.layout),
+    );
+  }
+  return `url(#${id})`;
+}
 function renderRooms() {
   let s = '';
   ROOMS.forEach(
     (r) =>
-      (s += `<polygon class="room in-[.tool-select]:hover:opacity-80" data-room="${esc(r.id)}" points="${r.poly.map((p) => p.join(',')).join(' ')}" fill="url(#m-${state.rooms[r.id].mat})"/>`),
+      (s += `<polygon class="room in-[.tool-select]:hover:opacity-80" data-room="${esc(r.id)}" points="${r.poly.map((p) => p.join(',')).join(' ')}" fill="${roomFill(state.rooms[r.id])}"/>`),
   );
   const sill = ([a, b, c, d]) =>
     `<rect x="${a}" y="${b}" width="${c - a}" height="${d - b}" fill="#eedecb" stroke="#c8ab8d" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
@@ -3275,7 +3300,7 @@ function overviewPanel() {
   const matRows = Object.entries(byMat)
     .map(([m, a]) => {
       const c = floorQuote.find((row) => row.materialId === m)?.total ?? null;
-      return `<tr><td><span class="sw mr-1.5 inline-block size-3 rounded-sm border border-black/10 align-middle" style="background:${MATS[m].sw}"></span>${T({ 'Oak Flooring': 'ui.room.flooring.oak', 'Walnut Flooring': 'ui.room.flooring.walnut', '300 Anti-slip Tile': 'ui.room.flooring.antislip', '800 Tile': 'ui.room.flooring.tile800', '600 Tile': 'ui.room.flooring.tile600', Marble: 'ui.materials.floor.marble', Terrazzo: 'ui.materials.floor.terrazzo', 'Wall-to-wall Carpet': 'ui.materials.floor.carpet' }[MATS[m].name] || `ui.materials.floor.${m}`)}</td><td class="r text-right">${fmt(a, 1)} m²</td><td class="r text-right">${money(c)}</td></tr>`;
+      return `<tr><td><span class="sw mr-1.5 inline-block size-3 rounded-sm border border-black/10 align-middle" style="background:${MATS[m].sw}"></span>${MATS[m].product ? esc(MATS[m].name) : T({ 'Oak Flooring': 'ui.room.flooring.oak', 'Walnut Flooring': 'ui.room.flooring.walnut', '300 Anti-slip Tile': 'ui.room.flooring.antislip', '800 Tile': 'ui.room.flooring.tile800', '600 Tile': 'ui.room.flooring.tile600', Marble: 'ui.materials.floor.marble', Terrazzo: 'ui.materials.floor.terrazzo', 'Wall-to-wall Carpet': 'ui.materials.floor.carpet' }[MATS[m].name] || `ui.materials.floor.${m}`)}</td><td class="r text-right">${fmt(a, 1)} m²</td><td class="r text-right">${money(c)}</td></tr>`;
     })
     .join('');
   const dem = state.demolished.map((id) => WALLS[+id.slice(1)]);
@@ -3449,6 +3474,7 @@ function roomPanel(r) {
     [x0, y0, x1, y1] = bbox(r.poly),
     inside = state.furniture.filter((f) => f.cx > x0 && f.cx < x1 && f.cy > y0 && f.cy < y1);
   const mats = Object.entries(MATS)
+    .filter(([, m]) => !m.product)
     .map(
       ([k, m]) =>
         `<button class="mat ${k === st.mat ? 'on' : ''} flex cursor-pointer items-center gap-2 rounded-lg border border-line bg-paper p-2 text-left text-xs hover:bg-sheet [&.on]:border-accent-600 [&.on]:ring-1 [&.on]:ring-accent-100 [&_i]:size-7 [&_i]:shrink-0 [&_i]:rounded-md [&_i]:border [&_i]:border-black/10 [&_small]:block [&_small]:text-mute" data-mat="${k}"><i style="background:${m.sw}"></i><span>${Object.hasOwn(m, 'pattern') ? T(`ui.materials.floor.${k}`) : nm(m.name)}</span></button>`,
@@ -3472,6 +3498,7 @@ function roomPanel(r) {
       <div><small>${tr('ui.prop.depth')}</small><span class="${statValueClass}">${y1 - y0}</span> mm</div></div>
     <div class="${actionsClass}"><button type="button" class="${btnClass}" id="editFloorOutline">${iconMarkup('floor-outline')} ${T('ui.floor.outline')}</button></div>
     <div class="muted text-xs leading-relaxed text-mute" data-testid="room-scope">${scope ? tr('ui.property.wall.paint', { paint: fmt(scope.wallPaintM2, 1), tile: fmt(scope.wallTileM2, 1), skirting: fmt(scope.skirtingM, 1), height: fmt(scope.ceilingHeightMm / 1000, 2) }) : tr('ui.property.wall.area', { height: fmt(projectCeilingHeight(state.architecture, state.demolished) / 1000, 2), area: fmt((perim(r.poly) * projectCeilingHeight(state.architecture, state.demolished)) / 1000, 1) })}</div></section>
+  ${flooringSection(r, st, a)}
   <section><h3>${tr('ui.editor.flooring')}</h3><div class="mats grid grid-cols-2 gap-2">${mats}</div>
     <div class="${totalClass}"><span>${tr('ui.editor.estimated.cost')}</span><b>${money(createProjectQuote({ ...state, architecture: { ...state.architecture, rooms: [r] } }).rows.find((row) => row.materialId)?.total ?? null)}</b></div></section>
   <section><h3>${tr('ui.editor.furniture.in.room')} <small>${tr('ui.editor.value1.items', { value1: inside.length })}</small></h3>
@@ -3491,11 +3518,89 @@ function bindRoomPanel() {
   document
     .querySelectorAll('#panel [data-mat]')
     .forEach((b) => (b.onclick = () => mutate(() => (state.rooms[id].mat = b.dataset.mat))));
+  bindFlooring(id);
   document
     .querySelectorAll('#panel tr[data-fid]')
     .forEach((tr) => (tr.onclick = () => select({ kind: 'furn', id: tr.dataset.fid })));
   $('#back').onclick = () => select(null);
   if ($('#removeZone')) $('#removeZone').onclick = deleteSel;
+}
+let flooringQuery = '',
+  flooringCategory = '';
+function flooringList() {
+  const found = searchFlooring({
+    query: flooringQuery,
+    category: flooringCategory || undefined,
+    limit: 12,
+  });
+  if (!found.length)
+    return `<p class="px-1 py-2 text-xs text-mute">${esc(T('ui.flooring.none'))}</p>`;
+  return found
+    .map(
+      (product) =>
+        `<button type="button" class="${btnRowClass} h-auto! py-1.5!" data-flooring="${esc(product.id)}"><i class="size-7 shrink-0 rounded-md border border-black/10" style="background:${product.tone}"></i><span class="min-w-0 flex-1 text-left"><span class="block truncate text-[12.5px] text-ink">${esc(product.brand)} · ${esc(product.decor)}</span><span class="block truncate font-mono text-[10.5px] text-mute">${esc(product.series)} · ${product.plank.length}×${product.plank.width}×${product.plank.thickness}</span></span></button>`,
+    )
+    .join('');
+}
+function flooringSection(room, settings, area) {
+  const product = flooringProduct(settings.mat),
+    layout = normalLayout(settings.layout);
+  const chosen = product
+    ? `<div class="mb-2 grid gap-1 rounded-lg border border-line bg-sheet p-3 text-xs leading-relaxed text-mute" data-flooring-current="${esc(product.id)}">
+      <div class="flex items-center gap-2"><i class="size-7 shrink-0 rounded-md border border-black/10" style="background:${product.tone}"></i><b class="min-w-0 flex-1 font-medium text-ink">${esc(product.brand)} · ${esc(product.series)}<span class="block font-normal text-graphite">${esc(product.decor)}${product.code !== product.decor ? ` · <span class="font-mono">${esc(product.code)}</span>` : ''}</span></b></div>
+      <p class="font-mono tabular-nums">${product.plank.length} × ${product.plank.width} × ${product.plank.thickness} mm${product.wear ? ` · ${esc(product.wear)}` : ''}</p>
+      <p>${esc(T('ui.flooring.pack', { area: fmt(product.packM2, 3), pieces: product.piecesPerPack }))}</p>
+      <p class="text-graphite" data-flooring-packs>${esc(T('ui.flooring.packs', { packs: Math.ceil((area * (1 + flooringWaste(layout))) / product.packM2), waste: Math.round(flooringWaste(layout) * 100) }))}</p>
+      <div class="${formClass} mt-1"><label>${esc(T('ui.flooring.pattern'))}<select id="flooringPattern">${layoutPatterns.map((pattern) => `<option value="${pattern}" ${pattern === layout.pattern ? 'selected' : ''}>${esc(T(`ui.flooring.pattern.${pattern}`))}</option>`).join('')}</select></label><label>${esc(T('ui.flooring.angle'))}<input id="flooringAngle" type="number" min="0" max="179" step="15" value="${layout.angle}"></label></div>
+      <a class="text-accent-700 underline" href="${esc(product.url)}" target="_blank" rel="noopener noreferrer">${esc(T('ui.flooring.source'))} · ${esc(new URL(product.url).hostname.replace(/^www\./, ''))}</a>
+      <p class="text-[11px] text-faint">${esc(T('ui.flooring.tone'))}</p></div>`
+    : '';
+  return `<section data-flooring-section><h3>${esc(T('ui.flooring.products'))}</h3>${chosen}
+    <div class="mb-1.5 flex gap-1.5"><input id="flooringSearch" type="search" class="${inputClass} min-w-0 flex-1" placeholder="${esc(T('ui.flooring.search'))}" value="${esc(flooringQuery)}"><select id="flooringCategory" class="${inputClass} w-auto!"><option value="">${esc(T('ui.flooring.all'))}</option>${['laminate', 'vinyl'].map((category) => `<option value="${category}" ${category === flooringCategory ? 'selected' : ''}>${esc(T(`ui.flooring.category.${category}`))}</option>`).join('')}</select></div>
+    <div class="grid max-h-64 gap-0.5 overflow-y-auto" data-flooring-list>${flooringList()}</div></section>`;
+}
+function bindFlooring(id) {
+  const room = ROOMS.find((value) => value.id === id);
+  const choose = (button) =>
+    (button.onclick = () =>
+      mutate(() => {
+        const settings = state.rooms[id];
+        settings.mat = button.dataset.flooring;
+        if (!settings.layout) {
+          const [x0, y0, x1, y1] = bbox(room.poly);
+          settings.layout = { pattern: 'straight', angle: y1 - y0 > x1 - x0 ? 90 : 0 };
+        }
+      }));
+  const list = $('#panel [data-flooring-list]');
+  const refresh = () => {
+    list.innerHTML = flooringList();
+    list.querySelectorAll('[data-flooring]').forEach(choose);
+  };
+  list?.querySelectorAll('[data-flooring]').forEach(choose);
+  const search = $('#flooringSearch');
+  if (search)
+    search.oninput = (event) => {
+      flooringQuery = event.target.value;
+      refresh();
+    };
+  const category = $('#flooringCategory');
+  if (category)
+    category.onchange = (event) => {
+      flooringCategory = event.target.value;
+      refresh();
+    };
+  const layout = () => normalLayout(state.rooms[id].layout);
+  const pattern = $('#flooringPattern');
+  if (pattern)
+    pattern.onchange = (event) =>
+      mutate(() => (state.rooms[id].layout = { ...layout(), pattern: event.target.value }));
+  const angle = $('#flooringAngle');
+  if (angle)
+    angle.onchange = (event) => {
+      const value = Math.round(Number(event.target.value));
+      if (Number.isFinite(value))
+        mutate(() => (state.rooms[id].layout = normalLayout({ ...layout(), angle: value })));
+    };
 }
 function doorPanel(index) {
   const d = DOORS[index];

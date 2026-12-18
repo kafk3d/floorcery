@@ -6,10 +6,12 @@ import { catalog } from './catalogIndex.js';
 export { polygonArea } from '../estimates/quoteEngine.js';
 export const FINISHES = Object.freeze(
   Object.fromEntries(
-    Object.entries(MATS).map(([id, material]) => [
-      id,
-      { ...material, label: material.name, i18nKey: `ui.materials.floor.${id}` },
-    ]),
+    Object.entries(MATS)
+      .filter(([, material]) => !material.product)
+      .map(([id, material]) => [
+        id,
+        { ...material, label: material.name, i18nKey: `ui.materials.floor.${id}` },
+      ]),
   ),
 );
 export function plainSnapshot(source) {

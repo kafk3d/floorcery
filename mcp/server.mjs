@@ -116,6 +116,26 @@ register(
   readOnly,
 );
 register(
+  'search_flooring',
+  'Search flooring products',
+  'Find real laminate and vinyl flooring products by brand, collection, decor or article code, filtered by category and two-letter market (for example PL, DE, GB or US). Each result has the plank length, width and thickness in mm, wear class when published, pack coverage in m² and boards per pack, the waste for each laying pattern, an approximate decor tone and its source pages. Lay a product in a room with apply_batch updateRoom patch.mat = materialId and patch.layout { pattern: straight | brick | random, angle }; get_estimate then counts packs. Changes nothing.',
+  {
+    query: z
+      .string()
+      .max(120)
+      .optional()
+      .describe('Words to match in brand, collection, decor or code.'),
+    category: z.enum(['laminate', 'vinyl']).optional(),
+    market: z
+      .string()
+      .regex(/^[A-Za-z]{2}$/)
+      .optional()
+      .describe('Two-letter country code of the purchase market.'),
+    limit: z.number().int().min(1).max(100).optional(),
+  },
+  readOnly,
+);
+register(
   'get_catalog_item',
   'Read catalog item',
   'Read the full record for one catalog variant found with search_catalog, before placing it or quoting it. Returns its dimensions in millimetres, whether it is a generic preset or a real product (with brand, article number and source page), whether it is drawn as generated geometry or a textured model, its planning clearances, and the license that governs its use.',

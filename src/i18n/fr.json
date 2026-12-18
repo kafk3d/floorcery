@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "Palier",
   "ui.stairs.landing.type.winders": "Marches balancées",
   "ui.insights.stairs.void.title": "{name} se trouve au-dessus de la trémie",
-  "ui.insights.stairs.void.detail": "Il est placé là où le plancher est ouvert pour l’escalier du dessous. Déplacez-le sur le sol."
+  "ui.insights.stairs.void.detail": "Il est placé là où le plancher est ouvert pour l’escalier du dessous. Déplacez-le sur le sol.",
+  "ui.flooring.products": "Revêtements du catalogue",
+  "ui.flooring.search": "Rechercher une marque, une collection ou un décor",
+  "ui.flooring.all": "Tous les types",
+  "ui.flooring.category.laminate": "Stratifié",
+  "ui.flooring.category.vinyl": "Vinyle",
+  "ui.flooring.pack": "{area} m² par paquet · {pieces} lames",
+  "ui.flooring.packs": "Environ {packs} paquets pour cette pièce avec {waste} % de chutes",
+  "ui.flooring.pattern": "Pose",
+  "ui.flooring.pattern.straight": "Décalage d’un tiers",
+  "ui.flooring.pattern.brick": "Décalage de moitié",
+  "ui.flooring.pattern.random": "Décalage aléatoire",
+  "ui.flooring.angle": "Sens des lames (°)",
+  "ui.flooring.source": "Page du produit",
+  "ui.flooring.tone": "Les couleurs sont approximatives. Vérifiez un échantillon avant d’acheter.",
+  "ui.flooring.none": "Aucun produit ne correspond."
 }

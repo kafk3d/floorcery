@@ -1915,5 +1915,20 @@
   "ui.stairs.landing.type.landing": "Πλατύσκαλο",
   "ui.stairs.landing.type.winders": "Σκαλοπάτια στροφής",
   "ui.insights.stairs.void.title": "Το {name} βρίσκεται πάνω από το άνοιγμα της σκάλας",
-  "ui.insights.stairs.void.detail": "Βρίσκεται εκεί όπου το δάπεδο είναι ανοιχτό για τη σκάλα από κάτω. Μετακινήστε το στο δάπεδο."
+  "ui.insights.stairs.void.detail": "Βρίσκεται εκεί όπου το δάπεδο είναι ανοιχτό για τη σκάλα από κάτω. Μετακινήστε το στο δάπεδο.",
+  "ui.flooring.products": "Δάπεδα καταλόγου",
+  "ui.flooring.search": "Αναζήτηση μάρκας, σειράς ή σχεδίου",
+  "ui.flooring.all": "Όλοι οι τύποι",
+  "ui.flooring.category.laminate": "Πολυστρωματικό",
+  "ui.flooring.category.vinyl": "Βινυλικό",
+  "ui.flooring.pack": "{area} m² ανά συσκευασία · {pieces} σανίδες",
+  "ui.flooring.packs": "Περίπου {packs} συσκευασίες για αυτόν τον χώρο με {waste}% φύρα",
+  "ui.flooring.pattern": "Τρόπος τοποθέτησης",
+  "ui.flooring.pattern.straight": "Μετατόπιση κατά ένα τρίτο",
+  "ui.flooring.pattern.brick": "Μετατόπιση κατά το μισό",
+  "ui.flooring.pattern.random": "Τυχαία μετατόπιση",
+  "ui.flooring.angle": "Κατεύθυνση σανίδων (°)",
+  "ui.flooring.source": "Σελίδα προϊόντος",
+  "ui.flooring.tone": "Τα χρώματα είναι κατά προσέγγιση. Ελέγξτε ένα δείγμα πριν αγοράσετε.",
+  "ui.flooring.none": "Δεν βρέθηκαν προϊόντα."
 }
