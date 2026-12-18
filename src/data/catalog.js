@@ -1,6 +1,7 @@
 import { flooringMaterials } from '../catalog/flooring.js';
 import expandedCatalog from './expandedCatalog.json' with { type: 'json' };
 import productReferences from './productReferences.json' with { type: 'json' };
+import { furnitureSizePresets } from './furnitureSizePresets.js';
 import expandedMaterials from './expandedMaterials.json' with { type: 'json' };
 import bundledAssets from '../catalog/bundledAssets.json' with { type: 'json' };
 import openPackModels from './openPackModels.json' with { type: 'json' };
@@ -1634,9 +1635,17 @@ for (const entry of openPackModels) {
     },
   ]);
 }
+const baseFurniture = new Map();
+const baseClearances = new Map();
+for (const { items } of LIB) {
+  for (const [type, , , , color, metadata] of items) {
+    if (!baseFurniture.has(type)) baseFurniture.set(type, color);
+    if (metadata?.clearances && !baseClearances.has(type))
+      baseClearances.set(type, metadata.clearances);
+  }
+}
 const clearancesFor = (type) =>
-  LIB.flatMap((group) => group.items).find((item) => item[0] === type && item[5]?.clearances)?.[5]
-    .clearances || { front: 600, back: 0, left: 0, right: 0 };
+  baseClearances.get(type) || { front: 600, back: 0, left: 0, right: 0 };
 for (const brand of [...new Set(productReferences.map((product) => product.brand))])
   LIB.push({
     cat: brand,
@@ -1645,6 +1654,7 @@ for (const brand of [...new Set(productReferences.map((product) => product.brand
       .filter((product) => product.brand === brand)
       .map((product) => {
         const digits = product.articleNumber.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const key = brand.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + digits;
         return [
           product.type,
           product.name,
@@ -1652,8 +1662,8 @@ for (const brand of [...new Set(productReferences.map((product) => product.brand
           product.d,
           product.color,
           {
-            id: `floorcery:product:${product.brand.toLowerCase()}-${digits}`,
-            assetId: `floorcery:reference:${product.brand.toLowerCase()}-${digits}`,
+            id: `floorcery:product:${key}`,
+            assetId: `floorcery:reference:${key}`,
             rightsId: 'floorcery:rights:product-reference',
             defaults: { h: product.h },
             clearances: clearancesFor(product.type),
@@ -1671,6 +1681,12 @@ for (const brand of [...new Set(productReferences.map((product) => product.brand
         ];
       }),
   });
+LIB.push(
+  furnitureSizePresets((type) => ({
+    color: baseFurniture.get(type) || '#ddd',
+    clearances: clearancesFor(type),
+  })),
+);
 export const typeColor = (t) => {
   for (const c of LIB) for (const i of c.items) if (i[0] === t) return i[4];
   return '#eee';

@@ -11,34 +11,47 @@ import { MATS } from '../src/services/catalogIndex.js';
 
 const products = catalog.filter((item) => item.identity === 'manufacturer');
 const normalize = (value) => value.toLowerCase().replace(/[^a-z0-9]/g, '');
-const formats = { IKEA: /^\d{3}\.\d{3}\.\d{2}$/, Samsung: /^[A-Z0-9]{8,16}(\/[A-Z0-9]{2,3})?$/ };
-const sites = { IKEA: 'https://www.ikea.com/gb/en/p/', Samsung: 'https://www.samsung.com/uk/' };
+const formats = {
+  IKEA: /^\d{3}\.\d{3}\.\d{2}$/,
+  Samsung: /^[A-Z0-9]{8,16}(\/[A-Z0-9]{2,3})?$/,
+  MUJI: /^(\d{4}|P-\d{5}-[A-Z0-9]-\d{6})$/,
+  Article: /^SKU\d+[A-Z]?$/,
+  'Herman Miller': /^[A-Z0-9.]+$/,
+};
+const sites = {
+  IKEA: /^https:\/\/www\.ikea\.com\/gb\/en\/p\//,
+  Samsung: /^https:\/\/www\.samsung\.com\/uk\//,
+  MUJI: /^https:\/\/(www|uk|france|germany)\.muji\.eu\/products\//,
+  Article: /^https:\/\/www\.article\.com\/product\/\d+\//,
+  'Herman Miller': /^https:\/\/store\.hermanmiller\.com\/[^/]+\/[^/]+\/\d+(?:-\d+)?\.html/,
+};
 const genericTypes = new Set(
   LIB.filter((group) => !group.brand).flatMap((group) => group.items.map((item) => item[0])),
 );
 
 test('product references carry a traceable source and plausible millimetre dimensions', () => {
-  assert.ok(references.length >= 200);
-  assert.deepEqual([...new Set(references.map((product) => product.brand))], ['IKEA', 'Samsung']);
+  assert.ok(references.length >= 750);
+  assert.deepEqual(
+    new Set(references.map((product) => product.brand)),
+    new Set(Object.keys(sites)),
+  );
   for (const product of references) {
-    assert.match(product.brand, /^[A-Z][A-Za-z&-]+$/);
     assert.match(product.articleNumber, formats[product.brand]);
-    assert.ok(product.url.startsWith(sites[product.brand]), product.url);
-    assert.ok(
-      product.url
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, '')
-        .includes(normalize(product.articleNumber)),
-      product.url,
-    );
+    assert.match(product.url, sites[product.brand]);
+    if (['IKEA', 'Samsung'].includes(product.brand))
+      assert.ok(normalize(product.url).includes(normalize(product.articleNumber)), product.url);
     assert.match(product.market, /^[A-Z]{2}$/);
+    assert.ok([product.w, product.d, product.h].every(Number.isInteger));
     assert.match(product.retrievedAt, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(genericTypes.has(product.type), product.type);
     for (const key of ['w', 'd']) assert.ok(product[key] >= 150 && product[key] <= 6000);
     assert.ok(product.h >= 2 && product.h <= 3000);
     assert.match(product.color, /^#[0-9a-f]{6}$/);
   }
-  assert.equal(new Set(references.map((product) => product.articleNumber)).size, references.length);
+  assert.equal(
+    new Set(references.map((product) => `${product.brand}:${product.articleNumber}`)).size,
+    references.length,
+  );
 });
 
 test('brand products expose manufacturer identity with approximate appearance', () => {
@@ -87,6 +100,17 @@ test('search finds products by brand, series, and either article number format',
       (item) => item.product.brand === 'Samsung',
     ),
   );
+  for (const brand of ['MUJI', 'Article', 'Herman Miller']) {
+    const referencesByBrand = references.filter((product) => product.brand === brand);
+    assert.ok(referencesByBrand.length >= 40, brand);
+    const matches = searchCatalog(catalog, { brand, limit: 100 });
+    assert.ok(matches.length && matches.every((item) => item.product.brand === brand));
+    for (const product of referencesByBrand) {
+      const [match] = searchCatalog(catalog, { brand, query: product.articleNumber });
+      assert.equal(match.product.articleNumber, product.articleNumber);
+      assert.deepEqual([match.w, match.d, match.h], [product.w, product.d, product.h]);
+    }
+  }
   assert.ok(
     searchCatalog(catalog, { identity: 'generic', limit: 100 }).every((item) => !item.product),
   );

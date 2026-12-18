@@ -1,3 +1,5 @@
+import { embedPlanIllustrations } from '../furniture/models/planIllustrations.js';
+
 export async function capturePlan(svg) {
   const clone = svg.cloneNode(true),
     bounds = svg.getBoundingClientRect();
@@ -10,6 +12,7 @@ export async function capturePlan(svg) {
   clone
     .querySelectorAll('#gSel, #gFloorOutline, #gAreaDraft')
     .forEach((node) => node.replaceChildren());
+  await embedPlanIllustrations(clone);
   const source = URL.createObjectURL(
     new Blob([new XMLSerializer().serializeToString(clone)], {
       type: 'image/svg+xml;charset=utf-8',

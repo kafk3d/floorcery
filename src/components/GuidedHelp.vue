@@ -196,15 +196,12 @@
                   {{ t('ui.style.description') }}
                 </p>
               </div>
-              <div class="grid gap-2 sm:grid-cols-2">
+              <div class="grid gap-2 sm:grid-cols-3">
                 <button
                   v-for="style in styles"
                   :key="style.value"
                   type="button"
-                  :aria-pressed="
-                    (editorPreferences.renderStyle === 'handDrawn') ===
-                    (style.value === 'handDrawn')
-                  "
+                  :aria-pressed="editorPreferences.renderStyle === style.value"
                   class="fp-style-card group flex items-start gap-3 rounded-xl border border-line bg-paper p-3 text-left transition-colors hover:border-rule aria-pressed:border-accent-600 aria-pressed:bg-accent-50/60"
                   @click="changeRenderStyle(style.value)"
                 >
@@ -388,6 +385,12 @@ const styles = [
     icon: 'compass',
     name: 'ui.style.default.name',
     description: 'ui.style.default.desc',
+  },
+  {
+    value: 'furnished',
+    icon: 'sofa',
+    name: 'ui.style.furnished.name',
+    description: 'ui.style.furnished.desc',
   },
   {
     value: 'handDrawn',

@@ -2,6 +2,8 @@ import { showsCounterFixtures } from '../models/counterFixtures.js';
 import { MATS } from '../data/catalog.js';
 import bundledMaterials from '../catalog/bundledMaterials.json' with { type: 'json' };
 import { buildExpandedFurniture } from '../furniture/models/expandedFurniture.js';
+import { fitFurnitureModel } from '../furniture/models/fitModel.js';
+import { isSizePreset } from '../data/furnitureSizePresets.js';
 import {
   bundledVariant,
   loadBundledFurniture,
@@ -1089,6 +1091,10 @@ function bayCushionHeightOffset(f) {
 let sceneCeiling = H;
 function buildFurniture(f) {
   const expanded = buildExpandedFurniture(f);
+  const sizePreset = isSizePreset(f.catalogItemId);
+  const standaloneTable =
+    (f.type === 'table' || f.type === 'roundtable') &&
+    f.catalogItemId?.startsWith('floorcery:product:');
   if (expanded?.userData.serviceType && envTex)
     expanded.traverse((node) => {
       const material = node.isMesh && node.material;
@@ -1930,6 +1936,7 @@ function buildFurniture(f) {
           rbox(w, 0.035, d, tm, 0, top - 0.035, 0, 0.012),
           box(w - 0.22, 0.07, d - 0.22, lw, 0, top - 0.105),
         );
+        if (sizePreset || standaloneTable) break;
         g.add(box(w * 0.7, 0.003, 0.32, fabric(isHand ? '#faf6ef' : '#ede8df'), 0, top, 0));
         for (let i = 0; i < ns; i++)
           [-1, 1].forEach((s) => {
@@ -2007,6 +2014,7 @@ function buildFurniture(f) {
             64,
           ),
         );
+        if (sizePreset || standaloneTable) break;
         for (let k = 0; k < 4; k++) {
           const a = (k * Math.PI) / 2 + 0.4,
             rr = w / 2 - 0.17;
@@ -3263,14 +3271,18 @@ function buildFurniture(f) {
     }
   }
   if (f.type === 'nightstand') g.scale.y = HT(0.5) / 0.5;
+  const model =
+    (sizePreset || standaloneTable) && !expanded
+      ? fitFurnitureModel(g, { w: f.w, d: f.d, h: furnitureHeight(f) })
+      : g;
   if (expanded) {
-    g.position.x += wx(f.cx);
-    g.position.z += wz(f.cy);
-  } else g.position.set(wx(f.cx), bayCushionHeightOffset(f), wz(f.cy));
-  g.rotation.y = (-f.rot * Math.PI) / 180;
-  g.userData.fid = f.id;
-  attachHandDrawnEdges(g);
-  return g;
+    model.position.x += wx(f.cx);
+    model.position.z += wz(f.cy);
+  } else model.position.set(wx(f.cx), bayCushionHeightOffset(f), wz(f.cy));
+  model.rotation.y = (-f.rot * Math.PI) / 180;
+  model.userData.fid = f.id;
+  attachHandDrawnEdges(model);
+  return model;
 }
 
 function attachHandDrawnEdges(group) {
@@ -5497,6 +5509,7 @@ export function createFurniturePreviewModel(item, properties = {}) {
     cx: 6000,
     cy: 5300,
     rot: 0,
+    catalogItemId: item[5]?.id,
     ...item[5]?.defaults,
   };
   applyFurnitureProperties(f, properties);

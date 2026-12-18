@@ -1,4 +1,5 @@
 import { brandLogoMarkup, brandLogos } from '../src/data/brandLogos.js';
+import { isSizePreset } from '../src/data/furnitureSizePresets.js';
 import { everydayTypes, leisureTypes } from '../src/furniture/models/expandedTypes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,12 +25,15 @@ import bundledAssets from '../src/catalog/bundledAssets.json' with { type: 'json
 import bundledMaterials from '../src/catalog/bundledMaterials.json' with { type: 'json' };
 import { checkFurnitureCollision } from '../src/furniture/core/collisionEngine.js';
 import { defaultFinishes } from '../src/materials/projectFinishes.js';
-const added = catalog.filter((item) => item.identity === 'generic' && item.defaults.h);
+const originalGenericItems = catalog.filter(
+  (item) => item.identity === 'generic' && !isSizePreset(item.id),
+);
+const added = originalGenericItems.filter((item) => item.defaults.h);
 const near = (actual, expected) =>
   assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
 test('expanded catalog has 127 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
   assert.equal(added.length, 127);
-  assert.equal(catalog.filter((item) => item.identity === 'generic').length, 193);
+  assert.equal(originalGenericItems.length, 193);
   assert.equal(Object.values(MATS).filter((material) => !material.product).length, 36);
   assert.equal(searchCatalog(catalog, { representation: 'mesh', limit: 100 }).length, 22);
   const fits = searchCatalog(catalog, {
@@ -283,14 +287,16 @@ test('leisure variants have permanent unique identities, localized labels and di
   assert.equal(project.furniture.length, 0);
 });
 
-test('brand logos contain the pinned Simple Icons paths and omit unknown brands', () => {
-  assert.deepEqual(Object.keys(brandLogos), ['IKEA', 'Samsung']);
+test('brand logos preserve the pinned paths and identify listed brands', () => {
+  const brands = new Set(catalog.map((item) => item.product?.brand).filter(Boolean));
+  for (const brand of Object.keys(brandLogos)) assert.ok(brands.has(brand), brand);
   const hashes = {
     IKEA: 'fdb68232ff956fb2b61c0a706011709f950866ad82635de381614df992536c2f',
     Samsung: '819d1959f3ee5db8244f0a7cac1747f289a39c8908be8f656fcae0044072b3ee',
   };
-  for (const [brand, logo] of Object.entries(brandLogos)) {
-    assert.equal(createHash('sha256').update(logo.path).digest('hex'), hashes[brand]);
+  for (const [brand, hash] of Object.entries(hashes)) {
+    const logo = brandLogos[brand];
+    assert.equal(createHash('sha256').update(logo.path).digest('hex'), hash);
     assert.match(logo.viewBox, /^0 [\d.]+ 24 [\d.]+$/);
   }
   assert.equal(brandLogos.Unknown, undefined);
@@ -299,6 +305,10 @@ test('brand logos contain the pinned Simple Icons paths and omit unknown brands'
     /<rect [^>]*fill="#ffdb00"\/><path [^>]*fill="#0058a3"/,
   );
   assert.match(brandLogoMarkup('Samsung', 'logo'), /fill="#1428a0"/);
+  assert.match(brandLogoMarkup('MUJI', 'logo'), /fill="#7f0019"/);
+  assert.match(brandLogoMarkup('Herman Miller', 'logo'), /fill="#e32d00"/);
+  assert.match(brandLogoMarkup('Article', 'logo'), /href="\/catalog\/brand\/article\.png"/);
+  assert.ok(readFileSync(new URL('../public/catalog/brand/article.png', import.meta.url)).length);
   assert.equal(brandLogoMarkup('Unknown', 'logo'), '');
 });
 

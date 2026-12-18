@@ -4,6 +4,15 @@ import { indexLibraryItem, searchLibrary } from '../services/librarySearch.js';
 import { brandLogoMarkup, brandLogos } from '../data/brandLogos.js';
 import { expandedFloorPatterns } from '../materials/floorPatterns.js';
 import { expandedPlanSymbol, texturedPlanSymbol } from '../furniture/models/expandedSymbols.js';
+import {
+  embedPlanIllustrations,
+  furnishedPlanSymbol,
+  furnitureIllustrationUrl,
+  furnitureSurface,
+  furnitureSurfacePatterns,
+  illustrationReady,
+  technicalFurnitureLayer,
+} from '../furniture/models/planIllustrations.js';
 import { registerEditorHost } from '../services/editorHost.js';
 import { sanitizeProjectStrings, validateProject } from '../services/projectValidation.js';
 import {
@@ -172,6 +181,7 @@ import { catalogSectionIds, catalogSectionOf, catalogSections } from '../catalog
 import { layouts, LAYOUT_GUIDES, layoutFurniture } from '../layouts/index.js';
 import { R, shell, entry } from '../layouts/shared.js';
 import { MATS, LIB, typeColor } from '../data/catalog.js';
+import { isSizePreset } from '../data/furnitureSizePresets.js';
 import { F, uid } from '../models/furniture.js';
 import { createEmptyGeometry } from '../layouts/EmptyLayout.js';
 import { showsCounterFixtures } from '../models/counterFixtures.js';
@@ -779,6 +789,7 @@ function buildDefs() {
       <rect width="${size}" height="${size}" fill="${base}"/><path d="M0 0H${size}M0 0V${size}" stroke="${line}" stroke-width="8"/></pattern>`;
   $('#defs').innerHTML =
     expandedFloorPatterns() +
+    furnitureSurfacePatterns +
     plank('wood', isHand ? '#f2e5d5' : '#eedecb', isHand ? '#ddcbb6' : '#d8c2aa') +
     plank('walnut', isHand ? '#c7b29c' : '#bda188', isHand ? '#a8947e' : '#9d8169') +
     tile('tile800', 800, isHand ? '#f7f4ed' : '#f6f3ed', isHand ? '#e3dcd1' : '#e5dfd5') +
@@ -802,9 +813,10 @@ function buildDefs() {
     <filter id="handDrawnShadow" x="-25%" y="-25%" width="150%" height="150%">
       <feDropShadow dx="8" dy="12" stdDeviation="8" flood-color="#543d2b" flood-opacity="0.25" />
     </filter>
-    <filter id="furn-shadow" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#2a2219" flood-opacity="0.14"/>
-    </filter>`;
+    <filter id="furn-shadow" x="-35%" y="-35%" width="170%" height="170%">
+      <feDropShadow dx="6" dy="15" stdDeviation="13" flood-color="#30251b" flood-opacity=".20"/>
+    </filter>
+    ${hatchPattern}<style>${printViewCss}</style>`;
 }
 
 const ST =
@@ -2350,9 +2362,11 @@ function defaultFurnSVG(t, w, d, c, f = null) {
   }
 }
 
-function furnSVG(t, w, d, c, f = null) {
+function furnSVG(t, w, d, c, f = null, furnished = false) {
   const textured = texturedPlanSymbol(t, w, d, c, f);
   if (textured) return textured;
+  const surface = furnitureSurface(t, w, d, c, f, furnished);
+  if (surface) return surface;
   const expanded = expandedPlanSymbol(t, w, d, c, editorPreferences.renderStyle === 'handDrawn', f);
   if (expanded) return expanded;
   if (editorPreferences.renderStyle === 'handDrawn') {
@@ -2477,9 +2491,19 @@ function furnitureLabel(f) {
 }
 
 let serviceStacks = new Map();
+let illustrationFrame = 0;
+function refreshPlanIllustrations() {
+  if (illustrationFrame) return;
+  illustrationFrame = requestAnimationFrame(() => {
+    illustrationFrame = 0;
+    renderFurn();
+    syncZoomGates();
+  });
+}
 function renderFurn() {
   const g = $('#gFurn');
   g.setAttribute('display', ui.layers.furn ? 'inline' : 'none');
+  const furnished = editorPreferences.renderStyle === 'furnished' && !ui.layers.printView;
 
   serviceStacks = serviceStackMap(state.furniture);
   setStairLabels({ up: T('ui.stairs.up') });
@@ -2496,7 +2520,19 @@ function renderFurn() {
       const hitArea = opening
         ? `<rect x="${-f.w / 2 - 80}" y="${-f.d / 2 - 80}" width="${f.w + 160}" height="${f.d + 160}" fill="transparent" pointer-events="all"/>`
         : '';
-      return `<g class="furn cursor-move" data-fid="${esc(f.id)}" data-type="${esc(f.type)}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">${sillBoardSVG(f)}${furnSVG(f.type, f.w, f.d, f.color, f)}${label}${hitArea}${badge}</g>`;
+      let symbol = furnSVG(f.type, f.w, f.d, f.color, f, furnished);
+      if (furnished) {
+        const url = furnitureIllustrationUrl(f.type, f.color, f);
+        symbol = furnishedPlanSymbol(
+          f.type,
+          f.w,
+          f.d,
+          symbol,
+          illustrationReady(url, refreshPlanIllustrations) ? url : '',
+          isServicePoint(f),
+        );
+      }
+      return `<g class="furn cursor-move" data-fid="${esc(f.id)}" data-type="${esc(f.type)}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">${sillBoardSVG(f)}${symbol}${label}${hitArea}${badge}</g>`;
     })
     .join('');
   setSvgLayerMarkup('#gFurn', markup);
@@ -5693,9 +5729,22 @@ function libraryCard(it, ci, ii) {
     favorite = libraryFavorites.includes(it[5]?.id),
     favoriteLabel = T(favorite ? 'ui.catalog.favorite.remove' : 'ui.catalog.favorite.add'),
     pad = Math.max(w, d) * 0.1;
-  return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-0.5 rounded-lg border border-line bg-paper px-2 pt-2 pb-2.5 transition-[border-color,box-shadow] hover:border-rule hover:shadow-float focus-visible:border-accent-600 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(nm(n) + ' ' + t + ' ' + (it[5]?.tags || []).join(' '))}" aria-label="${esc(nm(n))}" title="${T('ui.catalog.add.hint')}">
-      <div class="item-preview relative flex h-[58px] w-full items-center justify-center p-0.5 [&>svg]:block [&>svg]:size-full [&>svg]:max-h-[52px] [&>svg]:overflow-hidden">
-        <svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col, { ...it[5]?.defaults, catalogItemId: it[5]?.id })}</svg>
+  const item = { ...it[5]?.defaults, catalogItemId: it[5]?.id };
+  const sizePreset = isSizePreset(item.catalogItemId);
+  const product = it[5]?.product;
+  const dimensions = sizePreset ? `${w} × ${d} × ${item.h} mm` : `${w} × ${d}`;
+  const dimensionLabel =
+    sizePreset || product
+      ? `<span class="block whitespace-nowrap">${w} × ${d}</span><span class="flex items-center justify-center gap-0.5 whitespace-nowrap" title="${T('ui.property.height')}">${iconMarkup('arrow-up', 10)}${item.h} mm</span>`
+      : dimensions;
+  const name = sizePreset ? T(it[5].labelKey) : nm(n);
+  const illustration = furnitureIllustrationUrl(t, col, item, true);
+  const preview = illustration
+    ? `<img src="${illustration}" alt="" loading="lazy" decoding="async" draggable="false" class="block size-full object-contain"/>`
+    : `<svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col, item)}</svg>`;
+  return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-0.5 rounded-lg border border-line bg-paper px-2 pt-2 pb-2.5 transition-[border-color,box-shadow] hover:border-rule hover:shadow-float focus-visible:border-accent-600 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(name + ' ' + t + ' ' + (it[5]?.tags || []).join(' '))}" aria-label="${esc(sizePreset ? `${name}, ${dimensions}` : name)}" title="${T('ui.catalog.add.hint')}">
+      <div class="item-preview relative flex ${illustration ? 'h-[72px]' : 'h-[58px]'} w-full items-center justify-center p-0.5 [&>svg]:block [&>svg]:size-full [&>svg]:max-h-[52px] [&>svg]:overflow-hidden">
+        ${preview}
         ${it[5]?.id ? `<button type="button" class="favorite-btn peer/favorite absolute top-0 left-0 z-10 inline-flex items-center justify-center rounded-md border border-line bg-paper/95 p-1 text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 aria-pressed:opacity-100 aria-pressed:text-accent-700 aria-pressed:[&_.app-icon]:fill-current" title="${favoriteLabel}" aria-label="${favoriteLabel}" aria-pressed="${favorite}">${libraryStarIcon}</button>` : ''}
         ${brandLogos[it[5]?.product?.brand] ? `<span data-brand-badge class="pointer-events-none absolute top-0.5 left-0.5 inline-flex h-4 w-11 items-center transition-opacity group-hover/item:opacity-0 group-focus-within/item:opacity-0 peer-aria-pressed/favorite:opacity-0 pointer-coarse:hidden" aria-hidden="true">${brandLogoMarkup(it[5].product.brand, 'block h-full w-full', 'xMinYMid')}</span>` : ''}
         <button type="button" class="preview3d-btn absolute top-0 right-0 z-10 inline-flex items-center gap-1 rounded-md border border-line bg-paper/95 px-1.5 py-1 text-xs text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" title="${T('ui.catalog.preview.tooltip')}" aria-label="${T('ui.catalog.preview.tooltip')} ${esc(window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n))}">
@@ -5704,9 +5753,10 @@ function libraryCard(it, ci, ii) {
         </button>
       </div>
       <b class="item-name mt-1 line-clamp-2 text-center text-[12px] leading-snug font-medium text-ink">${esc(it[5]?.product ? n : (window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n)))}</b>
-      ${it[5]?.product ? `<span class="font-mono text-[10px] text-mute tabular-nums">${esc(it[5].product.articleNumber)}</span>` : ''}
+      ${product?.variant && !n.toLowerCase().includes(product.variant.toLowerCase()) ? `<span class="w-full truncate text-center text-[10px] text-mute" title="${esc(product.variant)}">${esc(product.variant)}</span>` : ''}
+      ${product ? `<span class="font-mono text-[10px] text-mute tabular-nums">${esc(product.articleNumber)}</span>` : ''}
       ${it[5]?.modelKey ? `<span class="text-[10px] text-accent-700">${T('ui.catalog.mesh')}</span>` : ''}
-      <small class="item-dim font-mono text-[10.5px] text-faint tabular-nums">${w} × ${d}</small>
+      <small class="item-dim text-center font-mono text-[10.5px] text-faint tabular-nums">${dimensionLabel}</small>
     </div>`;
 }
 
@@ -5718,9 +5768,7 @@ function appendLibraryPage(ci) {
     group.sentinel.remove();
     group.sentinel = null;
   }
-  const end = libraryAutoExpanding()
-    ? group.indices.length
-    : Math.min(group.rendered + libraryPageSize, group.indices.length);
+  const end = Math.min(group.rendered + libraryPageSize, group.indices.length);
   const cards = document.createElement('template');
   cards.innerHTML = group.indices
     .slice(group.rendered, end)
@@ -5923,7 +5971,13 @@ function buildLib() {
   `;
   libraryEntries = new Map();
   const rank = (entry) =>
-    entry.identity === 'manufacturer' ? 2 : entry.representation === 'mesh' ? 1 : 0;
+    isSizePreset(entry.id)
+      ? 3
+      : entry.identity === 'manufacturer'
+        ? 2
+        : entry.representation === 'mesh'
+          ? 1
+          : 0;
   const sectionGroups = catalogSections.map((section) => ({
     labelKey: `ui.catalog.section.${section.id}`,
     icon: section.icon,
@@ -5937,7 +5991,8 @@ function buildLib() {
         T(`ui.catalog.section.${catalogSectionOf(it[0], c.cat)}`),
       ]);
       if (it[5]?.id) libraryEntries.set(it[5].id, entry);
-      sectionGroups[catalogSectionIds.indexOf(entry.section)].items.push(entry);
+      const group = sectionGroups[catalogSectionIds.indexOf(entry.section)];
+      group.items.push(entry);
     }),
   );
   for (const group of sectionGroups)
@@ -6068,7 +6123,7 @@ async function download(name, blob) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-function exportPlanPNG(construction = false) {
+async function exportPlanPNG(construction = false) {
   if (focus3D() && !construction) return sceneController.shot();
   const clone = svg.cloneNode(true),
     W = 3200,
@@ -6102,6 +6157,7 @@ function exportPlanPNG(construction = false) {
     ([k, v]) => bg.setAttribute(k, v),
   );
   clone.insertBefore(bg, clone.querySelector('#gGrid'));
+  await embedPlanIllustrations(clone);
   const img = new Image();
   img.onload = () => {
     const cv = document.createElement('canvas');
@@ -6154,7 +6210,10 @@ function readPrintSource() {
       rooms: markup('#gRooms'),
       walls: markup('#gWalls'),
       openings: markup('#gOpen'),
-      furniture: markup('#gFurn'),
+      furniture:
+        editorPreferences.renderStyle === 'furnished'
+          ? technicalFurnitureLayer($('#gFurn'))
+          : markup('#gFurn'),
       furnitureOpenings: [
         ...document.querySelectorAll(
           '#gFurn > [data-type^="door"], #gFurn > [data-type^="window"]',
@@ -6622,7 +6681,6 @@ renderOpenings();
 renderDims();
 $('#tip').textContent = TIPS()['2d'];
 observeSelects($('#panel'));
-$('#defs').insertAdjacentHTML('beforeend', `${hatchPattern}<style>${printViewCss}</style>`);
 fitView();
 renderAll();
 

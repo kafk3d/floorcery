@@ -3,10 +3,12 @@ import { reactive } from 'vue';
 const KEY_STYLE = 'floorplan:render-style';
 const KEY_AREA = 'floorplan:area-units';
 const AREA_UNITS = ['auto', 'metric', 'ping', 'imperial'];
+const RENDER_STYLES = ['default', 'handDrawn', 'furnished'];
 
 function readStylePreference() {
   try {
-    return localStorage.getItem(KEY_STYLE) || 'default';
+    const style = localStorage.getItem(KEY_STYLE);
+    return RENDER_STYLES.includes(style) ? style : 'default';
   } catch {
     return 'default';
   }
@@ -50,7 +52,7 @@ export function applyRenderStyleToDOM(style = editorPreferences.renderStyle) {
 }
 
 export function setRenderStyle(style) {
-  const validStyle = style === 'handDrawn' ? 'handDrawn' : 'default';
+  const validStyle = RENDER_STYLES.includes(style) ? style : 'default';
   editorPreferences.renderStyle = validStyle;
   try {
     localStorage.setItem(KEY_STYLE, validStyle);

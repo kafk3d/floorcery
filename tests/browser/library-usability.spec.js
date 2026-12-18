@@ -35,7 +35,7 @@ test('favorites toggle by keyboard without placing and persist by stable ID acro
   const favorites = page.locator('#lib [data-group="-1"]');
   await expect(favorites.locator('.lib-accordion-count')).toHaveText('1');
   await expect(favorites).not.toHaveAttribute('open');
-  await expect(page.locator('#lib [data-group="0"]')).toHaveAttribute('open');
+  await expect(page.locator('#lib details[data-group="0"]')).toHaveAttribute('open');
   await page.reload();
   await expect(favorites).not.toHaveAttribute('open');
   await openGroup(page, -1);

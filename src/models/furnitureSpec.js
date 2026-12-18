@@ -1,4 +1,5 @@
 import { isWindow, isStandardWindow, windowSpec } from '../architecture/core/windowSpec.js';
+import { isSizePreset } from '../data/furnitureSizePresets.js';
 import {
   serviceMounting,
   servicePropertyFields,
@@ -102,6 +103,7 @@ export const heightDefaults = {
 const minimumHeights = {
   ...Object.fromEntries(Object.keys(serviceMounting).map((type) => [type, 5])),
   yogamat: 5,
+  rug: 5,
   desk: 200,
   table: 200,
   roundtable: 200,
@@ -131,6 +133,7 @@ export function furnitureHeight(f, fallback = heightDefaults[f.type] ?? 800) {
 export function furniturePropertyFields(f, { ceilingHeight = 2800, levels } = {}) {
   const fields = [];
   const bundledMesh = f.representationId?.endsWith(':mesh-v1');
+  const sizePreset = isSizePreset(f.catalogItemId);
   if (isWindow(f)) {
     const spec = windowSpec(f);
     fields.push(
@@ -145,7 +148,7 @@ export function furniturePropertyFields(f, { ceilingHeight = 2800, levels } = {}
         field('sillExtend', 0, 500, f.sillExtend ?? 0),
       );
   }
-  if (bundledMesh || Object.hasOwn(heightDefaults, f.type))
+  if (bundledMesh || sizePreset || Object.hasOwn(heightDefaults, f.type))
     fields.push(
       field(
         'h',

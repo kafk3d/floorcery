@@ -84,6 +84,13 @@ The plan and the 3D scene side by side with a draggable divider, live 3D updates
 
 Several storeys in one plan with a level switcher (PageUp and PageDown), the level below as a tracing underlay, linked staircases with floor openings, stacked levels in 3D, per-level printing and contractor drawings, and whole-house estimates, work plans and insights. Agents target levels with `levelId` and add them with `addLevel`.
 
+## 14. Furniture library
+
+- **Available**. Search and place over 750 dimensioned product references from IKEA, Samsung, MUJI, Article and Herman Miller. The library shows textured three-quarter previews for the bundled open models. **Settings → Furnished** shows those models from overhead on the plan, with shaded symbols for drawn furniture.
+- **Available**. The furniture categories include 240 dimensioned planning options across 30 families. Use it to compare possible layouts before deciding on a specific product.
+- **Next catalog batches**. Prioritize pieces people need to fit between walls or around each other: apartment-size sofas, beds with external frame dimensions, wardrobes with depth variants, compact desks and shallow entry storage. Add related sizes together, keep exact SKU and market, and verify each against the publisher's outer dimensions.
+- **Next open asset batch**. Prioritize interchangeable sofa, bed and storage silhouettes before adding more decorative props. Require a clear reuse license, centered footprints and plan thumbnails alongside the 3D models. See the [catalog guide](CATALOG.md#furniture-illustrations).
+
 ## Next experiments
 
 1. **Find the evidence behind the answer.** Attach a manual to a fitted appliance, confirm its model, and save a relevant excerpt with the page number. Let local MCP and the hosted assistant cite that excerpt by note ID and open its source in the editor. Keep the excerpt in the portable home record and preserve uncertainty when sources disagree.

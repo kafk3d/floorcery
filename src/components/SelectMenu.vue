@@ -19,13 +19,15 @@
   >
     <span
       v-if="current?.brand"
-      class="flex min-w-0 flex-1 items-center"
+      class="flex min-w-0 flex-1 items-center gap-2"
     >
       <BrandLogo
         :brand="current.brand"
-        class="h-3.5 w-12"
+        :class="brandLogos[current.brand]?.needsLabel ? 'size-3.5' : 'h-3.5 w-12'"
       />
-      <span class="sr-only">{{ current.label }}</span>
+      <span :class="brandLogos[current.brand]?.needsLabel ? 'truncate text-start' : 'sr-only'">
+        {{ current.label }}
+      </span>
     </span>
     <span
       v-else
@@ -72,13 +74,15 @@
       >
         <span
           v-if="option.brand"
-          class="flex min-w-0 flex-1 items-center"
+          class="flex min-w-0 flex-1 items-center gap-2"
         >
           <BrandLogo
             :brand="option.brand"
-            class="h-4 w-14"
+            :class="brandLogos[option.brand]?.needsLabel ? 'size-4' : 'h-4 w-14'"
           />
-          <span class="sr-only">{{ option.label }}</span>
+          <span :class="brandLogos[option.brand]?.needsLabel ? 'min-w-0' : 'sr-only'">
+            {{ option.label }}
+          </span>
         </span>
         <span
           v-else
@@ -104,6 +108,7 @@ import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/vue';
 import AppIcon from './AppIcon.vue';
 import BrandLogo from './BrandLogo.vue';
+import { brandLogos } from '../data/brandLogos.js';
 import { floatingClass, layer } from './ui.js';
 
 defineOptions({ inheritAttrs: false });

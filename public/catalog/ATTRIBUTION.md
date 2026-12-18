@@ -105,3 +105,7 @@ Repeat sizes describe the scanned patch in millimeters, not plank/tile size or p
 | `catalog/materials/linoleum_brown_diff.jpg`           | `452918c0cf4eef733f9eb3f995d7efa4015bd8dc3295974b368e0721e5d37092` |
 | `catalog/materials/linoleum_brown_nor_gl.jpg`         | `f0a0389a2ab57f54bac3856403f7729246376a2bbd129c972a70ace82dc8d31a` |
 | `catalog/materials/linoleum_brown_arm.jpg`            | `a04c27f7e98b7f922a6f683e3db19f434b8878a994620cb0844903ee1e21cdf9` |
+
+## Plan illustrations
+
+The overhead WebPs in `plan/` and the three-quarter WebPs in `previews/` are orthographic renders of the CC0 models listed above, created by Floorcery. Each filename shares the source model's basename and attribution. See [brand sources](../../docs/PRODUCT_REFERENCES.md#trademarks) for the identifying marks.
