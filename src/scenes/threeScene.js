@@ -73,6 +73,7 @@ import {
   setActiveLevel,
 } from '../editor/planEditor.js';
 import { viewState } from '../stores/viewState.js';
+import { polylabel } from '../editor/planAnnotations.js';
 import { areaShort } from '../editor/planMetrics.js';
 
 import * as THREE from 'three';
@@ -5097,8 +5098,19 @@ function setMode(m) {
     }
     orbit.enabled = false;
     fly = null;
-    camera.position.set(wx(4200), 1.6, wz(8755));
-    camera.lookAt(wx(7000), 1.5, wz(8755));
+    if (viewState.readOnly) {
+      const center = planPose().t;
+      const room = ROOMS.find((item) => item.counted !== false);
+      if (room) {
+        const [x, y] = polylabel(room.poly, 50);
+        center.set(wx(x), 0, wz(y));
+      }
+      camera.position.set(center.x, 1.6, center.z);
+      camera.lookAt(center.x + 2.8, 1.5, center.z);
+    } else {
+      camera.position.set(wx(4200), 1.6, wz(8755));
+      camera.lookAt(wx(7000), 1.5, wz(8755));
+    }
     $('#walkOverlay').style.display = 'flex';
     syncHint3d();
   } else {
@@ -5108,8 +5120,8 @@ function setMode(m) {
     $('#walkOverlay').style.display = 'none';
     $('#cross').style.display = 'none';
     syncHint3d();
-    orbit.target.set(0, 0, 0);
-    flyTo(isoWhole());
+    if (!viewState.readOnly) orbit.target.set(0, 0, 0);
+    flyTo(viewState.readOnly ? isoFrom(planPose()) : isoWhole());
   }
   showLabels(opt.labels && m === 'orbit');
   archUp.traverse((o) => {
@@ -5238,7 +5250,7 @@ function syncWalkTexts() {
         tr('ui.editor.w.a.s.d.move.mouse.looks.shift.runs'),
         tr('ui.editor.e.opens.the.door.ahead.esc.pauses'),
       ];
-  t.forEach((h, i) => ($('#wo' + (i + 1)).innerHTML = h));
+  t.forEach((h, i) => ($('#wo' + (i + 1)).innerHTML = viewState.readOnly && i === 0 ? '' : h));
   syncHint3d();
 }
 function bindUI() {
@@ -5255,11 +5267,11 @@ function bindUI() {
   syncWalkTexts();
   $('#vIso').onclick = () => {
     if (opt.mode === 'walk') setMode('orbit');
-    else flyTo(isoWhole());
+    else flyTo(viewState.readOnly ? isoFrom(planPose()) : isoWhole());
   };
   $('#vTop').onclick = () => {
     if (opt.mode === 'walk') setMode('orbit');
-    flyTo(topWhole());
+    flyTo(viewState.readOnly ? planPose() : topWhole());
   };
   document.querySelectorAll('[data-cut]').forEach(
     (b) =>

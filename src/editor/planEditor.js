@@ -6516,9 +6516,9 @@ async function setView(m, { levelId } = {}) {
         await sceneController.exit({ animate: false });
         requestAnimationFrame(fitView);
       }
-    } else if (m === '3d') await sceneController.enter();
+    } else if (m === '3d') await sceneController.enter({ animate: !readOnly });
     else {
-      await sceneController.exit();
+      await sceneController.exit({ animate: !readOnly });
       applyView();
     }
     $('#tip').textContent = TIPS()[m === 'split' ? '2d' : m];
