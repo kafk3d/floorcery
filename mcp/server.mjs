@@ -251,7 +251,7 @@ register(
 register(
   'find_notes',
   'Find home notes',
-  'Search the home record: notes attached to furniture, electrical and plumbing points, rooms, walls or the whole home. For a question about the home today, pass mode "current" to omit proposed, outdated and detached notes. Omit mode to search all notes, including plans and history. Each result has the note with its source, its object and attachment metadata. Cite the source and date, state uncertainty for inferred notes, and surface conflicting records. Example: query "ventilation filter" with mode "current" to answer which filter the ventilation unit takes. Record new facts with addNote in apply_batch. Changes nothing.',
+  'Search the home record: notes attached to furniture, electrical and plumbing points, rooms, walls or the whole home. For a question about the home today, pass mode "current" to omit historical wall photos and proposed, outdated and detached notes. For pre-drywall evidence use kind "wallphoto" to retrieve the date, face, optional measured reference and attachment metadata. Omit mode to search all notes, including plans and history. Each result has the note with its source, its object and attachment metadata. Cite the source and date, state uncertainty for inferred notes, and surface conflicting records. Example: query "ventilation filter" with mode "current" to answer which filter the ventilation unit takes. Record new facts with addNote in apply_batch. Changes nothing.',
   findNotesSchema.shape,
   readOnly,
 );

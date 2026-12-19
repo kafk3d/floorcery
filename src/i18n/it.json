@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "Non indicato",
   "ui.share": "Condividi",
   "ui.share.menu": "Condividi…",
-  "ui.share.hint": "Condividi un link di sola visualizzazione a questa pianta"
+  "ui.share.hint": "Condividi un link di sola visualizzazione a questa pianta",
+  "ui.notes.kind.wallphoto": "Foto della parete",
+  "ui.wall.photo.add": "Fissa una foto alla parete",
+  "ui.wall.photo.face": "Scegli il lato della parete",
+  "ui.wall.photo.face.left": "Lato sinistro",
+  "ui.wall.photo.face.right": "Lato destro",
+  "ui.wall.photo.start": "Inizio della parete",
+  "ui.wall.photo.offset": "Dall’inizio della parete (mm)",
+  "ui.wall.photo.height": "Dal pavimento (mm)",
+  "ui.wall.photo.date": "Data della foto",
+  "ui.wall.photo.reference.help": "Il punto di riferimento misurato è facoltativo. Usa l’inizio contrassegnato e inserisci entrambe le distanze.",
+  "ui.wall.photo.error": "Scegli un lato, inserisci la data e allega una foto. Se hai misurato un punto di riferimento, inserisci entrambe le distanze entro i limiti della parete.",
+  "ui.wall.photo.changed": "La geometria della parete è cambiata da quando hai fissato questa foto.",
+  "ui.wall.photo.measurement": "A {offset} mm dall’inizio della parete e {height} mm sopra il pavimento"
 }

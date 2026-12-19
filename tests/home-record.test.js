@@ -550,3 +550,69 @@ test('the zip reader inflates deflated entries and rejects damaged ones', async 
   const stored = readZip(createZip([{ name: 'a.txt', content: 'abc' }]));
   assert.equal(new TextDecoder().decode(await stored[0].read()), 'abc');
 });
+
+test('wall photo evidence keeps its dated face and measured reference through edits and archive export', () => {
+  const operation = {
+    type: 'addNote',
+    id: 'note-before-drywall',
+    target: { kind: 'wall', id: 'wall-k' },
+    kind: 'wallphoto',
+    text: 'Install photo of the cold water line',
+    source: 'installer',
+    date: '2026-10-14',
+    attachments: [photo.id],
+    wallPhoto: { face: 'right', offsetMm: 1600, heightMm: 800 },
+  };
+  const existing = { ...home(), attachments: [photo] };
+  assert.throws(() => apply(existing, [{ ...operation, date: undefined }]), /photo date/i);
+  assert.throws(
+    () => apply(existing, [{ ...operation, wallPhoto: { face: 'left', offsetMm: 1500 } }]),
+    /both the offset and height/i,
+  );
+  assert.throws(
+    () =>
+      apply(existing, [
+        { ...operation, wallPhoto: { face: 'right', offsetMm: 4600, heightMm: 800 } },
+      ]),
+    /reference must fit/i,
+  );
+  assert.throws(
+    () => apply({ ...existing, attachments: [{ ...photo, type: 'application/pdf' }] }, [operation]),
+    /image attachments/i,
+  );
+
+  const original = validateProject(apply(existing, [operation]));
+  const [entry] = findNotes(original, { kind: 'wallphoto', query: 'before drywall' }).notes;
+  assert.equal(entry.note.date, '2026-10-14');
+  assert.equal(entry.note.source, 'installer');
+  assert.equal(entry.note.wallPhoto.geometry.levelId, 'level-1');
+  assert.equal(entry.note.wallPhoto.recordedRoom.id, 'kitchen');
+  assert.equal(entry.object.wallPhotoState, 'matched');
+  assert.deepEqual(entry.object.position, { x: 1600, y: 100 });
+  assert.equal(findNotes(original, { kind: 'wallphoto', roomId: 'bath' }).total, 0);
+  assert.equal(findNotes(original, { kind: 'wallphoto', mode: 'current' }).total, 0);
+  assert.throws(
+    () =>
+      apply(original, [
+        {
+          type: 'updateNote',
+          id: operation.id,
+          patch: { target: { kind: 'room', id: 'kitchen' } },
+        },
+      ]),
+    /original wall/i,
+  );
+
+  const changed = structuredClone(original);
+  changed.architecture.wallSegments[0].start.y = -100;
+  changed.architecture.wallSegments[0].end.y = -100;
+  const [old] = findNotes(changed, { roomId: 'kitchen', kind: 'wallphoto' }).notes;
+  assert.equal(old.object.wallPhotoState, 'changed');
+  assert.deepEqual(old.note.wallPhoto, entry.note.wallPhoto);
+  assert.match(notesCsv(changed), /offset_from_wall_start_mm/);
+  assert.match(archiveReadme(changed, { t }), /1600 mm from wall start, 800 mm above floor/);
+  changed.architecture.wallSegments = [];
+  const [detached] = findNotes(changed, { detached: true, kind: 'wallphoto' }).notes;
+  assert.equal(detached.object.wallPhotoState, 'detached');
+  assert.equal(detached.note.attachments[0], photo.id);
+});

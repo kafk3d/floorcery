@@ -7,7 +7,10 @@
     @submit.prevent="save"
     @keydown.esc.stop="cancel"
   >
-    <div :class="fieldClass">
+    <div
+      v-if="!wallPhoto"
+      :class="fieldClass"
+    >
       <span :class="labelTextClass">{{ $t('ui.notes.kind') }}</span>
       <SelectMenu
         v-model="draft.kind"
@@ -16,6 +19,13 @@
         data-testid="note-kind"
       />
     </div>
+    <template v-if="wallPhoto && !note">
+      <h4 class="m-0 text-sm font-semibold text-ink">{{ $t('ui.notes.kind.wallphoto') }}</h4>
+      <WallPhotoFields
+        v-model="reference"
+        :geometry="geometry"
+      />
+    </template>
     <label :class="fieldClass">
       <span :class="labelTextClass">{{ $t('ui.notes.text') }}</span>
       <textarea
@@ -23,7 +33,9 @@
         v-model="draft.text"
         rows="3"
         :maxlength="limit"
-        :placeholder="$t(`ui.notes.placeholder.${draft.kind}`)"
+        :placeholder="
+          $t(wallPhoto ? 'ui.notes.placeholder.photo' : `ui.notes.placeholder.${draft.kind}`)
+        "
         class="min-h-[76px] w-full resize-y rounded-lg border border-line bg-paper px-2.5 py-2 text-[13px] leading-relaxed text-ink transition-colors outline-none placeholder:text-faint hover:border-rule focus:border-accent-600 focus:ring-2 focus:ring-accent-600/15 pointer-coarse:text-base"
         data-testid="note-text"
         dir="auto"
@@ -51,10 +63,13 @@
       </div>
     </div>
     <label :class="fieldClass">
-      <span :class="labelTextClass">{{ $t('ui.notes.date') }}</span>
+      <span :class="labelTextClass">
+        {{ $t(wallPhoto ? 'ui.wall.photo.date' : 'ui.notes.date') }}
+      </span>
       <input
         v-model="draft.date"
         type="date"
+        :required="wallPhoto"
         :class="inputClass"
         data-testid="note-date"
       />
@@ -84,7 +99,7 @@
         data-testid="note-attach"
         @click="pick"
       >
-        {{ $t('ui.notes.attach') }}
+        {{ $t(wallPhoto ? 'ui.notes.add.photo' : 'ui.notes.attach') }}
       </ToolButton>
       <span
         v-if="busy"
@@ -135,7 +150,7 @@
       type="file"
       hidden
       multiple
-      accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif,application/pdf,.pdf"
+      :accept="imageTypes + (wallPhoto ? '' : ',application/pdf,.pdf')"
       data-testid="note-file-input"
       @change="picked"
     />
@@ -147,15 +162,24 @@ import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import SelectMenu from './SelectMenu.vue';
 import AttachmentTile from './AttachmentTile.vue';
+import WallPhotoFields from './WallPhotoFields.vue';
 import { btnClass, inputClass } from './ui.js';
-import { noteKinds, noteLimits, noteSources, noteStatuses } from '../homeRecord/notes.js';
+import {
+  attachmentTypes,
+  noteKinds,
+  noteLimits,
+  noteSources,
+  noteStatuses,
+} from '../homeRecord/notes.js';
 import {
   AttachmentError,
   forgetAttachment,
+  hasAttachment,
   prepareAttachment,
   storeAttachment,
 } from '../homeRecord/attachmentStore.js';
-import { recordFiles, runNoteBatch } from '../homeRecord/recordStore.js';
+import { wallPhotoGeometry, wallPhotoReferenceSchema } from '../homeRecord/wallPhotos.js';
+import { recordFiles, recordProject, runNoteBatch } from '../homeRecord/recordStore.js';
 import { t } from '../i18n/index.js';
 
 const props = defineProps({
@@ -182,6 +206,19 @@ const draft = reactive({
   date: props.note?.date || '',
   status: props.note?.status || '',
 });
+const wallPhoto = computed(() => draft.kind === 'wallphoto');
+const geometry = computed(() =>
+  wallPhoto.value && props.target && recordProject.value
+    ? wallPhotoGeometry(recordProject.value, props.target.id)
+    : null,
+);
+const geometryAtOpen = geometry.value;
+const reference = ref({ face: '', offset: '', height: '' });
+const imageTypes = [
+  ...attachmentTypes.filter((value) => value.startsWith('image/')),
+  '.heic',
+  '.heif',
+].join(',');
 const files = ref(
   (props.note?.attachments || []).map((id) => ({
     meta: recordFiles.value.get(id) || { id, name: id, missing: true },
@@ -189,7 +226,9 @@ const files = ref(
   })),
 );
 const kindOptions = computed(() =>
-  noteKinds.map((value) => ({ value, label: t(`ui.notes.kind.${value}`) })),
+  noteKinds
+    .filter((value) => value !== 'wallphoto')
+    .map((value) => ({ value, label: t(`ui.notes.kind.${value}`) })),
 );
 const sourceOptions = computed(() =>
   noteSources.map((value) => ({ value, label: t(`ui.notes.source.${value}`) })),
@@ -216,10 +255,15 @@ async function picked(event) {
         break;
       }
       const { meta, buffer } = await prepareAttachment(file);
+      if (wallPhoto.value && !meta.type.startsWith('image/')) {
+        error.value = t('ui.wall.photo.error');
+        continue;
+      }
       const known =
         meta.sha256 &&
         [...recordFiles.value.values()].find((value) => value.sha256 === meta.sha256);
       if (known) {
+        if (!(await hasAttachment(known.id))) await storeAttachment(known, buffer);
         if (!files.value.some((value) => value.meta.id === known.id))
           files.value.push({ meta: known, staged: false });
         continue;
@@ -246,6 +290,34 @@ function detach(file) {
 async function save() {
   if (busy.value || saving.value) return;
   error.value = '';
+  let wallReference;
+  if (wallPhoto.value) {
+    if (
+      !draft.date ||
+      !files.value.length ||
+      files.value.some(({ meta }) => !meta.type?.startsWith('image/'))
+    ) {
+      error.value = t('ui.wall.photo.error');
+      return;
+    }
+    if (!props.note) {
+      if (JSON.stringify(geometry.value) !== JSON.stringify(geometryAtOpen)) {
+        error.value = t('ui.wall.photo.changed');
+        return;
+      }
+      const { face, offset, height } = reference.value;
+      const result = wallPhotoReferenceSchema.safeParse({
+        face,
+        ...(offset !== '' && { offsetMm: Number(offset) }),
+        ...(height !== '' && { heightMm: Number(height) }),
+      });
+      if (!result.success || !geometry.value) {
+        error.value = t('ui.wall.photo.error');
+        return;
+      }
+      wallReference = result.data;
+    }
+  }
   if (!draft.text.trim() && !files.value.length) {
     error.value = t('ui.notes.error.empty');
     textInput.value?.focus();
@@ -278,6 +350,7 @@ async function save() {
       ...(draft.date ? { date: draft.date } : {}),
       ...(draft.status ? { status: draft.status } : {}),
       attachments,
+      ...(wallReference && { wallPhoto: wallReference }),
     });
   saving.value = true;
   try {
@@ -286,7 +359,12 @@ async function save() {
     emit('done', true);
   } catch (failure) {
     console.warn('Could not save note', failure);
-    error.value = failure?.code === 'BUSY' ? t('ui.notes.error.busy') : message(failure);
+    error.value =
+      failure?.code === 'BUSY'
+        ? t('ui.notes.error.busy')
+        : failure?.code === 'INVALID_WALL_PHOTO'
+          ? t('ui.wall.photo.error')
+          : message(failure);
   } finally {
     saving.value = false;
   }
@@ -303,6 +381,8 @@ onBeforeUnmount(discardStaged);
 onMounted(async () => {
   await nextTick();
   if (props.pickOnOpen) pick();
+  else if (wallPhoto.value && !props.note)
+    form.value?.querySelector('button')?.focus({ preventScroll: true });
   else textInput.value?.focus({ preventScroll: true });
   form.value?.scrollIntoView({ block: 'nearest' });
 });

@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "غير محدد",
   "ui.share": "مشاركة",
   "ui.share.menu": "مشاركة…",
-  "ui.share.hint": "شارك رابط عرض فقط لهذا المخطط"
+  "ui.share.hint": "شارك رابط عرض فقط لهذا المخطط",
+  "ui.notes.kind.wallphoto": "صورة للجدار",
+  "ui.wall.photo.add": "تثبيت صورة على الجدار",
+  "ui.wall.photo.face": "اختيار وجه الجدار",
+  "ui.wall.photo.face.left": "الوجه الأيسر",
+  "ui.wall.photo.face.right": "الوجه الأيمن",
+  "ui.wall.photo.start": "بداية الجدار",
+  "ui.wall.photo.offset": "من بداية الجدار (مم)",
+  "ui.wall.photo.height": "فوق الأرضية (مم)",
+  "ui.wall.photo.date": "تاريخ التقاط الصورة",
+  "ui.wall.photo.reference.help": "يمكنك إضافة نقطة مرجعية مقاسة. استخدم البداية المحددة وأدخل المسافتين.",
+  "ui.wall.photo.error": "اختر وجه الجدار وأدخل التاريخ وأرفق صورة. إذا قست نقطة مرجعية فأدخل المسافتين ضمن حدود الجدار.",
+  "ui.wall.photo.changed": "تغيّر شكل الجدار منذ تثبيت هذه الصورة.",
+  "ui.wall.photo.measurement": "على بعد {offset} مم من بداية الجدار و{height} مم فوق الأرضية"
 }

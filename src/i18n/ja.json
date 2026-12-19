@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "未設定",
   "ui.share": "共有",
   "ui.share.menu": "共有…",
-  "ui.share.hint": "このプランの閲覧専用リンクを共有"
+  "ui.share.hint": "このプランの閲覧専用リンクを共有",
+  "ui.notes.kind.wallphoto": "壁面の写真",
+  "ui.wall.photo.add": "壁面の写真をピン留め",
+  "ui.wall.photo.face": "壁面を選択",
+  "ui.wall.photo.face.left": "左側の面",
+  "ui.wall.photo.face.right": "右側の面",
+  "ui.wall.photo.start": "壁の始点",
+  "ui.wall.photo.offset": "壁の始点から（mm）",
+  "ui.wall.photo.height": "床からの高さ（mm）",
+  "ui.wall.photo.date": "撮影日",
+  "ui.wall.photo.reference.help": "測った基準点は任意です。印のある始点を基準に、両方の距離を入力します。",
+  "ui.wall.photo.error": "壁面と撮影日を指定し、写真を添付してください。基準点を測った場合は、壁の範囲内で両方の距離を入力してください。",
+  "ui.wall.photo.changed": "写真をピン留めした後に壁の形状が変わりました。",
+  "ui.wall.photo.measurement": "壁の始点から {offset} mm、床から {height} mm"
 }

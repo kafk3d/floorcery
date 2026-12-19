@@ -45,7 +45,7 @@
         <NoteCard
           v-else
           :note="note"
-          :object="recordResolver(note.target)"
+          :object="recordResolver(note.target, note.wallPhoto)"
           @edit="editing = note.id"
           @remove="remove"
         />
@@ -84,9 +84,9 @@
         variant="outline"
         class="max-w-full min-w-0 shrink!"
         data-testid="add-photo"
-        @click="start('photo')"
+        @click="start(target.kind === 'wall' ? 'wallphoto' : 'photo')"
       >
-        {{ $t('ui.notes.add.photo') }}
+        {{ $t(target.kind === 'wall' ? 'ui.wall.photo.add' : 'ui.notes.add.photo') }}
       </ToolButton>
     </div>
     <div

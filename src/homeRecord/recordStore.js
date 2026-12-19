@@ -11,6 +11,7 @@ export const kindIcons = {
   finish: 'paint-bucket',
   measurement: 'ruler',
   photo: 'camera',
+  wallphoto: 'camera',
   issue: 'warning',
   keep: 'recycle',
   maintenance: 'wrench',
@@ -61,7 +62,7 @@ export async function runNoteBatch(label, operations) {
   refresh();
   return result;
 }
-export async function focusNote(target, inset) {
+export async function focusNote(note, inset) {
   const editor = await startRecord();
-  return editor.focusNote?.(target, inset);
+  return editor.focusNote?.(note.target, inset, note.wallPhoto);
 }

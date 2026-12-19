@@ -2,6 +2,14 @@ import { z } from 'zod';
 import { projectWalls } from '../editor/projectGeometry.js';
 import { levelProjects } from '../architecture/core/levels.js';
 import { projectRooms, roomAt } from '../insights/geometry.js';
+import {
+  locateWallPhoto,
+  wallPhotoGeometry,
+  wallPhotoReferenceFits,
+  wallPhotoReferenceSchema,
+  wallPhotoRooms,
+  wallPhotoSchema,
+} from './wallPhotos.js';
 
 export const noteKinds = [
   'note',
@@ -11,6 +19,7 @@ export const noteKinds = [
   'finish',
   'measurement',
   'photo',
+  'wallphoto',
   'issue',
   'keep',
   'maintenance',
@@ -81,7 +90,7 @@ export const noteTargetSchema = z
 const kind = z
   .enum(noteKinds)
   .describe(
-    'note, model (make, model, serial), manual, warranty, finish (paint or tile code), measurement, photo, issue, keep (salvage before demolition) or maintenance (part fitted and when).',
+    'note, model (make, model, serial), manual, warranty, finish (paint or tile code), measurement, photo, wallphoto (dated evidence recorded on a wall face), issue, keep (salvage before demolition) or maintenance (part fitted and when).',
   );
 const source = z
   .enum(noteSources)
@@ -109,10 +118,21 @@ export const noteSchema = z
     date: isoDate.optional(),
     status: status.optional(),
     attachments: attachmentIds,
+    wallPhoto: wallPhotoSchema.optional(),
     createdAt: stamp,
     updatedAt: stamp,
   })
-  .passthrough();
+  .passthrough()
+  .refine(
+    (note) =>
+      note.kind === 'wallphoto'
+        ? !!note.wallPhoto &&
+          note.target.kind === 'wall' &&
+          !!note.date &&
+          note.attachments.length > 0
+        : !note.wallPhoto,
+    'A wall photo needs a wall face, a capture date and an attachment.',
+  );
 export const attachmentSchema = z
   .object({
     id: recordId,
@@ -143,6 +163,7 @@ export const noteOperations = [
       date: isoDate.optional().describe('When the fact was true, measured or fitted (YYYY-MM-DD).'),
       status: status.optional(),
       attachments: attachmentIds.optional(),
+      wallPhoto: wallPhotoReferenceSchema.optional(),
     })
     .strict(),
   z
@@ -201,7 +222,22 @@ function checkAttachments(project, ids = []) {
   const missing = ids.find((value) => !known.has(value));
   if (missing) throw new NoteError('NOT_FOUND', `Unknown attachment: ${missing}`);
 }
-function checkContent(note) {
+function checkContent(project, note) {
+  if (note.kind === 'wallphoto') {
+    if (!note.wallPhoto || note.target.kind !== 'wall' || !note.date)
+      throw new NoteError('INVALID_WALL_PHOTO', 'Choose a wall face and enter the photo date.');
+    const attachments = new Map((project.attachments || []).map((item) => [item.id, item]));
+    if (
+      !note.attachments.length ||
+      note.attachments.some((id) => !attachments.get(id)?.type.startsWith('image/'))
+    )
+      throw new NoteError('INVALID_WALL_PHOTO', 'A wall photo requires image attachments.');
+  } else if (note.wallPhoto) {
+    throw new NoteError(
+      'INVALID_WALL_PHOTO',
+      'Keep the wall photo kind to preserve its reference.',
+    );
+  }
   if (!note.text.trim() && !note.attachments.length)
     throw new NoteError('INVALID_NOTE', 'A note needs text or an attachment.');
 }
@@ -235,7 +271,21 @@ export function applyNoteOperation(project, operation, { now = new Date().toISOS
       createdAt: now,
       updatedAt: now,
     };
-    checkContent(note);
+    if (operation.wallPhoto) {
+      const geometry = note.target.kind === 'wall' && wallPhotoGeometry(project, note.target.id);
+      if (!geometry || !wallPhotoReferenceFits(geometry, operation.wallPhoto))
+        throw new NoteError('INVALID_WALL_PHOTO', 'The reference must fit the selected wall.');
+      const reference = operation.wallPhoto;
+      const room = wallPhotoRooms(project, geometry, reference.offsetMm)[reference.face];
+      note.wallPhoto = {
+        geometry,
+        reference,
+        ...(room?.name
+          ? { recordedRoom: { id: room.id, name: String(room.name).slice(0, 200) } }
+          : {}),
+      };
+    }
+    checkContent(project, note);
     project.notes.push(note);
     return id;
   }
@@ -246,14 +296,18 @@ export function applyNoteOperation(project, operation, { now = new Date().toISOS
     return null;
   }
   const { date, status, ...patch } = operation.patch;
-  if (patch.target && !sameTarget(patch.target, note.target)) checkTarget(project, patch.target);
+  if (patch.target && !sameTarget(patch.target, note.target)) {
+    if (note.wallPhoto)
+      throw new NoteError('INVALID_WALL_PHOTO', 'A wall photo retains its original wall.');
+    checkTarget(project, patch.target);
+  }
   if (patch.attachments) checkAttachments(project, patch.attachments);
   Object.assign(note, patch);
   if (date) note.date = date;
   else if (date === null) delete note.date;
   if (status) note.status = status;
   else if (status === null) delete note.status;
-  checkContent(note);
+  checkContent(project, note);
   note.updatedAt = now;
   return null;
 }
@@ -302,20 +356,23 @@ const polygonArea = (poly) =>
 const round = (value) => Math.round(value);
 export function createTargetResolver(project, options = {}) {
   const floors = levelProjects(project);
-  if (floors.length < 2) return floorResolver(project, options);
-  const resolvers = floors.map((floor) => [floor.id, floorResolver(floor.project, options)]);
-  return (target) => {
+  const resolvers = floors.map((floor) => [
+    floor.id,
+    floorResolver(floor.project, { ...options, levelId: floor.id }),
+  ]);
+  if (resolvers.length < 2) return resolvers[0][1];
+  return (target, wallPhoto) => {
     if (!target || target.kind === 'project') return resolvers[0][1](target);
     let missing = null;
     for (const [levelId, resolve] of resolvers) {
-      const value = resolve(target);
+      const value = resolve(target, wallPhoto);
       if (value.exists) return { ...value, levelId };
       missing = value;
     }
     return missing;
   };
 }
-function floorResolver(project, { label = (value) => value } = {}) {
+function floorResolver(project, { label = (value) => value, levelId } = {}) {
   const rooms = projectRooms(project);
   const walls = projectWalls(project);
   const roomView = (room) => (room ? { id: room.id, name: label(room.name) } : null);
@@ -342,7 +399,7 @@ function floorResolver(project, { label = (value) => value } = {}) {
       ],
     };
   };
-  return (target) => {
+  return (target, wallPhoto) => {
     if (!target || target.kind === 'project')
       return { kind: 'project', exists: true, name: null, room: null, position: null };
     const base = { kind: target.kind, id: target.id };
@@ -379,7 +436,10 @@ function floorResolver(project, { label = (value) => value } = {}) {
       };
     }
     const wall = walls.find((value) => value.id === target.id);
-    if (!wall) return { ...base, exists: false, room: null, position: null };
+    const location = wallPhoto && locateWallPhoto(wallPhoto, wall, levelId, rooms);
+    const photo = location && { wallPhotoState: location.state };
+    const recordedRoom = roomView(wallPhoto?.recordedRoom);
+    if (!wall) return { ...base, exists: false, room: recordedRoom, position: null, ...photo };
     const { mid, length, rooms: sides } = facing(wall);
     return {
       ...base,
@@ -388,9 +448,13 @@ function floorResolver(project, { label = (value) => value } = {}) {
       wallType: wall.type || 'partition',
       name: null,
       lengthMm: round(length),
-      room: roomView(sides[0]),
-      rooms: sides.map(roomView),
-      position: { x: round(mid.x), y: round(mid.y) },
+      room: wallPhoto ? recordedRoom : roomView(sides[0]),
+      rooms: wallPhoto ? [recordedRoom].filter(Boolean) : sides.map(roomView),
+      position: {
+        x: round(location?.position?.x ?? mid.x),
+        y: round(location?.position?.y ?? mid.y),
+      },
+      ...photo,
     };
   };
 }
@@ -491,7 +555,7 @@ export function findNotes(project, input = {}, { label = (value) => value } = {}
   const kinds = query.kind ? [query.kind].flat() : null;
   const rows = (project.notes || [])
     .map((note) => {
-      const object = resolve(note.target);
+      const object = resolve(note.target, note.wallPhoto);
       const files = (note.attachments || []).map(
         (id) => attachments.get(id) || { id, missing: true },
       );
@@ -501,7 +565,10 @@ export function findNotes(project, input = {}, { label = (value) => value } = {}
       if (kinds && !kinds.includes(note.kind)) return false;
       if (
         query.mode === 'current' &&
-        (!object.exists || note.status === 'proposed' || note.status === 'outdated')
+        (!object.exists ||
+          note.wallPhoto ||
+          note.status === 'proposed' ||
+          note.status === 'outdated')
       )
         return false;
       if (query.source && note.source !== query.source) return false;
@@ -525,6 +592,7 @@ export function findNotes(project, input = {}, { label = (value) => value } = {}
       meta: tokens(
         [
           note.kind,
+          note.wallPhoto && 'pre drywall behind wall photo',
           note.source,
           note.status,
           note.date,

@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "Chưa đặt",
   "ui.share": "Chia sẻ",
   "ui.share.menu": "Chia sẻ…",
-  "ui.share.hint": "Chia sẻ liên kết chỉ xem của mặt bằng này"
+  "ui.share.hint": "Chia sẻ liên kết chỉ xem của mặt bằng này",
+  "ui.notes.kind.wallphoto": "Ảnh mặt tường",
+  "ui.wall.photo.add": "Ghim ảnh tường",
+  "ui.wall.photo.face": "Chọn mặt tường",
+  "ui.wall.photo.face.left": "Mặt bên trái",
+  "ui.wall.photo.face.right": "Mặt bên phải",
+  "ui.wall.photo.start": "Điểm đầu tường",
+  "ui.wall.photo.offset": "Từ điểm đầu tường (mm)",
+  "ui.wall.photo.height": "Cao hơn sàn (mm)",
+  "ui.wall.photo.date": "Ngày chụp",
+  "ui.wall.photo.reference.help": "Điểm đo là tùy chọn. Dùng điểm đầu đã đánh dấu và nhập cả hai khoảng cách.",
+  "ui.wall.photo.error": "Chọn mặt tường, nhập ngày và đính kèm ảnh. Nếu đã đo điểm tham chiếu, hãy nhập cả hai khoảng cách nằm trong giới hạn tường.",
+  "ui.wall.photo.changed": "Hình học của tường đã thay đổi sau khi ghim ảnh.",
+  "ui.wall.photo.measurement": "Cách đầu tường {offset} mm, cách sàn {height} mm"
 }

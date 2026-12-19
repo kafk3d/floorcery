@@ -279,7 +279,7 @@ The `review_my_plan` prompt asks an agent to read the project and suggestions an
 }
 ```
 
-`target.kind` is `furniture`, `room`, `wall` (an ID from `architecture.wallSegments`) or `project` (no `id`). `kind` is `note`, `model` (make, model, serial), `manual`, `warranty`, `finish` (paint colour or code, tile), `measurement`, `photo`, `issue`, `keep` (keep or salvage before demolition) or `maintenance` (part fitted and when). `source` is required and says how the fact was obtained: `measured` on site, `document` (a plan, manual or invoice), `installer`, `occupant` or `inferred`. `status` is optional: `recorded`, `proposed`, `installed` or `outdated`. Text is limited to 4000 characters, a project to 2000 notes and a note to 20 attachments.
+`target.kind` is `furniture`, `room`, `wall` (an ID from `architecture.wallSegments`) or `project` (no `id`). `kind` is `note`, `model` (make, model, serial), `manual`, `warranty`, `finish` (paint colour or code, tile), `measurement`, `photo`, `wallphoto`, `issue`, `keep` (keep or salvage before demolition) or `maintenance` (part fitted and when). `source` is required and says how the fact was obtained: `measured` on site, `document` (a plan, manual or invoice), `installer`, `occupant` or `inferred`. `status` is optional: `recorded`, `proposed`, `installed` or `outdated`. Text is limited to 4000 characters, a project to 2000 notes and a note to 20 attachments.
 
 `apply_batch` and `propose_batch` accept three note operations:
 
@@ -289,7 +289,11 @@ The `review_my_plan` prompt asks an agent to read the project and suggestions an
 
 A note needs text or an attachment. Notes stay in the project when their object is removed, and `find_notes` reports them with `object.exists: false`. Attachments are photos and PDFs the user added in the editor; their bytes stay in the browser. Agents can link an existing attachment ID from `project.attachments` to another note, but cannot upload files: the editor-only `addAttachment` operation is not part of the agent batch schema.
 
-Pass `mode: "current"` for questions about what is installed today. This excludes proposed, outdated and detached notes and prefers non-inferred and installed records when relevance ties. Cite the source and date and show conflicting evidence when it matters. The default `"all"` also searches planned work and history.
+To find pre-drywall evidence, call `find_notes` with `kind: "wallphoto"` and the wall ID or recorded room ID. It returns the photo date and source, the recorded wall face, the original geometry, the optional reference measured from the wall start and floor, and attachment metadata. `object.wallPhotoState` is `matched`, `changed` or `detached`. A match describes the drawn wall geometry. Treat the record as evidence of what was documented on its date.
+
+To pin an existing image, add a `wallphoto` note with a wall target, the photo date, its source, an image attachment ID and `wallPhoto: { "face": "left" }`. Left and right follow the wall from start to end on the plan. Add `offsetMm` and `heightMm` together if both were measured. The command records the wall geometry. Editing the wall or the note text preserves that reference.
+
+Pass `mode: "current"` for questions about what is installed today. This excludes historical wall photos and proposed, outdated and detached notes and prefers non-inferred and installed records when relevance ties. Cite the source and date and show conflicting evidence when it matters. The default `"all"` also searches planned work and history.
 
 `check_replacement_fit` compares `opening: {width, height, depth, front}` with one or two `options` using the same dimensions in millimetres. Each option can include a model name and manual reference. Omit unknown values. The response gives signed margins, identifies missing measurements and requirements, and lists recorded services when a valid `roomId` is supplied. The tool is read-only. Save results as proposed notes through the existing note operations.
 

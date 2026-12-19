@@ -56,7 +56,7 @@ export function noteGroups(project, { label = (value) => value } = {}) {
   groups.set('other', { id: 'other', kind: 'other', items: [] });
   groups.set('detached', { id: 'detached', kind: 'detached', items: [] });
   for (const note of project.notes || []) {
-    const object = resolve(note.target);
+    const object = resolve(note.target, note.wallPhoto);
     const key = !object.exists
       ? 'detached'
       : note.target.kind === 'project'
@@ -88,9 +88,13 @@ export function notesCsv(project, { label = (value) => value } = {}) {
       'files',
       'created_at',
       'updated_at',
+      'wall_face',
+      'offset_from_wall_start_mm',
+      'height_above_floor_mm',
+      'wall_geometry_state',
     ],
     ...(project.notes || []).map((note) => {
-      const object = resolve(note.target);
+      const object = resolve(note.target, note.wallPhoto);
       return [
         note.id,
         note.kind,
@@ -109,6 +113,10 @@ export function notesCsv(project, { label = (value) => value } = {}) {
           .join('; '),
         note.createdAt,
         note.updatedAt,
+        note.wallPhoto?.reference.face || '',
+        note.wallPhoto?.reference.offsetMm ?? '',
+        note.wallPhoto?.reference.heightMm ?? '',
+        object.wallPhotoState || '',
       ];
     }),
   ]);
@@ -188,6 +196,13 @@ export function archiveReadme(
         `${t('ui.notes.source')}: ${t(`ui.notes.source.${note.source}`)}`,
         note.status ? t(`ui.notes.status.${note.status}`) : '',
         note.date || '',
+        note.wallPhoto && t('ui.wall.photo.face.' + note.wallPhoto.reference.face),
+        note.wallPhoto?.reference.offsetMm != null &&
+          t('ui.wall.photo.measurement', {
+            offset: note.wallPhoto.reference.offsetMm,
+            height: note.wallPhoto.reference.heightMm,
+          }),
+        object.wallPhotoState === 'changed' && t('ui.wall.photo.changed'),
       ].filter(Boolean);
       lines.push(`- **${objectName(object, group, note)}** · ${facts.join(' · ')}`);
       for (const line of note.text.trim().split(/\r?\n/)) if (line.trim()) lines.push(`  ${line}`);

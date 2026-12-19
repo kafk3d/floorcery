@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "Sin indicar",
   "ui.share": "Compartir",
   "ui.share.menu": "Compartir…",
-  "ui.share.hint": "Comparte un enlace de solo lectura a este plano"
+  "ui.share.hint": "Comparte un enlace de solo lectura a este plano",
+  "ui.notes.kind.wallphoto": "Foto de pared",
+  "ui.wall.photo.add": "Fijar foto de pared",
+  "ui.wall.photo.face": "Elegir una cara de la pared",
+  "ui.wall.photo.face.left": "Cara izquierda",
+  "ui.wall.photo.face.right": "Cara derecha",
+  "ui.wall.photo.start": "Inicio de la pared",
+  "ui.wall.photo.offset": "Desde el inicio de la pared (mm)",
+  "ui.wall.photo.height": "Sobre el suelo (mm)",
+  "ui.wall.photo.date": "Fecha de la foto",
+  "ui.wall.photo.reference.help": "El punto medido es opcional. Usa el inicio marcado e indica ambas distancias.",
+  "ui.wall.photo.error": "Elige una cara, indica la fecha y adjunta una foto. Si mediste un punto de referencia, indica ambas distancias dentro de la pared.",
+  "ui.wall.photo.changed": "La geometría de la pared ha cambiado desde que se fijó esta foto.",
+  "ui.wall.photo.measurement": "A {offset} mm del inicio de la pared y {height} mm del suelo"
 }

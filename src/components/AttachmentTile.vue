@@ -1,6 +1,7 @@
 <template>
   <div
-    class="group/file relative aspect-square min-w-0"
+    class="group/file relative min-w-0"
+    :class="wide ? 'aspect-video' : 'aspect-square'"
     :data-attachment="meta.id"
   >
     <a
@@ -18,7 +19,8 @@
         :src="url"
         alt=""
         loading="lazy"
-        class="size-full object-cover"
+        class="size-full"
+        :class="wide ? 'object-contain' : 'object-cover'"
       />
       <span
         v-else
@@ -72,6 +74,7 @@ import { attachmentUrl } from '../homeRecord/attachmentStore.js';
 const props = defineProps({
   meta: { type: Object, required: true },
   removable: { type: Boolean, default: false },
+  wide: { type: Boolean, default: false },
 });
 defineEmits(['remove']);
 const url = ref(null),

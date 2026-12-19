@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "ไม่ระบุ",
   "ui.share": "แชร์",
   "ui.share.menu": "แชร์…",
-  "ui.share.hint": "แชร์ลิงก์แบบดูอย่างเดียวของแปลนนี้"
+  "ui.share.hint": "แชร์ลิงก์แบบดูอย่างเดียวของแปลนนี้",
+  "ui.notes.kind.wallphoto": "ภาพผิวผนัง",
+  "ui.wall.photo.add": "ปักหมุดภาพผนัง",
+  "ui.wall.photo.face": "เลือกด้านของผนัง",
+  "ui.wall.photo.face.left": "ด้านซ้าย",
+  "ui.wall.photo.face.right": "ด้านขวา",
+  "ui.wall.photo.start": "จุดเริ่มผนัง",
+  "ui.wall.photo.offset": "จากจุดเริ่มผนัง (มม.)",
+  "ui.wall.photo.height": "สูงจากพื้น (มม.)",
+  "ui.wall.photo.date": "วันที่ถ่ายภาพ",
+  "ui.wall.photo.reference.help": "จุดอ้างอิงที่วัดได้เป็นตัวเลือก ใช้จุดเริ่มต้นที่ทำเครื่องหมายและใส่ระยะทั้งสองค่า",
+  "ui.wall.photo.error": "เลือกด้านผนัง ใส่วันที่ และแนบภาพ หากวัดจุดอ้างอิงแล้ว ให้ใส่ระยะทั้งสองค่าภายในขอบเขตผนัง",
+  "ui.wall.photo.changed": "รูปทรงของผนังเปลี่ยนไปหลังจากปักหมุดภาพนี้",
+  "ui.wall.photo.measurement": "จากจุดเริ่มผนัง {offset} มม. สูงจากพื้น {height} มม."
 }

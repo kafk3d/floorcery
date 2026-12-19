@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "تعیین نشده",
   "ui.share": "اشتراک‌گذاری",
   "ui.share.menu": "اشتراک‌گذاری…",
-  "ui.share.hint": "پیوند فقط‌خواندنی این نقشه را به اشتراک بگذارید"
+  "ui.share.hint": "پیوند فقط‌خواندنی این نقشه را به اشتراک بگذارید",
+  "ui.notes.kind.wallphoto": "عکس دیوار",
+  "ui.wall.photo.add": "سنجاق‌کردن عکس دیوار",
+  "ui.wall.photo.face": "انتخاب روی دیوار",
+  "ui.wall.photo.face.left": "روی چپ",
+  "ui.wall.photo.face.right": "روی راست",
+  "ui.wall.photo.start": "آغاز دیوار",
+  "ui.wall.photo.offset": "از آغاز دیوار (میلی‌متر)",
+  "ui.wall.photo.height": "ارتفاع از کف (میلی‌متر)",
+  "ui.wall.photo.date": "تاریخ عکس",
+  "ui.wall.photo.reference.help": "نقطهٔ مرجع اندازه‌گیری‌شده اختیاری است. از آغاز نشان‌دار استفاده کنید و هر دو فاصله را وارد کنید.",
+  "ui.wall.photo.error": "روی دیوار را انتخاب کنید، تاریخ را بنویسید و عکسی پیوست کنید. اگر نقطهٔ مرجع را اندازه گرفته‌اید، هر دو فاصله را در محدودهٔ دیوار وارد کنید.",
+  "ui.wall.photo.changed": "شکل دیوار از زمان سنجاق‌کردن این عکس تغییر کرده است.",
+  "ui.wall.photo.measurement": "{offset} میلی‌متر از آغاز دیوار و {height} میلی‌متر بالای کف"
 }

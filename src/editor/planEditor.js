@@ -196,7 +196,7 @@ import { houseBounds, resizeArchitecture } from '../models/houseGeometry.js';
 import { balconyPresets } from '../data/balconyPresets.js';
 import { completeCatalog } from '../data/completeCatalog.js';
 import { subtractZone } from '../models/roomZones.js';
-import { noteAnchors } from '../homeRecord/notes.js';
+import { createTargetResolver, noteAnchors } from '../homeRecord/notes.js';
 import { homeRecordState } from '../stores/homeRecordState.js';
 setAreaDisplay(resolveAreaDisplay(localeState.locale));
 const WALLS = [],
@@ -7059,6 +7059,7 @@ async function focusPlanPoint({
   inset = {},
   select: choose = true,
   rings = false,
+  referencePoint = false,
   duration = 1800,
 } = {}) {
   const request = ++focusRequest;
@@ -7111,35 +7112,43 @@ async function focusPlanPoint({
     const margin = 10 / view.s;
     const fade = `<animate attributeName="opacity" values="0;1;1;0" keyTimes="${rings ? '0;0.08;0.85;1' : '0;0.15;0.75;1'}" dur="${duration / 1000}s" fill="freeze"/>`;
     ring.innerHTML =
-      rings && items.length
-        ? `<g data-focus-rings>${items
-            .map(
-              (item) =>
-                `<circle cx="${item.cx}" cy="${item.cy}" r="${Math.max(Math.hypot(item.w, item.d) / 2 + 60, 16 / view.s)}" fill="rgb(232 73 43 / 0.1)" stroke="#e8492b" stroke-width="${2 / view.s}"/>`,
-            )
-            .join('')}${fade}</g>`
-        : `<rect x="${box[0] - margin}" y="${box[1] - margin}" width="${width + margin * 2}" height="${height + margin * 2}" rx="${14 / view.s}" fill="rgb(232 73 43 / 0.07)" stroke="#e8492b" stroke-width="${2 / view.s}">${fade}</rect>`;
+      referencePoint && at
+        ? `<g data-wall-photo-position fill="none" stroke="#e8492b" stroke-width="${2 / view.s}"><circle cx="${at[0]}" cy="${at[1]}" r="${10 / view.s}" fill="#fdf1ec"/><circle cx="${at[0]}" cy="${at[1]}" r="${2 / view.s}" fill="#e8492b"/>${fade}</g>`
+        : rings && items.length
+          ? `<g data-focus-rings>${items
+              .map(
+                (item) =>
+                  `<circle cx="${item.cx}" cy="${item.cy}" r="${Math.max(Math.hypot(item.w, item.d) / 2 + 60, 16 / view.s)}" fill="rgb(232 73 43 / 0.1)" stroke="#e8492b" stroke-width="${2 / view.s}"/>`,
+              )
+              .join('')}${fade}</g>`
+          : `<rect x="${box[0] - margin}" y="${box[1] - margin}" width="${width + margin * 2}" height="${height + margin * 2}" rx="${14 / view.s}" fill="rgb(232 73 43 / 0.07)" stroke="#e8492b" stroke-width="${2 / view.s}">${fade}</rect>`;
     clearTimeout(focusTimer);
     focusTimer = setTimeout(() => (ring.innerHTML = ''), duration + 100);
   }
   renderAll();
 }
 
-async function focusNoteTarget(target, inset) {
-  if (target?.kind === 'furniture') return focusPlanPoint({ furnitureIds: [target.id], inset });
-  if (target?.kind === 'room') return focusPlanPoint({ roomId: target.id, inset });
-  if (target?.kind !== 'wall') return;
-  const angled = ANGLED_WALLS.findIndex((w) => w.id === target.id);
-  const index = WALLS.findIndex((w) => wallSegmentOf(w)?.id === target.id);
-  const wall = angled >= 0 ? ANGLED_WALLS[angled] : WALL_SEGMENTS.find((w) => w.id === target.id);
-  if (!wall) return;
+async function focusNoteTarget(target, inset, wallPhoto) {
+  if (!target) return;
+  const object = createTargetResolver(state)(target, wallPhoto);
+  if (!object.exists) return;
+  const levelId = object.levelId;
+  if (target.kind === 'furniture')
+    return focusPlanPoint({ levelId, furnitureIds: [target.id], inset });
+  if (target.kind === 'room') return focusPlanPoint({ levelId, roomId: target.id, inset });
+  if (target.kind !== 'wall' || !object.position) return;
   await focusPlanPoint({
-    at: [(wall.start.x + wall.end.x) / 2, (wall.start.y + wall.end.y) / 2],
+    levelId,
+    at: [object.position.x, object.position.y],
     inset,
+    referencePoint: object.wallPhotoState === 'matched' && wallPhoto.reference.offsetMm != null,
   });
+  const angled = ANGLED_WALLS.findIndex((wall) => wall.id === target.id);
+  const index = WALLS.findIndex((wall) => wallSegmentOf(wall)?.id === target.id);
   if (angled >= 0) select({ kind: 'angledWall', index: angled });
   else if (index >= 0) select({ kind: 'wall', index });
 }
+
 if (readOnly) {
   registerEditorHost({ setView, setActiveLevel });
 } else

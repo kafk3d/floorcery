@@ -60,7 +60,7 @@ Comparing tools? See [six floor planners compared](https://floorcery.app/compare
 
 **Remember**
 
-- A home record: notes, measurements, manuals, warranties, paint codes and photos attached to objects, rooms and walls.
+- A home record: notes, measurements, manuals, warranties, paint codes and photos attached to objects, rooms and walls. Pin dated pre-drywall photos to a wall face with their source and an optional measured reference.
 - Replacement fit checks for appliances against measured openings. Open the editor with `?fit=example` to try it.
 - A home archive with the plan, notes and files in one ZIP.
 

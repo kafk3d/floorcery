@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "Belum diatur",
   "ui.share": "Bagikan",
   "ui.share.menu": "Bagikan…",
-  "ui.share.hint": "Bagikan tautan lihat saja ke denah ini"
+  "ui.share.hint": "Bagikan tautan lihat saja ke denah ini",
+  "ui.notes.kind.wallphoto": "Foto dinding",
+  "ui.wall.photo.add": "Sematkan foto dinding",
+  "ui.wall.photo.face": "Pilih sisi dinding",
+  "ui.wall.photo.face.left": "Sisi kiri",
+  "ui.wall.photo.face.right": "Sisi kanan",
+  "ui.wall.photo.start": "Awal dinding",
+  "ui.wall.photo.offset": "Dari awal dinding (mm)",
+  "ui.wall.photo.height": "Di atas lantai (mm)",
+  "ui.wall.photo.date": "Tanggal foto",
+  "ui.wall.photo.reference.help": "Titik referensi terukur bersifat opsional. Gunakan awal yang ditandai dan masukkan kedua jarak.",
+  "ui.wall.photo.error": "Pilih sisi, isi tanggal, dan lampirkan foto. Jika titik referensi diukur, masukkan kedua jarak dalam batas dinding.",
+  "ui.wall.photo.changed": "Geometri dinding berubah sejak foto ini disematkan.",
+  "ui.wall.photo.measurement": "{offset} mm dari awal dinding, {height} mm di atas lantai"
 }

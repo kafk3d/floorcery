@@ -259,3 +259,59 @@ test('agents find and record home notes over MCP with honest provenance', async 
   }
   expect(errors).toEqual([]);
 });
+
+test('pin a dated wall photo, reopen it from Home record, and retain the original reference after moving the wall', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
+  const wallId = await page.evaluate(async () => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    const wall = host
+      .getProject()
+      .architecture.wallSegments.find(
+        ({ start, end }) => Math.hypot(end.x - start.x, end.y - start.y) >= 1000,
+      );
+    await host.focusNote({ kind: 'wall', id: wall.id });
+    return wall.id;
+  });
+  const section = page.getByTestId('notes-section');
+  await section.getByRole('button', { name: 'Pin a wall photo' }).click();
+  const editor = section.getByTestId('note-editor');
+  await editor.getByTestId('wall-photo-face').click();
+  await page.getByRole('option', { name: /^Left face/ }).click();
+  await editor.getByTestId('wall-photo-offset').fill('650');
+  await editor.getByTestId('wall-photo-height').fill('800');
+  await editor.getByTestId('note-date').fill('2026-11-03');
+  await editor.getByTestId('note-text').fill('Photo before the wall was closed');
+  await editor.getByTestId('note-file-input').setInputFiles(await photo(page));
+  await expect(editor.locator('[data-attachment] img')).toBeVisible();
+  await editor.getByTestId('note-save').click();
+  await expect(section.getByTestId('wall-photo-reference')).toContainText('650 mm from wall start');
+
+  await page.locator('#homeRecordToggle').click();
+  const record = page.getByTestId('home-record-panel');
+  await record.getByTestId('notes-search').fill('drywall');
+  const card = record.getByTestId('note');
+  await expect(card).toContainText('Photo before the wall was closed');
+  await expect(card.locator('[data-attachment] img')).toBeVisible();
+  await card.getByTestId('note-object').click();
+  await expect(page.locator('[data-wall-photo-position]')).toBeVisible();
+  await expect(section.getByTestId('wall-photo-reference')).toContainText('Left face');
+  await record.getByRole('button', { name: 'Close', exact: true }).click();
+
+  await page.evaluate(async (id) => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    const wall = host.getProject().architecture.wallSegments.find((item) => item.id === id);
+    await host.applyBatch({
+      requestId: 'adjust-wall-after-photo',
+      expectedRevision: host.getRevision(),
+      operations: [{ type: 'updateWall', id, patch: { height: wall.height - 100 } }],
+    });
+    await host.focusNote({ kind: 'wall', id });
+  }, wallId);
+  await expect(section.getByTestId('wall-photo-reference')).toContainText(
+    'Wall geometry has changed',
+  );
+  await expect(section.locator('[data-attachment] img')).toBeVisible();
+});

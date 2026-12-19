@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "Не указан",
   "ui.share": "Поделиться",
   "ui.share.menu": "Поделиться…",
-  "ui.share.hint": "Поделиться ссылкой на просмотр этого плана"
+  "ui.share.hint": "Поделиться ссылкой на просмотр этого плана",
+  "ui.notes.kind.wallphoto": "Фото стены",
+  "ui.wall.photo.add": "Закрепить фото стены",
+  "ui.wall.photo.face": "Выберите сторону стены",
+  "ui.wall.photo.face.left": "Левая сторона",
+  "ui.wall.photo.face.right": "Правая сторона",
+  "ui.wall.photo.start": "Начало стены",
+  "ui.wall.photo.offset": "От начала стены (мм)",
+  "ui.wall.photo.height": "Над полом (мм)",
+  "ui.wall.photo.date": "Дата съёмки",
+  "ui.wall.photo.reference.help": "Измеренную точку можно указать по желанию. Отсчитайте расстояние от отмеченного начала и укажите высоту.",
+  "ui.wall.photo.error": "Выберите сторону, укажите дату и прикрепите фото. Если вы измерили точку привязки, введите оба расстояния в пределах стены.",
+  "ui.wall.photo.changed": "Геометрия стены изменилась после привязки фото.",
+  "ui.wall.photo.measurement": "{offset} мм от начала стены, {height} мм над полом"
 }

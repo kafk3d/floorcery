@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "未設定",
   "ui.share": "分享",
   "ui.share.menu": "分享…",
-  "ui.share.hint": "分享此平面圖的唯讀連結"
+  "ui.share.hint": "分享此平面圖的唯讀連結",
+  "ui.notes.kind.wallphoto": "牆面照片",
+  "ui.wall.photo.add": "釘選牆面照片",
+  "ui.wall.photo.face": "選擇牆面",
+  "ui.wall.photo.face.left": "左側牆面",
+  "ui.wall.photo.face.right": "右側牆面",
+  "ui.wall.photo.start": "牆體起點",
+  "ui.wall.photo.offset": "距牆體起點（毫米）",
+  "ui.wall.photo.height": "距地面（毫米）",
+  "ui.wall.photo.date": "拍攝日期",
+  "ui.wall.photo.reference.help": "可選填測量參考點。以標示的起點為準，輸入兩個距離。",
+  "ui.wall.photo.error": "請選擇牆面、輸入日期並附上照片。若已測量參考點，請輸入牆體範圍內的兩個距離。",
+  "ui.wall.photo.changed": "釘選這張照片後，牆體幾何形狀已變更。",
+  "ui.wall.photo.measurement": "距牆體起點 {offset} 毫米，距地面 {height} 毫米"
 }

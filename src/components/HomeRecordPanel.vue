@@ -43,7 +43,7 @@
           variant="icon"
           @click="close"
         >
-          {{ $t('ui.insights.close') }}
+          {{ $t('ui.close') }}
         </ToolButton>
       </header>
       <div
@@ -283,7 +283,7 @@ function coveredInset() {
 async function show(note) {
   const inset = coveredInset();
   if (!inset) homeRecordState.open = false;
-  await focusNote(note.target, inset);
+  await focusNote(note, inset);
 }
 function remove(note) {
   runNoteBatch('Delete note', [{ type: 'removeNote', id: note.id }]).catch((error) =>

@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "Not set",
   "ui.share": "Share",
   "ui.share.menu": "Share…",
-  "ui.share.hint": "Share a view-only link to this plan"
+  "ui.share.hint": "Share a view-only link to this plan",
+  "ui.notes.kind.wallphoto": "Wall photo",
+  "ui.wall.photo.add": "Pin a wall photo",
+  "ui.wall.photo.face": "Choose a wall face",
+  "ui.wall.photo.face.left": "Left face",
+  "ui.wall.photo.face.right": "Right face",
+  "ui.wall.photo.start": "Wall start",
+  "ui.wall.photo.offset": "From wall start (mm)",
+  "ui.wall.photo.height": "Above floor (mm)",
+  "ui.wall.photo.date": "Photo date",
+  "ui.wall.photo.reference.help": "Optional measured reference. Use the marked start and enter both distances.",
+  "ui.wall.photo.error": "Choose a wall face, enter the date and attach a photo. If you measured a reference point, enter both distances within the wall.",
+  "ui.wall.photo.changed": "Wall geometry has changed since this photo was pinned.",
+  "ui.wall.photo.measurement": "{offset} mm from wall start, {height} mm above floor"
 }

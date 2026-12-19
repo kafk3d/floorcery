@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "未设置",
   "ui.share": "分享",
   "ui.share.menu": "分享…",
-  "ui.share.hint": "分享此平面图的只读链接"
+  "ui.share.hint": "分享此平面图的只读链接",
+  "ui.notes.kind.wallphoto": "墙面照片",
+  "ui.wall.photo.add": "固定墙面照片",
+  "ui.wall.photo.face": "选择墙面",
+  "ui.wall.photo.face.left": "左侧墙面",
+  "ui.wall.photo.face.right": "右侧墙面",
+  "ui.wall.photo.start": "墙体起点",
+  "ui.wall.photo.offset": "距墙体起点（毫米）",
+  "ui.wall.photo.height": "距地面（毫米）",
+  "ui.wall.photo.date": "拍摄日期",
+  "ui.wall.photo.reference.help": "可选测量参考点。以标记的起点为准，填写两个距离。",
+  "ui.wall.photo.error": "请选择墙面、填写日期并附上照片。如果测量了参考点，请填写墙体范围内的两个距离。",
+  "ui.wall.photo.changed": "固定这张照片后，墙体几何形状已更改。",
+  "ui.wall.photo.measurement": "距墙体起点 {offset} 毫米，距地面 {height} 毫米"
 }

@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "Nie określono",
   "ui.share": "Udostępnij",
   "ui.share.menu": "Udostępnij…",
-  "ui.share.hint": "Udostępnij link tylko do podglądu tego planu"
+  "ui.share.hint": "Udostępnij link tylko do podglądu tego planu",
+  "ui.notes.kind.wallphoto": "Zdjęcie ściany",
+  "ui.wall.photo.add": "Przypnij zdjęcie ściany",
+  "ui.wall.photo.face": "Wybierz stronę ściany",
+  "ui.wall.photo.face.left": "Lewa strona",
+  "ui.wall.photo.face.right": "Prawa strona",
+  "ui.wall.photo.start": "Początek ściany",
+  "ui.wall.photo.offset": "Od początku ściany (mm)",
+  "ui.wall.photo.height": "Nad podłogą (mm)",
+  "ui.wall.photo.date": "Data zdjęcia",
+  "ui.wall.photo.reference.help": "Punkt pomiarowy jest opcjonalny. Użyj oznaczonego początku i wpisz obie odległości.",
+  "ui.wall.photo.error": "Wybierz stronę ściany, podaj datę i załącz zdjęcie. Jeśli mierzono punkt odniesienia, podaj obie odległości w granicach ściany.",
+  "ui.wall.photo.changed": "Geometria ściany zmieniła się od przypięcia zdjęcia.",
+  "ui.wall.photo.measurement": "{offset} mm od początku ściany, {height} mm nad podłogą"
 }

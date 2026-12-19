@@ -683,7 +683,7 @@ export function getProjectSchema() {
     project: z.toJSONSchema(projectSchema),
     capabilities,
     notes:
-      'project.notes records facts about furniture, service points, rooms, walls or the whole home, each with a kind, a source (provenance) and optional date, status and attachment IDs. project.attachments lists file metadata only; files stay in the browser and cannot be uploaded by agents. Notes whose object was removed stay in the project as detached notes.',
+      'project.notes records facts about furniture, service points, rooms, walls or the whole home, each with a kind, a source (provenance) and optional date, status and attachment IDs. project.attachments lists file metadata only; files stay in the browser and cannot be uploaded by agents. Wall photos are historical evidence with a dated face and optional measured offset and height. Notes whose object was removed stay in the project as detached notes.',
     systemConnections,
     levels:
       'A project is one building. levels lists its storeys bottom to top; each has an ID, a name, a slab (structure below its floor, default 250 mm) and a height (its ceiling height). Elevations derive from the heights and slabs. All levels share the plan coordinates. Furniture, wall, room and opening IDs must be unique across levels, so prefix them per level (g-, l1-). Set levelId on a batch or an operation to edit a level other than the active one, and use addLevel with copy: exterior to start an upper floor from the outer walls. A staircase links to the level above (toLevel); its rise follows the levels and the upper level gets a floor opening with railings. Use separate plans only for separate homes or design variants.',

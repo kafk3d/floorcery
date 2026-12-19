@@ -48,6 +48,41 @@
         />
         <span class="min-w-0 truncate">{{ objectLabel }}</span>
       </button>
+      <div
+        v-if="note.wallPhoto"
+        class="my-2 grid min-w-0 gap-1 rounded-md bg-sheet px-2 py-1.5 text-[11.5px] leading-snug text-mute ring-1 ring-line ring-inset"
+        data-testid="wall-photo-reference"
+      >
+        <span class="flex min-w-0 items-center gap-1.5 font-medium text-graphite">
+          <AppIcon
+            name="layers"
+            :size="12"
+          />
+          <span>
+            {{ $t('ui.wall.photo.face.' + note.wallPhoto.reference.face) }}
+            <template v-if="object.room?.name && (!showObject || grouped)">
+              ({{ object.room.name }})
+            </template>
+          </span>
+        </span>
+        <span
+          v-if="note.wallPhoto.reference.offsetMm != null"
+          class="tabular-nums"
+        >
+          {{
+            $t('ui.wall.photo.measurement', {
+              offset: note.wallPhoto.reference.offsetMm,
+              height: note.wallPhoto.reference.heightMm,
+            })
+          }}
+        </span>
+        <span
+          v-if="object.wallPhotoState === 'changed'"
+          class="text-amber-700"
+        >
+          {{ $t('ui.wall.photo.changed') }}
+        </span>
+      </div>
       <p
         v-if="note.text"
         dir="auto"
@@ -92,14 +127,22 @@
       </div>
       <ul
         v-if="files.length"
-        class="m-0 mt-2 grid list-none grid-cols-[repeat(auto-fill,minmax(52px,1fr))] gap-1.5 p-0"
+        class="m-0 mt-2 grid list-none gap-1.5 p-0"
+        :class="
+          note.wallPhoto
+            ? 'grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(96px,1fr))]'
+            : 'grid-cols-[repeat(auto-fill,minmax(52px,1fr))]'
+        "
         :aria-label="$t('ui.notes.files')"
       >
         <li
           v-for="file in files"
           :key="file.id"
         >
-          <AttachmentTile :meta="file" />
+          <AttachmentTile
+            :meta="file"
+            :wide="!!note.wallPhoto"
+          />
         </li>
       </ul>
       <div

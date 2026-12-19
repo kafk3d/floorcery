@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "Belirtilmedi",
   "ui.share": "Paylaş",
   "ui.share.menu": "Paylaş…",
-  "ui.share.hint": "Bu planın yalnızca görüntüleme bağlantısını paylaşın"
+  "ui.share.hint": "Bu planın yalnızca görüntüleme bağlantısını paylaşın",
+  "ui.notes.kind.wallphoto": "Duvar yüzünün fotoğrafı",
+  "ui.wall.photo.add": "Duvar fotoğrafını sabitle",
+  "ui.wall.photo.face": "Duvar yüzünü seç",
+  "ui.wall.photo.face.left": "Sol yüz",
+  "ui.wall.photo.face.right": "Sağ yüz",
+  "ui.wall.photo.start": "Duvar başlangıcı",
+  "ui.wall.photo.offset": "Duvar başlangıcından (mm)",
+  "ui.wall.photo.height": "Zeminden yükseklik (mm)",
+  "ui.wall.photo.date": "Fotoğraf tarihi",
+  "ui.wall.photo.reference.help": "Ölçülen referans isteğe bağlıdır. İşaretli başlangıcı kullanarak iki mesafeyi de girin.",
+  "ui.wall.photo.error": "Bir yüz seçin, tarihi girin ve fotoğraf ekleyin. Referansı ölçtüyseniz duvar sınırları içindeki iki mesafeyi de yazın.",
+  "ui.wall.photo.changed": "Fotoğraf sabitlendikten sonra duvarın geometrisi değişti.",
+  "ui.wall.photo.measurement": "Duvar başlangıcından {offset} mm, zeminden {height} mm yüksekte"
 }

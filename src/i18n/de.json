@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "Nicht festgelegt",
   "ui.share": "Teilen",
   "ui.share.menu": "Teilen…",
-  "ui.share.hint": "Einen Nur-Ansicht-Link zu diesem Plan teilen"
+  "ui.share.hint": "Einen Nur-Ansicht-Link zu diesem Plan teilen",
+  "ui.notes.kind.wallphoto": "Wandfoto",
+  "ui.wall.photo.add": "Wandfoto anheften",
+  "ui.wall.photo.face": "Wandseite wählen",
+  "ui.wall.photo.face.left": "Linke Seite",
+  "ui.wall.photo.face.right": "Rechte Seite",
+  "ui.wall.photo.start": "Wandanfang",
+  "ui.wall.photo.offset": "Ab Wandanfang (mm)",
+  "ui.wall.photo.height": "Über dem Boden (mm)",
+  "ui.wall.photo.date": "Aufnahmedatum",
+  "ui.wall.photo.reference.help": "Ein gemessener Bezugspunkt ist optional. Nutze den markierten Anfang und gib beide Abstände ein.",
+  "ui.wall.photo.error": "Wähle die Wandseite, gib das Datum ein und hänge ein Foto an. Wenn du einen Bezugspunkt gemessen hast, müssen beide Abstände innerhalb der Wand liegen.",
+  "ui.wall.photo.changed": "Die Wandgeometrie hat sich seit dem Anheften dieses Fotos geändert.",
+  "ui.wall.photo.measurement": "{offset} mm ab Wandanfang, {height} mm über dem Boden"
 }

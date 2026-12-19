@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "Non précisé",
   "ui.share": "Partager",
   "ui.share.menu": "Partager…",
-  "ui.share.hint": "Partager un lien en lecture seule vers ce plan"
+  "ui.share.hint": "Partager un lien en lecture seule vers ce plan",
+  "ui.notes.kind.wallphoto": "Photo de mur",
+  "ui.wall.photo.add": "Épingler une photo de mur",
+  "ui.wall.photo.face": "Choisir une face du mur",
+  "ui.wall.photo.face.left": "Face gauche",
+  "ui.wall.photo.face.right": "Face droite",
+  "ui.wall.photo.start": "Début du mur",
+  "ui.wall.photo.offset": "Depuis le début du mur (mm)",
+  "ui.wall.photo.height": "Au-dessus du sol (mm)",
+  "ui.wall.photo.date": "Date de prise de vue",
+  "ui.wall.photo.reference.help": "Le repère mesuré est facultatif. Utilisez le début indiqué et saisissez les deux distances.",
+  "ui.wall.photo.error": "Choisissez une face, renseignez la date et ajoutez une photo. Si vous avez mesuré un repère, saisissez les deux distances dans les limites du mur.",
+  "ui.wall.photo.changed": "La géométrie du mur a changé depuis que cette photo a été épinglée.",
+  "ui.wall.photo.measurement": "À {offset} mm du début du mur et {height} mm au-dessus du sol"
 }

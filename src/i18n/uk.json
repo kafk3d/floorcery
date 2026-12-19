@@ -1993,5 +1993,18 @@
   "ui.sash.hinge.unspecified": "Не вказано",
   "ui.share": "Поділитися",
   "ui.share.menu": "Поділитися…",
-  "ui.share.hint": "Поділитися посиланням на перегляд цього плану"
+  "ui.share.hint": "Поділитися посиланням на перегляд цього плану",
+  "ui.notes.kind.wallphoto": "Фото стіни",
+  "ui.wall.photo.add": "Закріпити фото стіни",
+  "ui.wall.photo.face": "Виберіть бік стіни",
+  "ui.wall.photo.face.left": "Лівий бік",
+  "ui.wall.photo.face.right": "Правий бік",
+  "ui.wall.photo.start": "Початок стіни",
+  "ui.wall.photo.offset": "Від початку стіни (мм)",
+  "ui.wall.photo.height": "Над підлогою (мм)",
+  "ui.wall.photo.date": "Дата знімання",
+  "ui.wall.photo.reference.help": "Виміряну точку можна вказати за бажанням. Використайте позначений початок і введіть обидві відстані.",
+  "ui.wall.photo.error": "Виберіть бік, введіть дату й додайте фото. Якщо виміряли точку прив’язки, введіть обидві відстані в межах стіни.",
+  "ui.wall.photo.changed": "Геометрія стіни змінилася після закріплення фото.",
+  "ui.wall.photo.measurement": "{offset} мм від початку стіни, {height} мм над підлогою"
 }

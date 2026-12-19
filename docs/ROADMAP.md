@@ -105,11 +105,15 @@ Select a dishwasher or fridge and enter its required front clearance in Properti
 
 The renderer can open a supplied snapshot in a read-only session with 2D navigation, floor switching and the 3D walkthrough. It keeps the snapshot separate from the editor's saved plans and exposes only view controls. Hosted sharing adds an owner preview and a revocable link to a saved cloud revision.
 
+## 18. Dated wall photos
+
+Select a wall and choose **Pin a wall photo** under Notes & files. Pick the face, enter the capture date and source, and attach photos. If you measured a reference point, enter its distance from the marked wall start and its height above the floor. Home record finds these photos by room, wall, description and file name. The plan retains the original geometry with the evidence and flags changes. The home archive carries the files, wall face and measurements. AI clients can read the record and attachment metadata.
+
 ## Next experiments
 
 1. **Check whether things can actually open.** Try the appliance, drawer and window checks on real kitchens. Use measured drawer heights, tap dimensions and hinge offsets from those projects to refine the checks.
 2. **Test a real walkthrough handoff.** Send a saved snapshot to a partner or contractor. See whether they can find the right floor and review the layout on a phone.
-3. **Keep a record of what’s behind the wall.** Pin dated pre-drywall photos to a wall face using a measured reference. Let people and agents find the image, its source, and the recorded services or gaps in evidence years later.
+3. **Try a real pre-drywall handover.** Have a homeowner and installer document both faces of a wall. Check that they can retrieve the right photo and interpret its measured reference after closing the wall.
 4. **Track changes against an accepted quote.** Tie a change to the original scope reference, its reason, the price and date impact, and the homeowner’s approval. Step through real change orders before designing paid or invoiced states.
 5. **Find the evidence behind the answer.** Attach a manual to a fitted appliance, confirm its model, and save a relevant excerpt with the page number. Let local MCP and the hosted assistant cite that excerpt by note ID and open its source in the editor. Keep the excerpt in the portable home record and preserve uncertainty when sources disagree.
 6. **Finish a replacement job on the plan.** Reopen a proposed fit check, show what the installer still needs to verify, then record the model and connections actually installed. Test the handoff on five real replacements. Track whether the comparison changes a decision and whether anyone returns to record the installation.
