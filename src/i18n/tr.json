@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "Ölçümüne veya kurulum kılavuzuna göre ön tarafta gereken alanı gir.",
   "ui.clearance.clear": "Bu planda ön alan boş.",
   "ui.clearance.blocked": "Ön boşlukta engel var",
-  "ui.clearance.blocker": "{item} önünde {required} mm boşluk gerekiyor. {blocker} {available} mm uzaklıkta."
+  "ui.clearance.blocker": "{item} önünde {required} mm boşluk gerekiyor. {blocker} {available} mm uzaklıkta.",
+  "ui.sash.hinge": "Kanat menteşesi",
+  "ui.sash.side": "Kanadın açıldığı yön",
+  "ui.sash.side.auto": "Oda tarafı otomatik",
+  "ui.sash.side.front": "Pencerenin önü",
+  "ui.sash.side.back": "Pencerenin arkası",
+  "ui.property.sash.width": "Kanat genişliği",
+  "ui.sash.measure": "Ölçülen kanat genişliğini pencere genişliğini aşmayacak şekilde gir. Önizleme 90° açılmayı gösterir.",
+  "ui.sash.choose.side": "Kanadın açıldığı tarafı seç.",
+  "ui.clearance.drawer.extension": "Çekmece açılma mesafesi",
+  "ui.clearance.swing.blocked": "Pencere açılımı engelleniyor",
+  "ui.clearance.swing.blocker": "{item} açılırken {blocker} ile çakışıyor.",
+  "ui.clearance.swing.clear": "Pencerenin açılma alanı bu planda boş.",
+  "ui.sash.hinge.left": "Sol",
+  "ui.sash.hinge.right": "Sağ",
+  "ui.sash.hinge.unspecified": "Belirtilmedi"
 }

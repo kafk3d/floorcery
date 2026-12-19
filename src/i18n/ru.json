@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "Укажите нужное расстояние перед прибором по замеру или инструкции по установке.",
   "ui.clearance.clear": "Зона перед прибором свободна на этом плане.",
   "ui.clearance.blocked": "Препятствие перед прибором",
-  "ui.clearance.blocker": "Перед объектом «{item}» нужно {required} мм. До препятствия «{blocker}» {available} мм."
+  "ui.clearance.blocker": "Перед объектом «{item}» нужно {required} мм. До препятствия «{blocker}» {available} мм.",
+  "ui.sash.hinge": "Петля створки",
+  "ui.sash.side": "Направление открывания створки",
+  "ui.sash.side.auto": "Сторона комнаты автоматически",
+  "ui.sash.side.front": "Перед окном",
+  "ui.sash.side.back": "За окном",
+  "ui.property.sash.width": "Ширина створки",
+  "ui.sash.measure": "Укажите измеренную ширину створки в пределах ширины окна. Предпросмотр показывает открывание на 90°.",
+  "ui.sash.choose.side": "Выберите сторону открывания створки.",
+  "ui.clearance.drawer.extension": "Выдвижение ящика",
+  "ui.clearance.swing.blocked": "Препятствие при открывании окна",
+  "ui.clearance.swing.blocker": "Зона открывания «{item}» пересекается с «{blocker}».",
+  "ui.clearance.swing.clear": "Зона открывания окна свободна на этом плане.",
+  "ui.sash.hinge.left": "Слева",
+  "ui.sash.hinge.right": "Справа",
+  "ui.sash.hinge.unspecified": "Не указан"
 }

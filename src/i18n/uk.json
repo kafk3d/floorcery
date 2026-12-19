@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "Укажіть потрібний простір перед приладом за вимірами або інструкцією з монтажу.",
   "ui.clearance.clear": "Зона перед приладом вільна на цьому плані.",
   "ui.clearance.blocked": "Перешкода перед приладом",
-  "ui.clearance.blocker": "Перед об’єктом «{item}» потрібно {required} мм. До перешкоди «{blocker}» {available} мм."
+  "ui.clearance.blocker": "Перед об’єктом «{item}» потрібно {required} мм. До перешкоди «{blocker}» {available} мм.",
+  "ui.sash.hinge": "Завіса стулки",
+  "ui.sash.side": "Напрямок відкривання стулки",
+  "ui.sash.side.auto": "Сторона кімнати автоматично",
+  "ui.sash.side.front": "Перед вікном",
+  "ui.sash.side.back": "За вікном",
+  "ui.property.sash.width": "Ширина стулки",
+  "ui.sash.measure": "Введіть виміряну ширину стулки в межах ширини вікна. Попередній перегляд показує відкривання на 90°.",
+  "ui.sash.choose.side": "Виберіть, у який бік відкривається стулка.",
+  "ui.clearance.drawer.extension": "Висування шухляди",
+  "ui.clearance.swing.blocked": "Перешкода під час відкривання вікна",
+  "ui.clearance.swing.blocker": "Зона відкривання «{item}» перетинається з «{blocker}».",
+  "ui.clearance.swing.clear": "Зона відкривання вікна вільна на цьому плані.",
+  "ui.sash.hinge.left": "Ліворуч",
+  "ui.sash.hinge.right": "Праворуч",
+  "ui.sash.hinge.unspecified": "Не вказано"
 }

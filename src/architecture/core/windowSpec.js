@@ -5,6 +5,9 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 export const isWindow = (f) => typeof f?.type === 'string' && f.type.startsWith('window');
 export const isBayWindow = (f) => f?.type === 'windowbay' || f?.type === 'windowproject';
 export const isStandardWindow = (f) => isWindow(f) && !isBayWindow(f);
+export const sashHinges = ['unspecified', 'left', 'right'];
+export const sashSides = ['auto', 'front', 'back'];
+export const supportsSashSwing = (f) => ['window', 'windowbuilt', 'windowwide'].includes(f?.type);
 
 export function defaultSill(type) {
   if (type === 'windowwide') return 50;

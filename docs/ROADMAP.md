@@ -97,13 +97,13 @@ Start from an image or PDF in **New plan**, or open **File → Trace a floor pla
 
 Try this on scans, phone photos and clean PDFs from real projects. Measure how long it takes to get the first usable room and which detected lines people remove. Use those results to decide whether to prioritize joining corners, differentiating symbols and walls, or correcting photo perspective.
 
-## 16. Appliance opening clearance
+## 16. Opening clearance
 
-Select a dishwasher or fridge and enter its required front clearance in Properties. The 2D plan shows the zone in front of the appliance and highlights where a drawn wall or object overlaps it. Suggestions and the AI clients can report the distance to the blocker. Verify the projection with a measurement or the installation guide. This check covers the rectangular front zone; side clearance and exact hinge paths need their own checks.
+Select a dishwasher or fridge and enter its required front clearance in Properties. On a base cabinet with drawer fronts, enter the measured drawer extension. For a side-hung window, set the hinge and sash width. The swing opens toward the room when one side is clear from the plan, with an explicit side setting for ambiguous layouts. The 2D plan shows intersections with walls, furniture and the modeled sink tap at the drawn sill height. Suggestions and the AI clients use the same check. Front zones are rectangular. The sash preview covers a 90° turn from the room face.
 
 ## Next experiments
 
-1. **Check whether things can actually open.** Test the appliance check on real kitchens, then use the same geometry for drawers and inward-opening windows. Measure each moving part’s opening envelope, including height where windows and taps can interfere.
+1. **Check whether things can actually open.** Try the appliance, drawer and window checks on real kitchens. Use measured drawer heights, tap dimensions and hinge offsets from those projects to refine the checks.
 2. **Share a read-only walkthrough.** Share a revocable 2D and 3D snapshot with a partner or contractor. Let the owner preview what is included and exclude quotes and private home records by default.
 3. **Keep a record of what’s behind the wall.** Pin dated pre-drywall photos to a wall face using a measured reference. Let people and agents find the image, its source, and the recorded services or gaps in evidence years later.
 4. **Track changes against an accepted quote.** Tie a change to the original scope reference, its reason, the price and date impact, and the homeowner’s approval. Step through real change orders before designing paid or invoiced states.

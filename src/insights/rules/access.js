@@ -8,33 +8,44 @@ import {
   moveFix,
   roomOf,
 } from '../context.js';
-import { hasApplianceClearance } from '../../models/furnitureSpec.js';
-import { applianceClearance } from '../applianceClearance.js';
+import { hasOpeningClearance } from '../../models/furnitureSpec.js';
+import { openingClearance } from '../openingClearance.js';
+
+const clearanceRules = {
+  appliance: 'access.applianceClearance',
+  drawer: 'access.drawerClearance',
+  swing: 'access.windowSwing',
+};
 
 export function accessRules(context) {
   const results = [];
-  for (const appliance of context.furniture) {
-    if (!hasApplianceClearance(appliance) || !appliance.frontClearance) continue;
-    const clearance = applianceClearance(context.project, appliance);
+  for (const item of context.furniture) {
+    if (!hasOpeningClearance(item) || (!item.frontClearance && !item.sashWidth)) continue;
+    const clearance = openingClearance(context.project, item);
     const blocker = clearance.blockers[0];
     if (!blocker) continue;
+    const swing = clearance.mode === 'swing';
     results.push(
-      finding('access.applianceClearance', 'warning', [appliance.id], {
-        title: 'ui.clearance.blocked',
-        detail: 'ui.clearance.blocker',
+      finding(clearanceRules[clearance.mode], 'warning', [item.id], {
+        title: swing ? 'ui.clearance.swing.blocked' : 'ui.clearance.blocked',
+        detail: swing ? 'ui.clearance.swing.blocker' : 'ui.clearance.blocker',
         params: {
-          item: label(appliance),
+          item: label(item),
           blocker: blocker.name || blocker.id,
           required: clearance.frontMm,
           available: blocker.distanceMm,
         },
-        summary: `${blocker.name || 'Wall'} (${blocker.id}) is ${blocker.distanceMm} mm in front of ${label(appliance)} (${appliance.id}), which has ${clearance.frontMm} mm of required front clearance in the plan.`,
+        summary: swing
+          ? `${label(item)} (${item.id}) has a ${clearance.sashWidthMm} mm sash whose 90° swing overlaps ${blocker.name || 'wall'}${blocker.part ? ` (${blocker.part})` : ''} at ${blocker.id}.`
+          : `${blocker.name || 'Wall'} (${blocker.id}) is ${blocker.distanceMm} mm in front of ${label(item)} (${item.id}), which has ${clearance.frontMm} mm of required front clearance in the plan.`,
         furnitureIds: [
-          appliance.id,
-          ...clearance.blockers.filter(({ kind }) => kind === 'furniture').map(({ id }) => id),
+          ...new Set([
+            item.id,
+            ...clearance.blockers.filter(({ kind }) => kind === 'furniture').map(({ id }) => id),
+          ]),
         ],
-        roomId: roomOf(context, appliance)?.id ?? null,
-        at: [appliance.cx, appliance.cy],
+        roomId: roomOf(context, item)?.id ?? null,
+        at: [item.cx, item.cy],
         fix: null,
       }),
     );

@@ -27,7 +27,8 @@ import {
 } from './projectGeometry.js';
 import { projectSchema, validateProject } from '../services/projectValidation.js';
 import { collectInsights, summarizeInsights } from '../insights/insightEngine.js';
-import { checkApplianceClearance } from '../insights/applianceClearance.js';
+import { checkApplianceClearance, checkOpeningClearance } from '../insights/openingClearance.js';
+import { sashHinges, sashSides } from '../architecture/core/windowSpec.js';
 import { roomUses } from '../insights/roomUses.js';
 import { captureBaseline } from '../architecture/core/phases.js';
 import { mountServicePoint, serviceOptions } from '../furniture/models/serviceTypes.js';
@@ -125,13 +126,16 @@ const dimension = z.number().finite().min(10).max(100000);
 const frontClearance = z.number().int().min(1).max(maxFrontClearance);
 export const insightsInputSchema = z.strictObject({
   levelId: levelId.optional(),
+  objectId: id
+    .optional()
+    .describe('Object ID of a dishwasher, fridge, drawer cabinet, or side-hung window.'),
   applianceId: id
     .optional()
     .describe('Object ID of a dishwasher or fridge for a front clearance check.'),
   frontClearance: frontClearance
     .optional()
     .describe(
-      'Optional what-if clearance in mm for applianceId. Omit to use the saved requirement.',
+      'Optional what-if clearance in mm for an appliance or drawer cabinet. Omit to use the saved requirement.',
     ),
 });
 const furniturePatch = z
@@ -161,7 +165,18 @@ const furniturePatch = z
       .min(0)
       .max(maxFrontClearance)
       .optional()
-      .describe('Required clear depth in front of a dishwasher or fridge in mm. Zero clears it.'),
+      .describe(
+        'Required front depth for a dishwasher, fridge or drawer cabinet in mm. Zero clears it.',
+      ),
+    sashHinge: z.enum(sashHinges).optional(),
+    sashSide: z.enum(sashSides).optional(),
+    sashWidth: z
+      .number()
+      .int()
+      .min(0)
+      .max(maxFrontClearance)
+      .optional()
+      .describe('Measured width of a side-hung sash in mm. Zero clears it.'),
     enclosure: z.boolean().optional(),
     hood: z.boolean().optional(),
     uppers: z.boolean().optional(),
@@ -1323,11 +1338,18 @@ export function createEditorApi({
       return commitAgent(command, 'replace', () => prepareProjectReplacement(command, materials));
     },
     get_insights(input = {}) {
-      const { levelId: level, applianceId, frontClearance } = insightsInputSchema.parse(input);
-      if (frontClearance !== undefined && !applianceId)
+      const {
+        levelId: level,
+        applianceId,
+        objectId,
+        frontClearance,
+      } = insightsInputSchema.parse(input);
+      if (applianceId && objectId)
+        throw new EditorApiError('INVALID_PROPERTY', 'Pass one objectId or applianceId.');
+      if (frontClearance !== undefined && !applianceId && !objectId)
         throw new EditorApiError(
           'INVALID_PROPERTY',
-          'Pass applianceId to check a front clearance.',
+          'Pass objectId or applianceId to check a front clearance.',
         );
       const result = collectInsights(getState(), { catalog: getCatalog() });
       const scoped = result.insights.filter(
@@ -1338,6 +1360,9 @@ export function createEditorApi({
         ...result,
         summary: summarizeInsights(scoped),
         insights: scoped.filter((insight) => !insight.dismissed),
+        ...(objectId
+          ? { openingClearance: checkOpeningClearance(getState(), objectId, frontClearance, level) }
+          : {}),
         ...(applianceId
           ? {
               applianceClearance: checkApplianceClearance(

@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "Podaj miejsce potrzebne z przodu na podstawie pomiaru lub instrukcji montażu.",
   "ui.clearance.clear": "Strefa z przodu jest wolna na tym rzucie.",
   "ui.clearance.blocked": "Przeszkoda w strefie z przodu",
-  "ui.clearance.blocker": "Przed obiektem {item} potrzeba {required} mm miejsca. Odległość do {blocker} to {available} mm."
+  "ui.clearance.blocker": "Przed obiektem {item} potrzeba {required} mm miejsca. Odległość do {blocker} to {available} mm.",
+  "ui.sash.hinge": "Zawias skrzydła",
+  "ui.sash.side": "Kierunek otwarcia skrzydła",
+  "ui.sash.side.auto": "Strona pomieszczenia automatycznie",
+  "ui.sash.side.front": "Przód okna",
+  "ui.sash.side.back": "Tył okna",
+  "ui.property.sash.width": "Szerokość skrzydła",
+  "ui.sash.measure": "Podaj zmierzoną szerokość skrzydła, najwyżej równą szerokości okna. Podgląd pokazuje otwarcie o 90°.",
+  "ui.sash.choose.side": "Wybierz stronę, w którą otwiera się skrzydło.",
+  "ui.clearance.drawer.extension": "Wysuw szuflady",
+  "ui.clearance.swing.blocked": "Przeszkoda przy otwieraniu okna",
+  "ui.clearance.swing.blocker": "Zakres otwarcia {item} koliduje z {blocker}.",
+  "ui.clearance.swing.clear": "Zakres otwarcia okna jest wolny na tym rzucie.",
+  "ui.sash.hinge.left": "Lewa",
+  "ui.sash.hinge.right": "Prawa",
+  "ui.sash.hinge.unspecified": "Nie określono"
 }

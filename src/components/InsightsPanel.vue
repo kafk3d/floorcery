@@ -486,6 +486,7 @@ async function show(insight) {
   await nextTick();
   const inset = coveredInset();
   await host?.focus({
+    levelId: insight.levelId,
     furnitureIds: insight.furnitureIds,
     roomId: insight.roomId,
     at: insight.at,

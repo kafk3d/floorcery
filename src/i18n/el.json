@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "Εισαγάγετε τον απαιτούμενο χώρο μπροστά από τη μέτρηση ή τον οδηγό εγκατάστασης.",
   "ui.clearance.clear": "Η μπροστινή ζώνη είναι ελεύθερη σε αυτή την κάτοψη.",
   "ui.clearance.blocked": "Εμπόδιο στον μπροστινό χώρο",
-  "ui.clearance.blocker": "Το αντικείμενο {item} χρειάζεται {required} mm μπροστά. Το εμπόδιο {blocker} απέχει {available} mm."
+  "ui.clearance.blocker": "Το αντικείμενο {item} χρειάζεται {required} mm μπροστά. Το εμπόδιο {blocker} απέχει {available} mm.",
+  "ui.sash.hinge": "Μεντεσές φύλλου",
+  "ui.sash.side": "Φορά ανοίγματος φύλλου",
+  "ui.sash.side.auto": "Αυτόματα προς το δωμάτιο",
+  "ui.sash.side.front": "Μπροστά από το παράθυρο",
+  "ui.sash.side.back": "Πίσω από το παράθυρο",
+  "ui.property.sash.width": "Πλάτος φύλλου",
+  "ui.sash.measure": "Εισαγάγετε το μετρημένο πλάτος του φύλλου, έως το συνολικό πλάτος του παραθύρου. Η προεπισκόπηση δείχνει άνοιγμα 90°.",
+  "ui.sash.choose.side": "Επιλέξτε προς ποια πλευρά ανοίγει το φύλλο.",
+  "ui.clearance.drawer.extension": "Προέκταση συρταριού",
+  "ui.clearance.swing.blocked": "Εμπόδιο στο άνοιγμα παραθύρου",
+  "ui.clearance.swing.blocker": "Το άνοιγμα του {item} συναντά το {blocker}.",
+  "ui.clearance.swing.clear": "Η διαδρομή ανοίγματος του παραθύρου είναι ελεύθερη στην κάτοψη.",
+  "ui.sash.hinge.left": "Αριστερά",
+  "ui.sash.hinge.right": "Δεξιά",
+  "ui.sash.hinge.unspecified": "Δεν ορίστηκε"
 }

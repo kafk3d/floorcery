@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "Gib den erforderlichen Platz davor aus deiner Messung oder der Montageanleitung ein.",
   "ui.clearance.clear": "Der Bereich davor ist in diesem Plan frei.",
   "ui.clearance.blocked": "Freiraum davor blockiert",
-  "ui.clearance.blocker": "{item} braucht davor {required} mm Platz. {blocker} ist {available} mm entfernt."
+  "ui.clearance.blocker": "{item} braucht davor {required} mm Platz. {blocker} ist {available} mm entfernt.",
+  "ui.sash.hinge": "Fensteranschlag",
+  "ui.sash.side": "Öffnungsrichtung",
+  "ui.sash.side.auto": "Raumseite automatisch",
+  "ui.sash.side.front": "Vorderseite des Fensters",
+  "ui.sash.side.back": "Rückseite des Fensters",
+  "ui.property.sash.width": "Flügelbreite",
+  "ui.sash.measure": "Gib die gemessene Flügelbreite bis zur gesamten Fensterbreite ein. Die Vorschau zeigt eine Öffnung um 90°.",
+  "ui.sash.choose.side": "Wähle die Seite, zu der sich der Flügel öffnet.",
+  "ui.clearance.drawer.extension": "Schubladenauszug",
+  "ui.clearance.swing.blocked": "Fensteröffnung blockiert",
+  "ui.clearance.swing.blocker": "Der Schwenkbereich von {item} überschneidet sich mit {blocker}.",
+  "ui.clearance.swing.clear": "Der Schwenkbereich des Fensters ist in diesem Plan frei.",
+  "ui.sash.hinge.left": "Links",
+  "ui.sash.hinge.right": "Rechts",
+  "ui.sash.hinge.unspecified": "Nicht festgelegt"
 }

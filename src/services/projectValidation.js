@@ -27,6 +27,7 @@ import {
 } from '../architecture/core/levels.js';
 import { projectBidsSchema, sanitizeBids } from '../estimates/bids.js';
 import { maxFrontClearance } from '../models/furnitureSpec.js';
+import { sashHinges, sashSides } from '../architecture/core/windowSpec.js';
 import {
   coordinate,
   point,
@@ -184,6 +185,9 @@ const furniture = z
     representationId: identifier.optional(),
     system: z.string().regex(systemIdPattern).optional(),
     frontClearance: z.number().int().min(0).max(maxFrontClearance).optional(),
+    sashHinge: z.enum(sashHinges).optional(),
+    sashSide: z.enum(sashSides).optional(),
+    sashWidth: z.number().int().min(0).max(maxFrontClearance).optional(),
   })
   .passthrough()
   .superRefine((item, context) => {

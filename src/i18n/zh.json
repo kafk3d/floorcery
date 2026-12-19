@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "根据实测值或安装指南输入设备前方所需的空间。",
   "ui.clearance.clear": "平面图中的前方区域无障碍。",
   "ui.clearance.blocked": "前方净空受阻",
-  "ui.clearance.blocker": "{item} 前方需要 {required} 毫米。{blocker} 距离 {available} 毫米。"
+  "ui.clearance.blocker": "{item} 前方需要 {required} 毫米。{blocker} 距离 {available} 毫米。",
+  "ui.sash.hinge": "窗扇铰链",
+  "ui.sash.side": "窗扇开启方向",
+  "ui.sash.side.auto": "自动选择室内侧",
+  "ui.sash.side.front": "窗户前侧",
+  "ui.sash.side.back": "窗户后侧",
+  "ui.property.sash.width": "窗扇宽度",
+  "ui.sash.measure": "输入实测窗扇宽度，上限为整窗宽度。预览显示 90° 开启范围。",
+  "ui.sash.choose.side": "选择窗扇开启的一侧。",
+  "ui.clearance.drawer.extension": "抽屉拉出距离",
+  "ui.clearance.swing.blocked": "窗扇开启受阻",
+  "ui.clearance.swing.blocker": "{item} 的开启范围与 {blocker} 重叠。",
+  "ui.clearance.swing.clear": "此平面图中的窗扇开启范围无障碍。",
+  "ui.sash.hinge.left": "左侧",
+  "ui.sash.hinge.right": "右侧",
+  "ui.sash.hinge.unspecified": "未设置"
 }

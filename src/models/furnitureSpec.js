@@ -1,4 +1,11 @@
-import { isWindow, isStandardWindow, windowSpec } from '../architecture/core/windowSpec.js';
+import {
+  isWindow,
+  isStandardWindow,
+  windowSpec,
+  sashHinges,
+  sashSides,
+  supportsSashSwing,
+} from '../architecture/core/windowSpec.js';
 import { isSizePreset } from '../data/furnitureSizePresets.js';
 import {
   serviceMounting,
@@ -103,6 +110,9 @@ export const heightDefaults = {
 export const maxFrontClearance = 10000;
 export const hasApplianceClearance = (item) =>
   item?.type === 'dishwasher' || item?.type === 'fridge';
+export const hasDrawerClearance = (item) => item?.type === 'basecabinet' && item.drawers === true;
+export const hasOpeningClearance = (item) =>
+  hasApplianceClearance(item) || hasDrawerClearance(item) || supportsSashSwing(item);
 const minimumHeights = {
   ...Object.fromEntries(Object.keys(serviceMounting).map((type) => [type, 5])),
   yogamat: 5,
@@ -128,6 +138,14 @@ const field = (key, min, max, value, label = key, step = 10) => ({
   type: 'number',
 });
 const toggle = (key, value) => ({ key, value, label: `ui.property.${key}`, type: 'boolean' });
+const choice = (key, label, values, value) => ({
+  key,
+  label,
+  value: values.includes(value) ? value : values[0],
+  type: 'select',
+  enhance: true,
+  options: values.map((value) => ({ value, label: `${label}.${value}` })),
+});
 
 export function furnitureHeight(f, fallback = heightDefaults[f.type] ?? 800) {
   const min = f.representationId?.endsWith(':mesh-v1') ? 50 : (minimumHeights[f.type] ?? 50);
@@ -150,6 +168,14 @@ export function furniturePropertyFields(f, { ceilingHeight = 2800, levels } = {}
         field('sillThickness', 5, 200, f.sillThickness ?? 30, 'sillThickness', 5),
         field('sillExtend', 0, 500, f.sillExtend ?? 0),
       );
+    if (supportsSashSwing(f)) {
+      fields.push(choice('sashHinge', 'ui.sash.hinge', sashHinges, f.sashHinge));
+      if (f.sashHinge && f.sashHinge !== 'unspecified')
+        fields.push(choice('sashSide', 'ui.sash.side', sashSides, f.sashSide), {
+          ...field('sashWidth', 0, maxFrontClearance, f.sashWidth, 'sashWidth', 1),
+          value: f.sashWidth || '',
+        });
+    }
   }
   if (bundledMesh || sizePreset || Object.hasOwn(heightDefaults, f.type))
     fields.push(
@@ -209,10 +235,11 @@ export function furniturePropertyFields(f, { ceilingHeight = 2800, levels } = {}
       toggle('vertical', f.vertical !== false),
     );
   if (f.type === 'basecabinet') fields.push(toggle('drawers', f.drawers === true));
-  if (hasApplianceClearance(f))
+  if (hasApplianceClearance(f) || hasDrawerClearance(f))
     fields.push({
       ...field('frontClearance', 0, maxFrontClearance, f.frontClearance, 'frontClearance', 1),
       value: f.frontClearance || '',
+      ...(hasDrawerClearance(f) ? { label: 'ui.clearance.drawer.extension' } : {}),
     });
   if (f.type === 'fridge') fields.push(toggle('integrated', f.integrated === true));
   if (f.type === 'shower') fields.push(toggle('enclosure', f.enclosure !== false));
@@ -288,4 +315,5 @@ export function applyFurnitureProperties(f, patch, context = {}) {
   }
   Object.assign(f, patch);
   if (patch.frontClearance === 0) delete f.frontClearance;
+  if (patch.sashWidth === 0) delete f.sashWidth;
 }

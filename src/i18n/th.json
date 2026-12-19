@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "ระบุพื้นที่ด้านหน้าที่ต้องใช้จากการวัดหรือคู่มือการติดตั้ง",
   "ui.clearance.clear": "พื้นที่ด้านหน้าในแปลนนี้ว่าง",
   "ui.clearance.blocked": "มีสิ่งกีดขวางด้านหน้า",
-  "ui.clearance.blocker": "{item} ต้องการพื้นที่ด้านหน้า {required} มม. {blocker} อยู่ห่าง {available} มม."
+  "ui.clearance.blocker": "{item} ต้องการพื้นที่ด้านหน้า {required} มม. {blocker} อยู่ห่าง {available} มม.",
+  "ui.sash.hinge": "บานพับหน้าต่าง",
+  "ui.sash.side": "ทิศทางเปิดบานหน้าต่าง",
+  "ui.sash.side.auto": "เลือกด้านห้องอัตโนมัติ",
+  "ui.sash.side.front": "ด้านหน้าหน้าต่าง",
+  "ui.sash.side.back": "ด้านหลังหน้าต่าง",
+  "ui.property.sash.width": "ความกว้างบานหน้าต่าง",
+  "ui.sash.measure": "กรอกความกว้างบานที่วัดได้ไม่เกินความกว้างหน้าต่าง ภาพตัวอย่างแสดงการเปิด 90°",
+  "ui.sash.choose.side": "เลือกด้านที่บานหน้าต่างเปิดไป",
+  "ui.clearance.drawer.extension": "ระยะดึงลิ้นชัก",
+  "ui.clearance.swing.blocked": "หน้าต่างเปิดติดสิ่งกีดขวาง",
+  "ui.clearance.swing.blocker": "ระยะเปิดของ {item} ทับกับ {blocker}",
+  "ui.clearance.swing.clear": "พื้นที่เปิดหน้าต่างในแปลนนี้ว่าง",
+  "ui.sash.hinge.left": "ซ้าย",
+  "ui.sash.hinge.right": "ขวา",
+  "ui.sash.hinge.unspecified": "ไม่ระบุ"
 }

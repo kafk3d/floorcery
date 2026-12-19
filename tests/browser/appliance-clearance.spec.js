@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { choose } from './selectMenu.js';
 
 test('a saved appliance clearance shows the same obstruction in the inspector and MCP', async ({
   page,
@@ -104,4 +105,123 @@ test('a saved appliance clearance shows the same obstruction in the inspector an
   } finally {
     await client.close();
   }
+});
+
+test('the window warning shows the tap on its level and updates when the sill is raised', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('floorplan:guide-enabled:v1', '0');
+    localStorage.setItem('floorplan:guide-seen:v1', '1');
+  });
+  await page.goto('/');
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
+  await page.evaluate(async () => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    const architecture = { version: 2, walls: [], windows: [], doors: [], slides: [], rooms: [] };
+    host.openProject({
+      layoutType: 'empty',
+      furniture: [],
+      rooms: {},
+      architecture,
+      activeLevelId: 'level-1',
+      levels: [
+        { id: 'level-1', name: 'Ground floor' },
+        {
+          id: 'level-2',
+          name: 'Upper floor',
+          content: {
+            architecture,
+            rooms: {},
+            furniture: [
+              {
+                id: 'window-elm',
+                type: 'window',
+                name: 'Casement',
+                cx: 3000,
+                cy: 2000,
+                w: 1000,
+                d: 120,
+                sillHeight: 1050,
+                sashHinge: 'left',
+                sashSide: 'front',
+                sashWidth: 700,
+                rot: 0,
+                color: '#dddddd',
+              },
+              {
+                id: 'sink-alder',
+                type: 'ksink',
+                name: 'Kitchen sink',
+                cx: 3000,
+                cy: 2570,
+                w: 800,
+                d: 600,
+                rot: 0,
+                color: '#cccccc',
+              },
+              {
+                id: 'cabinet-maple',
+                type: 'basecabinet',
+                name: 'Drawer cabinet',
+                cx: 5000,
+                cy: 2000,
+                w: 600,
+                d: 600,
+                rot: 0,
+                drawers: true,
+                color: '#cccccc',
+              },
+              {
+                id: 'island-pine',
+                type: 'island',
+                name: 'Island',
+                cx: 5000,
+                cy: 3000,
+                w: 1000,
+                d: 600,
+                rot: 0,
+                color: '#cccccc',
+              },
+            ],
+          },
+        },
+      ],
+    });
+  });
+  await page.locator('#insightsToggle').click();
+  await page.getByRole('button', { name: 'Window swing blocked', exact: true }).click();
+  const arc = page.locator('[data-opening-clearance="window-elm"]');
+  const tap = page.locator('[data-clearance-blocker="sink-alder"][data-clearance-part="tap"]');
+  await expect(arc).toBeVisible();
+  await expect(tap).toBeVisible();
+  await expect(page.locator('[data-clearance-status="blocked"]')).toContainText('Kitchen sink');
+  const side = page.getByRole('combobox', { name: 'Sash opens toward' });
+  await choose(side, 'back');
+  await expect(tap).toHaveCount(0);
+  await choose(side, 'front');
+  await expect(tap).toBeVisible();
+  const sashWidth = page.getByRole('spinbutton', { name: /Sash width/ });
+  await sashWidth.fill('');
+  await sashWidth.press('Tab');
+  await expect(arc).toHaveCount(0);
+  await sashWidth.fill('700');
+  await sashWidth.press('Tab');
+  await expect(tap).toBeVisible();
+  const sill = page.locator('[data-furniture-property="sillHeight"]');
+  await sill.fill('1250');
+  await sill.press('Tab');
+  await expect(tap).toHaveCount(0);
+  await expect(page.locator('[data-clearance-status="clear"]')).toBeVisible();
+  await page.locator('#undo').click();
+  await expect(tap).toBeVisible();
+  await page.evaluate(async () => {
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    await host.focus({ furnitureIds: ['cabinet-maple'] });
+  });
+  const extension = page.getByRole('spinbutton', { name: /Drawer extension/ });
+  await extension.fill('500');
+  await extension.press('Tab');
+  await expect(page.locator('[data-clearance-blocker="island-pine"]')).toBeVisible();
+  await expect(page.locator('[data-clearance-status="blocked"]')).toContainText('400 mm');
 });

@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "実測値または設置説明書に基づいて、前方に必要な空き寸法を入力します。",
   "ui.clearance.clear": "この図面では前方の範囲が空いています。",
   "ui.clearance.blocked": "前方の空き寸法が不足",
-  "ui.clearance.blocker": "{item} の前方には {required} mm 必要です。{blocker} まで {available} mm です。"
+  "ui.clearance.blocker": "{item} の前方には {required} mm 必要です。{blocker} まで {available} mm です。",
+  "ui.sash.hinge": "窓のヒンジ位置",
+  "ui.sash.side": "窓を開く方向",
+  "ui.sash.side.auto": "部屋側を自動判定",
+  "ui.sash.side.front": "窓の前面側",
+  "ui.sash.side.back": "窓の背面側",
+  "ui.property.sash.width": "可動窓の幅",
+  "ui.sash.measure": "窓全体の幅を上限に、可動部の実測幅を入力します。プレビューでは90°の開き方を表示します。",
+  "ui.sash.choose.side": "窓を開く側を選択してください。",
+  "ui.clearance.drawer.extension": "引き出しの引き出し量",
+  "ui.clearance.swing.blocked": "窓の開閉範囲に障害物があります",
+  "ui.clearance.swing.blocker": "{item} の開閉範囲が {blocker} と重なっています。",
+  "ui.clearance.swing.clear": "この図面では窓を開く範囲が空いています。",
+  "ui.sash.hinge.left": "左",
+  "ui.sash.hinge.right": "右",
+  "ui.sash.hinge.unspecified": "未設定"
 }

@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "Enter the space needed in front from your measurement or the installation guide.",
   "ui.clearance.clear": "The front zone is clear in this plan.",
   "ui.clearance.blocked": "Front clearance blocked",
-  "ui.clearance.blocker": "{item} needs {required} mm in front. {blocker} is {available} mm away."
+  "ui.clearance.blocker": "{item} needs {required} mm in front. {blocker} is {available} mm away.",
+  "ui.sash.hinge": "Sash hinge",
+  "ui.sash.side": "Sash opens toward",
+  "ui.sash.side.auto": "Automatic room side",
+  "ui.sash.side.front": "Front of window",
+  "ui.sash.side.back": "Back of window",
+  "ui.property.sash.width": "Sash width",
+  "ui.sash.measure": "Enter the measured sash width, up to the full window width. The preview shows a 90° swing.",
+  "ui.sash.choose.side": "Choose which side the sash opens toward.",
+  "ui.clearance.drawer.extension": "Drawer extension",
+  "ui.clearance.swing.blocked": "Window swing blocked",
+  "ui.clearance.swing.blocker": "The swing of {item} overlaps {blocker}.",
+  "ui.clearance.swing.clear": "The window swing is clear in this plan.",
+  "ui.sash.hinge.left": "Left",
+  "ui.sash.hinge.right": "Right",
+  "ui.sash.hinge.unspecified": "Not set"
 }

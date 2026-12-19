@@ -19,3 +19,24 @@ export function hasSeparateFixtures(counter, furniture = []) {
 export function showsCounterFixtures(counter, furniture) {
   return counter?.fixtures !== false && !hasSeparateFixtures(counter, furniture);
 }
+
+export function sinkTapPath(width, depth, counterTop) {
+  const back = -depth / 2;
+  if (counterTop !== undefined) {
+    const x = -width / 2 + 450;
+    return [
+      [x, counterTop + 50, back + 100],
+      [x, counterTop + 260, back + 100],
+      [x, counterTop + 300, back + 140],
+      [x, counterTop + 270, back + 200],
+    ];
+  }
+  const x = width >= 750 ? 0 : width * 0.3;
+  return [
+    [x, 900, back + 60],
+    [x, 1120, back + 60],
+    [x, 1170, back + 100],
+    [x, 1140, back + 180],
+    [x, 1080, back + 200],
+  ];
+}

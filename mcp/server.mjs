@@ -230,7 +230,7 @@ register(
 register(
   'get_insights',
   'Read plan suggestions',
-  'Read plan suggestions and proposal status. Supply applianceId for a dishwasher or fridge to check the rectangular space in front of it. The check returns drawn obstructions, the distance to each, and an unknown status if no required depth is recorded. Optional frontClearance tests a requirement in mm without saving it. Suggestions are general planning guidance. Read-only.',
+  'Read plan suggestions and proposal status. Supply objectId to check a dishwasher, fridge, drawer cabinet, or side-hung window. The result gives drawn obstructions and any missing dimensions or swing settings. Optional frontClearance previews a depth in mm for an appliance or drawer. Suggestions are general planning guidance. Read-only.',
   insightsInputSchema.shape,
   readOnly,
 );

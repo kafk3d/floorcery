@@ -79,7 +79,7 @@ export function activeWallPolygons(project) {
   const demolished = new Set(project.demolished || []);
   return projectWalls(project)
     .filter((wall, index) => !demolished.has(wall.id) && !demolished.has(`w${index}`))
-    .map((wall) => ({ id: wall.id, polygon: polygonForWall(wall) }))
+    .map((wall) => ({ ...wall, polygon: polygonForWall(wall) }))
     .filter((wall) => wall.polygon.length >= 3);
 }
 export function doorSwings(project, segments = 8) {
@@ -103,7 +103,7 @@ export function doorSwings(project, segments = 8) {
     })
     .concat(furnitureDoorSwings(project, segments));
 }
-function sector(hinge, closed, open, radius, segments) {
+export function swingSector(hinge, closed, open, radius, segments) {
   const from = Math.atan2(closed.y, closed.x);
   let sweep = Math.atan2(open.y, open.x) - from;
   while (sweep > Math.PI) sweep -= 2 * Math.PI;
@@ -142,7 +142,7 @@ export function furnitureDoorSwings(project, segments = 8) {
       return leaves.map(([hinge, closed, radius], index) => ({
         id: `${item.id}:${index}`,
         name,
-        polygon: sector(hinge, closed, front, radius, segments),
+        polygon: swingSector(hinge, closed, front, radius, segments),
       }));
     });
 }

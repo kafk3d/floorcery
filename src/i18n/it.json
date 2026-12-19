@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "Inserisci lo spazio necessario davanti in base alla misura o alle istruzioni di installazione.",
   "ui.clearance.clear": "L’area frontale è libera in questa planimetria.",
   "ui.clearance.blocked": "Spazio frontale ostruito",
-  "ui.clearance.blocker": "{item} richiede {required} mm davanti. {blocker} dista {available} mm."
+  "ui.clearance.blocker": "{item} richiede {required} mm davanti. {blocker} dista {available} mm.",
+  "ui.sash.hinge": "Cerniera dell’anta",
+  "ui.sash.side": "Direzione di apertura",
+  "ui.sash.side.auto": "Lato stanza automatico",
+  "ui.sash.side.front": "Davanti alla finestra",
+  "ui.sash.side.back": "Dietro la finestra",
+  "ui.property.sash.width": "Larghezza dell’anta",
+  "ui.sash.measure": "Inserisci la larghezza misurata dell’anta, fino alla larghezza della finestra. L’anteprima mostra un’apertura di 90°.",
+  "ui.sash.choose.side": "Scegli il lato verso cui si apre l’anta.",
+  "ui.clearance.drawer.extension": "Estensione del cassetto",
+  "ui.clearance.swing.blocked": "Apertura della finestra ostruita",
+  "ui.clearance.swing.blocker": "L’apertura di {item} incontra {blocker}.",
+  "ui.clearance.swing.clear": "La finestra ha spazio per aprirsi in questa planimetria.",
+  "ui.sash.hinge.left": "Sinistra",
+  "ui.sash.hinge.right": "Destra",
+  "ui.sash.hinge.unspecified": "Non indicato"
 }

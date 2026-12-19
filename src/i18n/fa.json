@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "فضای لازم در جلو را از اندازه‌گیری یا راهنمای نصب وارد کنید.",
   "ui.clearance.clear": "فضای جلوی دستگاه در این پلان آزاد است.",
   "ui.clearance.blocked": "فضای جلوی دستگاه مسدود است",
-  "ui.clearance.blocker": "{item} به {required} میلی‌متر فضا در جلو نیاز دارد. فاصلهٔ {blocker} برابر با {available} میلی‌متر است."
+  "ui.clearance.blocker": "{item} به {required} میلی‌متر فضا در جلو نیاز دارد. فاصلهٔ {blocker} برابر با {available} میلی‌متر است.",
+  "ui.sash.hinge": "لولای لنگهٔ پنجره",
+  "ui.sash.side": "جهت باز شدن لنگه",
+  "ui.sash.side.auto": "سمت اتاق به‌طور خودکار",
+  "ui.sash.side.front": "جلوی پنجره",
+  "ui.sash.side.back": "پشت پنجره",
+  "ui.property.sash.width": "عرض لنگه",
+  "ui.sash.measure": "عرض اندازه‌گیری‌شدهٔ لنگه را تا حداکثر عرض پنجره وارد کنید. پیش‌نمایش بازشدن ۹۰ درجه را نشان می‌دهد.",
+  "ui.sash.choose.side": "سمتی را انتخاب کنید که لنگه به آن باز می‌شود.",
+  "ui.clearance.drawer.extension": "میزان بیرون‌آمدن کشو",
+  "ui.clearance.swing.blocked": "مسیر باز شدن پنجره مسدود است",
+  "ui.clearance.swing.blocker": "مسیر باز شدن {item} با {blocker} تداخل دارد.",
+  "ui.clearance.swing.clear": "مسیر باز شدن پنجره در این پلان آزاد است.",
+  "ui.sash.hinge.left": "چپ",
+  "ui.sash.hinge.right": "راست",
+  "ui.sash.hinge.unspecified": "تعیین نشده"
 }

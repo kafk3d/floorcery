@@ -149,9 +149,9 @@ import { windowSpec, isStandardWindow, isWindow } from '../architecture/core/win
 import {
   furniturePropertyFields,
   applyFurnitureProperties,
-  hasApplianceClearance,
+  hasOpeningClearance,
 } from '../models/furnitureSpec.js';
-import { applianceClearance } from '../insights/applianceClearance.js';
+import { openingClearance } from '../insights/openingClearance.js';
 import { isOpening, wallCentreLines, placeOpening } from '../architecture/core/openingPlacement.js';
 const showFurniturePreview = async (item) =>
   (await import('../services/furniturePreview3d.js')).showFurniturePreview(item);
@@ -2941,16 +2941,16 @@ function renderSel() {
   if (ui.sel?.kind === 'furn') {
     const f = getF(ui.sel.id);
     if (f) {
-      if (hasApplianceClearance(f) && f.frontClearance) {
-        const { zone, blockers } = applianceClearance(state, f);
+      if (hasOpeningClearance(f) && (f.frontClearance || f.sashWidth)) {
+        const { mode, zone, blockers } = openingClearance(state, f);
         const tone = blockers.length
           ? 'fill-accent/10 stroke-accent'
           : 'fill-sage-100/55 stroke-sage-700';
         const points = (polygon) => polygon.map((point) => point.join(',')).join(' ');
         if (zone.length)
           s += `<g pointer-events="none" aria-hidden="true">
-            <polygon data-appliance-clearance="${esc(f.id)}" points="${points(zone)}" class="${tone}" vector-effect="non-scaling-stroke" stroke-width="1.5" stroke-dasharray="6 4"/>
-            ${blockers.map((blocker) => `<polygon data-clearance-blocker="${esc(blocker.id)}" points="${points(blocker.polygon)}" class="fill-accent/30 stroke-accent" vector-effect="non-scaling-stroke" stroke-width="1.5"/>`).join('')}
+            <polygon data-opening-clearance="${esc(f.id)}" ${mode === 'appliance' ? `data-appliance-clearance="${esc(f.id)}"` : ''} points="${points(zone)}" class="${tone}" vector-effect="non-scaling-stroke" stroke-width="1.5" stroke-dasharray="6 4"/>
+            ${blockers.map((blocker) => `<polygon data-clearance-blocker="${esc(blocker.id)}"${blocker.part ? ` data-clearance-part="${esc(blocker.part)}"` : ''} points="${points(blocker.polygon)}" class="fill-accent/30 stroke-accent" vector-effect="non-scaling-stroke" stroke-width="1.5"/>`).join('')}
           </g>`;
       }
       const p = 5 * k,
@@ -3943,7 +3943,7 @@ function furnPanel(f) {
       ${extraFurnFields(f)}
     </div>
     <div class="[margin-top:8px] muted text-xs leading-relaxed text-mute" >${T('ui.prop.footprint')} ${areaUnit((f.w * f.d) / 1e6)}</div>
-    ${applianceClearanceDetails(f)}
+    ${openingClearanceDetails(f)}
     ${serviceStackFields(f)}
     ${variant?.product ? productNote(f, variant) : variant ? `<p class="mt-2 text-xs leading-relaxed text-mute">${T('ui.catalog.generic.dimensions')}</p>` : ''}
     ${variant?.sourceUrl ? `<a class="text-xs text-accent-700 underline" href="${esc(variant.sourceUrl)}" target="_blank" rel="noopener noreferrer">${T('ui.catalog.source')} · Poly Haven · CC0</a>` : ''}
@@ -3954,18 +3954,26 @@ function furnPanel(f) {
     </div></section>
   <section class="[font-size:12px] muted text-xs leading-relaxed text-mute" >${T('ui.prop.furniture.hint')}</section>`;
 }
-function applianceClearanceDetails(item) {
-  if (!hasApplianceClearance(item)) return '';
-  const { status, blockers, frontMm } = applianceClearance(state, item);
+function openingClearanceDetails(item) {
+  if (!hasOpeningClearance(item)) return '';
+  const { mode, status, blockers, frontMm, missing } = openingClearance(state, item);
+  if (missing === 'hinge') return '';
   const first = blockers[0];
   const detail = first
-    ? T('ui.clearance.blocker', {
+    ? T(mode === 'swing' ? 'ui.clearance.swing.blocker' : 'ui.clearance.blocker', {
         item: nm(item.name),
         blocker: first.name ? nm(first.name) : `${T('ui.notes.target.wall')} · @${first.id}`,
         required: frontMm,
         available: first.distanceMm,
       })
-    : T(status === 'clear' ? 'ui.clearance.clear' : 'ui.clearance.measure');
+    : T(
+        status === 'clear'
+          ? mode === 'swing'
+            ? 'ui.clearance.swing.clear'
+            : 'ui.clearance.clear'
+          : { side: 'ui.sash.choose.side', width: 'ui.sash.measure' }[missing] ||
+              'ui.clearance.measure',
+      );
   return `<p data-clearance-status="${status}" class="mt-2 text-xs leading-relaxed ${first ? 'text-accent-ink' : 'text-mute'}">${esc(detail)}</p>`;
 }
 function serviceStackFields(f) {
@@ -4012,7 +4020,7 @@ function extraFurnFields(f) {
       if (field.type === 'readout')
         return `<div class="col-span-full grid gap-1 rounded-lg border border-line bg-sheet p-2 text-xs text-graphite" data-stair-readout="${field.key}" data-tone="${field.tone || ''}"><div class="flex items-baseline justify-between gap-2"><span>${label}</span><b class="font-mono font-medium tabular-nums ${field.tone && field.tone !== 'ok' ? 'text-accent-700' : field.tone === 'ok' ? 'text-sage-700' : 'text-ink'}">${esc(field.value)}</b></div>${field.note ? `<p class="leading-snug text-mute">${esc(T(field.note))}</p><p class="text-[11px] leading-snug text-faint">${esc(T('ui.property.stairs.guidance'))}</p>` : ''}</div>`;
       if (field.type === 'select')
-        return `<label>${label}<select data-furniture-property="${field.key}">${field.options.map((option) => `<option value="${esc(option.value)}" ${option.value === field.value ? 'selected' : ''}>${esc(T(option.label))}</option>`).join('')}</select></label>`;
+        return `<label>${label}<select data-furniture-property="${field.key}"${field.enhance ? ` data-enhance aria-label="${label}"` : ''}>${field.options.map((option) => `<option value="${esc(option.value)}" ${option.value === field.value ? 'selected' : ''}>${esc(T(option.label))}</option>`).join('')}</select></label>`;
       return `<label>${label}${['sections', 'count', 'gangs', 'steps'].includes(field.key) ? '' : ' (mm)'}<input type="number" data-furniture-property="${field.key}" value="${field.value}" min="${field.min}" max="${field.max}" step="${field.step}"></label>`;
     })
     .join('')
@@ -6983,6 +6991,7 @@ registerEditorApi({
 let focusTimer,
   focusRequest = 0;
 async function focusPlanPoint({
+  levelId = null,
   furnitureIds = [],
   roomId = null,
   at = null,
@@ -6994,6 +7003,7 @@ async function focusPlanPoint({
   const request = ++focusRequest;
   if (is3D()) await setView('2d');
   if (request !== focusRequest) return;
+  if (levelId && !setActiveLevel(levelId)) return;
   const items = furnitureIds.map((id) => getF(id)).filter(Boolean);
   const f = items[0];
   const room = roomId ? ROOMS.find((r) => r.id === roomId) : null;

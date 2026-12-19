@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "Saisissez le dégagement nécessaire devant l’appareil d’après votre mesure ou la notice d’installation.",
   "ui.clearance.clear": "La zone devant l’appareil est dégagée sur ce plan.",
   "ui.clearance.blocked": "Dégagement avant obstrué",
-  "ui.clearance.blocker": "{item} nécessite {required} mm devant lui. {blocker} se trouve à {available} mm."
+  "ui.clearance.blocker": "{item} nécessite {required} mm devant lui. {blocker} se trouve à {available} mm.",
+  "ui.sash.hinge": "Côté de la charnière",
+  "ui.sash.side": "Sens d’ouverture du battant",
+  "ui.sash.side.auto": "Côté pièce automatique",
+  "ui.sash.side.front": "Devant la fenêtre",
+  "ui.sash.side.back": "Derrière la fenêtre",
+  "ui.property.sash.width": "Largeur du battant",
+  "ui.sash.measure": "Saisissez la largeur mesurée du battant, dans la limite de la largeur de la fenêtre. L’aperçu montre une ouverture à 90°.",
+  "ui.sash.choose.side": "Sélectionnez le côté vers lequel s’ouvre le battant.",
+  "ui.clearance.drawer.extension": "Course du tiroir",
+  "ui.clearance.swing.blocked": "Ouverture de fenêtre bloquée",
+  "ui.clearance.swing.blocker": "Le débattement de {item} rencontre {blocker}.",
+  "ui.clearance.swing.clear": "Le débattement de la fenêtre est dégagé sur ce plan.",
+  "ui.sash.hinge.left": "Gauche",
+  "ui.sash.hinge.right": "Droite",
+  "ui.sash.hinge.unspecified": "Non précisé"
 }

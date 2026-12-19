@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "Masukkan ruang yang dibutuhkan di depan berdasarkan pengukuran atau panduan pemasangan.",
   "ui.clearance.clear": "Area di depan bebas pada denah ini.",
   "ui.clearance.blocked": "Ruang depan terhalang",
-  "ui.clearance.blocker": "{item} membutuhkan {required} mm di depan. Jarak ke {blocker} adalah {available} mm."
+  "ui.clearance.blocker": "{item} membutuhkan {required} mm di depan. Jarak ke {blocker} adalah {available} mm.",
+  "ui.sash.hinge": "Engsel daun jendela",
+  "ui.sash.side": "Daun jendela membuka ke",
+  "ui.sash.side.auto": "Sisi ruangan otomatis",
+  "ui.sash.side.front": "Depan jendela",
+  "ui.sash.side.back": "Belakang jendela",
+  "ui.property.sash.width": "Lebar daun jendela",
+  "ui.sash.measure": "Masukkan lebar daun yang diukur, paling banyak selebar jendela. Pratinjau menunjukkan bukaan 90°.",
+  "ui.sash.choose.side": "Pilih sisi tempat daun jendela membuka.",
+  "ui.clearance.drawer.extension": "Panjang bukaan laci",
+  "ui.clearance.swing.blocked": "Bukaan jendela terhalang",
+  "ui.clearance.swing.blocker": "Bukaan {item} bertumpang tindih dengan {blocker}.",
+  "ui.clearance.swing.clear": "Jalur bukaan jendela bebas pada denah ini.",
+  "ui.sash.hinge.left": "Kiri",
+  "ui.sash.hinge.right": "Kanan",
+  "ui.sash.hinge.unspecified": "Belum diatur"
 }

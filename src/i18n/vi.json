@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "Nhập khoảng trống cần thiết phía trước theo số đo hoặc hướng dẫn lắp đặt.",
   "ui.clearance.clear": "Vùng phía trước còn trống trên mặt bằng này.",
   "ui.clearance.blocked": "Vướng vật cản phía trước",
-  "ui.clearance.blocker": "{item} cần {required} mm phía trước. {blocker} cách {available} mm."
+  "ui.clearance.blocker": "{item} cần {required} mm phía trước. {blocker} cách {available} mm.",
+  "ui.sash.hinge": "Bản lề cánh cửa sổ",
+  "ui.sash.side": "Hướng mở cánh cửa sổ",
+  "ui.sash.side.auto": "Tự động chọn phía trong phòng",
+  "ui.sash.side.front": "Phía trước cửa sổ",
+  "ui.sash.side.back": "Phía sau cửa sổ",
+  "ui.property.sash.width": "Chiều rộng cánh",
+  "ui.sash.measure": "Nhập chiều rộng đo được của cánh, tối đa bằng chiều rộng cửa sổ. Bản xem trước hiển thị góc mở 90°.",
+  "ui.sash.choose.side": "Chọn phía cánh cửa sổ mở về.",
+  "ui.clearance.drawer.extension": "Khoảng kéo ngăn",
+  "ui.clearance.swing.blocked": "Cửa sổ bị cản khi mở",
+  "ui.clearance.swing.blocker": "Phạm vi mở của {item} chạm vào {blocker}.",
+  "ui.clearance.swing.clear": "Phạm vi mở cửa sổ còn trống trên mặt bằng này.",
+  "ui.sash.hinge.left": "Trái",
+  "ui.sash.hinge.right": "Phải",
+  "ui.sash.hinge.unspecified": "Chưa đặt"
 }

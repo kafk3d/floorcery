@@ -1,4 +1,4 @@
-import { showsCounterFixtures } from '../models/counterFixtures.js';
+import { showsCounterFixtures, sinkTapPath } from '../models/counterFixtures.js';
 import { MATS } from '../data/catalog.js';
 import bundledMaterials from '../catalog/bundledMaterials.json' with { type: 'json' };
 import { buildExpandedFurniture } from '../furniture/models/expandedFurniture.js';
@@ -2092,12 +2092,9 @@ function buildFurniture(f) {
           const cmm = chrome();
           g.add(
             tube(
-              [
-                [skx, ct + 0.05, bz + 0.1],
-                [skx, ct + 0.26, bz + 0.1],
-                [skx, ct + 0.3, bz + 0.14],
-                [skx, ct + 0.27, bz + 0.2],
-              ],
+              sinkTapPath(w * 1000, d * 1000, ct * 1000).map((point) =>
+                point.map((value) => value / 1000),
+              ),
               0.01,
               cmm,
             ),
@@ -2185,22 +2182,12 @@ function buildFurniture(f) {
             cyl(0.03, 0.03, 0.003, chrome(), x, 0.872, 0.03, 20),
           ),
         );
-        const fx = two ? 0 : w * 0.3,
-          cm = chrome();
-        g.add(
-          cyl(0.025, 0.028, 0.03, cm, fx, 0.87, bz + 0.06, 20),
-          tube(
-            [
-              [fx, 0.9, bz + 0.06],
-              [fx, 1.12, bz + 0.06],
-              [fx, 1.17, bz + 0.1],
-              [fx, 1.14, bz + 0.18],
-              [fx, 1.08, bz + 0.2],
-            ],
-            0.012,
-            cm,
+        const path = sinkTapPath(w * 1000, d * 1000).map((point) =>
+            point.map((value) => value / 1000),
           ),
-        );
+          fx = path[0][0],
+          cm = chrome();
+        g.add(cyl(0.025, 0.028, 0.03, cm, fx, 0.87, bz + 0.06, 20), tube(path, 0.012, cm));
         g.add(rot(box(0.012, 0.012, 0.09, cm, fx + 0.035, 0.98, bz + 0.09), -0.3));
         break;
       }

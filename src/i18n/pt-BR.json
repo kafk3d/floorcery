@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "Informe o espaço necessário à frente com base na sua medição ou no manual de instalação.",
   "ui.clearance.clear": "A área frontal está livre nesta planta.",
   "ui.clearance.blocked": "Espaço frontal bloqueado",
-  "ui.clearance.blocker": "{item} precisa de {required} mm à frente. {blocker} está a {available} mm."
+  "ui.clearance.blocker": "{item} precisa de {required} mm à frente. {blocker} está a {available} mm.",
+  "ui.sash.hinge": "Dobradiça da folha",
+  "ui.sash.side": "A folha abre para",
+  "ui.sash.side.auto": "Lado do cômodo automático",
+  "ui.sash.side.front": "Frente da janela",
+  "ui.sash.side.back": "Trás da janela",
+  "ui.property.sash.width": "Largura da folha",
+  "ui.sash.measure": "Informe a largura medida da folha, até a largura total da janela. A prévia mostra uma abertura de 90°.",
+  "ui.sash.choose.side": "Escolha o lado para o qual a folha abre.",
+  "ui.clearance.drawer.extension": "Abertura da gaveta",
+  "ui.clearance.swing.blocked": "Abertura da janela bloqueada",
+  "ui.clearance.swing.blocker": "A abertura de {item} encontra {blocker}.",
+  "ui.clearance.swing.clear": "A área para abrir a janela está livre nesta planta.",
+  "ui.sash.hinge.left": "Esquerda",
+  "ui.sash.hinge.right": "Direita",
+  "ui.sash.hinge.unspecified": "Não definido"
 }

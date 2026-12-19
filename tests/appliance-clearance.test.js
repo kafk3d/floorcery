@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applianceClearance, checkApplianceClearance } from '../src/insights/applianceClearance.js';
+import {
+  openingClearance,
+  checkApplianceClearance,
+  checkOpeningClearance,
+} from '../src/insights/openingClearance.js';
 import { collectInsights } from '../src/insights/insightEngine.js';
 
 const dishwasher = {
@@ -65,14 +69,14 @@ test('a rotated appliance checks its own front, walls and elevated furniture', (
   const behind = { ...island, id: 'island-ash', cx: -700, cy: 0 };
   const floorZone = { ...island, id: 'roomzone-oak', type: 'roomzone', cx: 600, cy: 0 };
   const project = plan([appliance, above, behind, floorZone], [wall]);
-  const result = applianceClearance(project, appliance);
+  const result = openingClearance(project, appliance);
   assert.equal(result.status, 'blocked');
   assert.deepEqual(
     result.blockers.map(({ kind, id, distanceMm }) => [kind, id, distanceMm]),
     [['wall', wall.id, 350]],
   );
   project.demolished = [wall.id];
-  assert.equal(applianceClearance(project, appliance).status, 'clear');
+  assert.equal(openingClearance(project, appliance).status, 'clear');
 });
 
 test('the result preserves an unknown requirement and ignores a full opening through a wall', () => {
@@ -91,4 +95,78 @@ test('the result preserves an unknown requirement and ignores a full opening thr
   assert.equal(result.status, 'clear');
   assert.equal(result.source, 'provided');
   assert.equal(fridge.frontClearance, undefined);
+});
+
+test('drawer extension uses the cabinet front and ignores objects above the cabinet', () => {
+  const drawer = {
+    ...dishwasher,
+    id: 'cabinet-maple',
+    name: 'Drawer cabinet',
+    type: 'basecabinet',
+    drawers: true,
+  };
+  const above = { ...island, id: 'island-ash', cy: 650, elev: 1000 };
+  const project = plan([drawer, island, above]);
+  const result = checkOpeningClearance(project, drawer.id);
+  assert.equal(result.mode, 'drawer');
+  assert.equal(result.status, 'blocked');
+  assert.deepEqual(
+    result.blockers.map(({ id, distanceMm }) => [id, distanceMm]),
+    [[island.id, 400]],
+  );
+  assert.equal(checkOpeningClearance(project, drawer.id, 400).status, 'clear');
+  assert.equal(drawer.frontClearance, 700);
+  assert.ok(
+    collectInsights(project).insights.some(({ rule }) => rule === 'access.drawerClearance'),
+  );
+});
+
+test('a sash checks the room side at its sill height and identifies the tap', () => {
+  const window = {
+    id: 'window-elm',
+    type: 'window',
+    cx: 0,
+    cy: 0,
+    w: 1000,
+    d: 120,
+    sillHeight: 1050,
+    sashHinge: 'left',
+    sashWidth: 700,
+  };
+  const sink = { id: 'sink-alder', type: 'ksink', cx: 0, cy: 570, w: 800, d: 600, rot: 0 };
+  const hostWall = {
+    ...wall,
+    id: 'wall-birch',
+    start: { x: -2000, y: 0 },
+    end: { x: 2000, y: 0 },
+    thickness: 200,
+  };
+  const project = plan([window, sink], [hostWall]);
+  assert.equal(checkOpeningClearance(project, window.id).missing, 'side');
+  project.architecture.rooms = [
+    {
+      id: 'kitchen',
+      name: 'Kitchen',
+      mat: 'wood',
+      poly: [
+        [-1990, 100],
+        [1990, 100],
+        [1990, 2000],
+        [-1990, 2000],
+      ],
+    },
+  ];
+  const result = checkOpeningClearance(project, window.id);
+  assert.equal(result.status, 'blocked');
+  assert.equal(result.side, 'front');
+  assert.equal(result.openingDegrees, 90);
+  assert.deepEqual(result.zone[0], [-500, 100]);
+  assert.deepEqual(
+    result.blockers.map(({ id, part }) => [id, part]),
+    [[sink.id, 'tap']],
+  );
+  assert.ok(collectInsights(project).insights.some(({ rule }) => rule === 'access.windowSwing'));
+  for (const patch of [{ sillHeight: 1250 }, { sashSide: 'back' }])
+    assert.equal(openingClearance(project, { ...window, ...patch }).status, 'clear');
+  assert.equal(openingClearance(project, { ...window, sashWidth: 1100 }).missing, 'width');
 });

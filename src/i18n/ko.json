@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "실측값이나 설치 안내서를 바탕으로 전면에 필요한 공간을 입력하세요.",
   "ui.clearance.clear": "이 평면도에서 전면 영역은 비어 있습니다.",
   "ui.clearance.blocked": "전면 공간이 막혀 있음",
-  "ui.clearance.blocker": "{item} 전면에 {required} mm가 필요합니다. {blocker}까지 거리는 {available} mm입니다."
+  "ui.clearance.blocker": "{item} 전면에 {required} mm가 필요합니다. {blocker}까지 거리는 {available} mm입니다.",
+  "ui.sash.hinge": "창짝 경첩 위치",
+  "ui.sash.side": "창짝이 열리는 방향",
+  "ui.sash.side.auto": "방 쪽 자동 선택",
+  "ui.sash.side.front": "창문 앞쪽",
+  "ui.sash.side.back": "창문 뒤쪽",
+  "ui.property.sash.width": "창짝 너비",
+  "ui.sash.measure": "창문 전체 너비 이내에서 측정한 창짝 너비를 입력하세요. 미리보기는 90° 열림을 표시합니다.",
+  "ui.sash.choose.side": "창짝이 열리는 쪽을 선택하세요.",
+  "ui.clearance.drawer.extension": "서랍 인출 길이",
+  "ui.clearance.swing.blocked": "창문 열림 공간에 장애물 있음",
+  "ui.clearance.swing.blocker": "{item}의 열림 범위가 {blocker}와 겹칩니다.",
+  "ui.clearance.swing.clear": "이 평면도에서 창문이 열리는 범위가 비어 있습니다.",
+  "ui.sash.hinge.left": "왼쪽",
+  "ui.sash.hinge.right": "오른쪽",
+  "ui.sash.hinge.unspecified": "설정 안 함"
 }

@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "依實測值或安裝指南輸入設備前方所需的空間。",
   "ui.clearance.clear": "平面圖中的前方區域無障礙。",
   "ui.clearance.blocked": "前方淨空受阻",
-  "ui.clearance.blocker": "{item} 前方需要 {required} 毫米。{blocker} 距離 {available} 毫米。"
+  "ui.clearance.blocker": "{item} 前方需要 {required} 毫米。{blocker} 距離 {available} 毫米。",
+  "ui.sash.hinge": "窗扇鉸鏈",
+  "ui.sash.side": "窗扇開啟方向",
+  "ui.sash.side.auto": "自動選擇室內側",
+  "ui.sash.side.front": "窗戶前側",
+  "ui.sash.side.back": "窗戶後側",
+  "ui.property.sash.width": "窗扇寬度",
+  "ui.sash.measure": "輸入實測窗扇寬度，上限為整窗寬度。預覽顯示 90° 開啟範圍。",
+  "ui.sash.choose.side": "選擇窗扇開啟的一側。",
+  "ui.clearance.drawer.extension": "抽屜拉出距離",
+  "ui.clearance.swing.blocked": "窗扇開啟受阻",
+  "ui.clearance.swing.blocker": "{item} 的開啟範圍與 {blocker} 重疊。",
+  "ui.clearance.swing.clear": "此平面圖中的窗扇開啟範圍無障礙。",
+  "ui.sash.hinge.left": "左側",
+  "ui.sash.hinge.right": "右側",
+  "ui.sash.hinge.unspecified": "未設定"
 }

@@ -1975,5 +1975,20 @@
   "ui.clearance.measure": "أدخل المسافة المطلوبة أمام الجهاز من قياسك أو من دليل التركيب.",
   "ui.clearance.clear": "المساحة أمام الجهاز خالية في هذا المخطط.",
   "ui.clearance.blocked": "عائق في المساحة الأمامية",
-  "ui.clearance.blocker": "يحتاج {item} إلى {required} مم أمامه. يبعد {blocker} مسافة {available} مم."
+  "ui.clearance.blocker": "يحتاج {item} إلى {required} مم أمامه. يبعد {blocker} مسافة {available} مم.",
+  "ui.sash.hinge": "مفصلة ضلفة النافذة",
+  "ui.sash.side": "اتجاه فتح الضلفة",
+  "ui.sash.side.auto": "جهة الغرفة تلقائيًا",
+  "ui.sash.side.front": "أمام النافذة",
+  "ui.sash.side.back": "خلف النافذة",
+  "ui.property.sash.width": "عرض الضلفة",
+  "ui.sash.measure": "أدخل عرض الضلفة المقاس بما لا يتجاوز عرض النافذة. تعرض المعاينة فتحًا بزاوية 90°.",
+  "ui.sash.choose.side": "اختر الجهة التي تفتح نحوها الضلفة.",
+  "ui.clearance.drawer.extension": "امتداد الدرج",
+  "ui.clearance.swing.blocked": "عائق في مسار النافذة",
+  "ui.clearance.swing.blocker": "يتداخل مسار فتح {item} مع {blocker}.",
+  "ui.clearance.swing.clear": "مسار فتح النافذة خالٍ في هذا المخطط.",
+  "ui.sash.hinge.left": "اليسار",
+  "ui.sash.hinge.right": "اليمين",
+  "ui.sash.hinge.unspecified": "غير محدد"
 }
