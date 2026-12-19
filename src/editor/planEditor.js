@@ -177,7 +177,7 @@ import { synchronizeWallSegments, normalizeArchitecture } from '../architecture/
 import { segmentFootprint, length as segmentLength } from '../architecture/core/geometry.js';
 import { snapEndpoint, joinFootprints } from '../architecture/core/cornerEngine.js';
 import { insertWallAtJunctions, snapToJunction } from '../architecture/core/junctionEngine.js';
-import { viewState } from '../stores/viewState.js';
+import { viewerProject, viewState } from '../stores/viewState.js';
 import { isPanelCollapsed, setPanelOpen } from '../stores/sidebarState.js';
 import { observeSelects } from '../components/selectEnhancer.js';
 import { currentPlan } from '../services/planSession.js';
@@ -248,7 +248,7 @@ const nm = (value) => translateName(value);
 
 function applyStaticLang() {
   document.documentElement.lang = LANG === 'zht' ? 'zh-TW' : LANG;
-  document.title = 'Floorcery — Floor plan editor';
+  if (!readOnly) document.title = 'Floorcery — Floor plan editor';
   document.querySelectorAll('[data-en]').forEach((el) => {
     if (el.closest('.ribbon, .admin-page, .login-page, .help-overlay')) return;
     el.dataset.zh ??= el.textContent;
@@ -477,7 +477,8 @@ let floorOutline = null;
 let areaDraft = [];
 let areaCursor = null;
 
-const initialStoredProject = load();
+const readOnly = !!viewerProject;
+const initialStoredProject = readOnly ? fixState(viewerProject) : load();
 const projectStore = createProjectStore(initialStoredProject || defaultState());
 let state = projectStore.getState();
 stateReady = true;
@@ -549,7 +550,7 @@ const undoStack = history.undoEntries,
   redoStack = history.redoEntries;
 const PHASE2_LAYERS_KEY = 'floorplan-layer-prefs-v2';
 try {
-  const layerPrefs = JSON.parse(localStorage.getItem(PHASE2_LAYERS_KEY) || '{}');
+  const layerPrefs = readOnly ? {} : JSON.parse(localStorage.getItem(PHASE2_LAYERS_KEY) || '{}');
   for (const key of [
     'dims',
     'labels',
@@ -667,6 +668,7 @@ function ungroupFurnitureSelection() {
 }
 
 function save() {
+  if (readOnly) return;
   syncArchitecture();
   window.dispatchEvent(new CustomEvent('floorplan:project-saved'));
   const legacyOK = saveLegacyProject(state);
@@ -720,6 +722,7 @@ function cancelCommand(before, name = 'edit-drag') {
   return commandSystem.cancel(before, { name });
 }
 function mutate(fn, name = 'edit') {
+  if (readOnly) return;
   return commandSystem.execute({ name, execute: () => projectStore.batch(fn) });
 }
 
@@ -3141,6 +3144,7 @@ function setActiveLevel(id, { silent = false } = {}) {
     clearFurnitureGuides();
   }
   svgRenderer.invalidate();
+  if (readOnly && viewMode === '2d') fitView();
   renderAll();
   if (!silent)
     window.dispatchEvent(
@@ -3232,6 +3236,7 @@ function renderChangedLayers(indices) {
 }
 
 function updateHeader() {
+  if (readOnly) return;
   const tot = ROOMS.filter((r) => r.counted !== false).reduce((a, r) => a + area(r.poly), 0);
   const guide = LAYOUT_GUIDES[state.layoutType],
     layout = guide.name;
@@ -3316,6 +3321,7 @@ function renderNotes() {
   );
 }
 function renderPanel() {
+  if (readOnly) return;
   syncNoteTarget();
   renderFab();
   const p = $('#panel');
@@ -3555,7 +3561,7 @@ function syncPaneBtns() {
 }
 window.addEventListener('floorplan:panels-change', syncPaneBtns);
 function closeDrawers() {
-  if (narrow()) drawer(null);
+  if (!readOnly && narrow()) drawer(null);
 }
 
 function roomPanel(r) {
@@ -4764,7 +4770,27 @@ function applyView() {
   renderSystemTags();
 }
 function fitView() {
-  const [x, y, x1, y1] = houseBounds(ROOMS);
+  const geometry = readOnly
+    ? [
+        ...ROOMS,
+        ...WALLS.map(([x, y, right, bottom]) => ({
+          poly: [
+            [x, y],
+            [right, bottom],
+          ],
+        })),
+        ...ANGLED_WALLS.map(({ start, end }) => ({
+          poly: [
+            [start.x, start.y],
+            [end.x, end.y],
+          ],
+        })),
+        ...state.furniture.map((item) => ({
+          poly: polygonForFurniture(item).map(({ x, y }) => [x, y]),
+        })),
+      ]
+    : ROOMS;
+  const [x, y, x1, y1] = houseBounds(geometry);
   BOUNDS = { x: x - 1850, y: y - 1750, w: x1 - x + 3700, h: y1 - y + 3500 };
   const rail = $('#tools')?.getBoundingClientRect(),
     frame = svg.getBoundingClientRect();
@@ -4963,7 +4989,7 @@ function syncLayerButtons() {
     .forEach((b) => b.classList.toggle('on', !!ui.layers[b.dataset.layer]));
   $('#stage')?.classList.toggle('print-view', !!ui.layers.printView);
   try {
-    localStorage.setItem(PHASE2_LAYERS_KEY, JSON.stringify(ui.layers));
+    if (!readOnly) localStorage.setItem(PHASE2_LAYERS_KEY, JSON.stringify(ui.layers));
   } catch {}
 }
 function snapMove(f, cx, cy) {
@@ -5129,7 +5155,7 @@ function endDrag(cancel) {
     return;
   }
   if (d.kind === 'pan') {
-    if (!cancel && !d.moved && ui.tool === 'select')
+    if (!readOnly && !cancel && !d.moved && ui.tool === 'select')
       select(d.room ? { kind: 'room', id: d.room } : null);
     return;
   }
@@ -5158,6 +5184,18 @@ const onEditorPointerDown = (e) => {
     }
   }
   if (pinch) return;
+  if (readOnly) {
+    drag = {
+      kind: 'pan',
+      sx: e.clientX,
+      sy: e.clientY,
+      x0: view.x0,
+      y0: view.y0,
+      moved: false,
+    };
+    svg.setPointerCapture(e.pointerId);
+    return;
+  }
   const p = toMM(e),
     t = e.target;
   if (ui.tool === 'floorOutline' || ui.tool === 'measureArea') {
@@ -5632,6 +5670,7 @@ svg.addEventListener('contextmenu', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
+  if (readOnly) return;
   if (
     e.target.matches('input,select,textarea,[role="combobox"]') ||
     e.target.closest('[role="tablist"], [role="listbox"]')
@@ -6710,7 +6749,27 @@ function previewHouseArea() {
     : '';
 }
 $('#houseSettings').onclick = () => {
-  const [x, y, x1, y1] = houseBounds(ROOMS);
+  const geometry = readOnly
+    ? [
+        ...ROOMS,
+        ...WALLS.map(([x, y, right, bottom]) => ({
+          poly: [
+            [x, y],
+            [right, bottom],
+          ],
+        })),
+        ...ANGLED_WALLS.map(({ start, end }) => ({
+          poly: [
+            [start.x, start.y],
+            [end.x, end.y],
+          ],
+        })),
+        ...state.furniture.map((item) => ({
+          poly: polygonForFurniture(item).map(({ x, y }) => [x, y]),
+        })),
+      ]
+    : ROOMS;
+  const [x, y, x1, y1] = houseBounds(geometry);
   $('#houseWidth').value = ((x1 - x) / 1000).toFixed(2);
   $('#houseDepth').value = ((y1 - y) / 1000).toFixed(2);
   $('#houseDialog').showModal();
@@ -6818,7 +6877,7 @@ if (viewState) {
   viewState.layoutType = state.layoutType;
 }
 buildDefs();
-buildLib();
+if (!readOnly) buildLib();
 renderOpenings();
 renderDims();
 $('#tip').textContent = TIPS()['2d'];
@@ -6979,15 +7038,16 @@ function newProjectFromLayout(type) {
   setPlanBounds(state.layoutType);
   return project;
 }
-registerEditorApi({
-  ...agentTools,
-  ...createPlanTools({
-    isBusy: () =>
-      !!drag || !!libDrag || switching || isManualInteraction() || !!sceneController?.editing(),
-    getRevision: () => projectStore.revision,
-    newProjectFromLayout,
-  }),
-});
+if (!readOnly)
+  registerEditorApi({
+    ...agentTools,
+    ...createPlanTools({
+      isBusy: () =>
+        !!drag || !!libDrag || switching || isManualInteraction() || !!sceneController?.editing(),
+      getRevision: () => projectStore.revision,
+      newProjectFromLayout,
+    }),
+  });
 let focusTimer,
   focusRequest = 0;
 async function focusPlanPoint({
@@ -7079,79 +7139,82 @@ async function focusNoteTarget(target, inset) {
   if (angled >= 0) select({ kind: 'angledWall', index: angled });
   else if (index >= 0) select({ kind: 'wall', index });
 }
-registerEditorHost({
-  focusNote: focusNoteTarget,
-  getSelection: selectedIds,
-  applyBatch: (input, meta = { origin: 'user' }) => editorApi.apply_batch(input, meta),
-  getInsights: () => editorApi.get_insights(),
-  proposeBatch: (input, meta) => editorApi.propose_batch(input, meta),
-  reviewProposal,
-  withdrawProposal,
-  focus: focusPlanPoint,
-  getEstimate: (input) => editorApi.get_estimate(input),
-  checkReplacementFit: (input) => editorApi.check_replacement_fit(input),
-  getProject: () => JSON.parse(JSON.stringify(state)),
-  getRevision: () => projectStore.revision,
-  isBusy: () => !!drag || !!libDrag || switching || !!sceneController?.editing(),
-  openProject: (value, { keepLevel = false } = {}) => {
-    const incoming = sanitizeProjectStrings(JSON.parse(JSON.stringify(value))),
-      current = activeLevelId(state);
-    if (
-      keepLevel &&
-      current !== activeLevelId(incoming) &&
-      projectLevels(incoming).some((level) => level.id === current)
-    )
-      swapActiveLevel(incoming, current);
-    const next = fixState(validateProject(incoming));
-    closeProposals();
-    setTool(
-      ['wall', 'measure', 'measureArea', 'floorOutline'].includes(ui.tool) ? 'select' : ui.tool,
-    );
-    replaceProject(next);
-    if (!restoreArchitecture(state.architecture)) applyLayoutGeometry(state.layoutType);
-    setPlanBounds(state.layoutType);
-    ui.sel = null;
-    selectionManager.clear?.();
-    multiFurniture.clear();
-    clearFurnitureGuides();
-    history.clear();
-    svgRenderer.invalidate();
-    if (!keepLevel) fitView();
-    save();
-    renderAll();
-    window.dispatchEvent(
-      new CustomEvent('floorplan:project-change', {
-        detail: {
-          changed: true,
-          type: 'open',
-          revision: projectStore.revision,
-          layoutType: state.layoutType,
-        },
-      }),
-    );
-  },
-  newProjectFromLayout,
-  replace: (value, label = 'host-project-update') => {
-    const next = validateProject(value),
-      current = activeLevelId(state);
-    if (
-      current !== activeLevelId(next) &&
-      projectLevels(next).some((level) => level.id === current)
-    )
-      swapActiveLevel(next, current);
-    mutate(() => {
-      replaceProject(fixState(next));
-      restoreArchitecture(state.architecture);
-      validateSel();
-    }, label);
-  },
-  flush: flushProjectBackups,
-  setView,
-  setActiveLevel,
-  getLevels: () => levelStack(state),
-  capture: async () => {
-    if (focus3D()) return sceneController.capture();
-    const { capturePlan } = await import('../services/capturePlan.js');
-    return capturePlan(svg);
-  },
-});
+if (readOnly) {
+  registerEditorHost({ setView, setActiveLevel });
+} else
+  registerEditorHost({
+    focusNote: focusNoteTarget,
+    getSelection: selectedIds,
+    applyBatch: (input, meta = { origin: 'user' }) => editorApi.apply_batch(input, meta),
+    getInsights: () => editorApi.get_insights(),
+    proposeBatch: (input, meta) => editorApi.propose_batch(input, meta),
+    reviewProposal,
+    withdrawProposal,
+    focus: focusPlanPoint,
+    getEstimate: (input) => editorApi.get_estimate(input),
+    checkReplacementFit: (input) => editorApi.check_replacement_fit(input),
+    getProject: () => JSON.parse(JSON.stringify(state)),
+    getRevision: () => projectStore.revision,
+    isBusy: () => !!drag || !!libDrag || switching || !!sceneController?.editing(),
+    openProject: (value, { keepLevel = false } = {}) => {
+      const incoming = sanitizeProjectStrings(JSON.parse(JSON.stringify(value))),
+        current = activeLevelId(state);
+      if (
+        keepLevel &&
+        current !== activeLevelId(incoming) &&
+        projectLevels(incoming).some((level) => level.id === current)
+      )
+        swapActiveLevel(incoming, current);
+      const next = fixState(validateProject(incoming));
+      closeProposals();
+      setTool(
+        ['wall', 'measure', 'measureArea', 'floorOutline'].includes(ui.tool) ? 'select' : ui.tool,
+      );
+      replaceProject(next);
+      if (!restoreArchitecture(state.architecture)) applyLayoutGeometry(state.layoutType);
+      setPlanBounds(state.layoutType);
+      ui.sel = null;
+      selectionManager.clear?.();
+      multiFurniture.clear();
+      clearFurnitureGuides();
+      history.clear();
+      svgRenderer.invalidate();
+      if (!keepLevel) fitView();
+      save();
+      renderAll();
+      window.dispatchEvent(
+        new CustomEvent('floorplan:project-change', {
+          detail: {
+            changed: true,
+            type: 'open',
+            revision: projectStore.revision,
+            layoutType: state.layoutType,
+          },
+        }),
+      );
+    },
+    newProjectFromLayout,
+    replace: (value, label = 'host-project-update') => {
+      const next = validateProject(value),
+        current = activeLevelId(state);
+      if (
+        current !== activeLevelId(next) &&
+        projectLevels(next).some((level) => level.id === current)
+      )
+        swapActiveLevel(next, current);
+      mutate(() => {
+        replaceProject(fixState(next));
+        restoreArchitecture(state.architecture);
+        validateSel();
+      }, label);
+    },
+    flush: flushProjectBackups,
+    setView,
+    setActiveLevel,
+    getLevels: () => levelStack(state),
+    capture: async () => {
+      if (focus3D()) return sceneController.capture();
+      const { capturePlan } = await import('../services/capturePlan.js');
+      return capturePlan(svg);
+    },
+  });

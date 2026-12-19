@@ -72,6 +72,7 @@ import {
   download,
   setActiveLevel,
 } from '../editor/planEditor.js';
+import { viewState } from '../stores/viewState.js';
 import { areaShort } from '../editor/planMetrics.js';
 
 import * as THREE from 'three';
@@ -317,6 +318,7 @@ function init() {
     'pointerdown',
     (e) => {
       if (
+        viewState.readOnly ||
         studio.tool !== 'off' ||
         e.target !== cv ||
         !e.isPrimary ||
@@ -385,6 +387,10 @@ function init() {
     }
     if (anim || opt.mode !== 'orbit' || !tap) return;
     const h = pick(e);
+    if (viewState.readOnly) {
+      if (h?.door) h.door.open = !h.door.open;
+      return;
+    }
     if (h?.initialWindow !== undefined) select({ kind: 'window', index: h.initialWindow });
     else if (h?.initialDoor !== undefined) select({ kind: 'door', index: h.initialDoor });
     else if (h?.door) h.door.open = !h.door.open;

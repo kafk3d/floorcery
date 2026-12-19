@@ -3,25 +3,32 @@
     class="app grid h-dvh grid-cols-[var(--library-width,260px)_minmax(0,1fr)_var(--inspector-width,300px)] grid-rows-[48px_minmax(0,1fr)_28px] overflow-hidden bg-canvas text-ink select-none max-[1100px]:grid-cols-[44px_minmax(0,1fr)_44px] min-[1101px]:[&.hide-lib]:grid-cols-[52px_minmax(0,1fr)_var(--inspector-width,300px)] min-[1101px]:[&.hide-lib.hide-panel]:grid-cols-[52px_minmax(0,1fr)_52px] min-[1101px]:[&.hide-panel]:grid-cols-[var(--library-width,260px)_minmax(0,1fr)_52px]"
     :data-view="viewState.mode"
     :data-language="viewState.language"
-    :class="{
-      'style-hand-drawn': editorPreferences.renderStyle === 'handDrawn',
-      'hide-lib': sidebarState.hideLib,
-      'hide-panel': sidebarState.hidePanel,
-    }"
+    :class="[
+      viewProject && 'grid-cols-[0_minmax(0,1fr)_0]! grid-rows-[auto_minmax(0,1fr)_0]!',
+      {
+        'style-hand-drawn': editorPreferences.renderStyle === 'handDrawn',
+        'hide-lib': !viewProject && sidebarState.hideLib,
+        'hide-panel': !viewProject && sidebarState.hidePanel,
+      },
+    ]"
   >
-    <EditorToolbar />
-    <FurnitureLibrary />
+    <EditorToolbar v-show="!viewProject" />
+    <slot
+      v-if="viewProject"
+      name="viewer-toolbar"
+    />
+    <FurnitureLibrary v-show="!viewProject" />
     <FloorPlannerView />
-    <PropertiesPanel />
-    <EditorStatusBar />
+    <PropertiesPanel v-show="!viewProject" />
+    <EditorStatusBar v-show="!viewProject" />
     <RotateFurnitureDialog />
-    <GuidedHelp />
-    <DesignStudio />
-    <UnderlayManager />
+    <GuidedHelp v-if="!viewProject" />
+    <DesignStudio v-if="!viewProject" />
+    <UnderlayManager v-if="!viewProject" />
     <EditorTooltips />
-    <PrintPreview />
-    <InsightsPanel />
-    <HomeRecordPanel />
+    <PrintPreview v-if="!viewProject" />
+    <InsightsPanel v-if="!viewProject" />
+    <HomeRecordPanel v-if="!viewProject" />
   </div>
 </template>
 
@@ -40,9 +47,12 @@ import PrintPreview from './components/PrintPreview.vue';
 import InsightsPanel from './components/InsightsPanel.vue';
 import HomeRecordPanel from './components/HomeRecordPanel.vue';
 import { sidebarState } from './stores/sidebarState.js';
-import { viewState } from './stores/viewState.js';
+import { initializeViewer, viewState } from './stores/viewState.js';
 import { editorPreferences, applyRenderStyleToDOM } from './services/editorPreferences.js';
 import { onMounted } from 'vue';
+
+const props = defineProps({ viewProject: Object });
+if (props.viewProject) initializeViewer(props.viewProject);
 
 onMounted(async () => {
   applyRenderStyleToDOM(editorPreferences.renderStyle);

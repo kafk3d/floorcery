@@ -10,6 +10,7 @@
     >
       <Plan2DView />
       <div
+        v-show="!viewState.readOnly"
         class="only2d pointer-events-none absolute inset-y-0 left-3 z-10 flex items-center in-[body.m3d]:hidden! max-sm:left-2"
       >
         <div
@@ -101,6 +102,7 @@
       >
         <div class="min-w-0 flex-1"></div>
         <div
+          v-show="!viewState.readOnly"
           ref="cluster"
           class="pointer-events-auto flex shrink-0 items-center gap-0.5 p-1"
           :class="floatingClass"
@@ -389,8 +391,8 @@
       >
         <LevelSwitcher />
         <div
-          class="only2d pointer-events-auto flex items-center gap-0.5 p-[3px] in-[body.m3d]:hidden! @max-lg/stage:hidden pointer-coarse:p-px"
-          :class="floatingClass"
+          class="only2d pointer-events-auto flex items-center gap-0.5 p-[3px] in-[body.m3d]:hidden! pointer-coarse:p-px"
+          :class="[floatingClass, !viewState.readOnly && '@max-lg/stage:hidden']"
         >
           <ToolButton
             id="zoomOut"
@@ -549,7 +551,11 @@
       <Scene3DView />
       <div
         class="pointer-events-none absolute inset-x-3 top-3 z-20 flex items-start max-sm:inset-x-2"
-        :style="viewState.mode === '3d' ? { paddingRight: `${clusterWidth + 8}px` } : null"
+        :style="
+          viewState.mode === '3d' && !viewState.readOnly
+            ? { paddingRight: `${clusterWidth + 8}px` }
+            : null
+        "
       >
         <div
           class="only3d invisible flex min-w-0 flex-1 justify-center in-[body.m3d]:visible in-[body.msplit]:visible"
@@ -659,8 +665,12 @@
                 </ToolButton>
               </div>
             </template>
-            <span :class="dividerClass"></span>
+            <span
+              v-if="!viewState.readOnly"
+              :class="dividerClass"
+            ></span>
             <ToolButton
+              v-if="!viewState.readOnly"
               icon="sun"
               :class="sunStudy.active && 'on'"
               :aria-pressed="sunStudy.active"
@@ -673,7 +683,7 @@
       </div>
     </div>
     <SplitResize />
-    <SunStudy />
+    <SunStudy v-if="!viewState.readOnly" />
     <aside
       id="diagnosticsList"
       class="diagnostics-list absolute top-16 right-3 z-20 max-h-[calc(100%-80px)] w-[min(310px,calc(100%-24px))] overflow-auto p-3 text-sm"

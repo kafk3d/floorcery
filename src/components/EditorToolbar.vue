@@ -32,7 +32,7 @@
         </b>
       </a>
       <span :class="[dividerClass, collapse.brand.hide]"></span>
-      <PlanSwitcher />
+      <PlanSwitcher v-if="!viewState.readOnly" />
       <ToolButton
         id="houseSettings"
         icon="compass"
@@ -134,7 +134,7 @@
       >
         {{ $t('ui.notes.title') }}
       </ToolButton>
-      <AgentConnection />
+      <AgentConnection v-if="!viewState.readOnly" />
       <MenuPopover
         name="file"
         icon="folder"
@@ -322,6 +322,7 @@ import ToolButton from './ToolButton.vue';
 import MenuPopover from './MenuPopover.vue';
 import AgentConnection from './AgentConnection.vue';
 import RoomLayoutPicker from './RoomLayoutPicker.vue';
+import { viewState } from '../stores/viewState.js';
 import PlanSwitcher from './PlanSwitcher.vue';
 import HouseSettings from './HouseSettings.vue';
 import AppIcon from './AppIcon.vue';

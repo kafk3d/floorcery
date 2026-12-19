@@ -1,7 +1,10 @@
 <template>
   <div
     class="pointer-events-auto flex items-center gap-0.5 p-[3px] pointer-coarse:p-px"
-    :class="[floatingClass, levelState.levels.length < 2 && '@max-md/stage:hidden']"
+    :class="[
+      floatingClass,
+      levelState.levels.length < 2 && (viewState.readOnly ? 'hidden' : '@max-md/stage:hidden'),
+    ]"
     data-level-switcher
   >
     <ToolButton
@@ -45,84 +48,86 @@
           </span>
         </button>
       </div>
-      <div class="mx-1 my-1 h-px bg-line"></div>
-      <ToolButton
-        icon="level-above"
-        variant="row"
-        data-level-add="above"
-        :disabled="full"
-        @click="add('above', 'exterior')"
-      >
-        {{ $t('ui.levels.add.above') }}
-      </ToolButton>
-      <ToolButton
-        icon="level-below"
-        variant="row"
-        data-level-add="below"
-        :disabled="full"
-        @click="add('below', 'exterior')"
-      >
-        {{ $t('ui.levels.add.below') }}
-      </ToolButton>
-      <ToolButton
-        icon="copy-plus"
-        variant="row"
-        data-level-duplicate
-        :disabled="full"
-        @click="add('above', 'all')"
-      >
-        {{ $t('ui.levels.duplicate') }}
-      </ToolButton>
-      <template v-if="active">
+      <template v-if="!viewState.readOnly">
         <div class="mx-1 my-1 h-px bg-line"></div>
-        <p :class="[labelClass, 'px-2.5 pt-1.5 pb-1']">{{ levelName(active) }}</p>
-        <div :class="[formClass, 'px-2.5 pb-2']">
-          <label class="col-span-full">
-            {{ $t('ui.levels.name') }}
-            <input
-              type="text"
-              data-level-name
-              maxlength="60"
-              :value="active.name || ''"
-              :placeholder="defaultName(active)"
-              @change="rename"
-            />
-          </label>
-          <label>
-            {{ $t('ui.levels.height') }} (mm)
-            <input
-              type="number"
-              data-level-height
-              min="1000"
-              max="10000"
-              step="10"
-              :value="active.height"
-              @change="setHeight"
-            />
-          </label>
-          <label>
-            {{ $t('ui.levels.slab') }} (mm)
-            <input
-              type="number"
-              data-level-slab
-              min="0"
-              max="1500"
-              step="10"
-              :value="active.slab"
-              @change="setSlab"
-            />
-          </label>
-        </div>
         <ToolButton
-          v-if="levelState.levels.length > 1"
-          icon="trash"
+          icon="level-above"
           variant="row"
-          class="danger"
-          data-level-delete
-          @click="remove"
+          data-level-add="above"
+          :disabled="full"
+          @click="add('above', 'exterior')"
         >
-          {{ $t('ui.levels.delete') }}
+          {{ $t('ui.levels.add.above') }}
         </ToolButton>
+        <ToolButton
+          icon="level-below"
+          variant="row"
+          data-level-add="below"
+          :disabled="full"
+          @click="add('below', 'exterior')"
+        >
+          {{ $t('ui.levels.add.below') }}
+        </ToolButton>
+        <ToolButton
+          icon="copy-plus"
+          variant="row"
+          data-level-duplicate
+          :disabled="full"
+          @click="add('above', 'all')"
+        >
+          {{ $t('ui.levels.duplicate') }}
+        </ToolButton>
+        <template v-if="active">
+          <div class="mx-1 my-1 h-px bg-line"></div>
+          <p :class="[labelClass, 'px-2.5 pt-1.5 pb-1']">{{ levelName(active) }}</p>
+          <div :class="[formClass, 'px-2.5 pb-2']">
+            <label class="col-span-full">
+              {{ $t('ui.levels.name') }}
+              <input
+                type="text"
+                data-level-name
+                maxlength="60"
+                :value="active.name || ''"
+                :placeholder="defaultName(active)"
+                @change="rename"
+              />
+            </label>
+            <label>
+              {{ $t('ui.levels.height') }} (mm)
+              <input
+                type="number"
+                data-level-height
+                min="1000"
+                max="10000"
+                step="10"
+                :value="active.height"
+                @change="setHeight"
+              />
+            </label>
+            <label>
+              {{ $t('ui.levels.slab') }} (mm)
+              <input
+                type="number"
+                data-level-slab
+                min="0"
+                max="1500"
+                step="10"
+                :value="active.slab"
+                @change="setSlab"
+              />
+            </label>
+          </div>
+          <ToolButton
+            v-if="levelState.levels.length > 1"
+            icon="trash"
+            variant="row"
+            class="danger"
+            data-level-delete
+            @click="remove"
+          >
+            {{ $t('ui.levels.delete') }}
+          </ToolButton>
+        </template>
       </template>
     </MenuPopover>
     <ToolButton
@@ -144,6 +149,7 @@ import AppIcon from './AppIcon.vue';
 import MenuPopover from './MenuPopover.vue';
 import ToolButton from './ToolButton.vue';
 import { btnRowClass, floatingClass, formClass, labelClass } from './ui.js';
+import { viewState } from '../stores/viewState.js';
 import { levelState } from '../stores/levelState.js';
 import { getEditorHost } from '../services/editorHost.js';
 import { localeState, t } from '../i18n/index.js';
