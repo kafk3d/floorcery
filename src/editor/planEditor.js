@@ -6718,7 +6718,7 @@ function setLang(l) {
   syncFullscreen();
   syncModeHint();
   syncPaneBtns();
-  buildLib();
+  if (!readOnly) buildLib();
   renderOpenings();
   renderAll();
   $('#tip').textContent = TIPS()[viewMode];
@@ -6973,9 +6973,10 @@ document.querySelectorAll('[data-furn-rotate]').forEach((button) =>
   }),
 );
 
-refreshModelCatalog(LIB)
-  .then(buildLib)
-  .catch((e) => console.warn('GLB Could not load model library', e));
+if (!readOnly)
+  refreshModelCatalog(LIB)
+    .then(buildLib)
+    .catch((e) => console.warn('GLB Could not load model library', e));
 
 window.addEventListener('floorplan:studio-restore', (event) => {
   const next = event.detail?.project;
