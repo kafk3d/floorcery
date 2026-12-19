@@ -101,10 +101,14 @@ Try this on scans, phone photos and clean PDFs from real projects. Measure how l
 
 Select a dishwasher or fridge and enter its required front clearance in Properties. On a base cabinet with drawer fronts, enter the measured drawer extension. For a side-hung window, set the hinge and sash width. The swing opens toward the room when one side is clear from the plan, with an explicit side setting for ambiguous layouts. The 2D plan shows intersections with walls, furniture and the modeled sink tap at the drawn sill height. Suggestions and the AI clients use the same check. Front zones are rectangular. The sash preview covers a 90° turn from the room face.
 
+## 17. Read-only walkthroughs
+
+The renderer can open a supplied snapshot in a read-only session with 2D navigation, floor switching and the 3D walkthrough. It keeps the snapshot separate from the editor's saved plans and exposes only view controls. Hosted sharing adds an owner preview and a revocable link to a saved cloud revision.
+
 ## Next experiments
 
 1. **Check whether things can actually open.** Try the appliance, drawer and window checks on real kitchens. Use measured drawer heights, tap dimensions and hinge offsets from those projects to refine the checks.
-2. **Share a read-only walkthrough.** Share a revocable 2D and 3D snapshot with a partner or contractor. Let the owner preview what is included and exclude quotes and private home records by default.
+2. **Test a real walkthrough handoff.** Send a saved snapshot to a partner or contractor. See whether they can find the right floor and review the layout on a phone.
 3. **Keep a record of what’s behind the wall.** Pin dated pre-drywall photos to a wall face using a measured reference. Let people and agents find the image, its source, and the recorded services or gaps in evidence years later.
 4. **Track changes against an accepted quote.** Tie a change to the original scope reference, its reason, the price and date impact, and the homeowner’s approval. Step through real change orders before designing paid or invoiced states.
 5. **Find the evidence behind the answer.** Attach a manual to a fitted appliance, confirm its model, and save a relevant excerpt with the page number. Let local MCP and the hosted assistant cite that excerpt by note ID and open its source in the editor. Keep the excerpt in the portable home record and preserve uncertainty when sources disagree.
