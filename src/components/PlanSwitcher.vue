@@ -4,7 +4,7 @@
     ref="trigger"
     type="button"
     :class="[
-      'inline-flex h-8 max-w-[220px] min-w-14 items-center gap-1.5 rounded-lg ps-2 pe-1.5 text-[13px] font-medium text-ink transition-colors hover:bg-ink/[0.05] aria-expanded:bg-ink/[0.05] max-[380px]:max-w-[84px] max-[380px]:min-w-0 max-sm:max-w-[112px] pointer-coarse:h-10',
+      'inline-flex h-8 max-w-[220px] min-w-14 items-center gap-1.5 rounded-lg ps-2 pe-1.5 text-[13px] font-medium text-ink transition-colors hover:bg-ink/[0.05] aria-expanded:bg-ink/[0.05] max-[380px]:max-w-[84px] max-[380px]:min-w-0 max-sm:max-w-[112px] sm:min-w-24 pointer-coarse:h-10',
     ]"
     :aria-expanded="open"
     :aria-controls="panelId"

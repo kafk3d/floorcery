@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "Jalur bukaan jendela bebas pada denah ini.",
   "ui.sash.hinge.left": "Kiri",
   "ui.sash.hinge.right": "Kanan",
-  "ui.sash.hinge.unspecified": "Belum diatur"
+  "ui.sash.hinge.unspecified": "Belum diatur",
+  "ui.share": "Bagikan",
+  "ui.share.menu": "Bagikan…",
+  "ui.share.hint": "Bagikan tautan lihat saja ke denah ini"
 }

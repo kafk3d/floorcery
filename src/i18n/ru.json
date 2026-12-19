@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "Зона открывания окна свободна на этом плане.",
   "ui.sash.hinge.left": "Слева",
   "ui.sash.hinge.right": "Справа",
-  "ui.sash.hinge.unspecified": "Не указан"
+  "ui.sash.hinge.unspecified": "Не указан",
+  "ui.share": "Поделиться",
+  "ui.share.menu": "Поделиться…",
+  "ui.share.hint": "Поделиться ссылкой на просмотр этого плана"
 }

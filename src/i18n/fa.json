@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "مسیر باز شدن پنجره در این پلان آزاد است.",
   "ui.sash.hinge.left": "چپ",
   "ui.sash.hinge.right": "راست",
-  "ui.sash.hinge.unspecified": "تعیین نشده"
+  "ui.sash.hinge.unspecified": "تعیین نشده",
+  "ui.share": "اشتراک‌گذاری",
+  "ui.share.menu": "اشتراک‌گذاری…",
+  "ui.share.hint": "پیوند فقط‌خواندنی این نقشه را به اشتراک بگذارید"
 }

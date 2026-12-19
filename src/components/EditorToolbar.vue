@@ -43,7 +43,7 @@
       </ToolButton>
       <span
         id="subtitle"
-        class="ml-1 min-w-0 truncate font-mono text-[11px] whitespace-nowrap text-faint"
+        class="ml-1 shrink-0 font-mono text-[11px] whitespace-nowrap text-faint"
         :class="collapse.subtitle.hide"
       >
         {{ $t('ui.editor.interior.design.studio') }}
@@ -135,6 +135,18 @@
         {{ $t('ui.notes.title') }}
       </ToolButton>
       <AgentConnection v-if="!viewState.readOnly" />
+      <ToolButton
+        v-if="hostActions.share && !viewState.readOnly"
+        id="shareProject"
+        icon="share"
+        collapse="share"
+        class="primary"
+        :title="$t('ui.share.hint')"
+        data-share-button
+        @click="hostActions.share()"
+      >
+        {{ $t('ui.share') }}
+      </ToolButton>
       <MenuPopover
         name="file"
         icon="folder"
@@ -144,6 +156,17 @@
         close-on-select
         panel-class="w-64"
       >
+        <template v-if="hostActions.share && !viewState.readOnly">
+          <ToolButton
+            id="shareMenu"
+            icon="share"
+            variant="row"
+            @click="hostActions.share()"
+          >
+            {{ $t('ui.share.menu') }}
+          </ToolButton>
+          <span class="mx-1 my-1 h-px shrink-0 bg-line"></span>
+        </template>
         <ToolButton
           id="exportPng"
           icon="image"
@@ -323,6 +346,7 @@ import MenuPopover from './MenuPopover.vue';
 import AgentConnection from './AgentConnection.vue';
 import RoomLayoutPicker from './RoomLayoutPicker.vue';
 import { viewState } from '../stores/viewState.js';
+import { hostActions } from '../stores/hostActions.js';
 import PlanSwitcher from './PlanSwitcher.vue';
 import HouseSettings from './HouseSettings.vue';
 import AppIcon from './AppIcon.vue';
@@ -348,6 +372,7 @@ const steps = [
   'brand',
   'agents',
   'file',
+  'share',
   'view',
   'redo',
   'agentsMenu',

@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "此平面图中的窗扇开启范围无障碍。",
   "ui.sash.hinge.left": "左侧",
   "ui.sash.hinge.right": "右侧",
-  "ui.sash.hinge.unspecified": "未设置"
+  "ui.sash.hinge.unspecified": "未设置",
+  "ui.share": "分享",
+  "ui.share.menu": "分享…",
+  "ui.share.hint": "分享此平面图的只读链接"
 }

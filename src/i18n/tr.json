@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "Pencerenin açılma alanı bu planda boş.",
   "ui.sash.hinge.left": "Sol",
   "ui.sash.hinge.right": "Sağ",
-  "ui.sash.hinge.unspecified": "Belirtilmedi"
+  "ui.sash.hinge.unspecified": "Belirtilmedi",
+  "ui.share": "Paylaş",
+  "ui.share.menu": "Paylaş…",
+  "ui.share.hint": "Bu planın yalnızca görüntüleme bağlantısını paylaşın"
 }

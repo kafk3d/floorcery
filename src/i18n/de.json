@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "Der Schwenkbereich des Fensters ist in diesem Plan frei.",
   "ui.sash.hinge.left": "Links",
   "ui.sash.hinge.right": "Rechts",
-  "ui.sash.hinge.unspecified": "Nicht festgelegt"
+  "ui.sash.hinge.unspecified": "Nicht festgelegt",
+  "ui.share": "Teilen",
+  "ui.share.menu": "Teilen…",
+  "ui.share.hint": "Einen Nur-Ansicht-Link zu diesem Plan teilen"
 }

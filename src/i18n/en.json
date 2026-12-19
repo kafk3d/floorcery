@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "The window swing is clear in this plan.",
   "ui.sash.hinge.left": "Left",
   "ui.sash.hinge.right": "Right",
-  "ui.sash.hinge.unspecified": "Not set"
+  "ui.sash.hinge.unspecified": "Not set",
+  "ui.share": "Share",
+  "ui.share.menu": "Share…",
+  "ui.share.hint": "Share a view-only link to this plan"
 }

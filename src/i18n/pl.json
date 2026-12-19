@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "Zakres otwarcia okna jest wolny na tym rzucie.",
   "ui.sash.hinge.left": "Lewa",
   "ui.sash.hinge.right": "Prawa",
-  "ui.sash.hinge.unspecified": "Nie określono"
+  "ui.sash.hinge.unspecified": "Nie określono",
+  "ui.share": "Udostępnij",
+  "ui.share.menu": "Udostępnij…",
+  "ui.share.hint": "Udostępnij link tylko do podglądu tego planu"
 }

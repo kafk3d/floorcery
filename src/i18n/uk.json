@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "Зона відкривання вікна вільна на цьому плані.",
   "ui.sash.hinge.left": "Ліворуч",
   "ui.sash.hinge.right": "Праворуч",
-  "ui.sash.hinge.unspecified": "Не вказано"
+  "ui.sash.hinge.unspecified": "Не вказано",
+  "ui.share": "Поділитися",
+  "ui.share.menu": "Поділитися…",
+  "ui.share.hint": "Поділитися посиланням на перегляд цього плану"
 }

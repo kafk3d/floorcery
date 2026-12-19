@@ -58,6 +58,11 @@ export const collapse = {
       'in-[[data-collapse~=file]]:w-8! in-[[data-collapse~=file]]:px-0! pointer-coarse:in-[[data-collapse~=file]]:w-10!',
     label: 'in-[[data-collapse~=file]]:sr-only',
   },
+  share: {
+    button:
+      'in-[[data-collapse~=share]]:w-8! in-[[data-collapse~=share]]:px-0! pointer-coarse:in-[[data-collapse~=share]]:w-10!',
+    label: 'in-[[data-collapse~=share]]:sr-only',
+  },
   view: {
     button:
       'in-[[data-collapse~=view]]:w-8! in-[[data-collapse~=view]]:px-0! pointer-coarse:in-[[data-collapse~=view]]:w-10!',

@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "พื้นที่เปิดหน้าต่างในแปลนนี้ว่าง",
   "ui.sash.hinge.left": "ซ้าย",
   "ui.sash.hinge.right": "ขวา",
-  "ui.sash.hinge.unspecified": "ไม่ระบุ"
+  "ui.sash.hinge.unspecified": "ไม่ระบุ",
+  "ui.share": "แชร์",
+  "ui.share.menu": "แชร์…",
+  "ui.share.hint": "แชร์ลิงก์แบบดูอย่างเดียวของแปลนนี้"
 }

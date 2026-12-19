@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "Η διαδρομή ανοίγματος του παραθύρου είναι ελεύθερη στην κάτοψη.",
   "ui.sash.hinge.left": "Αριστερά",
   "ui.sash.hinge.right": "Δεξιά",
-  "ui.sash.hinge.unspecified": "Δεν ορίστηκε"
+  "ui.sash.hinge.unspecified": "Δεν ορίστηκε",
+  "ui.share": "Κοινοποίηση",
+  "ui.share.menu": "Κοινοποίηση…",
+  "ui.share.hint": "Κοινοποιήστε έναν σύνδεσμο μόνο για προβολή αυτής της κάτοψης"
 }

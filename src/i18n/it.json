@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "La finestra ha spazio per aprirsi in questa planimetria.",
   "ui.sash.hinge.left": "Sinistra",
   "ui.sash.hinge.right": "Destra",
-  "ui.sash.hinge.unspecified": "Non indicato"
+  "ui.sash.hinge.unspecified": "Non indicato",
+  "ui.share": "Condividi",
+  "ui.share.menu": "Condividi…",
+  "ui.share.hint": "Condividi un link di sola visualizzazione a questa pianta"
 }

@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "この図面では窓を開く範囲が空いています。",
   "ui.sash.hinge.left": "左",
   "ui.sash.hinge.right": "右",
-  "ui.sash.hinge.unspecified": "未設定"
+  "ui.sash.hinge.unspecified": "未設定",
+  "ui.share": "共有",
+  "ui.share.menu": "共有…",
+  "ui.share.hint": "このプランの閲覧専用リンクを共有"
 }

@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "Le débattement de la fenêtre est dégagé sur ce plan.",
   "ui.sash.hinge.left": "Gauche",
   "ui.sash.hinge.right": "Droite",
-  "ui.sash.hinge.unspecified": "Non précisé"
+  "ui.sash.hinge.unspecified": "Non précisé",
+  "ui.share": "Partager",
+  "ui.share.menu": "Partager…",
+  "ui.share.hint": "Partager un lien en lecture seule vers ce plan"
 }

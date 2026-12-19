@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "Phạm vi mở cửa sổ còn trống trên mặt bằng này.",
   "ui.sash.hinge.left": "Trái",
   "ui.sash.hinge.right": "Phải",
-  "ui.sash.hinge.unspecified": "Chưa đặt"
+  "ui.sash.hinge.unspecified": "Chưa đặt",
+  "ui.share": "Chia sẻ",
+  "ui.share.menu": "Chia sẻ…",
+  "ui.share.hint": "Chia sẻ liên kết chỉ xem của mặt bằng này"
 }

@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "مسار فتح النافذة خالٍ في هذا المخطط.",
   "ui.sash.hinge.left": "اليسار",
   "ui.sash.hinge.right": "اليمين",
-  "ui.sash.hinge.unspecified": "غير محدد"
+  "ui.sash.hinge.unspecified": "غير محدد",
+  "ui.share": "مشاركة",
+  "ui.share.menu": "مشاركة…",
+  "ui.share.hint": "شارك رابط عرض فقط لهذا المخطط"
 }

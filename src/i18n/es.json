@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "La ventana tiene espacio para abrirse en este plano.",
   "ui.sash.hinge.left": "Izquierda",
   "ui.sash.hinge.right": "Derecha",
-  "ui.sash.hinge.unspecified": "Sin indicar"
+  "ui.sash.hinge.unspecified": "Sin indicar",
+  "ui.share": "Compartir",
+  "ui.share.menu": "Compartir…",
+  "ui.share.hint": "Comparte un enlace de solo lectura a este plano"
 }

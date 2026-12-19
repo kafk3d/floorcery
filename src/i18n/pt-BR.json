@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "A área para abrir a janela está livre nesta planta.",
   "ui.sash.hinge.left": "Esquerda",
   "ui.sash.hinge.right": "Direita",
-  "ui.sash.hinge.unspecified": "Não definido"
+  "ui.sash.hinge.unspecified": "Não definido",
+  "ui.share": "Compartilhar",
+  "ui.share.menu": "Compartilhar…",
+  "ui.share.hint": "Compartilhe um link somente para visualização desta planta"
 }

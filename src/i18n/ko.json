@@ -1990,5 +1990,8 @@
   "ui.clearance.swing.clear": "이 평면도에서 창문이 열리는 범위가 비어 있습니다.",
   "ui.sash.hinge.left": "왼쪽",
   "ui.sash.hinge.right": "오른쪽",
-  "ui.sash.hinge.unspecified": "설정 안 함"
+  "ui.sash.hinge.unspecified": "설정 안 함",
+  "ui.share": "공유",
+  "ui.share.menu": "공유…",
+  "ui.share.hint": "이 평면도의 보기 전용 링크 공유"
 }
