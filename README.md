@@ -10,7 +10,7 @@ Open-source floor planner, 3D home planner and renovation planner that runs in y
 
 ![A two-storey townhouse in Floorcery: the furnished 2D plan and the 3D model side by side](docs/assets/floorcery-split.png)
 
-Draw your home to scale, furnish it with real products, walk through it in 3D, and turn it into a measured renovation that contractors can quote on the same basis. Keep the measurements, manuals and connections you will need years later. Everything runs locally: no account, no backend, no tracking.
+Draw your home to scale, furnish it with real products, walk through it in 3D, and turn it into a measured renovation that contractors can quote on the same basis. Keep the measurements, manuals and connections you will need years later. Draw, furnish and plan your renovation for free, with projects saved in your browser by default.
 
 ## Why Floorcery
 
@@ -30,6 +30,7 @@ Comparing tools? See [six floor planners compared](https://floorcery.app/compare
 - Room polygons with net areas in m² or ft², plus a ceiling height for the plan and a height for any single wall.
 - Several storeys in one project, with straight, L-shaped, U-shaped and spiral staircases that link levels and open the floor above.
 - Import a photo, scan or PDF using **File → Trace a floor plan**. Set the scale from one known distance, review straight wall detections, and add editable walls in one undoable step. You can also trace by hand or start from a furnished template.
+- Edit a floor outline directly after removing a wall or changing a room. Measure an irregular area by marking its corners on the plan.
 - Several plans per browser, named design versions and a comparison between them.
 
 **Furnish**
@@ -43,10 +44,12 @@ Comparing tools? See [six floor planners compared](https://floorcery.app/compare
 - A lit 3D model you can orbit or walk through, alone or side by side with the plan.
 - The current level, the levels below it, or the whole house in 3D. Walk up a linked staircase.
 - A sunlight study for any city and date, in 3D and on the 2D plan.
+- In the hosted app, share a saved cloud revision as a revocable 2D and 3D walkthrough. Recipients can switch floors and walk through the plan from a link without an account.
 
 **Check and renovate**
 
 - Suggestions for overlaps, blocked door swings, beds reachable from one side, narrow walkways, kitchen layout, windowless bathrooms and missing sockets, with one-click fixes you can undo.
+- Check whether appliance doors, drawers and inward-opening windows have room to open.
 - Room facts: every wall face with its facing, neighbour, length, openings and net area, highlighted on the plan.
 - Existing and proposed phases with demolition and new work drawings.
 - Quantities for paint, wall tiles, skirting, demolition and new partitions, with priced estimates.
@@ -94,7 +97,7 @@ Open the local URL printed by Vite. To build for production, run `npm run build`
 2. For Codex, run `npm run mcp:setup`. For other clients, register `mcp/server.mjs` by its absolute path.
 3. Ask about the plan. The agent reads rooms, wall faces, suggestions, the estimate and the work plan, searches the catalog and flooring, and edits or queues proposals for you to approve. Every change is one undo step.
 
-**Hosted cloud projects.** Search for **Floorcery** in Claude’s Connectors Directory, or add `https://app.floorcery.app/mcp` to ChatGPT, Cursor, VS Code or Gemini CLI, and choose which cloud projects the client may read or edit. [Setup by client](https://floorcery.app/agents/)
+**Hosted cloud projects.** A free Floorcery account adds cloud saves, the built-in assistant with a daily allowance, walkthrough links, and connections to remote AI clients. Search for **Floorcery** in Claude’s Connectors Directory, or add `https://app.floorcery.app/mcp` to ChatGPT, Cursor, VS Code or Gemini CLI, and choose which cloud projects the client may read or edit. [Setup by client](https://floorcery.app/agents/)
 
 **Claude Code plugin.** Adds the hosted connector and a floor-planning skill:
 
