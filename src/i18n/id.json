@@ -1969,5 +1969,6 @@
   "ui.trace.file.error": "Gunakan berkas JPG, PNG, WebP, atau PDF yang terbaca dan berukuran di bawah 25 MB.",
   "ui.trace.empty": "Tidak ditemukan garis lurus baru. Anda dapat menjiplak referensi secara manual.",
   "ui.trace.apply.error": "Dinding tidak dapat ditambahkan. Jalankan deteksi lagi pada denah saat ini.",
-  "ui.trace.added": "Dinding ditambahkan ({value1})"
+  "ui.trace.added": "Dinding ditambahkan ({value1})",
+  "ui.trace.remove.error": "Gambar referensi tidak dapat dihapus. Coba lagi."
 }

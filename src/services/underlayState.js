@@ -61,18 +61,20 @@ export function saveUnderlay() {
   });
   return true;
 }
-export function clearUnderlay() {
+export async function clearUnderlay() {
   const { scope } = underlay;
-  Object.assign(underlay, defaults);
-  underlayWrite = underlayWrite.catch(() => {}).then(() => deleteDocument(documentId(scope)));
-  underlayWrite.catch((e) => console.warn('Could not delete underlay', e));
-  if (!planState.currentId && !planState.externalId) {
-    underlayWrite = underlayWrite.catch(() => {}).then(() => deleteDocument('underlay:latest'));
-    underlayWrite.catch((e) => console.warn('Could not delete legacy underlay', e));
-    try {
-      localStorage.removeItem(underlayKey);
-    } catch {}
-  }
+  const clearLegacy = !planState.currentId && !planState.externalId;
+  underlayWrite = underlayWrite
+    .catch(() => {})
+    .then(async () => {
+      if (clearLegacy) {
+        await deleteDocument('underlay:latest');
+        localStorage.removeItem(underlayKey);
+      }
+      await deleteDocument(documentId(scope));
+    });
+  await underlayWrite;
+  if (underlay.scope === scope) Object.assign(underlay, defaults);
 }
 export function calibrateUnderlay(a, b, millimetres) {
   const measured = Math.hypot(b.x - a.x, b.y - a.y);

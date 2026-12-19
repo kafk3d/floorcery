@@ -1969,5 +1969,6 @@
   "ui.trace.file.error": "25 MB 미만의 읽을 수 있는 JPG, PNG, WebP 또는 PDF를 사용하세요.",
   "ui.trace.empty": "새 직선을 찾지 못했습니다. 참조 이미지를 따라 직접 그릴 수 있습니다.",
   "ui.trace.apply.error": "벽을 추가하지 못했습니다. 현재 평면도에서 다시 감지하세요.",
-  "ui.trace.added": "벽 추가됨 ({value1})"
+  "ui.trace.added": "벽 추가됨 ({value1})",
+  "ui.trace.remove.error": "참조 이미지를 제거하지 못했습니다. 다시 시도하세요."
 }

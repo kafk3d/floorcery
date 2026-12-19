@@ -1969,5 +1969,6 @@
   "ui.trace.file.error": "Usa un file JPG, PNG, WebP o PDF leggibile di dimensioni inferiori a 25 MB.",
   "ui.trace.empty": "Nessuna nuova linea retta rilevata. Puoi ricalcare il riferimento a mano.",
   "ui.trace.apply.error": "Impossibile aggiungere le pareti. Rilevale di nuovo nella planimetria corrente.",
-  "ui.trace.added": "Pareti aggiunte ({value1})"
+  "ui.trace.added": "Pareti aggiunte ({value1})",
+  "ui.trace.remove.error": "Impossibile rimuovere l’immagine di riferimento. Riprova."
 }

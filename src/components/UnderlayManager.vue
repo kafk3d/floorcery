@@ -35,9 +35,7 @@
         ref="fileInput"
         type="file"
         accept="image/png,image/jpeg,image/webp,application/pdf,.pdf"
-        class="sr-only"
-        tabindex="-1"
-        :aria-label="tr('ui.editor.underlay.file.jpg.png.webp.or.pdf')"
+        hidden
         @change="onFile"
       />
       <div
@@ -63,15 +61,27 @@
       <template v-else>
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="min-w-0 truncate font-medium">{{ underlay.name }}</span>
-          <button
+          <div
             v-if="!review"
-            type="button"
-            :class="secondary"
-            :disabled="busy"
-            @click="fileInput.click()"
+            class="flex flex-wrap gap-2"
           >
-            {{ tr('ui.trace.replace') }}
-          </button>
+            <button
+              type="button"
+              :class="secondary"
+              :disabled="busy"
+              @click="fileInput.click()"
+            >
+              {{ tr('ui.trace.replace') }}
+            </button>
+            <button
+              type="button"
+              :class="[secondary, 'text-accent-ink']"
+              :disabled="busy"
+              @click="remove"
+            >
+              {{ tr('ui.editor.remove.underlay') }}
+            </button>
+          </div>
         </div>
 
         <div
@@ -318,14 +328,6 @@
                 />
               </label>
             </div>
-            <button
-              type="button"
-              :class="[secondary, 'mt-2']"
-              :disabled="busy"
-              @click="remove"
-            >
-              {{ tr('ui.editor.remove.underlay') }}
-            </button>
           </details>
         </template>
       </template>
@@ -653,12 +655,21 @@ async function addWalls() {
     busy.value = false;
   }
 }
-function remove() {
-  clearUnderlay();
-  releasePdf();
-  points.value = [];
-  calibrating.value = false;
+async function remove() {
+  const scope = underlayScope.value;
+  busy.value = true;
   error.value = '';
+  try {
+    await clearUnderlay();
+    if (scope !== underlayScope.value) return;
+    releasePdf();
+    points.value = [];
+    calibrating.value = false;
+  } catch {
+    error.value = tr('ui.trace.remove.error');
+  } finally {
+    busy.value = false;
+  }
 }
 watch(
   underlayScope,

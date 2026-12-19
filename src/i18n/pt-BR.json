@@ -1969,5 +1969,6 @@
   "ui.trace.file.error": "Use um arquivo legível JPG, PNG, WebP ou PDF com menos de 25 MB.",
   "ui.trace.empty": "Nenhuma linha reta nova foi encontrada. Você pode traçar a referência à mão.",
   "ui.trace.apply.error": "Não foi possível adicionar as paredes. Detecte-as novamente na planta atual.",
-  "ui.trace.added": "Paredes adicionadas ({value1})"
+  "ui.trace.added": "Paredes adicionadas ({value1})",
+  "ui.trace.remove.error": "Não foi possível remover a imagem de referência. Tente novamente."
 }

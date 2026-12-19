@@ -1969,5 +1969,6 @@
   "ui.trace.file.error": "25 MB未満の読み取れるJPG、PNG、WebP、またはPDFを使用してください。",
   "ui.trace.empty": "新しい直線は見つかりませんでした。下絵を手動でトレースできます。",
   "ui.trace.apply.error": "壁を追加できませんでした。現在の図面でもう一度検出してください。",
-  "ui.trace.added": "壁を追加しました（{value1}）"
+  "ui.trace.added": "壁を追加しました（{value1}）",
+  "ui.trace.remove.error": "下絵を削除できませんでした。もう一度お試しください。"
 }

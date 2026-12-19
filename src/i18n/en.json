@@ -1969,5 +1969,6 @@
   "ui.trace.file.error": "Use a readable JPG, PNG, WebP, or PDF under 25 MB.",
   "ui.trace.empty": "No new straight lines were found. You can trace the reference by hand.",
   "ui.trace.apply.error": "Could not add these walls. Detect them again from the current plan.",
-  "ui.trace.added": "Walls added ({value1})"
+  "ui.trace.added": "Walls added ({value1})",
+  "ui.trace.remove.error": "Could not remove the reference image. Try again."
 }

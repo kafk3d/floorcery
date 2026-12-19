@@ -1969,5 +1969,6 @@
   "ui.trace.file.error": "Verwende eine lesbare JPG-, PNG-, WebP- oder PDF-Datei unter 25 MB.",
   "ui.trace.empty": "Keine neuen geraden Linien gefunden. Du kannst die Vorlage von Hand nachzeichnen.",
   "ui.trace.apply.error": "Die Wände konnten nicht hinzugefügt werden. Starte die Erkennung im aktuellen Plan erneut.",
-  "ui.trace.added": "Wände hinzugefügt ({value1})"
+  "ui.trace.added": "Wände hinzugefügt ({value1})",
+  "ui.trace.remove.error": "Die Vorlage konnte nicht entfernt werden. Versuche es erneut."
 }

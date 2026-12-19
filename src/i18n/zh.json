@@ -1969,5 +1969,6 @@
   "ui.trace.file.error": "请使用清晰且小于 25 MB 的 JPG、PNG、WebP 或 PDF 文件。",
   "ui.trace.empty": "没有找到新的直线。你可以手动描绘参考图。",
   "ui.trace.apply.error": "无法添加墙体。请在当前平面图上重新检测。",
-  "ui.trace.added": "已添加墙体（{value1}）"
+  "ui.trace.added": "已添加墙体（{value1}）",
+  "ui.trace.remove.error": "无法移除参考图。请重试。"
 }

@@ -1969,5 +1969,6 @@
   "ui.trace.file.error": "Dùng tệp JPG, PNG, WebP hoặc PDF rõ nét dưới 25 MB.",
   "ui.trace.empty": "Không tìm thấy đường thẳng mới. Bạn có thể vẽ theo ảnh tham chiếu bằng tay.",
   "ui.trace.apply.error": "Không thể thêm tường. Hãy chạy lại nhận diện trên mặt bằng hiện tại.",
-  "ui.trace.added": "Đã thêm tường ({value1})"
+  "ui.trace.added": "Đã thêm tường ({value1})",
+  "ui.trace.remove.error": "Không thể xóa ảnh tham chiếu. Vui lòng thử lại."
 }

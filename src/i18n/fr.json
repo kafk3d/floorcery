@@ -1969,5 +1969,6 @@
   "ui.trace.file.error": "Utilisez un fichier JPG, PNG, WebP ou PDF lisible de moins de 25 Mo.",
   "ui.trace.empty": "Aucune nouvelle ligne droite détectée. Vous pouvez tracer le plan à la main.",
   "ui.trace.apply.error": "Impossible d’ajouter ces murs. Relancez la détection dans le plan actuel.",
-  "ui.trace.added": "Murs ajoutés ({value1})"
+  "ui.trace.added": "Murs ajoutés ({value1})",
+  "ui.trace.remove.error": "Impossible de supprimer l’image de référence. Réessayez."
 }

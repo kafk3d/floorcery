@@ -1969,5 +1969,6 @@
   "ui.trace.file.error": "Użyj czytelnego pliku JPG, PNG, WebP lub PDF o rozmiarze poniżej 25 MB.",
   "ui.trace.empty": "Nie wykryto nowych prostych linii. Możesz odrysować podkład ręcznie.",
   "ui.trace.apply.error": "Nie udało się dodać ścian. Uruchom wykrywanie ponownie w bieżącym rzucie.",
-  "ui.trace.added": "Dodano ściany ({value1})"
+  "ui.trace.added": "Dodano ściany ({value1})",
+  "ui.trace.remove.error": "Nie udało się usunąć obrazu podkładu. Spróbuj ponownie."
 }

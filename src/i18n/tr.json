@@ -1969,5 +1969,6 @@
   "ui.trace.file.error": "25 MB altında, okunabilir bir JPG, PNG, WebP veya PDF dosyası kullan.",
   "ui.trace.empty": "Yeni düz çizgi bulunamadı. Referansı elle çizebilirsin.",
   "ui.trace.apply.error": "Duvarlar eklenemedi. Geçerli planda algılamayı yeniden başlat.",
-  "ui.trace.added": "Duvarlar eklendi ({value1})"
+  "ui.trace.added": "Duvarlar eklendi ({value1})",
+  "ui.trace.remove.error": "Referans görseli kaldırılamadı. Tekrar dene."
 }

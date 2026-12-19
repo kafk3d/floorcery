@@ -1969,5 +1969,6 @@
   "ui.trace.file.error": "Usa un archivo JPG, PNG, WebP o PDF legible de menos de 25 MB.",
   "ui.trace.empty": "No se encontraron líneas rectas nuevas. Puedes calcar el plano a mano.",
   "ui.trace.apply.error": "No se pudieron añadir los muros. Vuelve a detectarlos en el plano actual.",
-  "ui.trace.added": "Muros añadidos ({value1})"
+  "ui.trace.added": "Muros añadidos ({value1})",
+  "ui.trace.remove.error": "No se pudo eliminar la imagen de referencia. Inténtalo de nuevo."
 }

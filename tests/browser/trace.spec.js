@@ -101,6 +101,18 @@ test('a calibrated reference previews selected walls and imports them as one und
   await page.reload();
   await expect(page.locator('#planReference')).toBeVisible();
   expect(await walls()).toEqual(traced);
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('button', { name: 'Trace a floor plan' }).click();
+  await dialog.getByRole('button', { name: 'Remove Underlay' }).click();
+  await expect(dialog.getByRole('button', { name: /Underlay File/ })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.locator('#planReference')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('button', { name: 'Trace a floor plan' }).click();
+  await expect(dialog.getByRole('button', { name: /Underlay File/ })).toBeVisible();
+  expect(await walls()).toEqual(traced);
 });
 
 test('a PDF reference can start a new plan on mobile', async ({ page }) => {
