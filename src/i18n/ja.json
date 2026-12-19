@@ -1956,5 +1956,18 @@
   "ui.compass.s": "南",
   "ui.compass.sw": "南西",
   "ui.compass.w": "西",
-  "ui.compass.nw": "北西"
+  "ui.compass.nw": "北西",
+  "ui.trace.title": "間取り図をトレース",
+  "ui.trace.intro": "写真、スキャン、またはPDFを読み込み、既知の寸法で縮尺を設定します。",
+  "ui.trace.replace": "ファイルを差し替え",
+  "ui.trace.scale": "長さが分かっている区間の両端を選び、長さをミリメートルで入力します。",
+  "ui.trace.detect": "壁を検出",
+  "ui.trace.review": "線を選択すると除外できます。位置を確認し、エディターで壁を調整してください。",
+  "ui.trace.wall": "検出した線 {value1}",
+  "ui.trace.add": "壁を追加（{value1}）",
+  "ui.trace.settings": "下絵の設定",
+  "ui.trace.file.error": "25 MB未満の読み取れるJPG、PNG、WebP、またはPDFを使用してください。",
+  "ui.trace.empty": "新しい直線は見つかりませんでした。下絵を手動でトレースできます。",
+  "ui.trace.apply.error": "壁を追加できませんでした。現在の図面でもう一度検出してください。",
+  "ui.trace.added": "壁を追加しました（{value1}）"
 }

@@ -1956,5 +1956,18 @@
   "ui.compass.s": "S",
   "ui.compass.sw": "SW",
   "ui.compass.w": "W",
-  "ui.compass.nw": "NW"
+  "ui.compass.nw": "NW",
+  "ui.trace.title": "Grundriss nachzeichnen",
+  "ui.trace.intro": "Importiere ein Foto, einen Scan oder eine PDF und lege den Maßstab mit einem bekannten Maß fest.",
+  "ui.trace.replace": "Datei ersetzen",
+  "ui.trace.scale": "Wähle die beiden Endpunkte einer bekannten Strecke und gib ihre Länge in Millimetern ein.",
+  "ui.trace.detect": "Wände erkennen",
+  "ui.trace.review": "Klicke auf eine Linie, um sie auszuschließen. Prüfe die Positionen und bearbeite die Wände im Editor.",
+  "ui.trace.wall": "Erkannte Linie {value1}",
+  "ui.trace.add": "Wände hinzufügen ({value1})",
+  "ui.trace.settings": "Vorlageneinstellungen",
+  "ui.trace.file.error": "Verwende eine lesbare JPG-, PNG-, WebP- oder PDF-Datei unter 25 MB.",
+  "ui.trace.empty": "Keine neuen geraden Linien gefunden. Du kannst die Vorlage von Hand nachzeichnen.",
+  "ui.trace.apply.error": "Die Wände konnten nicht hinzugefügt werden. Starte die Erkennung im aktuellen Plan erneut.",
+  "ui.trace.added": "Wände hinzugefügt ({value1})"
 }

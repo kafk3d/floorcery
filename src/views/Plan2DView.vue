@@ -56,6 +56,18 @@
       id="gSun"
       pointer-events="none"
     ></g>
+    <image
+      v-if="underlayScope === underlay.scope && underlay.visible && underlay.image"
+      id="planReference"
+      :href="underlay.image"
+      :x="underlay.x"
+      :y="underlay.y"
+      :width="underlay.width"
+      :height="underlay.height"
+      :opacity="underlay.opacity"
+      pointer-events="none"
+      preserveAspectRatio="none"
+    />
     <g id="gWalls"></g>
     <g id="gOpen"></g>
     <g id="gFurn"></g>
@@ -111,3 +123,6 @@
     <g id="gFloorOutline"></g>
   </svg>
 </template>
+<script setup>
+import { underlay, underlayScope } from '../services/underlayState.js';
+</script>

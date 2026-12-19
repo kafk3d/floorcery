@@ -1956,5 +1956,18 @@
   "ui.compass.s": "남",
   "ui.compass.sw": "남서",
   "ui.compass.w": "서",
-  "ui.compass.nw": "북서"
+  "ui.compass.nw": "북서",
+  "ui.trace.title": "평면도 따라 그리기",
+  "ui.trace.intro": "사진, 스캔 또는 PDF를 가져오고 알고 있는 치수로 축척을 설정하세요.",
+  "ui.trace.replace": "파일 바꾸기",
+  "ui.trace.scale": "길이를 아는 구간의 양 끝을 선택하고 밀리미터 단위로 길이를 입력하세요.",
+  "ui.trace.detect": "벽 감지",
+  "ui.trace.review": "선을 눌러 제외할 수 있습니다. 위치를 확인하고 편집기에서 벽을 다듬으세요.",
+  "ui.trace.wall": "감지된 선 {value1}",
+  "ui.trace.add": "벽 추가 ({value1})",
+  "ui.trace.settings": "참조 이미지 설정",
+  "ui.trace.file.error": "25 MB 미만의 읽을 수 있는 JPG, PNG, WebP 또는 PDF를 사용하세요.",
+  "ui.trace.empty": "새 직선을 찾지 못했습니다. 참조 이미지를 따라 직접 그릴 수 있습니다.",
+  "ui.trace.apply.error": "벽을 추가하지 못했습니다. 현재 평면도에서 다시 감지하세요.",
+  "ui.trace.added": "벽 추가됨 ({value1})"
 }

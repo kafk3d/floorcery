@@ -1956,5 +1956,18 @@
   "ui.compass.s": "S",
   "ui.compass.sw": "SO",
   "ui.compass.w": "O",
-  "ui.compass.nw": "NO"
+  "ui.compass.nw": "NO",
+  "ui.trace.title": "Tracer un plan",
+  "ui.trace.intro": "Importez une photo, un scan ou un PDF. Utilisez une mesure connue pour définir l’échelle.",
+  "ui.trace.replace": "Remplacer le fichier",
+  "ui.trace.scale": "Sélectionnez les deux extrémités d’une distance connue, puis saisissez sa longueur en millimètres.",
+  "ui.trace.detect": "Détecter les murs",
+  "ui.trace.review": "Cliquez sur une ligne pour l’exclure. Vérifiez les positions et ajustez les murs dans l’éditeur.",
+  "ui.trace.wall": "Ligne détectée {value1}",
+  "ui.trace.add": "Ajouter les murs ({value1})",
+  "ui.trace.settings": "Paramètres du fond de plan",
+  "ui.trace.file.error": "Utilisez un fichier JPG, PNG, WebP ou PDF lisible de moins de 25 Mo.",
+  "ui.trace.empty": "Aucune nouvelle ligne droite détectée. Vous pouvez tracer le plan à la main.",
+  "ui.trace.apply.error": "Impossible d’ajouter ces murs. Relancez la détection dans le plan actuel.",
+  "ui.trace.added": "Murs ajoutés ({value1})"
 }

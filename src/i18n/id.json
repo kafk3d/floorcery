@@ -1956,5 +1956,18 @@
   "ui.compass.s": "S",
   "ui.compass.sw": "BD",
   "ui.compass.w": "B",
-  "ui.compass.nw": "BL"
+  "ui.compass.nw": "BL",
+  "ui.trace.title": "Jiplak denah",
+  "ui.trace.intro": "Impor foto, hasil pindai, atau PDF. Gunakan ukuran yang diketahui untuk mengatur skala.",
+  "ui.trace.replace": "Ganti berkas",
+  "ui.trace.scale": "Pilih dua ujung jarak yang diketahui, lalu masukkan panjangnya dalam milimeter.",
+  "ui.trace.detect": "Deteksi dinding",
+  "ui.trace.review": "Ketuk garis untuk mengecualikannya. Periksa posisi dan sesuaikan dinding di editor.",
+  "ui.trace.wall": "Garis terdeteksi {value1}",
+  "ui.trace.add": "Tambahkan dinding ({value1})",
+  "ui.trace.settings": "Pengaturan referensi",
+  "ui.trace.file.error": "Gunakan berkas JPG, PNG, WebP, atau PDF yang terbaca dan berukuran di bawah 25 MB.",
+  "ui.trace.empty": "Tidak ditemukan garis lurus baru. Anda dapat menjiplak referensi secara manual.",
+  "ui.trace.apply.error": "Dinding tidak dapat ditambahkan. Jalankan deteksi lagi pada denah saat ini.",
+  "ui.trace.added": "Dinding ditambahkan ({value1})"
 }

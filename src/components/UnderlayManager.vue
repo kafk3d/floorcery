@@ -1,515 +1,677 @@
 <template>
-  <Teleport to="body">
+  <dialog
+    ref="dialog"
+    class="fixed inset-0 m-auto max-h-[92dvh] w-[min(42rem,calc(100%-1.5rem))] overflow-auto rounded-2xl border border-line bg-paper text-sm text-ink shadow-float backdrop:bg-ink/40"
+    :aria-label="tr('ui.trace.title')"
+    @cancel.prevent="close"
+    @keydown.stop
+  >
+    <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
+      <h2 class="flex items-center gap-2 text-base font-semibold">
+        <AppIcon
+          name="scan"
+          :size="18"
+        />
+        {{ tr('ui.trace.title') }}
+      </h2>
+      <button
+        type="button"
+        class="rounded-lg p-2 text-mute hover:bg-sheet hover:text-ink"
+        :aria-label="tr('ui.close')"
+        @click="close"
+      >
+        <AppIcon
+          name="x"
+          :size="18"
+        />
+      </button>
+    </header>
+
     <div
       v-if="open"
-      class="ul-overlay fixed inset-0 z-[70] grid place-items-center overflow-auto bg-ink/40 p-4"
-      @click.self="close"
+      class="grid gap-4 p-4 sm:p-5"
     >
-      <section
-        class="ul-dialog flex max-h-[92dvh] w-[min(760px,100%)] flex-col gap-4 overflow-auto rounded-2xl border border-line bg-paper p-6 text-sm shadow-float [&_button]:rounded-lg [&_button]:border [&_button]:border-line [&_button]:px-3 [&_button]:py-2 [&_footer]:flex [&_footer]:items-center [&_footer]:gap-2 [&_footer>span]:flex-1 [&_h2]:text-lg [&_h2]:font-semibold [&_header]:flex [&_header]:items-center [&_header]:justify-between [&_input]:rounded-lg [&_input]:border [&_input]:border-line [&_input]:p-2"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="tr('ui.editor.underlay.import.scale.calibration')"
+      <input
+        ref="fileInput"
+        type="file"
+        accept="image/png,image/jpeg,image/webp,application/pdf,.pdf"
+        class="sr-only"
+        tabindex="-1"
+        :aria-label="tr('ui.editor.underlay.file.jpg.png.webp.or.pdf')"
+        @change="onFile"
+      />
+      <div
+        v-if="!hasImage"
+        class="grid justify-items-center gap-3 rounded-xl border border-dashed border-rule bg-sheet px-4 py-8 text-center"
       >
-        <header>
-          <h2>
-            <AppIcon name="compass" />
-            {{ tr('ui.editor.2d.underlay.tracing') }}
-          </h2>
+        <AppIcon
+          name="upload"
+          :size="24"
+          class="text-mute"
+        />
+        <p>{{ tr('ui.trace.intro') }}</p>
+        <button
+          type="button"
+          :class="primary"
+          :disabled="busy"
+          @click="fileInput.click()"
+        >
+          {{ tr('ui.editor.underlay.file.jpg.png.webp.or.pdf') }}
+        </button>
+      </div>
+
+      <template v-else>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="min-w-0 truncate font-medium">{{ underlay.name }}</span>
           <button
+            v-if="!review"
             type="button"
-            @click="close"
-            :aria-label="tr('ui.close')"
+            :class="secondary"
+            :disabled="busy"
+            @click="fileInput.click()"
           >
-            <AppIcon name="x" />
+            {{ tr('ui.trace.replace') }}
           </button>
-        </header>
-        <div class="ul-scroll min-h-0 flex-1 overflow-auto">
-          <p class="ul-muted my-2 text-xs leading-relaxed text-mute">
-            {{
-              tr(
-                'ui.editor.import.a.floor.plan.as.reference.automatic.dimension.recognition.aids.scale.calibration.walls.are.drawn.m',
-              )
-            }}
-          </p>
-          <label
-            class="ul-upload flex flex-col items-center gap-3 rounded-xl border border-dashed border-rule bg-sheet p-8 text-center"
-          >
-            {{ tr('ui.editor.underlay.file.jpg.png.webp.or.pdf') }}
+        </div>
+
+        <div
+          v-if="pdfDocument && !review"
+          class="flex flex-wrap items-center gap-2"
+        >
+          <label class="inline-flex items-center gap-2">
+            {{ tr('ui.editor.pdf.page') }}
             <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp,application/pdf,.pdf"
-              @change="onFile"
+              v-model.number="pdfPage"
+              type="number"
+              min="1"
+              :max="pdfPages"
+              :class="[inputClass, 'w-20']"
+              :disabled="busy"
             />
           </label>
-          <div
-            v-if="pdfBuffer"
-            class="ul-line my-3 flex flex-wrap items-center justify-between gap-3"
+          <span class="text-mute">
+            {{ tr('ui.editor.value1.pages.total', { value1: pdfPages }) }}
+          </span>
+          <button
+            type="button"
+            :class="secondary"
+            :disabled="busy"
+            @click="showPdfPage"
           >
-            <label>
-              {{ tr('ui.editor.pdf.page') }}
-              <input
-                type="number"
-                min="1"
-                :max="pdfPages"
-                v-model.number="pdfPage"
+            {{ tr('ui.editor.load.page') }}
+          </button>
+        </div>
+
+        <p
+          v-if="review"
+          class="text-mute"
+          role="status"
+        >
+          {{ tr('ui.trace.review') }}
+        </p>
+        <p
+          v-else-if="calibrating"
+          class="text-mute"
+          role="status"
+        >
+          {{
+            tr('ui.editor.click.point.value1.on.plan.for.calibration.esc.to.cancel', {
+              value1: points.length + 1,
+            })
+          }}
+        </p>
+        <p
+          v-else
+          class="text-mute"
+        >
+          {{ tr('ui.trace.scale') }}
+        </p>
+
+        <div class="grid place-items-center overflow-hidden rounded-xl border border-line bg-sheet">
+          <svg
+            ref="preview"
+            :viewBox="`${underlay.x} ${underlay.y} ${underlay.width} ${underlay.height}`"
+            :width="underlay.width"
+            :height="underlay.height"
+            class="block h-auto max-h-[46dvh] max-w-full"
+            :class="{ 'cursor-crosshair touch-none': calibrating }"
+            :aria-label="tr('ui.editor.plan.underlay')"
+            @click="pickPoint"
+          >
+            <image
+              :href="underlay.image"
+              :x="underlay.x"
+              :y="underlay.y"
+              :width="underlay.width"
+              :height="underlay.height"
+              preserveAspectRatio="none"
+            />
+            <g v-if="review">
+              <g
+                v-for="(wall, index) in review.walls"
+                :key="index"
+                role="checkbox"
+                :tabindex="busy ? -1 : 0"
+                :aria-label="tr('ui.trace.wall', { value1: index + 1 })"
+                :aria-checked="selected.has(index)"
+                class="group cursor-pointer outline-none"
+                @click.stop="toggleWall(index)"
+                @keydown.enter.prevent="toggleWall(index)"
+                @keydown.space.prevent="toggleWall(index)"
+              >
+                <line
+                  v-bind="lineAttributes(wall)"
+                  vector-effect="non-scaling-stroke"
+                  stroke="white"
+                  stroke-width="16"
+                  stroke-opacity="0.01"
+                  pointer-events="stroke"
+                />
+                <line
+                  v-bind="lineAttributes(wall)"
+                  vector-effect="non-scaling-stroke"
+                  stroke-linecap="round"
+                  pointer-events="none"
+                  class="stroke-[2px] group-hover:stroke-[5px] group-focus-visible:stroke-[5px]"
+                  :class="
+                    selected.has(index) ? 'stroke-accent' : 'stroke-ink/45 [stroke-dasharray:3_4]'
+                  "
+                />
+              </g>
+            </g>
+            <g
+              v-else-if="points.length"
+              class="stroke-accent pointer-events-none"
+            >
+              <line
+                v-if="points.length === 2"
+                v-bind="lineAttributes({ start: points[0], end: points[1] })"
+                vector-effect="non-scaling-stroke"
+                stroke-width="2"
               />
-            </label>
-            <span>{{ tr('ui.editor.value1.pages.total', { value1: pdfPages }) }}</span>
+              <path
+                v-for="({ x, y }, index) in points"
+                :key="index"
+                :d="pointMark(x, y)"
+                vector-effect="non-scaling-stroke"
+                stroke-width="2"
+              />
+            </g>
+          </svg>
+        </div>
+
+        <template v-if="review">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
-              @click="renderPage"
+              :class="secondary"
               :disabled="busy"
+              @click="cancelReview"
             >
-              {{ tr('ui.editor.load.page') }}
+              {{ tr('ui.back') }}
+            </button>
+            <button
+              type="button"
+              :class="primary"
+              :disabled="busy || !selected.size"
+              @click="addWalls"
+            >
+              {{ tr('ui.trace.add', { value1: selected.size }) }}
             </button>
           </div>
-          <p
-            v-if="busy"
-            class="ul-muted my-2 text-xs leading-relaxed text-mute"
-            role="status"
-          >
-            {{ progressMessage || tr('ui.editor.processing.underlay.please.wait') }}
-          </p>
-          <p
-            v-if="error"
-            class="ul-error text-sm text-red-600"
-            role="alert"
-          >
-            {{ error }}
-          </p>
-          <template v-if="underlay.image">
-            <div
-              class="ul-preview my-3 flex max-h-80 justify-center overflow-hidden rounded-xl border border-line bg-sheet [&_img]:max-h-80 [&_img]:max-w-full [&_img]:object-contain"
+        </template>
+
+        <template v-else>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              :class="secondary"
+              :disabled="busy"
+              @click="beginCalibration"
             >
-              <img
-                :src="underlay.image"
-                :alt="underlay.name || tr('ui.editor.plan.underlay')"
+              {{ tr('ui.editor.pick.two.points') }}
+            </button>
+            <span
+              class="text-xs"
+              :class="scaleReady ? 'text-sage-ink' : 'text-mute'"
+            >
+              {{ tr(scaleReady ? 'ui.editor.calibrated' : 'ui.editor.not.calibrated') }}
+            </span>
+          </div>
+          <form
+            v-if="points.length === 2"
+            class="flex flex-wrap items-center gap-2"
+            @submit.prevent="applyCalibration"
+          >
+            <label class="inline-flex flex-wrap items-center gap-2">
+              {{ tr('ui.editor.actual.distance.mm') }}
+              <input
+                v-model.number="realLength"
+                type="number"
+                min="1"
+                step="1"
+                required
+                :class="[inputClass, 'w-28']"
               />
+            </label>
+            <button
+              type="submit"
+              :class="secondary"
+              :disabled="busy"
+            >
+              {{ tr('ui.editor.apply.scale') }}
+            </button>
+          </form>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2">
+              <CheckControl
+                :model-value="underlay.visible"
+                @update:model-value="setVisible"
+              />
+              {{ tr('ui.editor.show.underlay') }}
+            </label>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                :class="secondary"
+                :disabled="busy"
+                @click="openCanvas"
+              >
+                {{ tr('ui.editor.done.start.tracing') }}
+              </button>
+              <button
+                type="button"
+                :class="primary"
+                :disabled="busy || !scaleReady || points.length > 0"
+                @click="detect"
+              >
+                {{ tr('ui.trace.detect') }}
+              </button>
             </div>
-            <div class="ul-line my-3 flex flex-wrap items-center justify-between gap-3">
-              <strong>{{ underlay.name }}</strong>
-              <label class="inline-flex cursor-pointer items-center gap-2">
-                <CheckControl
-                  :model-value="underlay.visible"
-                  @update:model-value="setVisible"
+          </div>
+          <details class="rounded-xl border border-line bg-sheet px-3 py-2">
+            <summary class="cursor-pointer text-mute">{{ tr('ui.trace.settings') }}</summary>
+            <div class="mt-3 grid grid-cols-3 gap-2 max-sm:grid-cols-1">
+              <label
+                v-for="axis in positions"
+                :key="axis.key"
+                class="grid gap-1"
+              >
+                {{ tr(axis.label) }}
+                <input
+                  :value="underlay[axis.key]"
+                  type="number"
+                  :class="[inputClass, 'w-full']"
+                  @change="setPosition(axis.key, $event)"
                 />
-                {{ tr('ui.editor.show.underlay') }}
               </label>
-            </div>
-            <div class="ul-line my-3 flex flex-wrap items-center justify-between gap-3">
-              <label>
+              <label class="grid gap-1 sm:col-span-3">
                 {{ tr('ui.editor.opacity.value1', { value1: Math.round(underlay.opacity * 100) }) }}
                 <input
+                  v-model.number="underlay.opacity"
                   type="range"
                   min="0.1"
                   max="1"
                   step="0.05"
-                  v-model.number="underlay.opacity"
-                  @change="persist"
+                  class="accent-accent"
+                  @change="saveUnderlay"
                 />
               </label>
             </div>
-            <div
-              class="ul-fields my-3 grid grid-cols-3 gap-3 max-sm:grid-cols-1 [&_input]:w-full [&_label]:flex [&_label]:flex-col [&_label]:gap-1"
+            <button
+              type="button"
+              :class="[secondary, 'mt-2']"
+              :disabled="busy"
+              @click="remove"
             >
-              <label>
-                {{ tr('ui.editor.x.mm') }}
-                <input
-                  type="number"
-                  v-model.number="underlay.x"
-                  @change="persist"
-                />
-              </label>
-              <label>
-                {{ tr('ui.editor.y.mm') }}
-                <input
-                  type="number"
-                  v-model.number="underlay.y"
-                  @change="persist"
-                />
-              </label>
-              <label>
-                {{ tr('ui.editor.underlay.width.mm') }}
-                <input
-                  type="number"
-                  min="1"
-                  v-model.number="underlay.width"
-                  @change="fixRatio"
-                />
-              </label>
-            </div>
-            <div class="ul-calibration my-3 grid gap-3 rounded-xl border border-line bg-sheet p-4">
-              <div class="ul-line my-3 flex flex-wrap items-center justify-between gap-3">
-                <strong>{{ tr('ui.editor.scale.calibration') }}</strong>
-                <button
-                  type="button"
-                  class="ul-primary border-ink! bg-ink! text-paper!"
-                  :disabled="busy"
-                  @click="runAutomatic"
-                >
-                  {{
-                    busy ? tr('ui.editor.processing') : tr('ui.editor.auto.recognize.dimensions')
-                  }}
-                </button>
-              </div>
-              <p class="ul-muted my-2 text-xs leading-relaxed text-mute">
-                {{
-                  tr(
-                    'ui.editor.analyzes.dimension.lines.first.falls.back.to.room.areas.estimates.cannot.be.used.as.construction.dimensio',
-                  )
-                }}
-              </p>
-              <p
-                v-if="scaleMessage"
-                :class="scaleConfirmed ? 'ul-success' : 'ul-warning'"
-              >
-                {{ scaleMessage }}
-              </p>
-              <details>
-                <summary>
-                  {{
-                    tr('ui.editor.advanced.manual.scale.calibration.for.plans.without.dimensions')
-                  }}
-                </summary>
-                <b>
-                  {{ tr('ui.editor.calibration') }}
-                  {{
-                    underlay.calibrated
-                      ? tr('ui.editor.calibrated')
-                      : tr('ui.editor.not.calibrated')
-                  }}
-                </b>
-                <p>
-                  {{
-                    tr(
-                      'ui.editor.click.pick.two.points.tap.both.ends.of.a.known.dimension.line.on.the.2d.plan.then.enter.actual.length.mm',
-                    )
-                  }}
-                </p>
-                <div class="ul-line my-3 flex flex-wrap items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    class="ul-primary border-ink! bg-ink! text-paper!"
-                    @click="beginCalibration"
-                  >
-                    {{
-                      points.length === 1
-                        ? tr('ui.editor.pick.second.point')
-                        : tr('ui.editor.pick.two.points')
-                    }}
-                  </button>
-                  <span v-if="points.length">
-                    {{ tr('ui.editor.value1.2.points.picked', { value1: points.length }) }}
-                  </span>
-                </div>
-                <div class="ul-line my-3 flex flex-wrap items-center justify-between gap-3">
-                  <label>
-                    {{ tr('ui.editor.actual.distance.mm') }}
-                    <input
-                      type="number"
-                      v-model.number="realLength"
-                      min="1"
-                      step="1"
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    :disabled="points.length !== 2"
-                    @click="applyCalibration"
-                  >
-                    {{ tr('ui.editor.apply.scale') }}
-                  </button>
-                </div>
-              </details>
-            </div>
-          </template>
-        </div>
-        <footer>
-          <button
-            type="button"
-            v-if="underlay.image"
-            @click="remove"
-          >
-            {{ tr('ui.editor.remove.underlay') }}
-          </button>
-          <span></span>
-          <button
-            type="button"
-            @click="close"
-            class="ul-primary border-ink! bg-ink! text-paper!"
-          >
-            {{ tr('ui.editor.done.start.tracing') }}
-          </button>
-        </footer>
-      </section>
+              {{ tr('ui.editor.remove.underlay') }}
+            </button>
+          </details>
+        </template>
+      </template>
+
+      <p
+        v-if="busy"
+        class="text-xs text-mute"
+        role="status"
+      >
+        {{ tr('ui.editor.processing.underlay.please.wait') }}
+      </p>
+      <p
+        v-if="error"
+        class="text-accent-ink text-sm"
+        role="alert"
+      >
+        {{ error }}
+      </p>
     </div>
-    <div
-      v-if="calibrating"
-      class="ul-calibration-banner fixed top-3 left-1/2 z-[60] -translate-x-1/2 rounded-xl border border-line bg-paper p-4 text-sm shadow-lg"
-    >
-      {{
-        tr('ui.editor.click.point.value1.on.plan.for.calibration.esc.to.cancel', {
-          value1: points.length === 0 ? '1' : '2',
-        })
-      }}
-      <button @click="stopCalibration">{{ tr('ui.cancel') }}</button>
-    </div>
-  </Teleport>
+  </dialog>
 </template>
+
 <script setup>
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
-import { onMounted, onUnmounted, ref, computed } from 'vue';
-import { localeState, t } from '../i18n/index.js';
 import CheckControl from './CheckControl.vue';
-import { recognizeDimensions, extractDimensionScales } from '../services/autoScaleEngine.js';
-import { findAreaLabels, estimateScaleFromRoomAreas } from '../services/areaScaleEngine.js';
+import { t as tr } from '../i18n/index.js';
+import { detectWallLines, convertDetectedWalls } from '../services/autoTraceEngine.js';
+import { getEditorHost } from '../services/editorHost.js';
+import { projectWalls } from '../editor/projectGeometry.js';
+import { readableId, usedIds } from '../models/readableIds.js';
+import { levelState } from '../stores/levelState.js';
 import {
-  underlay,
+  calibrateUnderlay,
+  clearUnderlay,
   restoreUnderlay,
   saveUnderlay,
-  clearUnderlay,
-  calibrateUnderlay,
-  calibrateUnderlayFromPixels,
+  underlay,
+  underlayScope,
 } from '../services/underlayState.js';
-const isEn = computed(() => localeState.locale === 'en');
-const isZh = computed(() => (localeState.locale || '').startsWith('zh'));
-const tr = (text, params) => t(text, params);
-const open = ref(false),
-  busy = ref(false),
-  error = ref(''),
-  calibrating = ref(false),
-  points = ref([]),
-  realLength = ref(3000),
-  pdfBuffer = ref(null),
-  pdfPages = ref(0),
-  pdfPage = ref(1);
-let pdfDocument = null,
-  pdfLib = null;
-const progressMessage = ref(''),
-  scaleMessage = ref(''),
-  scaleConfirmed = ref(false);
-async function makeImageData(maxEdge = 1100) {
-  const img = new Image();
-  img.src = underlay.image;
-  await img.decode();
-  const scale = Math.min(1, maxEdge / Math.max(img.naturalWidth, img.naturalHeight));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+const secondary =
+  'rounded-lg border border-line px-3 py-2 text-sm font-medium hover:bg-sheet disabled:cursor-not-allowed disabled:opacity-45';
+const primary =
+  'rounded-lg border border-ink bg-ink px-3 py-2 text-sm font-medium text-paper hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-45';
+const inputClass = 'rounded-lg border border-line bg-paper px-2 py-1.5';
+const positions = [
+  { key: 'x', label: 'ui.editor.x.mm' },
+  { key: 'y', label: 'ui.editor.y.mm' },
+  { key: 'width', label: 'ui.editor.underlay.width.mm' },
+];
+const dialog = ref(null);
+const preview = ref(null);
+const fileInput = ref(null);
+const open = ref(false);
+const busy = ref(false);
+const error = ref('');
+const calibrating = ref(false);
+const points = ref([]);
+const realLength = ref(null);
+const hasImage = computed(() => underlay.scope === underlayScope.value && !!underlay.image);
+const scaleReady = computed(() => underlay.calibrated && underlay.scaleSource !== 'area-estimate');
+const review = shallowRef(null);
+const selected = ref(new Set());
+const pdfDocument = shallowRef(null);
+const pdfPage = ref(1);
+const pdfPages = ref(0);
+
+const lineAttributes = ({ start, end }) => ({ x1: start.x, y1: start.y, x2: end.x, y2: end.y });
+function pointMark(x, y) {
+  const size = underlay.width * 0.008;
+  return `M${x - size},${y}h${size * 2}M${x},${y - size}v${size * 2}`;
 }
-async function runAutomatic() {
-  if (!underlay.image) return;
-  busy.value = true;
-  error.value = '';
-  scaleMessage.value = '';
-  scaleConfirmed.value = false;
-  try {
-    progressMessage.value = tr('ui.editor.recognizing.dimensions.and.scale');
-    const image = await makeImageData(1600);
-    const recognition = await recognizeDimensions(image);
-    const result = extractDimensionScales(image, recognition.words);
-    const labels = findAreaLabels(recognition.words, recognition.rawText);
-    const estimate = !result?.confident ? estimateScaleFromRoomAreas(image, labels) : null;
-    const chosen = result?.confident ? result : estimate;
-    if (chosen) {
-      calibrateUnderlayFromPixels(chosen.mmPerPixel, image.width, image.height);
-      underlay.scaleSource = estimate ? 'area-estimate' : 'dimensions';
-      persist();
-      scaleConfirmed.value = !!result?.confident;
-      scaleMessage.value = estimate
-        ? tr(
-            'ui.editor.estimated.value1.mm.px.based.on.value2.room.areas.not.for.construction.please.calibrate.manually',
-            { value1: estimate.mmPerPixel.toFixed(2), value2: estimate.areas },
-          )
-        : tr(
-            'ui.editor.calibrated.value1.mm.px.based.on.value2.dimension.annotations.please.verify.known.dimensions',
-            { value1: result.mmPerPixel.toFixed(2), value2: result.matched },
-          );
-    } else
-      scaleMessage.value = tr(
-        'ui.editor.no.reliable.dimension.data.found.please.use.two.point.manual.calibration.below',
-      );
-  } catch (e) {
-    error.value = tr('ui.editor.auto.recognition.failed') + e.message;
-  } finally {
-    busy.value = false;
-    progressMessage.value = '';
-  }
-}
-function persist() {
-  if (!saveUnderlay())
-    error.value = tr(
-      'ui.editor.storage.quota.exceeded.underlay.works.for.current.session.but.may.need.re.import.after.reload',
-    );
-}
-function setVisible(visible) {
-  underlay.visible = visible;
-  persist();
-}
-function fixRatio() {
-  underlay.width = Math.max(1, Number(underlay.width) || 1);
-  underlay.height = underlay.width / originalAspect;
-  persist();
-}
-let originalAspect = 4 / 3;
+
 function close() {
-  stopCalibration();
   open.value = false;
-}
-function start() {
-  open.value = true;
-  error.value = '';
-}
-function stopCalibration() {
   calibrating.value = false;
   points.value = [];
+  cancelReview();
+  dialog.value?.close();
+}
+async function start() {
+  const scope = underlayScope.value;
+  await restoreUnderlay(scope);
+  if (scope !== underlayScope.value) return;
+  error.value = '';
+  open.value = true;
+  if (!dialog.value.open) dialog.value.showModal();
+}
+async function openCanvas() {
+  close();
+  await (await getEditorHost()).setView('2d');
 }
 function beginCalibration() {
-  open.value = false;
   points.value = [];
+  realLength.value = null;
   calibrating.value = true;
+  error.value = '';
 }
-function capturePoint(event) {
-  if (!calibrating.value || event.button !== 0) return;
-  event.preventDefault();
-  event.stopPropagation();
-  event.stopImmediatePropagation();
-  const svg = document.getElementById('plan'),
-    matrix = svg?.getScreenCTM();
-  if (!matrix) return;
-  const pt = svg.createSVGPoint();
-  pt.x = event.clientX;
-  pt.y = event.clientY;
-  const m = pt.matrixTransform(matrix.inverse());
-  points.value = [...points.value, { x: m.x, y: m.y }];
-  if (points.value.length === 2) {
-    calibrating.value = false;
-    open.value = true;
-  }
+function pickPoint(event) {
+  const matrix = preview.value?.getScreenCTM();
+  if (!calibrating.value || !matrix) return;
+  const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+  if (
+    x < underlay.x ||
+    x > underlay.x + underlay.width ||
+    y < underlay.y ||
+    y > underlay.y + underlay.height
+  )
+    return;
+  points.value.push({ x, y });
+  calibrating.value = points.value.length < 2;
 }
 function applyCalibration() {
   try {
-    calibrateUnderlay(points.value[0], points.value[1], Number(realLength.value));
-    persist();
+    calibrateUnderlay(points.value[0], points.value[1], realLength.value);
     points.value = [];
     error.value = '';
+    saveUnderlay();
   } catch (e) {
     error.value = e.message;
   }
 }
-function previewImage(src, name, w, h) {
-  scaleMessage.value = '';
-  scaleConfirmed.value = false;
-  const svg = document.getElementById('plan'),
-    vb = svg?.viewBox?.baseVal;
-  originalAspect = w / h;
-  underlay.image = src;
-  underlay.name = name;
-  underlay.width = vb?.width ? vb.width * 0.75 : 8000;
-  underlay.height = underlay.width / originalAspect;
-  underlay.x = vb ? vb.x + (vb.width - underlay.width) / 2 : 0;
-  underlay.y = vb ? vb.y + (vb.height - underlay.height) / 2 : 0;
-  underlay.calibrated = false;
-  underlay.visible = true;
-  persist();
+function setVisible(visible) {
+  underlay.visible = visible;
+  saveUnderlay();
 }
-function canvasData(canvas) {
-  const out = document.createElement('canvas'),
-    factor = Math.min(1, 1800 / Math.max(canvas.width, canvas.height));
-  out.width = Math.max(1, Math.round(canvas.width * factor));
-  out.height = Math.max(1, Math.round(canvas.height * factor));
-  out.getContext('2d').drawImage(canvas, 0, 0, out.width, out.height);
-  return { src: out.toDataURL('image/jpeg', 0.78), width: out.width, height: out.height };
+function setPosition(key, event) {
+  const value = Number(event.target.value);
+  if (!event.target.value || !Number.isFinite(value) || (key === 'width' && value <= 0)) {
+    event.target.value = underlay[key];
+    return;
+  }
+  if (key === 'width') {
+    underlay.height *= value / underlay.width;
+    underlay.calibrated = true;
+    underlay.scaleSource = 'manual';
+  }
+  points.value = [];
+  calibrating.value = false;
+  underlay[key] = value;
+  saveUnderlay();
 }
-async function renderPage() {
-  if (!pdfDocument) return;
+function previewImage(canvas, name, scope) {
+  if (scope !== underlayScope.value) return;
+  const factor = Math.min(1, 1800 / Math.max(canvas.width, canvas.height));
+  const output = document.createElement('canvas');
+  output.width = Math.max(1, Math.round(canvas.width * factor));
+  output.height = Math.max(1, Math.round(canvas.height * factor));
+  const context = output.getContext('2d', { alpha: false });
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, output.width, output.height);
+  context.drawImage(canvas, 0, 0, output.width, output.height);
+  const vb = document.getElementById('plan')?.viewBox?.baseVal;
+  const width = vb?.width ? vb.width * 0.75 : 8000;
+  const height = width * (output.height / output.width);
+  Object.assign(underlay, {
+    image: output.toDataURL('image/jpeg', 0.86),
+    name,
+    scope,
+    width,
+    height,
+    x: vb?.width ? vb.x + (vb.width - width) / 2 : 0,
+    y: vb?.height ? vb.y + (vb.height - height) / 2 : 0,
+    calibrated: false,
+    scaleSource: null,
+    visible: true,
+  });
+  points.value = [];
+  calibrating.value = false;
+  saveUnderlay();
+}
+async function renderPdfPage(pdf, number, scope) {
+  const { rasterizeUnderlayPage } = await import('../services/underlayPdf.js');
+  previewImage(await rasterizeUnderlayPage(pdf, number), `PDF · ${number}`, scope);
+}
+async function showPdfPage() {
+  const scope = underlayScope.value;
+  pdfPage.value = Math.max(1, Math.min(pdfPages.value, Math.floor(Number(pdfPage.value) || 1)));
   busy.value = true;
   error.value = '';
   try {
-    const num = Math.max(1, Math.min(pdfPages.value, Math.floor(Number(pdfPage.value) || 1)));
-    pdfPage.value = num;
-    const page = await pdfDocument.getPage(num),
-      viewport = page.getViewport({ scale: 1 });
-    const scale = Math.min(2.5, 2000 / Math.max(viewport.width, viewport.height));
-    const v = page.getViewport({ scale }),
-      canvas = document.createElement('canvas');
-    canvas.width = Math.ceil(v.width);
-    canvas.height = Math.ceil(v.height);
-    await page.render({ canvasContext: canvas.getContext('2d'), viewport: v }).promise;
-    const image = canvasData(canvas);
-    previewImage(image.src, `PDF Page  ${num} pages`, image.width, image.height);
-  } catch (e) {
-    error.value = `PDF Conversion failed: ${e.message}`;
+    await renderPdfPage(pdfDocument.value, pdfPage.value, scope);
+  } catch {
+    error.value = tr('ui.trace.file.error');
   } finally {
     busy.value = false;
   }
 }
-async function onFile(ev) {
-  const file = ev.target.files?.[0];
-  if (!file) return;
-  ev.target.value = '';
+async function onFile(event) {
+  const file = event.target.files?.[0];
+  event.target.value = '';
+  if (!file || busy.value) return;
   if (file.size > 25 * 1024 * 1024) {
-    error.value = 'Use an underlay file smaller than 25 MB.';
+    error.value = tr('ui.trace.file.error');
     return;
   }
+  const scope = underlayScope.value;
   busy.value = true;
   error.value = '';
   try {
     if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
-      pdfLib ??= await import('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs');
-      pdfLib.GlobalWorkerOptions.workerSrc =
-        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
-      pdfBuffer.value = await file.arrayBuffer();
-      pdfDocument = await pdfLib.getDocument({ data: new Uint8Array(pdfBuffer.value) }).promise;
-      pdfPages.value = pdfDocument.numPages;
-      pdfPage.value = 1;
-      busy.value = false;
-      await renderPage();
+      const { readUnderlayPdf } = await import('../services/underlayPdf.js');
+      const pdf = await readUnderlayPdf(file);
+      try {
+        await renderPdfPage(pdf, 1, scope);
+        if (scope !== underlayScope.value) return;
+        releasePdf();
+        pdfDocument.value = pdf;
+        pdfPages.value = pdf.numPages;
+        pdfPage.value = 1;
+      } finally {
+        if (pdfDocument.value !== pdf) await pdf.destroy();
+      }
+    } else {
+      if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Unsupported underlay file');
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      bitmap.close();
+      previewImage(canvas, file.name, scope);
+      if (scope === underlayScope.value) releasePdf();
+    }
+  } catch {
+    error.value = tr('ui.trace.file.error');
+  } finally {
+    busy.value = false;
+  }
+}
+function releasePdf() {
+  pdfDocument.value?.destroy().catch(() => {});
+  pdfDocument.value = null;
+}
+async function detect() {
+  const scope = underlayScope.value;
+  busy.value = true;
+  error.value = '';
+  try {
+    const host = await getEditorHost();
+    const revision = host.getRevision();
+    const project = host.getProject();
+    const source = { ...underlay };
+    const image = new Image();
+    image.src = source.image;
+    await image.decode();
+    if (!open.value || scope !== underlayScope.value) return;
+    const scale = Math.min(1, 850 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    const existing = projectWalls(project);
+    const samePoint = (a, b) => a.x === b.x && a.y === b.y;
+    const walls = convertDetectedWalls(detectWallLines(pixels), source, canvas.width, canvas.height)
+      .filter(
+        ({ start, end }) =>
+          !existing.some(
+            (wall) =>
+              (samePoint(start, wall.start) && samePoint(end, wall.end)) ||
+              (samePoint(end, wall.start) && samePoint(start, wall.end)),
+          ),
+      )
+      .slice(0, 100);
+    if (!walls.length) {
+      error.value = tr('ui.trace.empty');
       return;
     }
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type))
-      throw new Error('Only JPG, PNG, WEBP and PDF files are supported');
-    pdfBuffer.value = null;
-    pdfDocument = null;
-    const bitmap = await createImageBitmap(file),
-      canvas = document.createElement('canvas');
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
-    canvas.getContext('2d').drawImage(bitmap, 0, 0);
-    bitmap.close();
-    const image = canvasData(canvas);
-    previewImage(image.src, file.name, image.width, image.height);
-  } catch (e) {
-    error.value = 'Could not read underlay: ' + e.message;
+    selected.value = new Set(walls.map((_, index) => index));
+    review.value = { walls, project, revision, levelId: levelState.activeId };
+  } catch {
+    error.value = tr('ui.trace.empty');
+  } finally {
+    busy.value = false;
+  }
+}
+function toggleWall(index) {
+  if (busy.value) return;
+  if (selected.value.has(index)) selected.value.delete(index);
+  else selected.value.add(index);
+}
+function cancelReview() {
+  review.value = null;
+  selected.value = new Set();
+}
+async function addWalls() {
+  if (busy.value || !review.value || !selected.value.size) return;
+  const { project, revision, levelId, walls } = review.value;
+  const scope = underlayScope.value;
+  busy.value = true;
+  error.value = '';
+  try {
+    const ids = usedIds(project);
+    const height = levelState.levels.find((level) => level.active)?.height || 2800;
+    const operations = walls.flatMap((wall, index) => {
+      if (!selected.value.has(index)) return [];
+      const id = readableId('wall', ids);
+      ids.add(id);
+      return [{ type: 'addWall', wall: { ...wall, id, height } }];
+    });
+    const host = await getEditorHost();
+    if (!open.value || scope !== underlayScope.value) return;
+    const result = await host.applyBatch({
+      requestId: crypto.randomUUID(),
+      expectedRevision: revision,
+      levelId,
+      label: 'Trace walls',
+      operations,
+    });
+    if (scope !== underlayScope.value) return;
+    await openCanvas();
+    const message =
+      result.persistence === 'failed'
+        ? tr('ui.notes.error.storage')
+        : tr('ui.trace.added', { value1: operations.length });
+    window.dispatchEvent(new CustomEvent('floorplan:toast', { detail: message }));
+  } catch {
+    cancelReview();
+    error.value = tr('ui.trace.apply.error');
   } finally {
     busy.value = false;
   }
 }
 function remove() {
-  if (confirm('Remove the underlay? Traced walls and furniture will remain.')) {
-    clearUnderlay();
-    stopCalibration();
-  }
+  clearUnderlay();
+  releasePdf();
+  points.value = [];
+  calibrating.value = false;
+  error.value = '';
 }
-function keydown(e) {
-  if (e.key === 'Escape' && calibrating.value) {
-    stopCalibration();
-    e.preventDefault();
-  } else if (e.key === 'Escape' && open.value) close();
-}
-onMounted(() => {
-  restoreUnderlay();
-  window.addEventListener('floorplan:underlay', start);
-  document.getElementById('plan')?.addEventListener('pointerdown', capturePoint, true);
-  window.addEventListener('keydown', keydown);
-});
+watch(
+  underlayScope,
+  (scope) => {
+    close();
+    releasePdf();
+    restoreUnderlay(scope);
+  },
+  { immediate: true },
+);
+onMounted(() => window.addEventListener('floorplan:underlay', start));
 onUnmounted(() => {
   window.removeEventListener('floorplan:underlay', start);
-  document.getElementById('plan')?.removeEventListener('pointerdown', capturePoint, true);
-  window.removeEventListener('keydown', keydown);
+  releasePdf();
 });
 </script>

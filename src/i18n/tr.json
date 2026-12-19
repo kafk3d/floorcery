@@ -1956,5 +1956,18 @@
   "ui.compass.s": "G",
   "ui.compass.sw": "GB",
   "ui.compass.w": "B",
-  "ui.compass.nw": "KB"
+  "ui.compass.nw": "KB",
+  "ui.trace.title": "Kat planını çiz",
+  "ui.trace.intro": "Bir fotoğraf, tarama veya PDF içe aktar. Ölçeği bilinen bir ölçüyle ayarla.",
+  "ui.trace.replace": "Dosyayı değiştir",
+  "ui.trace.scale": "Bilinen bir mesafenin iki ucunu seç ve uzunluğunu milimetre olarak gir.",
+  "ui.trace.detect": "Duvarları algıla",
+  "ui.trace.review": "Bir çizgiyi dışarıda bırakmak için üzerine bas. Konumları kontrol et ve duvarları düzenleyicide düzelt.",
+  "ui.trace.wall": "Algılanan çizgi {value1}",
+  "ui.trace.add": "Duvar ekle ({value1})",
+  "ui.trace.settings": "Referans ayarları",
+  "ui.trace.file.error": "25 MB altında, okunabilir bir JPG, PNG, WebP veya PDF dosyası kullan.",
+  "ui.trace.empty": "Yeni düz çizgi bulunamadı. Referansı elle çizebilirsin.",
+  "ui.trace.apply.error": "Duvarlar eklenemedi. Geçerli planda algılamayı yeniden başlat.",
+  "ui.trace.added": "Duvarlar eklendi ({value1})"
 }

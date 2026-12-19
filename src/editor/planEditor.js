@@ -6229,6 +6229,7 @@ async function exportPlanPNG(construction = false) {
   clone.setAttribute('viewBox', `${BOUNDS.x} ${BOUNDS.y} ${BOUNDS.w} ${BOUNDS.h}`);
   clone.setAttribute('width', W);
   clone.setAttribute('height', H);
+  clone.querySelector('#planReference')?.remove();
   clone
     .querySelectorAll('#gSel, #gNotes, #gFloorOutline, #gAreaDraft')
     .forEach((node) => node.replaceChildren());

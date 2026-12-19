@@ -181,6 +181,14 @@
         >
           {{ $t('ui.file.import.plan') }}
         </ToolButton>
+        <ToolButton
+          id="tracePlan"
+          icon="scan"
+          variant="row"
+          @click="openTrace"
+        >
+          {{ $t('ui.trace.title') }}
+        </ToolButton>
         <span class="mx-1 my-1 h-px shrink-0 bg-line"></span>
         <ToolButton
           id="exportHomeArchive"
@@ -411,6 +419,9 @@ async function importArchive(event) {
 }
 function contractorPackage() {
   window.dispatchEvent(new Event('floorcery:contractor-package'));
+}
+function openTrace() {
+  window.dispatchEvent(new CustomEvent('floorplan:underlay'));
 }
 function openPrint() {
   window.dispatchEvent(new Event('floorplan:print'));

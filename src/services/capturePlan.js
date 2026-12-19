@@ -9,6 +9,7 @@ export async function capturePlan(svg) {
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   clone.setAttribute('width', width);
   clone.setAttribute('height', height);
+  clone.querySelector('#planReference')?.remove();
   clone
     .querySelectorAll('#gSel, #gFloorOutline, #gAreaDraft')
     .forEach((node) => node.replaceChildren());

@@ -191,6 +191,8 @@ Whole-house readers (quote, renovation scope, work plan, contractor bill and pac
 
 In 3D the active level stays at y = 0 and other levels are built by the same builder into separate groups offset by their elevation difference, so cameras, picking, the gizmo and walking need no level awareness. The 3D bar chooses the active level only, the levels below (default) or all levels. The 2D plan draws the level below as a faint underlay that can be turned off in the View menu.
 
+Imported references are stored in IndexedDB by plan and level. The 2D reference image is an editing aid and is removed from image exports and agent captures. The trace preview uses a scaled raster in the browser, and writes accepted lines through the same validated `addWall` batch as other editors. Detection is heuristic and assumes straight lines with good contrast. Previewing changes neither plan geometry nor revision. Wall thickness and height start from defaults, and the detector does not reconstruct rooms, doors, or windows.
+
 ## Split view
 
 The stage holds two panes: `#pane2d` with the plan and its overlays, and `#pane3d` with the scene and the 3D toolbar. `body.m3d` marks the 3D view and `body.msplit` the split view; in split both panes are visible side by side, sized by the `--split` ratio that `SplitResize.vue` keeps between 25 and 75 per cent and stores in `floorcery:split-ratio`. Split is offered above 1100 px only and falls back to the last used pane when the window narrows. The panes do not set a container type, because containment would create stacking contexts that hide shared overlays, so overlays still measure `#stage` and use `body.msplit` variants to stay compact.

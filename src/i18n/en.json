@@ -1956,5 +1956,18 @@
   "ui.compass.s": "S",
   "ui.compass.sw": "SW",
   "ui.compass.w": "W",
-  "ui.compass.nw": "NW"
+  "ui.compass.nw": "NW",
+  "ui.trace.title": "Trace a floor plan",
+  "ui.trace.intro": "Import a photo, scan, or PDF. Use a known measurement to set the scale.",
+  "ui.trace.replace": "Replace file",
+  "ui.trace.scale": "Pick both ends of a known distance, then enter its length in millimetres.",
+  "ui.trace.detect": "Detect walls",
+  "ui.trace.review": "Toggle any line to exclude it. Check the positions and refine the walls in the editor.",
+  "ui.trace.wall": "Detected line {value1}",
+  "ui.trace.add": "Add walls ({value1})",
+  "ui.trace.settings": "Reference settings",
+  "ui.trace.file.error": "Use a readable JPG, PNG, WebP, or PDF under 25 MB.",
+  "ui.trace.empty": "No new straight lines were found. You can trace the reference by hand.",
+  "ui.trace.apply.error": "Could not add these walls. Detect them again from the current plan.",
+  "ui.trace.added": "Walls added ({value1})"
 }

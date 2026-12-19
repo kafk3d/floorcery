@@ -1956,5 +1956,18 @@
   "ui.compass.s": "S",
   "ui.compass.sw": "SW",
   "ui.compass.w": "W",
-  "ui.compass.nw": "NW"
+  "ui.compass.nw": "NW",
+  "ui.trace.title": "Odrysuj rzut",
+  "ui.trace.intro": "Zaimportuj zdjęcie, skan lub PDF. Ustaw skalę na podstawie znanego wymiaru.",
+  "ui.trace.replace": "Zastąp plik",
+  "ui.trace.scale": "Wskaż oba końce odcinka o znanej długości i podaj jego długość w milimetrach.",
+  "ui.trace.detect": "Wykryj ściany",
+  "ui.trace.review": "Kliknij linię, aby ją pominąć. Sprawdź położenie ścian i popraw je w edytorze.",
+  "ui.trace.wall": "Wykryta linia {value1}",
+  "ui.trace.add": "Dodaj ściany ({value1})",
+  "ui.trace.settings": "Ustawienia podkładu",
+  "ui.trace.file.error": "Użyj czytelnego pliku JPG, PNG, WebP lub PDF o rozmiarze poniżej 25 MB.",
+  "ui.trace.empty": "Nie wykryto nowych prostych linii. Możesz odrysować podkład ręcznie.",
+  "ui.trace.apply.error": "Nie udało się dodać ścian. Uruchom wykrywanie ponownie w bieżącym rzucie.",
+  "ui.trace.added": "Dodano ściany ({value1})"
 }

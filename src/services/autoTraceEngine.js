@@ -4,12 +4,16 @@ export function detectWallLines(image, options = {}) {
   const minLength = Math.max(24, Number(options.minLength) || Math.round(Math.min(w, h) * 0.12));
   const threshold = Number(options.threshold) || 140;
   const stride = Math.max(1, Math.floor(Math.max(w, h) / 850));
+  const dark = new Uint8Array(w * h);
   const pixels = [];
-  for (let y = 0; y < h; y += stride)
-    for (let x = 0; x < w; x += stride) {
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4,
         lum = (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
-      if (data[i + 3] > 100 && lum < threshold) pixels.push({ x, y });
+      if (data[i + 3] > 100 && lum < threshold) {
+        dark[y * w + x] = 1;
+        if (x % stride === 0 && y % stride === 0) pixels.push({ x, y });
+      }
     }
   if (pixels.length < 12) return [];
 
@@ -29,6 +33,7 @@ export function detectWallLines(image, options = {}) {
       .slice(0, 22);
     const tx = Math.cos(theta),
       ty = Math.sin(theta);
+    const requiredLength = angle % 90 ? minLength * 1.4 : minLength;
     for (const [bin] of peaks) {
       const dist = bin * 3,
         vals = [];
@@ -42,13 +47,28 @@ export function detectWallLines(image, options = {}) {
         last = vals[0],
         count = 1;
       function emit() {
-        if (last - start >= minLength && count >= Math.max(10, (last - start) / (stride * 7))) {
+        const length = last - start;
+        if (length >= requiredLength && count >= Math.max(10, length / (stride * 7))) {
+          let covered = 0;
+          let samples = 0;
+          for (let along = start; along <= last; along += stride) {
+            samples++;
+            for (const offset of [0, -1.5, 1.5]) {
+              const x = Math.round(nx * (dist + offset) + tx * along);
+              const y = Math.round(ny * (dist + offset) + ty * along);
+              if (x >= 0 && x < w && y >= 0 && y < h && dark[y * w + x]) {
+                covered++;
+                break;
+              }
+            }
+          }
+          if (covered < samples * 0.85) return;
           candidates.push({
             x1: nx * dist + tx * start,
             y1: ny * dist + ty * start,
             x2: nx * dist + tx * last,
             y2: ny * dist + ty * last,
-            length: last - start,
+            length,
             angle,
           });
         }

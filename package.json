@@ -29,6 +29,7 @@
     "@fontsource-variable/geist-mono": "^5.3.1",
     "@lucide/vue": "^1.89.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "pdfjs-dist": "~5.4.624",
     "three": "^0.187.0",
     "vue": "^3.5.47",
     "ws": "^8.23.2",

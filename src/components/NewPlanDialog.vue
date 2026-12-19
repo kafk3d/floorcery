@@ -68,7 +68,19 @@
               @keydown="move($event, index)"
             >
               <span class="block aspect-[4/3] overflow-hidden rounded-lg bg-sheet p-3">
-                <PlanThumb :project="template.project" />
+                <span
+                  v-if="template.trace"
+                  class="grid size-full place-items-center text-mute"
+                >
+                  <AppIcon
+                    name="scan"
+                    :size="30"
+                  />
+                </span>
+                <PlanThumb
+                  v-else
+                  :project="template.project"
+                />
               </span>
               <span class="flex min-w-0 items-baseline gap-2">
                 <b class="min-w-0 flex-1 truncate text-[13px] font-medium">
@@ -135,12 +147,21 @@ const dialog = ref(null),
   projects = shallowRef({}),
   creating = ref(false);
 let returnFocus = null;
-const cards = computed(() =>
-  planTemplates.map((template) => {
+const cards = computed(() => {
+  const templates = planTemplates.map((template) => {
     const project = template.project || projects.value[template.id] || null;
     return { ...template, project, area: project ? projectArea(project) : 0 };
-  }),
-);
+  });
+  const blank = templates.find((template) => template.id === 'layout:empty');
+  templates.splice(1, 0, {
+    ...blank,
+    id: 'trace',
+    trace: true,
+    nameKey: 'ui.trace.title',
+    descriptionKey: 'ui.trace.intro',
+  });
+  return templates;
+});
 async function prepare() {
   const host = await getEditorHost();
   const built = {};
@@ -187,7 +208,7 @@ async function create() {
     const plan = {
       name: name.value || t(template.nameKey),
       project: JSON.parse(JSON.stringify(template.project)),
-      template: template.id,
+      template: template.trace ? 'layout:empty' : template.id,
     };
     if (props.submit) {
       creating.value = true;
@@ -198,6 +219,7 @@ async function create() {
       }
     } else await createPlan(plan);
     close();
+    if (template.trace) window.dispatchEvent(new CustomEvent('floorplan:underlay'));
   } catch (error) {
     console.error(error);
     window.dispatchEvent(

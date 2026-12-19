@@ -10,6 +10,7 @@ export const planState = reactive({
   enabled: false,
   ready: false,
   currentId: null,
+  externalId: null,
   plans: [],
   busy: false,
   error: null,

@@ -91,11 +91,20 @@ Several storeys in one plan with a level switcher (PageUp and PageDown), the lev
 - **Next catalog batches**. Prioritize pieces people need to fit between walls or around each other: apartment-size sofas, beds with external frame dimensions, wardrobes with depth variants, compact desks and shallow entry storage. Add related sizes together, keep exact SKU and market, and verify each against the publisher's outer dimensions.
 - **Next open asset batch**. Prioritize interchangeable sofa, bed and storage silhouettes before adding more decorative props. Require a clear reuse license, centered footprints and plan thumbnails alongside the 3D models. See the [catalog guide](CATALOG.md#furniture-illustrations).
 
+## 15. Trace an existing plan
+
+Start from an image or PDF in **New plan**, or open **File → Trace a floor plan** on the current level. Set the scale from one known distance, review the straight line detections and turn the lines you keep into editable walls in one undoable edit. You can also draw over the faded reference in 2D. The source stays in this browser.
+
+Try this on scans, phone photos and clean PDFs from real projects. Measure how long it takes to get the first usable room and which detected lines people remove. Use those results to decide whether to prioritize joining corners, differentiating symbols and walls, or correcting photo perspective.
+
 ## Next experiments
 
 1. **Find the evidence behind the answer.** Attach a manual to a fitted appliance, confirm its model, and save a relevant excerpt with the page number. Let local MCP and the hosted assistant cite that excerpt by note ID and open its source in the editor. Keep the excerpt in the portable home record and preserve uncertainty when sources disagree.
 2. **Finish a replacement job on the plan.** Reopen a proposed fit check, show what the installer still needs to verify, then record the model and connections actually installed. Test the handoff on five real replacements. Track whether the comparison changes a decision and whether anyone returns to record the installation.
 3. **Record evidence for each connection.** Start with a ventilation unit that has both a circuit and an air connection. Store the source and date for each relationship and preserve single-connection projects on import. Return the same connection details to the editor and MCP.
+4. **Check the space an object needs to work.** Start with opening a dishwasher or fridge. Show its use area in the plan and identify which wall or object blocks it. Use the same geometry in the editor and MCP, and extend to drawers and inward-opening windows once the first cases work.
+5. **Keep a record of changes after accepting a quote.** Tie a change to the original scope reference, its reason, the price and date impact, and the homeowner’s approval. Step through real change orders before designing paid or invoiced states.
+6. **Let someone see the plan from a link.** Test a read-only 2D and 3D snapshot a homeowner can share with a partner or contractor. Let the owner preview what is included and revoke the link. Keep source images, quotes and private home records out of the default share.
 
 ## Out of scope here
 

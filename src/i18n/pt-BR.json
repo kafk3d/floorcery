@@ -1956,5 +1956,18 @@
   "ui.compass.s": "S",
   "ui.compass.sw": "SO",
   "ui.compass.w": "O",
-  "ui.compass.nw": "NO"
+  "ui.compass.nw": "NO",
+  "ui.trace.title": "Traçar uma planta",
+  "ui.trace.intro": "Importe uma foto, uma digitalização ou um PDF. Use uma medida conhecida para definir a escala.",
+  "ui.trace.replace": "Substituir arquivo",
+  "ui.trace.scale": "Selecione as duas pontas de uma distância conhecida e informe o comprimento em milímetros.",
+  "ui.trace.detect": "Detectar paredes",
+  "ui.trace.review": "Toque em uma linha para excluí-la. Confira as posições e refine as paredes no editor.",
+  "ui.trace.wall": "Linha detectada {value1}",
+  "ui.trace.add": "Adicionar paredes ({value1})",
+  "ui.trace.settings": "Configurações da referência",
+  "ui.trace.file.error": "Use um arquivo legível JPG, PNG, WebP ou PDF com menos de 25 MB.",
+  "ui.trace.empty": "Nenhuma linha reta nova foi encontrada. Você pode traçar a referência à mão.",
+  "ui.trace.apply.error": "Não foi possível adicionar as paredes. Detecte-as novamente na planta atual.",
+  "ui.trace.added": "Paredes adicionadas ({value1})"
 }

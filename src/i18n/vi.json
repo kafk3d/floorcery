@@ -1956,5 +1956,18 @@
   "ui.compass.s": "N",
   "ui.compass.sw": "TN",
   "ui.compass.w": "T",
-  "ui.compass.nw": "TB"
+  "ui.compass.nw": "TB",
+  "ui.trace.title": "Vẽ theo mặt bằng",
+  "ui.trace.intro": "Nhập ảnh, bản quét hoặc PDF. Dùng một kích thước đã biết để đặt tỷ lệ.",
+  "ui.trace.replace": "Thay tệp",
+  "ui.trace.scale": "Chọn hai đầu của khoảng cách đã biết, rồi nhập chiều dài theo milimét.",
+  "ui.trace.detect": "Nhận diện tường",
+  "ui.trace.review": "Chạm vào đường để bỏ chọn. Kiểm tra vị trí và chỉnh lại tường trong trình biên tập.",
+  "ui.trace.wall": "Đường được nhận diện {value1}",
+  "ui.trace.add": "Thêm tường ({value1})",
+  "ui.trace.settings": "Cài đặt ảnh tham chiếu",
+  "ui.trace.file.error": "Dùng tệp JPG, PNG, WebP hoặc PDF rõ nét dưới 25 MB.",
+  "ui.trace.empty": "Không tìm thấy đường thẳng mới. Bạn có thể vẽ theo ảnh tham chiếu bằng tay.",
+  "ui.trace.apply.error": "Không thể thêm tường. Hãy chạy lại nhận diện trên mặt bằng hiện tại.",
+  "ui.trace.added": "Đã thêm tường ({value1})"
 }

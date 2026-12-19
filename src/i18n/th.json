@@ -1956,5 +1956,18 @@
   "ui.compass.s": "S",
   "ui.compass.sw": "SW",
   "ui.compass.w": "W",
-  "ui.compass.nw": "NW"
+  "ui.compass.nw": "NW",
+  "ui.trace.title": "ลอกแบบแปลน",
+  "ui.trace.intro": "นำเข้าภาพถ่าย ภาพสแกน หรือ PDF แล้วใช้ระยะที่ทราบเพื่อตั้งมาตราส่วน",
+  "ui.trace.replace": "เปลี่ยนไฟล์",
+  "ui.trace.scale": "เลือกปลายทั้งสองของระยะที่ทราบ แล้วกรอกความยาวเป็นมิลลิเมตร",
+  "ui.trace.detect": "ตรวจหาผนัง",
+  "ui.trace.review": "แตะเส้นเพื่อไม่รวม ตรวจตำแหน่งและปรับผนังในตัวแก้ไข",
+  "ui.trace.wall": "เส้นที่ตรวจพบ {value1}",
+  "ui.trace.add": "เพิ่มผนัง ({value1})",
+  "ui.trace.settings": "การตั้งค่าภาพอ้างอิง",
+  "ui.trace.file.error": "ใช้ไฟล์ JPG, PNG, WebP หรือ PDF ที่อ่านได้และขนาดต่ำกว่า 25 MB",
+  "ui.trace.empty": "ไม่พบเส้นตรงใหม่ คุณสามารถลอกภาพอ้างอิงด้วยตนเองได้",
+  "ui.trace.apply.error": "เพิ่มผนังไม่ได้ ให้ตรวจหาอีกครั้งจากแบบแปลนปัจจุบัน",
+  "ui.trace.added": "เพิ่มผนังแล้ว ({value1})"
 }

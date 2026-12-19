@@ -1956,5 +1956,18 @@
   "ui.compass.s": "南",
   "ui.compass.sw": "西南",
   "ui.compass.w": "西",
-  "ui.compass.nw": "西北"
+  "ui.compass.nw": "西北",
+  "ui.trace.title": "描繪平面圖",
+  "ui.trace.intro": "匯入相片、掃描檔或 PDF，並以已知尺寸設定比例。",
+  "ui.trace.replace": "替換檔案",
+  "ui.trace.scale": "選取一段已知距離的兩端，然後輸入以毫米為單位的長度。",
+  "ui.trace.detect": "偵測牆面",
+  "ui.trace.review": "點選線條即可排除。請確認位置，並在編輯器中調整牆面。",
+  "ui.trace.wall": "偵測到的線條 {value1}",
+  "ui.trace.add": "加入牆面（{value1}）",
+  "ui.trace.settings": "參考圖設定",
+  "ui.trace.file.error": "請使用清晰且小於 25 MB 的 JPG、PNG、WebP 或 PDF 檔案。",
+  "ui.trace.empty": "找不到新的直線。你可以手動描繪參考圖。",
+  "ui.trace.apply.error": "無法加入牆面。請在目前的平面圖上重新偵測。",
+  "ui.trace.added": "已加入牆面（{value1}）"
 }

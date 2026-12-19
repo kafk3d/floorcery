@@ -1,7 +1,9 @@
 import { readDocument, writeDocument, deleteDocument } from './projectStorage.js';
-import { reactive } from 'vue';
+import { computed, reactive } from 'vue';
+import { planState } from './planSession.js';
+import { levelState } from '../stores/levelState.js';
 
-export const underlay = reactive({
+const defaults = {
   image: '',
   name: '',
   x: 0,
@@ -11,34 +13,43 @@ export const underlay = reactive({
   opacity: 0.42,
   visible: true,
   calibrated: false,
-});
+  scaleSource: null,
+};
+export const underlay = reactive({ ...defaults, scope: null });
+export const underlayScope = computed(() =>
+  JSON.stringify([
+    planState.externalId ? 'external' : 'local',
+    planState.externalId ?? planState.currentId,
+    levelState.activeId,
+  ]),
+);
 export const underlayKey = 'floorplan:underlay:v1';
-export async function restoreUnderlay() {
+const documentId = (scope) => `underlay:${scope}`;
+let underlayWrite = Promise.resolve();
+export async function restoreUnderlay(scope) {
+  await underlayWrite.catch(() => {});
   try {
-    const saved = await readDocument('underlay:latest');
-    if (saved?.image?.startsWith('data:image/')) {
-      Object.assign(underlay, saved);
-      return;
+    let saved = await readDocument(documentId(scope));
+    if (scope !== underlayScope.value || underlay.scope === scope) return;
+    if (!saved && !planState.currentId && !planState.externalId) {
+      saved = await readDocument('underlay:latest');
+      if (!saved) saved = JSON.parse(localStorage.getItem(underlayKey) || 'null');
     }
+    if (scope === underlayScope.value && underlay.scope !== scope)
+      Object.assign(underlay, defaults, saved?.image?.startsWith('data:image/') ? saved : {}, {
+        scope,
+      });
   } catch (e) {
-    console.warn('Could not read underlay backup', e);
-  }
-  try {
-    const data = JSON.parse(localStorage.getItem(underlayKey) || 'null');
-    if (data && typeof data.image === 'string' && data.image.startsWith('data:image/')) {
-      Object.assign(underlay, data);
-      saveUnderlay();
-    }
-  } catch (e) {
+    if (scope === underlayScope.value && underlay.scope !== scope)
+      Object.assign(underlay, defaults, { scope });
     console.warn('Could not restore underlay', e);
   }
 }
-let underlayWrite = Promise.resolve();
 export function saveUnderlay() {
   const snapshot = structuredClone({ ...underlay });
   underlayWrite = underlayWrite
     .catch(() => {})
-    .then(() => writeDocument('underlay:latest', snapshot));
+    .then(() => writeDocument(documentId(snapshot.scope), snapshot));
   underlayWrite.catch((e) => {
     console.warn('Could not save underlay', e);
     if (typeof window !== 'undefined')
@@ -51,22 +62,17 @@ export function saveUnderlay() {
   return true;
 }
 export function clearUnderlay() {
-  Object.assign(underlay, {
-    image: '',
-    name: '',
-    x: 0,
-    y: 0,
-    width: 4000,
-    height: 3000,
-    opacity: 0.42,
-    visible: true,
-    calibrated: false,
-  });
-  underlayWrite = underlayWrite.catch(() => {}).then(() => deleteDocument('underlay:latest'));
+  const { scope } = underlay;
+  Object.assign(underlay, defaults);
+  underlayWrite = underlayWrite.catch(() => {}).then(() => deleteDocument(documentId(scope)));
   underlayWrite.catch((e) => console.warn('Could not delete underlay', e));
-  try {
-    localStorage.removeItem(underlayKey);
-  } catch {}
+  if (!planState.currentId && !planState.externalId) {
+    underlayWrite = underlayWrite.catch(() => {}).then(() => deleteDocument('underlay:latest'));
+    underlayWrite.catch((e) => console.warn('Could not delete legacy underlay', e));
+    try {
+      localStorage.removeItem(underlayKey);
+    } catch {}
+  }
 }
 export function calibrateUnderlay(a, b, millimetres) {
   const measured = Math.hypot(b.x - a.x, b.y - a.y);
@@ -78,6 +84,7 @@ export function calibrateUnderlay(a, b, millimetres) {
   underlay.width *= f;
   underlay.height *= f;
   underlay.calibrated = true;
+  underlay.scaleSource = 'manual';
   return f;
 }
 

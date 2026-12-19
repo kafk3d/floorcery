@@ -1956,5 +1956,18 @@
   "ui.compass.s": "S",
   "ui.compass.sw": "SO",
   "ui.compass.w": "O",
-  "ui.compass.nw": "NO"
+  "ui.compass.nw": "NO",
+  "ui.trace.title": "Ricalca una planimetria",
+  "ui.trace.intro": "Importa una foto, una scansione o un PDF. Imposta la scala con una misura nota.",
+  "ui.trace.replace": "Sostituisci file",
+  "ui.trace.scale": "Seleziona le due estremità di una distanza nota e inserisci la lunghezza in millimetri.",
+  "ui.trace.detect": "Rileva pareti",
+  "ui.trace.review": "Tocca una linea per escluderla. Verifica le posizioni e rifinisci le pareti nell’editor.",
+  "ui.trace.wall": "Linea rilevata {value1}",
+  "ui.trace.add": "Aggiungi pareti ({value1})",
+  "ui.trace.settings": "Impostazioni del riferimento",
+  "ui.trace.file.error": "Usa un file JPG, PNG, WebP o PDF leggibile di dimensioni inferiori a 25 MB.",
+  "ui.trace.empty": "Nessuna nuova linea retta rilevata. Puoi ricalcare il riferimento a mano.",
+  "ui.trace.apply.error": "Impossibile aggiungere le pareti. Rilevale di nuovo nella planimetria corrente.",
+  "ui.trace.added": "Pareti aggiunte ({value1})"
 }

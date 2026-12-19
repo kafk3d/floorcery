@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { catalog, MATS } from '../src/services/catalogIndex.js';
 import { prepareBatch } from '../src/editor/editorApi.js';
+import { normalizeProjectGeometry } from '../src/editor/projectGeometry.js';
 import { collectInsights } from '../src/insights/insightEngine.js';
 import { createProjectQuote } from '../src/estimates/quoteEngine.js';
 import { createWorkPlan } from '../src/estimates/workPlan.js';
@@ -37,8 +38,10 @@ test('service points are catalog items with mounting heights that never collide'
 });
 
 test('service suggestions stay quiet until the plan has service points', () => {
-  assert.ok(!rules(preset()).some((rule) => rule.startsWith('services.')));
-  const project = place(preset(), [add('switch', 3000, 2500)]);
+  const baseline = preset();
+  normalizeProjectGeometry(baseline);
+  assert.ok(!rules(baseline).some((rule) => rule.startsWith('services.')));
+  const project = place(baseline, [add('switch', 3000, 2500)]);
   const found = collectInsights(project, { catalog }).insights;
   const bed = found.find((insight) => insight.rule === 'services.bedSocket');
   assert.ok(bed.fix.operations[0].catalogId === variant('socket').id);
