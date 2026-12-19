@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest something Floorcery should do for your home, renovation or agent workflow.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do
+      description: Describe the task and where Floorcery gets in the way, before any particular solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: How you imagine it working, and anything you use today instead.
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Screenshots, sketches, product links or examples from other tools.

@@ -1,0 +1,38 @@
+name: Accessibility barrier
+description: Something that keeps you from using Floorcery with your assistive technology, keyboard, display or input settings.
+labels: [accessibility]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for telling us. You do not need to know the cause or the relevant guideline. If you would rather not post publicly, email studio@floorcery.app instead.
+  - type: textarea
+    id: barrier
+    attributes:
+      label: What stopped you
+      description: What you were trying to do and where you got stuck.
+    validations:
+      required: true
+  - type: input
+    id: technology
+    attributes:
+      label: Assistive technology and settings
+      placeholder: NVDA 2024.4, VoiceOver, keyboard only, 200% zoom, Windows high contrast, ...
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: Firefox 133 on Windows 11, Safari on iPad, ...
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Impact
+      options:
+        - I cannot complete the task
+        - I can complete it with a workaround
+        - It slows me down
+    validations:
+      required: true

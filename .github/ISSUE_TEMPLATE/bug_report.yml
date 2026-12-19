@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in the editor, the local MCP server or the hosted app does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for taking the time to report this. Leave out passwords, sign-in codes, access tokens and your home address.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the townhouse template
+        2. Select the kitchen
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - app.floorcery.app
+        - Self-hosted or local build
+        - Local MCP server
+        - Hosted MCP connector
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: Chrome 131 on macOS, Safari on iPhone 15, ...
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: AI client
+      description: For MCP problems, the client and model you used.
+      placeholder: Claude Code, Codex, Cursor, ChatGPT, ...
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Screenshots, console errors or a project file
+      description: A project JSON export that shows the problem helps most. Remove anything private first.

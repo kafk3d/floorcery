@@ -129,11 +129,12 @@ CI runs `npm run format:check`, `npm test`, `npm run build` and `npm run test:e2
 - [Product references](docs/PRODUCT_REFERENCES.md): manufacturer article data
 - [Roadmap](docs/ROADMAP.md)
 - [Self-hosting](docs/SELF_HOSTING.md)
+- [Accessibility](ACCESSIBILITY.md): what works by keyboard and as text, known limitations and how to report a barrier
 - [Security policy](SECURITY.md): report vulnerabilities privately
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for conventions: English source, no source comments, inline Tailwind utilities, and compatibility with existing project files and saved designs.
+Contributions are welcome. [Report a bug](https://github.com/kafk3d/floorcery/issues/new?template=bug_report.yml), [suggest a feature](https://github.com/kafk3d/floorcery/issues/new?template=feature_request.yml) or read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md) for conventions: English source, no source comments, inline Tailwind utilities, and compatibility with existing project files and saved designs. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
