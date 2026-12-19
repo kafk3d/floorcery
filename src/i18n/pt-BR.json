@@ -1970,5 +1970,10 @@
   "ui.trace.empty": "Nenhuma linha reta nova foi encontrada. Você pode traçar a referência à mão.",
   "ui.trace.apply.error": "Não foi possível adicionar as paredes. Detecte-as novamente na planta atual.",
   "ui.trace.added": "Paredes adicionadas ({value1})",
-  "ui.trace.remove.error": "Não foi possível remover a imagem de referência. Tente novamente."
+  "ui.trace.remove.error": "Não foi possível remover a imagem de referência. Tente novamente.",
+  "ui.property.front.clearance": "Espaço livre frontal necessário",
+  "ui.clearance.measure": "Informe o espaço necessário à frente com base na sua medição ou no manual de instalação.",
+  "ui.clearance.clear": "A área frontal está livre nesta planta.",
+  "ui.clearance.blocked": "Espaço frontal bloqueado",
+  "ui.clearance.blocker": "{item} precisa de {required} mm à frente. {blocker} está a {available} mm."
 }

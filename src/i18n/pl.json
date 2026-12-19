@@ -1970,5 +1970,10 @@
   "ui.trace.empty": "Nie wykryto nowych prostych linii. Możesz odrysować podkład ręcznie.",
   "ui.trace.apply.error": "Nie udało się dodać ścian. Uruchom wykrywanie ponownie w bieżącym rzucie.",
   "ui.trace.added": "Dodano ściany ({value1})",
-  "ui.trace.remove.error": "Nie udało się usunąć obrazu podkładu. Spróbuj ponownie."
+  "ui.trace.remove.error": "Nie udało się usunąć obrazu podkładu. Spróbuj ponownie.",
+  "ui.property.front.clearance": "Wymagany odstęp z przodu",
+  "ui.clearance.measure": "Podaj miejsce potrzebne z przodu na podstawie pomiaru lub instrukcji montażu.",
+  "ui.clearance.clear": "Strefa z przodu jest wolna na tym rzucie.",
+  "ui.clearance.blocked": "Przeszkoda w strefie z przodu",
+  "ui.clearance.blocker": "Przed obiektem {item} potrzeba {required} mm miejsca. Odległość do {blocker} to {available} mm."
 }

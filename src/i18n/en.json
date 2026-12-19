@@ -1970,5 +1970,10 @@
   "ui.trace.empty": "No new straight lines were found. You can trace the reference by hand.",
   "ui.trace.apply.error": "Could not add these walls. Detect them again from the current plan.",
   "ui.trace.added": "Walls added ({value1})",
-  "ui.trace.remove.error": "Could not remove the reference image. Try again."
+  "ui.trace.remove.error": "Could not remove the reference image. Try again.",
+  "ui.property.front.clearance": "Required front clearance",
+  "ui.clearance.measure": "Enter the space needed in front from your measurement or the installation guide.",
+  "ui.clearance.clear": "The front zone is clear in this plan.",
+  "ui.clearance.blocked": "Front clearance blocked",
+  "ui.clearance.blocker": "{item} needs {required} mm in front. {blocker} is {available} mm away."
 }

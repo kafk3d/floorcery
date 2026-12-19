@@ -100,6 +100,9 @@ export const heightDefaults = {
   pipe: 2800,
   ...Object.fromEntries(Object.entries(serviceMounting).map(([type, value]) => [type, value.h])),
 };
+export const maxFrontClearance = 10000;
+export const hasApplianceClearance = (item) =>
+  item?.type === 'dishwasher' || item?.type === 'fridge';
 const minimumHeights = {
   ...Object.fromEntries(Object.keys(serviceMounting).map((type) => [type, 5])),
   yogamat: 5,
@@ -206,6 +209,11 @@ export function furniturePropertyFields(f, { ceilingHeight = 2800, levels } = {}
       toggle('vertical', f.vertical !== false),
     );
   if (f.type === 'basecabinet') fields.push(toggle('drawers', f.drawers === true));
+  if (hasApplianceClearance(f))
+    fields.push({
+      ...field('frontClearance', 0, maxFrontClearance, f.frontClearance, 'frontClearance', 1),
+      value: f.frontClearance || '',
+    });
   if (f.type === 'fridge') fields.push(toggle('integrated', f.integrated === true));
   if (f.type === 'shower') fields.push(toggle('enclosure', f.enclosure !== false));
   if (f.type === 'stove') fields.push(toggle('hood', f.hood !== false));
@@ -279,4 +287,5 @@ export function applyFurnitureProperties(f, patch, context = {}) {
     f.windowHeight = spec.height;
   }
   Object.assign(f, patch);
+  if (patch.frontClearance === 0) delete f.frontClearance;
 }

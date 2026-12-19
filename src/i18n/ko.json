@@ -1970,5 +1970,10 @@
   "ui.trace.empty": "새 직선을 찾지 못했습니다. 참조 이미지를 따라 직접 그릴 수 있습니다.",
   "ui.trace.apply.error": "벽을 추가하지 못했습니다. 현재 평면도에서 다시 감지하세요.",
   "ui.trace.added": "벽 추가됨 ({value1})",
-  "ui.trace.remove.error": "참조 이미지를 제거하지 못했습니다. 다시 시도하세요."
+  "ui.trace.remove.error": "참조 이미지를 제거하지 못했습니다. 다시 시도하세요.",
+  "ui.property.front.clearance": "필요한 전면 여유 공간",
+  "ui.clearance.measure": "실측값이나 설치 안내서를 바탕으로 전면에 필요한 공간을 입력하세요.",
+  "ui.clearance.clear": "이 평면도에서 전면 영역은 비어 있습니다.",
+  "ui.clearance.blocked": "전면 공간이 막혀 있음",
+  "ui.clearance.blocker": "{item} 전면에 {required} mm가 필요합니다. {blocker}까지 거리는 {available} mm입니다."
 }

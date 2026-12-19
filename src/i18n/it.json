@@ -1970,5 +1970,10 @@
   "ui.trace.empty": "Nessuna nuova linea retta rilevata. Puoi ricalcare il riferimento a mano.",
   "ui.trace.apply.error": "Impossibile aggiungere le pareti. Rilevale di nuovo nella planimetria corrente.",
   "ui.trace.added": "Pareti aggiunte ({value1})",
-  "ui.trace.remove.error": "Impossibile rimuovere l’immagine di riferimento. Riprova."
+  "ui.trace.remove.error": "Impossibile rimuovere l’immagine di riferimento. Riprova.",
+  "ui.property.front.clearance": "Spazio libero frontale richiesto",
+  "ui.clearance.measure": "Inserisci lo spazio necessario davanti in base alla misura o alle istruzioni di installazione.",
+  "ui.clearance.clear": "L’area frontale è libera in questa planimetria.",
+  "ui.clearance.blocked": "Spazio frontale ostruito",
+  "ui.clearance.blocker": "{item} richiede {required} mm davanti. {blocker} dista {available} mm."
 }

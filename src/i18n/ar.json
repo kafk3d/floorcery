@@ -1970,5 +1970,10 @@
   "ui.trace.empty": "لم يتم العثور على خطوط مستقيمة جديدة. يمكنك تتبّع المرجع يدويًا.",
   "ui.trace.apply.error": "تعذّرت إضافة الجدران. أعد اكتشافها في المخطط الحالي.",
   "ui.trace.added": "تمت إضافة الجدران ({value1})",
-  "ui.trace.remove.error": "تعذّر حذف الصورة المرجعية. حاول مرة أخرى."
+  "ui.trace.remove.error": "تعذّر حذف الصورة المرجعية. حاول مرة أخرى.",
+  "ui.property.front.clearance": "الخلوص المطلوب أمام الجهاز",
+  "ui.clearance.measure": "أدخل المسافة المطلوبة أمام الجهاز من قياسك أو من دليل التركيب.",
+  "ui.clearance.clear": "المساحة أمام الجهاز خالية في هذا المخطط.",
+  "ui.clearance.blocked": "عائق في المساحة الأمامية",
+  "ui.clearance.blocker": "يحتاج {item} إلى {required} مم أمامه. يبعد {blocker} مسافة {available} مم."
 }

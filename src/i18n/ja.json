@@ -1970,5 +1970,10 @@
   "ui.trace.empty": "新しい直線は見つかりませんでした。下絵を手動でトレースできます。",
   "ui.trace.apply.error": "壁を追加できませんでした。現在の図面でもう一度検出してください。",
   "ui.trace.added": "壁を追加しました（{value1}）",
-  "ui.trace.remove.error": "下絵を削除できませんでした。もう一度お試しください。"
+  "ui.trace.remove.error": "下絵を削除できませんでした。もう一度お試しください。",
+  "ui.property.front.clearance": "前方に必要な空き寸法",
+  "ui.clearance.measure": "実測値または設置説明書に基づいて、前方に必要な空き寸法を入力します。",
+  "ui.clearance.clear": "この図面では前方の範囲が空いています。",
+  "ui.clearance.blocked": "前方の空き寸法が不足",
+  "ui.clearance.blocker": "{item} の前方には {required} mm 必要です。{blocker} まで {available} mm です。"
 }

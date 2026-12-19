@@ -1970,5 +1970,10 @@
   "ui.trace.empty": "Không tìm thấy đường thẳng mới. Bạn có thể vẽ theo ảnh tham chiếu bằng tay.",
   "ui.trace.apply.error": "Không thể thêm tường. Hãy chạy lại nhận diện trên mặt bằng hiện tại.",
   "ui.trace.added": "Đã thêm tường ({value1})",
-  "ui.trace.remove.error": "Không thể xóa ảnh tham chiếu. Vui lòng thử lại."
+  "ui.trace.remove.error": "Không thể xóa ảnh tham chiếu. Vui lòng thử lại.",
+  "ui.property.front.clearance": "Khoảng trống cần có phía trước",
+  "ui.clearance.measure": "Nhập khoảng trống cần thiết phía trước theo số đo hoặc hướng dẫn lắp đặt.",
+  "ui.clearance.clear": "Vùng phía trước còn trống trên mặt bằng này.",
+  "ui.clearance.blocked": "Vướng vật cản phía trước",
+  "ui.clearance.blocker": "{item} cần {required} mm phía trước. {blocker} cách {available} mm."
 }

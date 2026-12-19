@@ -1970,5 +1970,10 @@
   "ui.trace.empty": "Tidak ditemukan garis lurus baru. Anda dapat menjiplak referensi secara manual.",
   "ui.trace.apply.error": "Dinding tidak dapat ditambahkan. Jalankan deteksi lagi pada denah saat ini.",
   "ui.trace.added": "Dinding ditambahkan ({value1})",
-  "ui.trace.remove.error": "Gambar referensi tidak dapat dihapus. Coba lagi."
+  "ui.trace.remove.error": "Gambar referensi tidak dapat dihapus. Coba lagi.",
+  "ui.property.front.clearance": "Ruang bebas depan yang diperlukan",
+  "ui.clearance.measure": "Masukkan ruang yang dibutuhkan di depan berdasarkan pengukuran atau panduan pemasangan.",
+  "ui.clearance.clear": "Area di depan bebas pada denah ini.",
+  "ui.clearance.blocked": "Ruang depan terhalang",
+  "ui.clearance.blocker": "{item} membutuhkan {required} mm di depan. Jarak ke {blocker} adalah {available} mm."
 }

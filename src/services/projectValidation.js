@@ -26,6 +26,7 @@ import {
   slabLimits,
 } from '../architecture/core/levels.js';
 import { projectBidsSchema, sanitizeBids } from '../estimates/bids.js';
+import { maxFrontClearance } from '../models/furnitureSpec.js';
 import {
   coordinate,
   point,
@@ -182,6 +183,7 @@ const furniture = z
     catalogVersion: z.number().int().positive().optional(),
     representationId: identifier.optional(),
     system: z.string().regex(systemIdPattern).optional(),
+    frontClearance: z.number().int().min(0).max(maxFrontClearance).optional(),
   })
   .passthrough()
   .superRefine((item, context) => {

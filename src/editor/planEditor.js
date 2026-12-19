@@ -146,7 +146,12 @@ import {
 import { calculateFurnitureSnap, wallSegmentsFromPlan } from '../furniture/core/snapEngine.js';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.js';
 import { windowSpec, isStandardWindow, isWindow } from '../architecture/core/windowSpec.js';
-import { furniturePropertyFields, applyFurnitureProperties } from '../models/furnitureSpec.js';
+import {
+  furniturePropertyFields,
+  applyFurnitureProperties,
+  hasApplianceClearance,
+} from '../models/furnitureSpec.js';
+import { applianceClearance } from '../insights/applianceClearance.js';
 import { isOpening, wallCentreLines, placeOpening } from '../architecture/core/openingPlacement.js';
 const showFurniturePreview = async (item) =>
   (await import('../services/furniturePreview3d.js')).showFurniturePreview(item);
@@ -2936,6 +2941,18 @@ function renderSel() {
   if (ui.sel?.kind === 'furn') {
     const f = getF(ui.sel.id);
     if (f) {
+      if (hasApplianceClearance(f) && f.frontClearance) {
+        const { zone, blockers } = applianceClearance(state, f);
+        const tone = blockers.length
+          ? 'fill-accent/10 stroke-accent'
+          : 'fill-sage-100/55 stroke-sage-700';
+        const points = (polygon) => polygon.map((point) => point.join(',')).join(' ');
+        if (zone.length)
+          s += `<g pointer-events="none" aria-hidden="true">
+            <polygon data-appliance-clearance="${esc(f.id)}" points="${points(zone)}" class="${tone}" vector-effect="non-scaling-stroke" stroke-width="1.5" stroke-dasharray="6 4"/>
+            ${blockers.map((blocker) => `<polygon data-clearance-blocker="${esc(blocker.id)}" points="${points(blocker.polygon)}" class="fill-accent/30 stroke-accent" vector-effect="non-scaling-stroke" stroke-width="1.5"/>`).join('')}
+          </g>`;
+      }
       const p = 5 * k,
         A = 'stroke="#e8492b" vector-effect="non-scaling-stroke"',
         hs = COARSE ? 1.7 : 1,
@@ -3926,6 +3943,7 @@ function furnPanel(f) {
       ${extraFurnFields(f)}
     </div>
     <div class="[margin-top:8px] muted text-xs leading-relaxed text-mute" >${T('ui.prop.footprint')} ${areaUnit((f.w * f.d) / 1e6)}</div>
+    ${applianceClearanceDetails(f)}
     ${serviceStackFields(f)}
     ${variant?.product ? productNote(f, variant) : variant ? `<p class="mt-2 text-xs leading-relaxed text-mute">${T('ui.catalog.generic.dimensions')}</p>` : ''}
     ${variant?.sourceUrl ? `<a class="text-xs text-accent-700 underline" href="${esc(variant.sourceUrl)}" target="_blank" rel="noopener noreferrer">${T('ui.catalog.source')} · Poly Haven · CC0</a>` : ''}
@@ -3935,6 +3953,20 @@ function furnPanel(f) {
       <button class="${btnClass} danger" id="aDel">${T('ui.keyboard.delete.description')}</button><button class="${btnClass}" id="back">${T('ui.back')}</button>
     </div></section>
   <section class="[font-size:12px] muted text-xs leading-relaxed text-mute" >${T('ui.prop.furniture.hint')}</section>`;
+}
+function applianceClearanceDetails(item) {
+  if (!hasApplianceClearance(item)) return '';
+  const { status, blockers, frontMm } = applianceClearance(state, item);
+  const first = blockers[0];
+  const detail = first
+    ? T('ui.clearance.blocker', {
+        item: nm(item.name),
+        blocker: first.name ? nm(first.name) : `${T('ui.notes.target.wall')} · @${first.id}`,
+        required: frontMm,
+        available: first.distanceMm,
+      })
+    : T(status === 'clear' ? 'ui.clearance.clear' : 'ui.clearance.measure');
+  return `<p data-clearance-status="${status}" class="mt-2 text-xs leading-relaxed ${first ? 'text-accent-ink' : 'text-mute'}">${esc(detail)}</p>`;
 }
 function serviceStackFields(f) {
   const stack = serviceStacks.get(f.id);

@@ -1970,5 +1970,10 @@
   "ui.trace.empty": "找不到新的直線。你可以手動描繪參考圖。",
   "ui.trace.apply.error": "無法加入牆面。請在目前的平面圖上重新偵測。",
   "ui.trace.added": "已加入牆面（{value1}）",
-  "ui.trace.remove.error": "無法移除參考圖。請再試一次。"
+  "ui.trace.remove.error": "無法移除參考圖。請再試一次。",
+  "ui.property.front.clearance": "所需前方淨空",
+  "ui.clearance.measure": "依實測值或安裝指南輸入設備前方所需的空間。",
+  "ui.clearance.clear": "平面圖中的前方區域無障礙。",
+  "ui.clearance.blocked": "前方淨空受阻",
+  "ui.clearance.blocker": "{item} 前方需要 {required} 毫米。{blocker} 距離 {available} 毫米。"
 }

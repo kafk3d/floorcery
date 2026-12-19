@@ -1970,5 +1970,10 @@
   "ui.trace.empty": "ไม่พบเส้นตรงใหม่ คุณสามารถลอกภาพอ้างอิงด้วยตนเองได้",
   "ui.trace.apply.error": "เพิ่มผนังไม่ได้ ให้ตรวจหาอีกครั้งจากแบบแปลนปัจจุบัน",
   "ui.trace.added": "เพิ่มผนังแล้ว ({value1})",
-  "ui.trace.remove.error": "ลบภาพอ้างอิงไม่ได้ โปรดลองอีกครั้ง"
+  "ui.trace.remove.error": "ลบภาพอ้างอิงไม่ได้ โปรดลองอีกครั้ง",
+  "ui.property.front.clearance": "ระยะว่างด้านหน้าที่ต้องการ",
+  "ui.clearance.measure": "ระบุพื้นที่ด้านหน้าที่ต้องใช้จากการวัดหรือคู่มือการติดตั้ง",
+  "ui.clearance.clear": "พื้นที่ด้านหน้าในแปลนนี้ว่าง",
+  "ui.clearance.blocked": "มีสิ่งกีดขวางด้านหน้า",
+  "ui.clearance.blocker": "{item} ต้องการพื้นที่ด้านหน้า {required} มม. {blocker} อยู่ห่าง {available} มม."
 }

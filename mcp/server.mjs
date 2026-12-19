@@ -7,6 +7,7 @@ import {
   proposalSchema,
   replaceProjectSchema,
   setFloorPlanSchema,
+  insightsInputSchema,
 } from '../src/editor/editorApi.js';
 import { catalogSearchSchema } from '../src/services/catalogIndex.js';
 import { planToolSchemas } from '../src/services/planToolSchemas.js';
@@ -229,8 +230,8 @@ register(
 register(
   'get_insights',
   'Read plan suggestions',
-  'Read what the plan still needs: overlapping furniture, blocked door swings, bed access, kitchen layout, bathroom ventilation and estimate gaps. Each suggestion has a severity, the affected room and furniture IDs, an English summary and, when one exists, a ready fix as apply_batch operations. Also returns detected room types and the status of your proposals. With several levels each suggestion has a levelId and its fix already targets that level. Suggestions are general guidance, not building-code compliance. Changes nothing.',
-  { levelId },
+  'Read plan suggestions and proposal status. Supply applianceId for a dishwasher or fridge to check the rectangular space in front of it. The check returns drawn obstructions, the distance to each, and an unknown status if no required depth is recorded. Optional frontClearance tests a requirement in mm without saving it. Suggestions are general planning guidance. Read-only.',
+  insightsInputSchema.shape,
   readOnly,
 );
 register(

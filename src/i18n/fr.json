@@ -1970,5 +1970,10 @@
   "ui.trace.empty": "Aucune nouvelle ligne droite détectée. Vous pouvez tracer le plan à la main.",
   "ui.trace.apply.error": "Impossible d’ajouter ces murs. Relancez la détection dans le plan actuel.",
   "ui.trace.added": "Murs ajoutés ({value1})",
-  "ui.trace.remove.error": "Impossible de supprimer l’image de référence. Réessayez."
+  "ui.trace.remove.error": "Impossible de supprimer l’image de référence. Réessayez.",
+  "ui.property.front.clearance": "Dégagement avant requis",
+  "ui.clearance.measure": "Saisissez le dégagement nécessaire devant l’appareil d’après votre mesure ou la notice d’installation.",
+  "ui.clearance.clear": "La zone devant l’appareil est dégagée sur ce plan.",
+  "ui.clearance.blocked": "Dégagement avant obstrué",
+  "ui.clearance.blocker": "{item} nécessite {required} mm devant lui. {blocker} se trouve à {available} mm."
 }

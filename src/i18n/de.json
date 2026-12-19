@@ -1970,5 +1970,10 @@
   "ui.trace.empty": "Keine neuen geraden Linien gefunden. Du kannst die Vorlage von Hand nachzeichnen.",
   "ui.trace.apply.error": "Die Wände konnten nicht hinzugefügt werden. Starte die Erkennung im aktuellen Plan erneut.",
   "ui.trace.added": "Wände hinzugefügt ({value1})",
-  "ui.trace.remove.error": "Die Vorlage konnte nicht entfernt werden. Versuche es erneut."
+  "ui.trace.remove.error": "Die Vorlage konnte nicht entfernt werden. Versuche es erneut.",
+  "ui.property.front.clearance": "Erforderlicher Freiraum davor",
+  "ui.clearance.measure": "Gib den erforderlichen Platz davor aus deiner Messung oder der Montageanleitung ein.",
+  "ui.clearance.clear": "Der Bereich davor ist in diesem Plan frei.",
+  "ui.clearance.blocked": "Freiraum davor blockiert",
+  "ui.clearance.blocker": "{item} braucht davor {required} mm Platz. {blocker} ist {available} mm entfernt."
 }

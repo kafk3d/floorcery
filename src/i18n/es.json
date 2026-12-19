@@ -1970,5 +1970,10 @@
   "ui.trace.empty": "No se encontraron líneas rectas nuevas. Puedes calcar el plano a mano.",
   "ui.trace.apply.error": "No se pudieron añadir los muros. Vuelve a detectarlos en el plano actual.",
   "ui.trace.added": "Muros añadidos ({value1})",
-  "ui.trace.remove.error": "No se pudo eliminar la imagen de referencia. Inténtalo de nuevo."
+  "ui.trace.remove.error": "No se pudo eliminar la imagen de referencia. Inténtalo de nuevo.",
+  "ui.property.front.clearance": "Espacio libre delantero necesario",
+  "ui.clearance.measure": "Introduce el espacio necesario delante según tu medición o la guía de instalación.",
+  "ui.clearance.clear": "La zona delantera está despejada en este plano.",
+  "ui.clearance.blocked": "Espacio delantero bloqueado",
+  "ui.clearance.blocker": "{item} necesita {required} mm delante. {blocker} está a {available} mm."
 }

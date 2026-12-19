@@ -10,7 +10,11 @@ import {
 } from '../services/catalogIndex.js';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.js';
 import { collectPlanIssues, chooseIssueSummary } from './planDiagnostics.js';
-import { furniturePropertyFields, applyFurnitureProperties } from '../models/furnitureSpec.js';
+import {
+  furniturePropertyFields,
+  applyFurnitureProperties,
+  maxFrontClearance,
+} from '../models/furnitureSpec.js';
 import {
   geometryOperations,
   applyGeometryOperation,
@@ -23,6 +27,7 @@ import {
 } from './projectGeometry.js';
 import { projectSchema, validateProject } from '../services/projectValidation.js';
 import { collectInsights, summarizeInsights } from '../insights/insightEngine.js';
+import { checkApplianceClearance } from '../insights/applianceClearance.js';
 import { roomUses } from '../insights/roomUses.js';
 import { captureBaseline } from '../architecture/core/phases.js';
 import { mountServicePoint, serviceOptions } from '../furniture/models/serviceTypes.js';
@@ -117,6 +122,18 @@ const levelId = z
   .describe('Level ID from get_project levels.');
 const coordinate = z.number().finite().min(-1000000).max(1000000);
 const dimension = z.number().finite().min(10).max(100000);
+const frontClearance = z.number().int().min(1).max(maxFrontClearance);
+export const insightsInputSchema = z.strictObject({
+  levelId: levelId.optional(),
+  applianceId: id
+    .optional()
+    .describe('Object ID of a dishwasher or fridge for a front clearance check.'),
+  frontClearance: frontClearance
+    .optional()
+    .describe(
+      'Optional what-if clearance in mm for applianceId. Omit to use the saved requirement.',
+    ),
+});
 const furniturePatch = z
   .object({
     name: z.string().min(1).max(120).optional(),
@@ -138,6 +155,13 @@ const furniturePatch = z
     count: z.number().int().min(1).max(8).optional(),
     vertical: z.boolean().optional(),
     integrated: z.boolean().optional(),
+    frontClearance: z
+      .number()
+      .int()
+      .min(0)
+      .max(maxFrontClearance)
+      .optional()
+      .describe('Required clear depth in front of a dishwasher or fridge in mm. Zero clears it.'),
     enclosure: z.boolean().optional(),
     hood: z.boolean().optional(),
     uppers: z.boolean().optional(),
@@ -1299,7 +1323,12 @@ export function createEditorApi({
       return commitAgent(command, 'replace', () => prepareProjectReplacement(command, materials));
     },
     get_insights(input = {}) {
-      const { levelId: level } = z.object({ levelId: levelId.optional() }).strict().parse(input);
+      const { levelId: level, applianceId, frontClearance } = insightsInputSchema.parse(input);
+      if (frontClearance !== undefined && !applianceId)
+        throw new EditorApiError(
+          'INVALID_PROPERTY',
+          'Pass applianceId to check a front clearance.',
+        );
       const result = collectInsights(getState(), { catalog: getCatalog() });
       const scoped = result.insights.filter(
         (insight) => !level || !insight.levelId || insight.levelId === level,
@@ -1309,6 +1338,16 @@ export function createEditorApi({
         ...result,
         summary: summarizeInsights(scoped),
         insights: scoped.filter((insight) => !insight.dismissed),
+        ...(applianceId
+          ? {
+              applianceClearance: checkApplianceClearance(
+                getState(),
+                applianceId,
+                frontClearance,
+                level,
+              ),
+            }
+          : {}),
         proposals: proposals.map(viewProposal),
       };
     },

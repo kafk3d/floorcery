@@ -97,14 +97,19 @@ Start from an image or PDF in **New plan**, or open **File → Trace a floor pla
 
 Try this on scans, phone photos and clean PDFs from real projects. Measure how long it takes to get the first usable room and which detected lines people remove. Use those results to decide whether to prioritize joining corners, differentiating symbols and walls, or correcting photo perspective.
 
+## 16. Appliance opening clearance
+
+Select a dishwasher or fridge and enter its required front clearance in Properties. The 2D plan shows the zone in front of the appliance and highlights where a drawn wall or object overlaps it. Suggestions and the AI clients can report the distance to the blocker. Verify the projection with a measurement or the installation guide. This check covers the rectangular front zone; side clearance and exact hinge paths need their own checks.
+
 ## Next experiments
 
-1. **Find the evidence behind the answer.** Attach a manual to a fitted appliance, confirm its model, and save a relevant excerpt with the page number. Let local MCP and the hosted assistant cite that excerpt by note ID and open its source in the editor. Keep the excerpt in the portable home record and preserve uncertainty when sources disagree.
-2. **Finish a replacement job on the plan.** Reopen a proposed fit check, show what the installer still needs to verify, then record the model and connections actually installed. Test the handoff on five real replacements. Track whether the comparison changes a decision and whether anyone returns to record the installation.
-3. **Record evidence for each connection.** Start with a ventilation unit that has both a circuit and an air connection. Store the source and date for each relationship and preserve single-connection projects on import. Return the same connection details to the editor and MCP.
-4. **Check the space an object needs to work.** Start with opening a dishwasher or fridge. Show its use area in the plan and identify which wall or object blocks it. Use the same geometry in the editor and MCP, and extend to drawers and inward-opening windows once the first cases work.
-5. **Keep a record of changes after accepting a quote.** Tie a change to the original scope reference, its reason, the price and date impact, and the homeowner’s approval. Step through real change orders before designing paid or invoiced states.
-6. **Let someone see the plan from a link.** Test a read-only 2D and 3D snapshot a homeowner can share with a partner or contractor. Let the owner preview what is included and revoke the link. Keep source images, quotes and private home records out of the default share.
+1. **Check whether things can actually open.** Test the appliance check on real kitchens, then use the same geometry for drawers and inward-opening windows. Measure each moving part’s opening envelope, including height where windows and taps can interfere.
+2. **Share a read-only walkthrough.** Share a revocable 2D and 3D snapshot with a partner or contractor. Let the owner preview what is included and exclude quotes and private home records by default.
+3. **Keep a record of what’s behind the wall.** Pin dated pre-drywall photos to a wall face using a measured reference. Let people and agents find the image, its source, and the recorded services or gaps in evidence years later.
+4. **Track changes against an accepted quote.** Tie a change to the original scope reference, its reason, the price and date impact, and the homeowner’s approval. Step through real change orders before designing paid or invoiced states.
+5. **Find the evidence behind the answer.** Attach a manual to a fitted appliance, confirm its model, and save a relevant excerpt with the page number. Let local MCP and the hosted assistant cite that excerpt by note ID and open its source in the editor. Keep the excerpt in the portable home record and preserve uncertainty when sources disagree.
+6. **Finish a replacement job on the plan.** Reopen a proposed fit check, show what the installer still needs to verify, then record the model and connections actually installed. Test the handoff on five real replacements. Track whether the comparison changes a decision and whether anyone returns to record the installation.
+7. **Record evidence for each connection.** Start with a ventilation unit that has both a circuit and an air connection. Store the source and date for each relationship and preserve single-connection projects on import. Return the same connection details to the editor and MCP.
 
 ## Out of scope here
 
