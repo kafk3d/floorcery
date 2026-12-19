@@ -349,7 +349,10 @@ function captureArchitecture(roomSettings = {}) {
     windows: structuredClone(WINS),
     doors: structuredClone(DOORS),
     slides: structuredClone(SLIDES),
-    rooms: structuredClone(ROOMS).map((r) => ({ ...r, ...(roomSettings[r.id] || {}) })),
+    rooms: structuredClone(ROOMS).map((room) => {
+      const { id, poly, at } = room;
+      return { ...room, ...roomSettings[id], id, poly, at };
+    }),
   };
 }
 function hasArchitecture(a) {

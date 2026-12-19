@@ -32,7 +32,7 @@ test.beforeEach(async ({ page }) => {
       {
         layoutType: 'empty',
         furniture: [],
-        rooms: { a: { name: 'Living room', mat: 'wood' } },
+        rooms: { a: { name: 'Living room', mat: 'wood', poly, at: [1000, 1000] } },
         architecture: {
           version: 2,
           walls: [],
@@ -74,6 +74,7 @@ test('floor outline repairs a demolished-wall notch in one undoable edit', async
   await page.locator('#floorApply').click();
   const updated = (await project(page)).architecture;
   expect(updated.rooms[0]).toMatchObject({ id: 'a', mat: 'wood', poly: repairedFloor });
+  expect(updated.rooms[0].at).not.toEqual([1000, 1000]);
   expect(updated.walls).toEqual([]);
   await page.locator('#undo').click();
   expect((await project(page)).architecture.rooms[0].poly).toEqual(notchedFloor);
