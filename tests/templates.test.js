@@ -21,17 +21,19 @@ const polygonArea = (poly) =>
     }, 0),
   ) / 2e6;
 
-test('the template gallery ships the seven demo plans', () => {
+test('the template gallery includes all furnished plans', () => {
   assert.deepEqual(
     files.map((file) => file.slice(0, -5)),
     [
       'loft-office',
       'one-bed-open-plan',
+      'polish-block-flat',
       'studio-flat',
       'three-bed-two-bath',
       'townhouse-ground-floor',
       'two-bed-family',
       'two-storey-townhouse',
+      'walk-through-flat',
     ],
   );
 });

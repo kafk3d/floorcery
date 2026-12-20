@@ -29,7 +29,8 @@ Comparing tools? See [six floor planners compared](https://floorcery.app/compare
 - Walls, doors, sliding doors and windows in millimetres with live dimension chains, snapping and alignment.
 - Room polygons with net areas in m² or ft², plus a ceiling height for the plan and a height for any single wall.
 - Several storeys in one project, with straight, L-shaped, U-shaped and spiral staircases that link levels and open the floor above.
-- Import a photo, scan or PDF using **File → Trace a floor plan**. Set the scale from one known distance, review straight wall detections, and add editable walls in one undoable step. You can also trace by hand or start from a furnished template.
+- Import a photo, scan or PDF using **File → Trace a floor plan**. Set the scale from one known distance, review straight wall detections, and add editable walls in one undoable step. You can also trace by hand.
+- Start with a furnished template in **New plan**. Try the **1960s flat** with its walk-through living room or the **Polish M4** with two bedrooms and a separate kitchen. Both are illustrative layouts. Check the dimensions against your own flat.
 - Edit a floor outline directly after removing a wall or changing a room. Measure an irregular area by marking its corners on the plan.
 - Several plans per browser, named design versions and a comparison between them.
 

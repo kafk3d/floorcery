@@ -11,6 +11,26 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('the furnished flats open as separate editable plans with their original room layouts', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
+  for (const [id, name, door, wall] of [
+    ['walk-through-flat', '1960s flat', 'bedroom-door', 'bedroom-west'],
+    ['polish-block-flat', 'Polish M4', 'small-door', 'hall-north'],
+  ]) {
+    await newPlan(page, 'template:' + id);
+    await expect(page.locator('#planSwitcher')).toContainText(name);
+    await expect(page.locator('#gFurn [data-fid="' + door + '"]')).toBeVisible();
+    const placement = await page.evaluate(async (door) => {
+      const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+      return host.getProject().furniture.find((item) => item.id === door)?.wallId;
+    }, door);
+    expect(placement).toBe(wall);
+  }
+});
+
 test('plans are kept separately, switch cleanly and survive reload', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
