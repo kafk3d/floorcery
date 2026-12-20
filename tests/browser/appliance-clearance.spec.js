@@ -56,6 +56,10 @@ test('a saved appliance clearance shows the same obstruction in the inspector an
   const overlap = page.locator('[data-clearance-blocker="island-pine"]');
   await expect(zone).toBeVisible();
   await expect(overlap).toBeVisible();
+  for (const shape of [zone, overlap]) {
+    await expect(shape).toHaveCSS('stroke', 'rgb(232, 73, 43)');
+    await expect(shape).toHaveCSS('fill', /(?:, | \/ )0\.\d+\)$/);
+  }
   await expect(page.locator('[data-clearance-status="blocked"]')).toContainText('400 mm');
 
   await page.getByRole('button', { name: 'Connect agents', exact: true }).click();

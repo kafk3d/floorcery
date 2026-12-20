@@ -2947,13 +2947,13 @@ function renderSel() {
       if (hasOpeningClearance(f) && (f.frontClearance || f.sashWidth)) {
         const { mode, zone, blockers } = openingClearance(state, f);
         const tone = blockers.length
-          ? 'fill-accent/10 stroke-accent'
+          ? 'fill-accent-600/10 stroke-accent-600'
           : 'fill-sage-100/55 stroke-sage-700';
         const points = (polygon) => polygon.map((point) => point.join(',')).join(' ');
         if (zone.length)
           s += `<g pointer-events="none" aria-hidden="true">
             <polygon data-opening-clearance="${esc(f.id)}" ${mode === 'appliance' ? `data-appliance-clearance="${esc(f.id)}"` : ''} points="${points(zone)}" class="${tone}" vector-effect="non-scaling-stroke" stroke-width="1.5" stroke-dasharray="6 4"/>
-            ${blockers.map((blocker) => `<polygon data-clearance-blocker="${esc(blocker.id)}"${blocker.part ? ` data-clearance-part="${esc(blocker.part)}"` : ''} points="${points(blocker.polygon)}" class="fill-accent/30 stroke-accent" vector-effect="non-scaling-stroke" stroke-width="1.5"/>`).join('')}
+            ${blockers.map((blocker) => `<polygon data-clearance-blocker="${esc(blocker.id)}"${blocker.part ? ` data-clearance-part="${esc(blocker.part)}"` : ''} points="${points(blocker.polygon)}" class="fill-accent-600/30 stroke-accent-600" vector-effect="non-scaling-stroke" stroke-width="1.5"/>`).join('')}
           </g>`;
       }
       const p = 5 * k,
@@ -3980,7 +3980,7 @@ function openingClearanceDetails(item) {
           : { side: 'ui.sash.choose.side', width: 'ui.sash.measure' }[missing] ||
               'ui.clearance.measure',
       );
-  return `<p data-clearance-status="${status}" class="mt-2 text-xs leading-relaxed ${first ? 'text-accent-ink' : 'text-mute'}">${esc(detail)}</p>`;
+  return `<p data-clearance-status="${status}" class="mt-2 text-xs leading-relaxed ${first ? 'text-accent-700' : 'text-mute'}">${esc(detail)}</p>`;
 }
 function serviceStackFields(f) {
   const stack = serviceStacks.get(f.id);
