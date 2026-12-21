@@ -84,6 +84,7 @@ import {
   questionText,
 } from '../estimates/bidComparison.js';
 import { contractorBill } from '../estimates/contractorBill.js';
+import { renderRequestSchema } from '../render/renderRequest.js';
 import {
   flooringWaste,
   layoutPatterns,
@@ -1068,6 +1069,7 @@ export function createEditorApi({
   isBusy = () => false,
   flush = async () => {},
   capture,
+  prepareRender,
   setView,
   onProposalsChange = () => {},
   label = (value) => value,
@@ -1541,5 +1543,21 @@ export function createEditorApi({
       return { mimeType: 'image/png', data: (await capture()).split(',')[1] };
     },
     set_view: (input) => showView(input),
+    async prepare_render(input = {}) {
+      if (!prepareRender)
+        throw new EditorApiError('UNAVAILABLE', 'Rendering is not available in this editor.');
+      const request = renderRequestSchema.parse(input);
+      if (request.levelId && request.levelId !== activeLevelId(getState()))
+        await showView({ levelId: request.levelId });
+      const result = await prepareRender(request);
+      return {
+        mimeType: 'image/png',
+        data: result.reference.dataUrl.split(',')[1],
+        revision: getRevision(),
+        request: result.request,
+        angles: result.angles,
+        brief: result.brief,
+      };
+    },
   };
 }

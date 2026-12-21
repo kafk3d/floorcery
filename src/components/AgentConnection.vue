@@ -149,6 +149,7 @@ const actionLabels = {
   diagnostics: 'ui.editor.check.layout',
   undo_agent_batch: 'ui.editor.undo.agent.edits',
   capture_view: 'ui.editor.capture.view',
+  prepare_render: 'ui.render.agent',
   set_view: 'ui.editor.switch.view',
 };
 </script>

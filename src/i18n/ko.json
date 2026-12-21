@@ -512,7 +512,6 @@
   "ui.reading.chair": "독서 의자",
   "ui.redo": "다시 실행",
   "ui.refresh": "새로고침",
-  "ui.render.quality": "렌더링 품질",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "현재 디자인을 선택한 버전으로 바꾸시겠습니까? 이 작업을 실행취소할 수 있습니다.",
   "ui.restore.selected.version.undoable": "선택한 버전 복원(실행 취소 가능)",
   "ui.return.to.editor": "편집기로 돌아가기",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "측정 기준점은 선택 사항입니다. 표시된 시작점을 기준으로 두 거리를 입력하세요.",
   "ui.wall.photo.error": "벽면과 날짜를 지정하고 사진을 첨부하세요. 기준점을 실측했다면 벽 범위 안의 두 거리를 입력하세요.",
   "ui.wall.photo.changed": "사진을 고정한 뒤 벽 형상이 변경되었습니다.",
-  "ui.wall.photo.measurement": "벽 시작점에서 {offset} mm, 바닥에서 {height} mm"
+  "ui.wall.photo.measurement": "벽 시작점에서 {offset} mm, 바닥에서 {height} mm",
+  "ui.render.title": "사진 렌더",
+  "ui.render.agent": "렌더 준비"
 }

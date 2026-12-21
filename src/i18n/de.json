@@ -512,7 +512,6 @@
   "ui.reading.chair": "Lesestuhl",
   "ui.redo": "Wiederholen",
   "ui.refresh": "Aktualisieren",
-  "ui.render.quality": "Renderqualität",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "Aktuelles Design durch ausgewählte Version ersetzen? Sie können diese Aktion rückgängig machen.",
   "ui.restore.selected.version.undoable": "Ausgewählte Version wiederherstellen (rückgängig machbar)",
   "ui.return.to.editor": "Zum Editor",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "Ein gemessener Bezugspunkt ist optional. Nutze den markierten Anfang und gib beide Abstände ein.",
   "ui.wall.photo.error": "Wähle die Wandseite, gib das Datum ein und hänge ein Foto an. Wenn du einen Bezugspunkt gemessen hast, müssen beide Abstände innerhalb der Wand liegen.",
   "ui.wall.photo.changed": "Die Wandgeometrie hat sich seit dem Anheften dieses Fotos geändert.",
-  "ui.wall.photo.measurement": "{offset} mm ab Wandanfang, {height} mm über dem Boden"
+  "ui.wall.photo.measurement": "{offset} mm ab Wandanfang, {height} mm über dem Boden",
+  "ui.render.title": "Fotorendering",
+  "ui.render.agent": "Rendering vorbereiten"
 }

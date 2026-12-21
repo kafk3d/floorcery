@@ -3812,8 +3812,8 @@ function buildArchFrom(source) {
     parent.add(base);
     const hinge = new THREE.Group();
     hinge.position.x = -width / 2;
-
     hinge.rotation.y = Math.PI / 2;
+    hinge.userData.swingOpen = hinge.rotation.y;
     base.add(hinge);
     const panel = new THREE.Mesh(
       new THREE.BoxGeometry(width, h, leafThickness),
@@ -5410,6 +5410,157 @@ function relang() {
   if (inited) buildLabels();
 }
 
+function renderCameraFor(view, aspect) {
+  const shotCamera = new THREE.PerspectiveCamera(45, aspect, 0.05, 200);
+  if (view) {
+    const height = M(view.eyeMm);
+    shotCamera.fov = view.vfovDeg;
+    shotCamera.position.set(wx(view.position[0]), height, wz(view.position[1]));
+    shotCamera.lookAt(wx(view.target[0]), height, wz(view.target[1]));
+  } else {
+    shotCamera.position.copy(camera.position);
+    shotCamera.quaternion.copy(camera.quaternion);
+    const across =
+      2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect);
+    shotCamera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(across / 2) / aspect));
+  }
+  shotCamera.near = 0.05;
+  shotCamera.updateProjectionMatrix();
+  shotCamera.updateMatrixWorld(true);
+  return shotCamera;
+}
+
+function visibleFurniture(shotCamera) {
+  const frustum = new THREE.Frustum().setFromProjectionMatrix(
+      new THREE.Matrix4().multiplyMatrices(
+        shotCamera.projectionMatrix,
+        shotCamera.matrixWorldInverse,
+      ),
+    ),
+    blockers = [];
+  archUp.traverse((node) => {
+    if (node.isMesh && node.visible && node.material !== glassMat) blockers.push(node);
+  });
+  const caster = new THREE.Raycaster(),
+    origin = shotCamera.position;
+  const seen = (target) => {
+    const direction = target.clone().sub(origin),
+      distance = direction.length();
+    if (distance < 0.05) return true;
+    caster.set(origin, direction.normalize());
+    caster.far = distance - 0.05;
+    return !caster.intersectObjects(blockers, false).length;
+  };
+  return furnG.children
+    .filter((group) => group.userData.fid && group.visible)
+    .filter((group) => {
+      const bounds = new THREE.Box3().setFromObject(group);
+      if (bounds.isEmpty() || !frustum.intersectsBox(bounds)) return false;
+      const centre = bounds.getCenter(new THREE.Vector3());
+      return [
+        centre,
+        new THREE.Vector3(centre.x, bounds.max.y - 0.02, centre.z),
+        new THREE.Vector3(bounds.min.x, centre.y, bounds.min.z),
+        new THREE.Vector3(bounds.max.x, centre.y, bounds.max.z),
+      ].some((point) => frustum.containsPoint(point) && seen(point));
+    })
+    .map((group) => String(group.userData.fid));
+}
+
+async function renderShot({ view = null, preview, reference } = {}) {
+  if (anim) throw Error('BUSY');
+  init();
+  const current = !view && active;
+  const before = { cut: opt.cut, visible: new Map() };
+  if (!current) opt.cut = Math.max(H, sceneCeiling || H) + 0.02;
+  try {
+    sync(!active || opt.cut !== before.cut);
+    await waitForSceneAssets();
+  } catch (error) {
+    opt.cut = before.cut;
+    if (active) sync();
+    throw error;
+  }
+  const hidden = [transform?.getHelper?.(), selHelper, sunPathG, labelG].filter(Boolean);
+  scene.traverse((node) => {
+    if (node.isLine || hidden.includes(node)) {
+      before.visible.set(node, node.visible);
+      node.visible = false;
+    } else if (node.userData.walkOnly && node.isMesh && !current) {
+      before.visible.set(node, node.visible);
+      node.visible = true;
+    }
+  });
+  const pixelRatio = renderer.getPixelRatio(),
+    size = renderer.getSize(new THREE.Vector2()),
+    shotCamera = renderCameraFor(current ? null : view, preview.width / preview.height),
+    sky = { intensity: hemi.intensity, ground: hemi.groundColor.getHex() };
+  if (!opt.night && editorPreferences.renderStyle !== 'handDrawn') {
+    hemi.intensity = Math.max(hemi.intensity, 1.45);
+    hemi.groundColor.set(0xe9e4dc);
+  }
+  const hinges = [];
+  if (!current) {
+    doors.forEach((door) => (door.pivot.rotation.y = door.a0));
+    archUp.traverse((node) => {
+      if (node.userData.swingOpen === undefined) return;
+      hinges.push(node);
+      node.rotation.y = 0;
+    });
+  }
+  try {
+    renderer.setPixelRatio(1);
+    renderer.setSize(preview.width, preview.height, false);
+    renderer.render(scene, shotCamera);
+    const canvas = document.createElement('canvas');
+    canvas.width = reference.width;
+    canvas.height = reference.height;
+    const context = canvas.getContext('2d');
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(renderer.domElement, 0, 0, reference.width, reference.height);
+    return {
+      mode: current ? 'current' : 'auto',
+      preview: renderer.domElement.toDataURL('image/jpeg', 0.9),
+      reference: canvas.toDataURL('image/png'),
+      visibleIds: visibleFurniture(shotCamera),
+      camera: {
+        positionMm: [
+          Math.round(shotCamera.position.x * 1000 + OX),
+          Math.round(shotCamera.position.z * 1000 + OY),
+        ],
+        eyeMm: Math.round(shotCamera.position.y * 1000),
+        vfovDeg: Math.round(shotCamera.fov * 10) / 10,
+        hfovDeg:
+          Math.round(
+            THREE.MathUtils.radToDeg(
+              2 *
+                Math.atan(
+                  Math.tan(THREE.MathUtils.degToRad(shotCamera.fov) / 2) * shotCamera.aspect,
+                ),
+            ) * 10,
+          ) / 10,
+      },
+    };
+  } finally {
+    doors.forEach((door) => (door.pivot.rotation.y = door.cur));
+    hinges.forEach((hinge) => (hinge.rotation.y = hinge.userData.swingOpen));
+    hemi.intensity = sky.intensity;
+    hemi.groundColor.setHex(sky.ground);
+    renderer.setPixelRatio(pixelRatio);
+    renderer.setSize(size.x, size.y, false);
+    before.visible.forEach((visible, node) => (node.visible = visible));
+    if (opt.cut !== before.cut) {
+      opt.cut = before.cut;
+      if (active) sync();
+    }
+    renderDirty = true;
+    if (active) {
+      drawScene();
+      labelRenderer.render(scene, camera);
+    }
+  }
+}
+
 registerScene({
   enter,
   exit,
@@ -5424,6 +5575,9 @@ registerScene({
     drawScene();
     return renderer.domElement.toDataURL('image/png');
   },
+  renderShot,
+  active: () => active,
+  animating: () => !!anim,
   editing: () => !!transformBefore,
   serviceModels: () =>
     (furnG?.children || [])

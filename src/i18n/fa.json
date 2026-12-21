@@ -512,7 +512,6 @@
   "ui.reading.chair": "صندلی خواندن",
   "ui.redo": "ازنو",
   "ui.refresh": "بازخوانی",
-  "ui.render.quality": "کیفیت رندر",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "طرح فعلی با نسخه انتخاب‌شده جایگزین شود؟ می‌توانید این کار را واگرد کنید.",
   "ui.restore.selected.version.undoable": "بازیابی نسخه انتخابی (قابل لغو)",
   "ui.return.to.editor": "بازگشت به ویرایشگر",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "نقطهٔ مرجع اندازه‌گیری‌شده اختیاری است. از آغاز نشان‌دار استفاده کنید و هر دو فاصله را وارد کنید.",
   "ui.wall.photo.error": "روی دیوار را انتخاب کنید، تاریخ را بنویسید و عکسی پیوست کنید. اگر نقطهٔ مرجع را اندازه گرفته‌اید، هر دو فاصله را در محدودهٔ دیوار وارد کنید.",
   "ui.wall.photo.changed": "شکل دیوار از زمان سنجاق‌کردن این عکس تغییر کرده است.",
-  "ui.wall.photo.measurement": "{offset} میلی‌متر از آغاز دیوار و {height} میلی‌متر بالای کف"
+  "ui.wall.photo.measurement": "{offset} میلی‌متر از آغاز دیوار و {height} میلی‌متر بالای کف",
+  "ui.render.title": "رندر واقع‌گرا",
+  "ui.render.agent": "آماده‌سازی رندر"
 }

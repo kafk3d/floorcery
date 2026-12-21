@@ -512,7 +512,6 @@
   "ui.reading.chair": "Крісло для читання",
   "ui.redo": "Повторити",
   "ui.refresh": "Оновити",
-  "ui.render.quality": "Якість візуалізації",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "Замінити поточний дизайн вибраною версією? Ви можете скасувати цю дію.",
   "ui.restore.selected.version.undoable": "Відновити вибрану версію (можна скасувати)",
   "ui.return.to.editor": "Повернутися до редактора",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "Виміряну точку можна вказати за бажанням. Використайте позначений початок і введіть обидві відстані.",
   "ui.wall.photo.error": "Виберіть бік, введіть дату й додайте фото. Якщо виміряли точку прив’язки, введіть обидві відстані в межах стіни.",
   "ui.wall.photo.changed": "Геометрія стіни змінилася після закріплення фото.",
-  "ui.wall.photo.measurement": "{offset} мм від початку стіни, {height} мм над підлогою"
+  "ui.wall.photo.measurement": "{offset} мм від початку стіни, {height} мм над підлогою",
+  "ui.render.title": "Фоторендер",
+  "ui.render.agent": "Підготовка рендера"
 }

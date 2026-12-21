@@ -512,7 +512,6 @@
   "ui.reading.chair": "閱讀椅",
   "ui.redo": "重做",
   "ui.refresh": "重新整理",
-  "ui.render.quality": "畫面品質",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "將目前設計取代為所選版本？此操作可復原。",
   "ui.restore.selected.version.undoable": "還原所選版本（可復原）",
   "ui.return.to.editor": "返回編輯器",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "可選填測量參考點。以標示的起點為準，輸入兩個距離。",
   "ui.wall.photo.error": "請選擇牆面、輸入日期並附上照片。若已測量參考點，請輸入牆體範圍內的兩個距離。",
   "ui.wall.photo.changed": "釘選這張照片後，牆體幾何形狀已變更。",
-  "ui.wall.photo.measurement": "距牆體起點 {offset} 毫米，距地面 {height} 毫米"
+  "ui.wall.photo.measurement": "距牆體起點 {offset} 毫米，距地面 {height} 毫米",
+  "ui.render.title": "照片級渲染",
+  "ui.render.agent": "準備渲染"
 }

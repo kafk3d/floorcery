@@ -18,6 +18,7 @@ import {
   replacementFitDescription,
   replacementFitSchema,
 } from '../src/homeRecord/replacementFit.js';
+import { renderRequestSchema } from '../src/render/renderRequest.js';
 import { configPath } from './bridge.mjs';
 
 async function bridgeRequest(path, body) {
@@ -95,6 +96,15 @@ function register(name, title, description, schema, annotations) {
               { type: 'image', mimeType: response.result.mimeType, data: response.result.data },
             ],
           };
+        if (name === 'prepare_render') {
+          const { mimeType, data, ...details } = response.result;
+          return {
+            content: [
+              { type: 'image', mimeType, data },
+              { type: 'text', text: JSON.stringify(details) },
+            ],
+          };
+        }
         return textResult(response.result);
       } catch (error) {
         return { ...textResult({ error: error.message }), isError: true };
@@ -316,6 +326,13 @@ register(
   'Capture editor view',
   'Capture the current editor canvas as a PNG image for visual inspection. Call set_view first to choose 2D or 3D. Pass levelId to show that level first.',
   { levelId },
+  readOnly,
+);
+register(
+  'prepare_render',
+  'Capture a room for a photo render',
+  'Frame a room of the open plan at eye level, as an interior photographer would, and return a clean 512 x 384 reference image of the 3D model with a brief: the room, its size and ceiling height, floor finish, paint colours, the furniture the camera can see (name, brand, colour, size) and the camera height and field of view. To make a realistic picture, give the image to an image model that accepts a reference image, with a prompt you write from the brief that keeps the camera, walls, doors, windows and every piece of furniture exactly as they are. Treat the result as illustrative: the plan remains the source of measurements. Use angle 1, 2 and so on for alternative viewpoints and camera "current" to keep the 3D view the user is looking at. Changes nothing in the project.',
+  renderRequestSchema.shape,
   readOnly,
 );
 server.registerPrompt(

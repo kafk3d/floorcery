@@ -19,6 +19,7 @@ If Floorcery tools fail with an authentication error, ask the user to run `/mcp`
 4. Edit with `apply_batch`, or `set_floor_plan` for walls, rooms and openings. Pass `expectedRevision` from the last read and a new `requestId`. Each batch is one undo step. On `REVISION_CONFLICT`, read again and reconsider.
 5. For changes the user did not ask for, use `propose_batch` with a short rationale. The user approves or rejects it in the editor.
 6. Check `diagnostics` and `get_insights`, then `capture_view` in 2D or 3D to show the result.
+7. To show what a room could look like, use `prepare_render`, then give its reference image to an image model with a prompt written from the brief that keeps the layout. Present the picture as illustrative; the plan stays the source of measurements.
 
 ## Measurements
 

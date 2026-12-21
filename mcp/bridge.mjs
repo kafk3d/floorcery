@@ -31,6 +31,7 @@ const methods = new Set([
   'check_replacement_fit',
   'undo_agent_batch',
   'capture_view',
+  'prepare_render',
   'set_view',
   'list_plans',
   'create_plan',

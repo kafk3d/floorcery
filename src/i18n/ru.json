@@ -512,7 +512,6 @@
   "ui.reading.chair": "Кресло для чтения",
   "ui.redo": "Повторить",
   "ui.refresh": "Обновить",
-  "ui.render.quality": "Качество рендеринга",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "Заменить текущий дизайн выбранной версией? Вы можете отменить это действие.",
   "ui.restore.selected.version.undoable": "Восстановить выбранную версию (можно отменить)",
   "ui.return.to.editor": "Назад к редактору",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "Измеренную точку можно указать по желанию. Отсчитайте расстояние от отмеченного начала и укажите высоту.",
   "ui.wall.photo.error": "Выберите сторону, укажите дату и прикрепите фото. Если вы измерили точку привязки, введите оба расстояния в пределах стены.",
   "ui.wall.photo.changed": "Геометрия стены изменилась после привязки фото.",
-  "ui.wall.photo.measurement": "{offset} мм от начала стены, {height} мм над полом"
+  "ui.wall.photo.measurement": "{offset} мм от начала стены, {height} мм над полом",
+  "ui.render.title": "Фоторендер",
+  "ui.render.agent": "Подготовка рендера"
 }

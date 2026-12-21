@@ -512,7 +512,6 @@
   "ui.reading.chair": "เก้าอี้อ่านหนังสือ",
   "ui.redo": "ทำซ้ำ",
   "ui.refresh": "รีเฟรช",
-  "ui.render.quality": "คุณภาพการเรนเดอร์",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "แทนที่การออกแบบปัจจุบันด้วยเวอร์ชันที่เลือกหรือไม่ คุณสามารถเลิกทำการดำเนินการนี้ได้",
   "ui.restore.selected.version.undoable": "คืนค่าเวอร์ชันที่เลือก (ยกเลิกได้)",
   "ui.return.to.editor": "กลับไปตัวแก้ไข",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "จุดอ้างอิงที่วัดได้เป็นตัวเลือก ใช้จุดเริ่มต้นที่ทำเครื่องหมายและใส่ระยะทั้งสองค่า",
   "ui.wall.photo.error": "เลือกด้านผนัง ใส่วันที่ และแนบภาพ หากวัดจุดอ้างอิงแล้ว ให้ใส่ระยะทั้งสองค่าภายในขอบเขตผนัง",
   "ui.wall.photo.changed": "รูปทรงของผนังเปลี่ยนไปหลังจากปักหมุดภาพนี้",
-  "ui.wall.photo.measurement": "จากจุดเริ่มผนัง {offset} มม. สูงจากพื้น {height} มม."
+  "ui.wall.photo.measurement": "จากจุดเริ่มผนัง {offset} มม. สูงจากพื้น {height} มม.",
+  "ui.render.title": "ภาพเรนเดอร์",
+  "ui.render.agent": "เตรียมเรนเดอร์"
 }

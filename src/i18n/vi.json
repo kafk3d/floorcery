@@ -512,7 +512,6 @@
   "ui.reading.chair": "Ghế đọc sách",
   "ui.redo": "Làm lại",
   "ui.refresh": "Làm mới",
-  "ui.render.quality": "Chất lượng kết xuất",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "Thay thế thiết kế hiện tại bằng phiên bản đã chọn? Bạn có thể hoàn tác hành động này.",
   "ui.restore.selected.version.undoable": "Khôi phục phiên bản đã chọn (Có thể hoàn tác)",
   "ui.return.to.editor": "Về trình chỉnh sửa",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "Điểm đo là tùy chọn. Dùng điểm đầu đã đánh dấu và nhập cả hai khoảng cách.",
   "ui.wall.photo.error": "Chọn mặt tường, nhập ngày và đính kèm ảnh. Nếu đã đo điểm tham chiếu, hãy nhập cả hai khoảng cách nằm trong giới hạn tường.",
   "ui.wall.photo.changed": "Hình học của tường đã thay đổi sau khi ghim ảnh.",
-  "ui.wall.photo.measurement": "Cách đầu tường {offset} mm, cách sàn {height} mm"
+  "ui.wall.photo.measurement": "Cách đầu tường {offset} mm, cách sàn {height} mm",
+  "ui.render.title": "Ảnh kết xuất",
+  "ui.render.agent": "Chuẩn bị kết xuất"
 }

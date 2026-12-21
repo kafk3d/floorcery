@@ -92,6 +92,10 @@ Use project wall heights when reviewing windows and ceilings. Window masonry inf
 
 Read `get_insights` after reading the project. Prefer its ready fixes over hand-computed moves, and send changes the user did not explicitly request through `propose_batch` with a one-sentence rationale. Keep proposals few and specific; the user approves or rejects each one in the editor. Check their status with `get_insights` and never retry a rejected proposal unchanged. Set a room's `use` when its name is ambiguous so kitchen, bathroom and bedroom guidance applies.
 
+## Photo renders
+
+When the user asks what a room will look like, call `prepare_render` with the room ID. It returns a clean eye-level reference image of the 3D model and a brief of the room, finishes and furniture in view. If your client can generate images from a reference image, write a prompt from the brief that keeps the camera, walls, openings and every piece of furniture, and ask for a 4:3 picture; otherwise show the reference image. Try `angle` 1, 2 and so on when the first view hides what the user cares about, or `camera: "current"` after they have walked to a spot in the 3D view. Say that a render is illustrative and that measurements come from the plan. It never changes the project.
+
 ## Public discovery
 
 - `/llms.txt` links to the concise documentation index.

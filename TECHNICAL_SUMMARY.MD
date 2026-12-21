@@ -132,6 +132,7 @@
 ## MCP_TOOLS (mcp/server.mjs; bridge allowlist in mcp/bridge.mjs `methods`)
 
 - list_sessions (no sessionId) | get_project | get_project_schema | search_catalog | get_catalog_item | get_estimate | diagnostics | capture_view (PNG image content): readOnly
+- prepare_render(levelId?, roomId?, camera auto|current, angle 0-7): readOnly; content [image 512x384 PNG, text {revision, request, angles, brief{room, finishes, furniture[], camera}}]
 - apply_batch (<=100 ops) | set_floor_plan (preserveFurniture default true) | replace_project: destructive, revision-checked, requestId idempotent
 - get_insights: readOnly; {revision, rulePack, advisory, rooms[{id,name,use,source}], insights[{id,rule,category,severity warning|advice|info,title,detail,params,summary,furnitureIds,roomId,at,fix?{label,params,summary,operations}}], summary, proposals}
 - propose_batch(apply_batch args + rationale<=600): queues, never commits; statuses pending|approved|rejected|stale

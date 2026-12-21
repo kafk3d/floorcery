@@ -512,7 +512,6 @@
   "ui.reading.chair": "Krzesło do czytania",
   "ui.redo": "Ponów",
   "ui.refresh": "Odśwież",
-  "ui.render.quality": "Jakość renderowania",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "Zamienić obecny projekt na wybraną wersję? Możesz cofnąć tę czynność.",
   "ui.restore.selected.version.undoable": "Przywróć wybraną wersję (można cofnąć)",
   "ui.return.to.editor": "Powrót do edytora",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "Punkt pomiarowy jest opcjonalny. Użyj oznaczonego początku i wpisz obie odległości.",
   "ui.wall.photo.error": "Wybierz stronę ściany, podaj datę i załącz zdjęcie. Jeśli mierzono punkt odniesienia, podaj obie odległości w granicach ściany.",
   "ui.wall.photo.changed": "Geometria ściany zmieniła się od przypięcia zdjęcia.",
-  "ui.wall.photo.measurement": "{offset} mm od początku ściany, {height} mm nad podłogą"
+  "ui.wall.photo.measurement": "{offset} mm od początku ściany, {height} mm nad podłogą",
+  "ui.render.title": "Fotorealistyczny render",
+  "ui.render.agent": "Przygotuj render"
 }

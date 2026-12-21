@@ -1,3 +1,3 @@
 import { reactive } from 'vue';
 
-export const hostActions = reactive({ share: null });
+export const hostActions = reactive({ share: null, render: null });

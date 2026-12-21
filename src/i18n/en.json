@@ -512,7 +512,6 @@
   "ui.reading.chair": "Reading Chair",
   "ui.redo": "Redo",
   "ui.refresh": "Refresh",
-  "ui.render.quality": "Render Quality",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "Replace current design with selected version? You can undo this action.",
   "ui.restore.selected.version.undoable": "Restore Selected Version (Undoable)",
   "ui.return.to.editor": "Return to editor",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "Optional measured reference. Use the marked start and enter both distances.",
   "ui.wall.photo.error": "Choose a wall face, enter the date and attach a photo. If you measured a reference point, enter both distances within the wall.",
   "ui.wall.photo.changed": "Wall geometry has changed since this photo was pinned.",
-  "ui.wall.photo.measurement": "{offset} mm from wall start, {height} mm above floor"
+  "ui.wall.photo.measurement": "{offset} mm from wall start, {height} mm above floor",
+  "ui.render.title": "Photo render",
+  "ui.render.agent": "Prepare render"
 }

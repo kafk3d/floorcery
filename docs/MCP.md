@@ -39,6 +39,7 @@ The bridge accepts authenticated loopback traffic, validates the host and browse
 | `compare_bids`          | Compare contractor quotes line by line, with gaps and questions to ask     |
 | `set_view`              | Switch the open editor to `2d` or `3d`                                     |
 | `capture_view`          | Read the current canvas as a PNG image                                     |
+| `prepare_render`        | Frame a room at eye level and return a reference image and room brief      |
 | `undo_agent_batch`      | Undo the latest agent batch if the project has not changed since it        |
 | `list_plans`            | List saved plans, the open plan and the templates for new plans            |
 | `create_plan`           | Create a plan from a template or a project snapshot, and open it           |
@@ -46,6 +47,20 @@ The bridge accepts authenticated loopback traffic, validates the host and browse
 | `rename_plan`           | Rename a saved plan                                                        |
 | `duplicate_plan`        | Copy a saved plan to try a variant                                         |
 | `delete_plan`           | Delete a saved plan after confirming its exact name                        |
+
+## Photo render capture
+
+`prepare_render` prepares input for an image model. It frames a room from eye level, renders a clean 512 × 384 PNG of the 3D model and returns it as image content, followed by a text block with `brief`, `request`, `angles` and `revision`. It changes nothing in the project, and the user's own 3D view stays where it was.
+
+```json
+{ "sessionId": "...", "roomId": "living" }
+```
+
+- `roomId` defaults to the selected room, then the largest room on the active level. Pass `levelId` to switch to another level first; that changes the revision like `set_view`.
+- `angle` picks an alternative viewpoint (0 is the best ranked; `angles` reports how many exist). `camera: "current"` keeps the 3D view the user is looking at, for example after positioning themselves in walk mode, and falls back to auto framing when the 3D view is closed.
+- `brief` lists the room (name, use, size, ceiling height), finishes (floor product and pattern, paint names with hex codes), the furniture the camera can see by name, brand, colour and size, and the camera height and field of view.
+
+To make a picture, give the image to an image model that accepts a reference image and write a prompt from the brief that keeps the camera, walls, doors, windows and every piece of furniture exactly as they are; ask for a 4:3 output. A render is illustrative: when you show it, say that the plan remains the source of measurements. Errors are `NO_ROOM`, `NO_VIEW` (a room too small or full to frame; use `camera: "current"`), `NOT_FOUND`, `BUSY` and `UNAVAILABLE`.
 
 ## Plans
 

@@ -512,7 +512,6 @@
   "ui.reading.chair": "Chaise de lecture",
   "ui.redo": "Rétablir",
   "ui.refresh": "Actualiser",
-  "ui.render.quality": "Qualité du rendu",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "Remplacer le projet actuel par la version sélectionnée ? Vous pouvez annuler cette action.",
   "ui.restore.selected.version.undoable": "Restaurer la version sélectionnée (annulable)",
   "ui.return.to.editor": "Retour à l’éditeur",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "Le repère mesuré est facultatif. Utilisez le début indiqué et saisissez les deux distances.",
   "ui.wall.photo.error": "Choisissez une face, renseignez la date et ajoutez une photo. Si vous avez mesuré un repère, saisissez les deux distances dans les limites du mur.",
   "ui.wall.photo.changed": "La géométrie du mur a changé depuis que cette photo a été épinglée.",
-  "ui.wall.photo.measurement": "À {offset} mm du début du mur et {height} mm au-dessus du sol"
+  "ui.wall.photo.measurement": "À {offset} mm du début du mur et {height} mm au-dessus du sol",
+  "ui.render.title": "Rendu photo",
+  "ui.render.agent": "Préparer le rendu"
 }

@@ -512,7 +512,6 @@
   "ui.reading.chair": "كرسي القراءة",
   "ui.redo": "إعادة",
   "ui.refresh": "تحديث",
-  "ui.render.quality": "جودة العرض",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "هل تريد استبدال التصميم الحالي بالإصدار المحدد؟ يمكنك التراجع عن هذا الإجراء.",
   "ui.restore.selected.version.undoable": "استعادة الإصدار المحدد (قابل للتراجع)",
   "ui.return.to.editor": "العودة للمحرر",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "يمكنك إضافة نقطة مرجعية مقاسة. استخدم البداية المحددة وأدخل المسافتين.",
   "ui.wall.photo.error": "اختر وجه الجدار وأدخل التاريخ وأرفق صورة. إذا قست نقطة مرجعية فأدخل المسافتين ضمن حدود الجدار.",
   "ui.wall.photo.changed": "تغيّر شكل الجدار منذ تثبيت هذه الصورة.",
-  "ui.wall.photo.measurement": "على بعد {offset} مم من بداية الجدار و{height} مم فوق الأرضية"
+  "ui.wall.photo.measurement": "على بعد {offset} مم من بداية الجدار و{height} مم فوق الأرضية",
+  "ui.render.title": "تصيير واقعي",
+  "ui.render.agent": "تحضير التصيير"
 }

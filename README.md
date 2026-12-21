@@ -45,6 +45,7 @@ Comparing tools? See [six floor planners compared](https://floorcery.app/compare
 - A lit 3D model you can orbit or walk through, alone or side by side with the plan.
 - The current level, the levels below it, or the whole house in 3D. Walk up a linked staircase.
 - A sunlight study for any city and date, in 3D and on the 2D plan.
+- Eye-level photo render input: `prepare_render` frames any room as an interior photographer would and returns a clean reference image with a brief of the finishes and furniture in view, ready for your own image model. The hosted app turns it into a realistic picture.
 - In the hosted app, share a saved cloud revision as a revocable 2D and 3D walkthrough. Recipients can switch floors and walk through the plan from a link without an account.
 
 **Check and renovate**
@@ -96,7 +97,7 @@ Open the local URL printed by Vite. To build for production, run `npm run build`
 
 1. Run `npm run dev` and choose **Connect agents** to enable access for one tab.
 2. For Codex, run `npm run mcp:setup`. For other clients, register `mcp/server.mjs` by its absolute path.
-3. Ask about the plan. The agent reads rooms, wall faces, suggestions, the estimate and the work plan, searches the catalog and flooring, and edits or queues proposals for you to approve. Every change is one undo step.
+3. Ask about the plan. The agent reads rooms, wall faces, suggestions, the estimate and the work plan, searches the catalog and flooring, and edits or queues proposals for you to approve. Every change is one undo step. Ask it to show a room, and `prepare_render` gives it an eye-level reference image and a brief for its image model.
 
 **Hosted cloud projects.** A free Floorcery account adds cloud saves, the built-in assistant with a daily allowance, walkthrough links, and connections to remote AI clients. Search for **Floorcery** in Claude’s Connectors Directory, or add `https://app.floorcery.app/mcp` to ChatGPT, Cursor, VS Code or Gemini CLI, and choose which cloud projects the client may read or edit. [Setup by client](https://floorcery.app/agents/)
 

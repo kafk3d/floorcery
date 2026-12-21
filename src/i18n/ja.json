@@ -512,7 +512,6 @@
   "ui.reading.chair": "読書椅子",
   "ui.redo": "やり直す",
   "ui.refresh": "更新",
-  "ui.render.quality": "レンダリング品質",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "現在のデザインを選択したバージョンで置き換えますか?この操作は元に戻すことができます。",
   "ui.restore.selected.version.undoable": "選択したバージョンを復元 (元に戻すことが可能)",
   "ui.return.to.editor": "エディターに戻る",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "測った基準点は任意です。印のある始点を基準に、両方の距離を入力します。",
   "ui.wall.photo.error": "壁面と撮影日を指定し、写真を添付してください。基準点を測った場合は、壁の範囲内で両方の距離を入力してください。",
   "ui.wall.photo.changed": "写真をピン留めした後に壁の形状が変わりました。",
-  "ui.wall.photo.measurement": "壁の始点から {offset} mm、床から {height} mm"
+  "ui.wall.photo.measurement": "壁の始点から {offset} mm、床から {height} mm",
+  "ui.render.title": "フォトレンダー",
+  "ui.render.agent": "レンダーの準備"
 }

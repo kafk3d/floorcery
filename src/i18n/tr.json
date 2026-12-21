@@ -512,7 +512,6 @@
   "ui.reading.chair": "Okuma Koltuğu",
   "ui.redo": "Yinele",
   "ui.refresh": "Yenile",
-  "ui.render.quality": "İşleme Kalitesi",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "Mevcut tasarım seçili sürümle değiştirilsin mi? Bu işlemi geri alabilirsiniz.",
   "ui.restore.selected.version.undoable": "Seçilen Sürümü Geri Yükle (Geri Alınabilir)",
   "ui.return.to.editor": "Düzenleyiciye dön",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "Ölçülen referans isteğe bağlıdır. İşaretli başlangıcı kullanarak iki mesafeyi de girin.",
   "ui.wall.photo.error": "Bir yüz seçin, tarihi girin ve fotoğraf ekleyin. Referansı ölçtüyseniz duvar sınırları içindeki iki mesafeyi de yazın.",
   "ui.wall.photo.changed": "Fotoğraf sabitlendikten sonra duvarın geometrisi değişti.",
-  "ui.wall.photo.measurement": "Duvar başlangıcından {offset} mm, zeminden {height} mm yüksekte"
+  "ui.wall.photo.measurement": "Duvar başlangıcından {offset} mm, zeminden {height} mm yüksekte",
+  "ui.render.title": "Fotoğraf render",
+  "ui.render.agent": "Render hazırla"
 }

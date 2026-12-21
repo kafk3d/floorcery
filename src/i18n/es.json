@@ -512,7 +512,6 @@
   "ui.reading.chair": "Silla de lectura",
   "ui.redo": "Rehacer",
   "ui.refresh": "Actualizar",
-  "ui.render.quality": "Calidad de renderizado",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "¿Reemplazar el diseño actual con la versión seleccionada? Puedes deshacer esta acción.",
   "ui.restore.selected.version.undoable": "Restaurar la versión seleccionada (se puede deshacer)",
   "ui.return.to.editor": "Volver al editor",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "El punto medido es opcional. Usa el inicio marcado e indica ambas distancias.",
   "ui.wall.photo.error": "Elige una cara, indica la fecha y adjunta una foto. Si mediste un punto de referencia, indica ambas distancias dentro de la pared.",
   "ui.wall.photo.changed": "La geometría de la pared ha cambiado desde que se fijó esta foto.",
-  "ui.wall.photo.measurement": "A {offset} mm del inicio de la pared y {height} mm del suelo"
+  "ui.wall.photo.measurement": "A {offset} mm del inicio de la pared y {height} mm del suelo",
+  "ui.render.title": "Render fotográfico",
+  "ui.render.agent": "Preparar render"
 }

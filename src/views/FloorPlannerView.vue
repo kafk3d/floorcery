@@ -678,6 +678,15 @@
             >
               {{ $t('ui.sun.title') }}
             </ToolButton>
+            <ToolButton
+              v-if="hostActions.render && !viewState.readOnly"
+              icon="camera"
+              aria-haspopup="dialog"
+              data-testid="photo-render"
+              @click="hostActions.render()"
+            >
+              {{ $t('ui.render.title') }}
+            </ToolButton>
           </div>
         </div>
       </div>
@@ -706,6 +715,7 @@ import SplitResize from '../components/SplitResize.vue';
 import { onMounted, onUnmounted, ref } from 'vue';
 import { levelState } from '../stores/levelState.js';
 import { sunStudy } from '../stores/sunStudy.js';
+import { hostActions } from '../stores/hostActions.js';
 import { viewState } from '../stores/viewState.js';
 import { dividerClass, floatingClass, labelClass } from '../components/ui.js';
 

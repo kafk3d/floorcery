@@ -14,6 +14,7 @@ import {
   technicalFurnitureLayer,
 } from '../furniture/models/planIllustrations.js';
 import { registerEditorHost } from '../services/editorHost.js';
+import { createRenderCapture } from '../services/renderCapture.js';
 import { sanitizeProjectStrings, validateProject } from '../services/projectValidation.js';
 import {
   catalog,
@@ -7025,6 +7026,13 @@ window.addEventListener('floorplan:storage-error', (event) => {
   toast(event.detail?.message || tr('ui.editor.save.failed.please.export.a.backup'));
 });
 
+const prepareRender = createRenderCapture({
+  getProject: () => state,
+  getSelectedRoomId: () => (ui.sel?.kind === 'room' ? ui.sel.id : null),
+  isBusy: () => !!drag || !!libDrag || switching || !!sceneController?.editing(),
+  materials: MATS,
+  catalog,
+});
 const editorApi = createEditorApi({
   getState: () => state,
   getRevision: () => projectStore.revision,
@@ -7045,6 +7053,7 @@ const editorApi = createEditorApi({
     const { capturePlan } = await import('../services/capturePlan.js');
     return capturePlan(svg);
   },
+  prepareRender,
   setView,
   onProposalsChange: (proposals) =>
     window.dispatchEvent(new CustomEvent('floorplan:proposals-change', { detail: proposals })),
@@ -7246,6 +7255,7 @@ if (readOnly) {
     setView,
     setActiveLevel,
     getLevels: () => levelStack(state),
+    prepareRender,
     capture: async () => {
       if (focus3D()) return sceneController.capture();
       const { capturePlan } = await import('../services/capturePlan.js');

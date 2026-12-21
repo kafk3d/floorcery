@@ -512,7 +512,6 @@
   "ui.reading.chair": "Kursi Baca",
   "ui.redo": "Ulangi",
   "ui.refresh": "Segarkan",
-  "ui.render.quality": "Kualitas Render",
   "ui.replace.current.design.with.selected.version.you.can.undo.this.action": "Ganti desain saat ini dengan versi yang dipilih? Anda dapat mengurungkan tindakan ini.",
   "ui.restore.selected.version.undoable": "Pulihkan Versi yang Dipilih (Dapat Dibatalkan)",
   "ui.return.to.editor": "Kembali ke editor",
@@ -2014,5 +2013,7 @@
   "ui.wall.photo.reference.help": "Titik referensi terukur bersifat opsional. Gunakan awal yang ditandai dan masukkan kedua jarak.",
   "ui.wall.photo.error": "Pilih sisi, isi tanggal, dan lampirkan foto. Jika titik referensi diukur, masukkan kedua jarak dalam batas dinding.",
   "ui.wall.photo.changed": "Geometri dinding berubah sejak foto ini disematkan.",
-  "ui.wall.photo.measurement": "{offset} mm dari awal dinding, {height} mm di atas lantai"
+  "ui.wall.photo.measurement": "{offset} mm dari awal dinding, {height} mm di atas lantai",
+  "ui.render.title": "Render foto",
+  "ui.render.agent": "Siapkan render"
 }
