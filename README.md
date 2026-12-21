@@ -49,7 +49,7 @@ Comparing tools? See [six floor planners compared](https://floorcery.app/compare
 
 **Check and renovate**
 
-- Suggestions for overlaps, blocked door swings, beds reachable from one side, narrow walkways, kitchen layout, windowless bathrooms and missing sockets, with one-click fixes you can undo.
+- Suggestions for overlaps, blocked door swings and doorways, beds reachable from one side, narrow walkways, kitchen layout, toilet clearance, windowless bathrooms and missing sockets, with one-click fixes you can undo.
 - Check whether appliance doors, drawers and inward-opening windows have room to open.
 - Room facts: every wall face with its facing, neighbour, length, openings and net area, highlighted on the plan.
 - Existing and proposed phases with demolition and new work drawings.
