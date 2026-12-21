@@ -102,7 +102,7 @@ export function createFurniture() {
     F('counter', 'Kitchen Counter', 9500, 6000, 2200, 600, 90),
     F('stove', 'Gas Stove', 9500, 7000, 750, 450, 90),
     F('fridge', 'Fridge', 9800, 5200, 700, 700, 0),
-    F('toilet', 'Toilet', 9000, 3700, 400, 700, 0),
+    F('toilet', 'Toilet', 9100, 4150, 400, 700, 180),
     F('vanity', 'Vanity', 8300, 3700, 800, 500, 0),
     F('toilet', 'Toilet', 900, 7600, 400, 700, 0),
     F('washer', 'Washer', 8700, 9400, 600, 600, 0),

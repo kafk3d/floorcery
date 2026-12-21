@@ -276,8 +276,8 @@ export function createFurniture() {
     F('bookshelf', 'Bookshelf', 3500, 150, 800, 300),
 
     F('shower', 'Shower Area', 2870, 4280, 900, 1340),
-    F('toilet', 'Toilet', 3560, 3960, 400, 700),
-    F('vanity', 'Vanity', 4150, 3850, 700, 480),
+    F('toilet', 'Toilet', 3700, 3960, 400, 700),
+    F('vanity', 'Vanity', 4330, 3800, 500, 380),
 
     F('washer', 'Washer', 300, 3960, 600, 600, 270),
     F('vanity', 'Laundry Sink', 250, 4600, 600, 500, 270),

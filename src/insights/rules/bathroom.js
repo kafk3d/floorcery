@@ -1,6 +1,6 @@
-import { edgeDistance, pointInPolygon } from '../geometry.js';
+import { edgeDistance, localRect, pointInPolygon } from '../geometry.js';
 import { furnitureInRoom } from '../roomUse.js';
-import { finding } from '../context.js';
+import { finding, floorLevel, hits, label, roomOf, shape } from '../context.js';
 import { catalogFor } from './services.js';
 
 const centre = (polygon) => ({
@@ -58,4 +58,41 @@ export function bathroomRules(context) {
     );
   }
   return results;
+}
+
+function toiletBlocked(context, toilet) {
+  const { toiletSideClear: side, toiletFrontClear: front, tolerance } = context.pack;
+  const back = -toilet.d / 2 + tolerance,
+    face = toilet.d / 2;
+  const zones = [
+    localRect(toilet, -side + tolerance, back, -toilet.w / 2, face),
+    localRect(toilet, toilet.w / 2, back, side - tolerance, face),
+    localRect(toilet, -toilet.w / 2, face, toilet.w / 2, face + front - tolerance),
+  ].map(shape);
+  return zones.some(
+    (zone) =>
+      context.walls.some((wall) => hits(zone, wall.shape)) ||
+      context.solids.some(
+        ({ item, shape: other }) =>
+          item.id !== toilet.id && floorLevel(item, 1200) && hits(zone, other),
+      ),
+  );
+}
+export function toiletClearanceRules(context) {
+  const { toiletSideClear, toiletFrontClear } = context.pack;
+  return context.furniture
+    .filter((item) => ['toilet', 'bidettoilet'].includes(item.type))
+    .filter((toilet) => toiletBlocked(context, toilet))
+    .map((toilet) =>
+      finding('bathroom.toiletClearance', 'advice', [toilet.id], {
+        title: 'ui.insights.toilet.title',
+        detail: 'ui.insights.toilet.detail',
+        params: { item: label(toilet), side: toiletSideClear, front: toiletFrontClear },
+        summary: `${label(toilet)} needs ${toiletSideClear} mm from its centre line to walls or fixtures on each side and ${toiletFrontClear} mm clear in front.`,
+        furnitureIds: [toilet.id],
+        roomId: roomOf(context, toilet)?.id ?? null,
+        at: [toilet.cx, toilet.cy],
+        fix: null,
+      }),
+    );
 }

@@ -103,3 +103,17 @@ for (const file of files) {
     );
   });
 }
+
+test('every template toilet has full side and front clearance', () => {
+  for (const file of files) {
+    const { project } = load(file);
+    const { insights } = collectInsights(project, { catalog, rulePack: { tolerance: 0 } });
+    assert.deepEqual(
+      insights
+        .filter((insight) => insight.rule === 'bathroom.toiletClearance')
+        .map((i) => i.summary),
+      [],
+      file,
+    );
+  }
+});

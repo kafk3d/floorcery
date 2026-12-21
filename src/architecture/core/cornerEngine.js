@@ -84,3 +84,49 @@ export function joinFootprints(walls) {
   }
   return shapes;
 }
+
+const wallRank = { b: 3, e: 2 };
+const normalRect = (w) => [
+  Math.min(w[0], w[2]),
+  Math.min(w[1], w[3]),
+  Math.max(w[0], w[2]),
+  Math.max(w[1], w[3]),
+];
+const covers = (r, s) => r[0] <= s[0] && r[1] <= s[1] && r[2] >= s[2] && r[3] >= s[3];
+
+const overlaps = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+export function rectWallCorners(walls, demolished = [], openings = []) {
+  const live = walls
+    .map((w, i) => ({ i, r: normalRect(w), kind: w[4] }))
+    .filter((w) => w.kind !== 'low' && !demolished.includes('w' + w.i));
+  const across = live.filter((w) => w.r[2] - w.r[0] >= w.r[3] - w.r[1]);
+  const down = live.filter((w) => w.r[3] - w.r[1] > w.r[2] - w.r[0]);
+  const corners = new Map();
+  for (const h of across)
+    for (const v of down) {
+      if (h.r[0] > v.r[2] || v.r[0] > h.r[2] || v.r[1] > h.r[3] || h.r[1] > v.r[3]) continue;
+      const rect = [v.r[0], h.r[1], v.r[2], h.r[3]];
+      if (live.some((w) => covers(w.r, rect)) || openings.some((o) => overlaps(o, rect))) continue;
+      const key = rect.join(':');
+      const kind = (wallRank[h.kind] || 0) >= (wallRank[v.kind] || 0) ? h.kind : v.kind;
+      const known = corners.get(key);
+      if (known) known.walls.push(h.i, v.i);
+      else corners.set(key, { rect, kind, walls: [h.i, v.i] });
+    }
+  return [...corners.values()].map((c) => ({ ...c, walls: [...new Set(c.walls)] }));
+}
+
+export function openingRects({ windows = [], doors = [], slides = [], furniture = [] } = {}) {
+  const placed = furniture
+    .filter((f) => /^(window|door)/.test(f.type || ''))
+    .map((f) => {
+      const turned = Math.abs(Math.sin(((f.rot || 0) * Math.PI) / 180)) > 0.5;
+      const hx = (turned ? f.d : f.w) / 2,
+        hy = (turned ? f.w : f.d) / 2;
+      return [f.cx - hx, f.cy - hy, f.cx + hx, f.cy + hy];
+    });
+  return [...windows, ...doors.map((d) => d.rect), ...slides.map((s) => s.rect), ...placed]
+    .filter(Boolean)
+    .map(normalRect);
+}

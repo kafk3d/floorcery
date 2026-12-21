@@ -1,21 +1,49 @@
 import {
   finding,
   findNudge,
+  footprint,
   floorLevel,
   hits,
   label,
   movable,
   moveFix,
   roomOf,
+  shape,
 } from '../context.js';
+import { hingedDoors, localRect } from '../geometry.js';
 import { hasOpeningClearance } from '../../models/furnitureSpec.js';
 import { openingClearance } from '../openingClearance.js';
 
+const bathroomFixtures = new Set([
+  'toilet',
+  'bidettoilet',
+  'vanity',
+  'bathtub',
+  'shower',
+  'showertray',
+  'bathscreen',
+]);
 const clearanceRules = {
   appliance: 'access.applianceClearance',
   drawer: 'access.drawerClearance',
   swing: 'access.windowSwing',
 };
+
+function blocksDoorway(context, door, other) {
+  const { doorLanding, doorApproach, doorPassage, tolerance } = context.pack;
+  const half = door.w / 2 - tolerance;
+  const zones = [
+    localRect(door, -half, -door.w - doorLanding, half, -door.d / 2),
+    localRect(door, -half, door.d / 2, half, door.d / 2 + doorApproach),
+  ].map(shape);
+  if (!zones.some((zone) => hits(zone, other))) return false;
+  const angle = ((Number(door.rot) || 0) * Math.PI) / 180;
+  const xs = other.polygon.map(
+    ({ x, y }) => (x - door.cx) * Math.cos(angle) + (y - door.cy) * Math.sin(angle),
+  );
+  const clear = Math.max(Math.min(...xs) + door.w / 2, door.w / 2 - Math.max(...xs));
+  return clear < Math.min(doorPassage, door.w - 2 * tolerance);
+}
 
 export function accessRules(context) {
   const results = [];
@@ -64,6 +92,36 @@ export function accessRules(context) {
           roomId: roomOf(context, item)?.id ?? null,
           at: [item.cx, item.cy],
           fix: movable(item) ? moveFix(item, findNudge(context, item)) : null,
+        }),
+      );
+    }
+  for (const door of context.furniture.filter((item) => hingedDoors.has(item.type)))
+    for (const { item, shape: other } of context.solids) {
+      if (
+        item.id === door.id ||
+        hingedDoors.has(item.type) ||
+        bathroomFixtures.has(item.type) ||
+        !floorLevel(item, context.pack.doorSwingClearHeight) ||
+        !blocksDoorway(context, door, other)
+      )
+        continue;
+      results.push(
+        finding('access.doorApproach', 'advice', [door.id, item.id], {
+          title: 'ui.insights.doorway.title',
+          detail: 'ui.insights.doorway.detail',
+          params: { item: label(item), door: label(door) },
+          summary: `${label(item)} stands in the way through ${label(door)}. Keep a clear landing the width of the door on both sides.`,
+          furnitureIds: [item.id],
+          roomId: roomOf(context, item)?.id ?? null,
+          at: [item.cx, item.cy],
+          fix: movable(item)
+            ? moveFix(
+                item,
+                findNudge(context, item, {
+                  accept: (moved) => !blocksDoorway(context, door, footprint(moved, context.pack)),
+                }),
+              )
+            : null,
         }),
       );
     }

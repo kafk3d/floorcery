@@ -115,7 +115,7 @@ export function swingSector(hinge, closed, open, radius, segments) {
   }
   return polygon;
 }
-const hingedDoors = new Set(['door', 'dooropen', 'doorentry', 'doordouble']);
+export const hingedDoors = new Set(['door', 'dooropen', 'doorentry', 'doordouble']);
 export function furnitureDoorSwings(project, segments = 8) {
   return (project.furniture || [])
     .filter(

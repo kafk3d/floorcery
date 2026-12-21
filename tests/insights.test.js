@@ -254,3 +254,50 @@ test('room types come from explicit choices, then names, then fixtures', () => {
   assert.equal(inferRoomUse(room, [item('s', 'stove', 5000, 5000, 600, 600)]).use, null);
   assert.equal(inferRoomUse(room, [], { use: 'garage' }).use, null);
 });
+
+test('toilets need side and front clearance from walls and fixtures', () => {
+  const bathroom = { id: 'bath', name: 'Bathroom', poly: square(0, 0, 1600, 2000) };
+  const at = (cx, more = []) =>
+    collectInsights(
+      project({
+        rooms: [bathroom],
+        walls: box(0, 0, 1600, 2000),
+        furniture: [item('wc', 'toilet', cx, 350, 400, 700), ...more],
+      }),
+    ).insights.filter((insight) => insight.rule === 'bathroom.toiletClearance');
+  assert.equal(at(300).length, 1);
+  assert.equal(at(800).length, 0);
+  assert.equal(at(800, [item('basin', 'vanity', 1150, 225, 400, 450)]).length, 1);
+  const front = at(800, [item('tub', 'bathtub', 800, 1500, 1600, 700)]);
+  assert.equal(front.length, 1);
+  assert.equal(front[0].severity, 'advice');
+  assert.match(front[0].summary, /380 mm.*530 mm/);
+});
+
+test('furniture that leaves no way through a door is flagged with a move that clears it', () => {
+  const kitchen = { id: 'kitchen', name: 'Kitchen', poly: square(0, 0, 4000, 4000) };
+  const door = item('door', 'dooropen', 1000, 4050, 800, 100);
+  const findings = (furniture) =>
+    collectInsights(
+      project({ rooms: [kitchen], walls: box(0, 0, 4000, 4000), furniture: [door, ...furniture] }),
+    ).insights.filter((insight) => insight.rule === 'access.doorApproach');
+  const blocked = project({
+    rooms: [kitchen],
+    walls: box(0, 0, 4000, 4000),
+    furniture: [door, item('fridge', 'fridge', 900, 2850, 700, 700)],
+  });
+  const [finding] = collectInsights(blocked).insights.filter(
+    (insight) => insight.rule === 'access.doorApproach',
+  );
+  assert.ok(finding);
+  assert.deepEqual(finding.furnitureIds, ['fridge']);
+  const fixed = applyFix(blocked, finding);
+  assert.equal(
+    collectInsights(fixed).insights.filter((insight) => insight.rule === 'access.doorApproach')
+      .length,
+    0,
+  );
+  assert.equal(findings([item('fridge', 'fridge', 300, 2850, 700, 700)]).length, 0);
+  assert.equal(findings([item('fridge', 'fridge', 900, 2500, 700, 700)]).length, 0);
+  assert.equal(findings([item('wc', 'toilet', 1000, 3000, 400, 700)]).length, 0);
+});

@@ -12,6 +12,7 @@ import {
 import { defaultFinishes } from '../materials/projectFinishes.js';
 import { furnitureHeight, applyFurnitureProperties } from '../models/furnitureSpec.js';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.js';
+import { rectWallCorners, openingRects } from '../architecture/core/cornerEngine.js';
 import { levelContent, levelProject, levelStack, levelVoids } from '../architecture/core/levels.js';
 import { isStair, stairHeightAt, stairSpec } from '../furniture/models/stairSpec.js';
 import { convexIntersection, polygonArea } from '../architecture/core/polygonClip.js';
@@ -4054,6 +4055,21 @@ function buildArchFrom(source) {
       wallBox(horiz ? [cursor, w[1], axis1, w[3]] : [w[0], cursor, w[2], axis1], 0, top);
   });
 
+  rectWallCorners(
+    WALLS,
+    state.demolished,
+    openingRects({ windows: WINS, doors: DOORS, slides: SLIDES, furniture: state.furniture }),
+  ).forEach(({ rect, walls }) => {
+    const height = Math.min(cut, ...walls.map((i) => M(wallHeightOf(WALLS[i]) || ceilingY * 1000)));
+    wallBox(rect, 0, height);
+    colliders.push([
+      wx(rect[0]),
+      wz(rect[1]),
+      wx(rect[2]),
+      wz(rect[3]),
+      M(Math.min(rect[2] - rect[0], rect[3] - rect[1])),
+    ]);
+  });
   const liveWalls = WALLS.filter((w, i) => !state.demolished.includes('w' + i) && w[4] !== 'low');
   userWindows.filter(isStandardWindow).forEach((f) => {
     const placed = placedStandardWindows.has(f.id);

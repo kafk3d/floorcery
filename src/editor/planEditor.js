@@ -175,7 +175,12 @@ import {
 } from '../components/ui.js';
 import { synchronizeWallSegments, normalizeArchitecture } from '../architecture/core/wallEngine.js';
 import { segmentFootprint, length as segmentLength } from '../architecture/core/geometry.js';
-import { snapEndpoint, joinFootprints } from '../architecture/core/cornerEngine.js';
+import {
+  snapEndpoint,
+  joinFootprints,
+  rectWallCorners,
+  openingRects,
+} from '../architecture/core/cornerEngine.js';
 import { insertWallAtJunctions, snapToJunction } from '../architecture/core/junctionEngine.js';
 import { viewerProject, viewState } from '../stores/viewState.js';
 import { isPanelCollapsed, setPanelOpen } from '../stores/sidebarState.js';
@@ -2599,7 +2604,26 @@ function renderWalls() {
       }
       return `<rect class="wall cursor-pointer" data-wall="${id}" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="${fill}" ${ex}/>`;
     }).join('');
-  setSvgLayerMarkup('#gWalls', markup);
+  const openings = openingRects({
+    windows: WINS,
+    doors: DOORS,
+    slides: SLIDES,
+    furniture: state.furniture,
+  });
+  const corners = rectWallCorners(WALLS, state.demolished, openings)
+    .map(({ rect: [x0, y0, x1, y1], kind }) => {
+      const fill =
+        kind === 'b'
+          ? ui.layers.bearing
+            ? '#b8412c'
+            : '#3f3c38'
+          : kind === 'e'
+            ? '#5c5750'
+            : '#8a8378';
+      return `<rect class="wall pointer-events-none" data-wall-corner x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="${fill}"/>`;
+    })
+    .join('');
+  setSvgLayerMarkup('#gWalls', markup + corners);
 }
 
 function renderOpenings() {

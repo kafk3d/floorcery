@@ -160,11 +160,11 @@
       "id": "fmv5yms66109",
       "type": "toilet",
       "name": "Toilet",
-      "cx": 9000,
-      "cy": 3700,
+      "cx": 9100,
+      "cy": 4150,
       "w": 400,
       "d": 700,
-      "rot": 0,
+      "rot": 180,
       "color": "#ffffff"
     },
     {

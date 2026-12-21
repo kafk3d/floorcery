@@ -3,7 +3,7 @@ import { pointInPolygon } from './geometry.js';
 import { layoutRules } from './rules/layout.js';
 import { accessRules } from './rules/access.js';
 import { kitchenRules } from './rules/kitchen.js';
-import { bathroomRules } from './rules/bathroom.js';
+import { bathroomRules, toiletClearanceRules } from './rules/bathroom.js';
 import { bedroomRules } from './rules/bedroom.js';
 import { estimateRules } from './rules/estimate.js';
 import { servicesRules } from './rules/services.js';
@@ -15,6 +15,7 @@ export const insightRules = [
   accessRules,
   kitchenRules,
   bathroomRules,
+  toiletClearanceRules,
   bedroomRules,
   servicesRules,
   stairsRules,
