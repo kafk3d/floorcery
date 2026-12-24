@@ -7,6 +7,9 @@ import {
   polygonForWall,
   polygonDistance,
   overlapSAT,
+  isDoorOpening,
+  sameRun,
+  separatedByWall,
 } from '../furniture/core/collisionEngine.js';
 import { isStair } from '../furniture/models/stairSpec.js';
 const finite = (n) => Number.isFinite(Number(n));
@@ -24,6 +27,7 @@ export function collectPlanIssues(
       Number(f.d) > 0 &&
       !excludedFurniture(f),
   );
+  const openings = furniture.filter(isDoorOpening);
   const issues = [],
     seen = new Set();
   for (const f of objects) {
@@ -42,6 +46,7 @@ export function collectPlanIssues(
         severity: hit.severity,
         furnitureId: f.id,
         otherId: other?.id ?? null,
+        ...(hit.type === 'wall' ? { wallId: hit.wallId } : {}),
         title: hit.severity === 'collision' ? 'Object Overlap' : 'Insufficient Clearance',
         detail:
           hit.type === 'wall'
@@ -76,6 +81,9 @@ export function collectPlanIssues(
       if (!horizontalFacing && !verticalFacing) continue;
       const distance = polygonDistance(polygonForFurniture(a), polygonForFurniture(b));
       if (distance >= walkway || distance < clearance) continue;
+      if (separatedByWall(polygonForFurniture(a), polygonForFurniture(b), walls, openings))
+        continue;
+      if (sameRun(a, b, furniture)) continue;
       issues.push({
         id: `path:${key}`,
         kind: 'walkway',

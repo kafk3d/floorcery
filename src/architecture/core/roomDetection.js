@@ -175,6 +175,17 @@ function openingSegments(project) {
   return [...fromRects, ...fromItems].filter((s) => s.t > 0 && dist(s.a, s.b) >= 10);
 }
 
+function alongWall(segment, wall) {
+  const ux = wall.b.x - wall.a.x,
+    uy = wall.b.y - wall.a.y,
+    length = Math.hypot(ux, uy);
+  const offset = (p) => Math.abs(cross(ux, uy, p.x - wall.a.x, p.y - wall.a.y)) / length;
+  if (offset(segment.a) > 1 || offset(segment.b) > 1) return 0;
+  const along = (p) => ((p.x - wall.a.x) * ux + (p.y - wall.a.y) * uy) / length;
+  const lo = Math.max(0, Math.min(along(segment.a), along(segment.b)));
+  const hi = Math.min(length, Math.max(along(segment.a), along(segment.b)));
+  return Math.max(0, hi - lo);
+}
 function centreSegments(project) {
   const walls = activeWalls(projectWalls(project), project.demolished || []).map((wall) => ({
     id: String(wall.id),
@@ -183,7 +194,10 @@ function centreSegments(project) {
     t: Number(wall.thickness) || 0,
   }));
   const key = (s) => [s.a.x, s.a.y, s.b.x, s.b.y, s.t].map((v) => v.toFixed(3)).join(',');
-  return [...walls, ...openingSegments(project)]
+  const openings = openingSegments(project).filter(
+    (opening) => !walls.some((wall) => alongWall(opening, wall) > 10),
+  );
+  return [...walls, ...openings]
     .filter((segment) => segment.t > 0 && dist(segment.a, segment.b) >= 10)
     .sort((p, q) => (key(p) < key(q) ? -1 : key(p) > key(q) ? 1 : 0));
 }
@@ -228,22 +242,26 @@ function buildGraph(segments) {
     for (const end of [0, 1]) {
       const p = end ? segment.b : segment.a;
       const pi = own[i][end].p;
-      let done = false;
-      segments.forEach((other, j) => {
-        if (j === i || done) return;
+      const endHit = segments.findIndex((other, j) => {
+        if (j === i) return false;
+        const tol = Math.max(segment.t, other.t) / 2;
+        return [other.a, other.b].some((q) => dist(p, q) <= tol);
+      });
+      if (endHit >= 0) {
+        const other = segments[endHit];
         const tol = Math.max(segment.t, other.t) / 2;
         const hit = [other.a, other.b].findIndex((q) => dist(p, q) <= tol);
-        if (hit >= 0) {
-          join(pi, own[j][hit].p);
-          done = true;
-          return;
-        }
+        join(pi, own[endHit][hit].p);
+        continue;
+      }
+      segments.forEach((other, j) => {
+        if (j === i) return;
+        const tol = Math.max(segment.t, other.t) / 2;
         const { k, q, d } = projectOn(p, other);
         if (k > 0 && k < 1 && d <= tol) {
           const si = add({ x: q.x, y: q.y, split: true });
           own[j].push({ p: si, k });
           join(pi, si);
-          done = true;
         }
       });
     }
@@ -443,7 +461,7 @@ function componentsOf(nodes, edges) {
   return (n) => find(n);
 }
 
-export function detectRooms(project, { minArea = MIN_ROOM_AREA } = {}) {
+export function detectRooms(project, { minArea = MIN_ROOM_AREA, withAt = true } = {}) {
   const segments = centreSegments(project);
   if (!segments.length) return [];
   const { nodes, edges: raw } = buildGraph(segments);
@@ -484,13 +502,15 @@ export function detectRooms(project, { minArea = MIN_ROOM_AREA } = {}) {
         poly: rounded(room.outer).map((p) => [p.x, p.y]),
         holes: room.holes.map((hole) => rounded(hole).map((p) => [p.x, p.y])),
         area: round(regionArea(region)),
-        at: interiorPoint(region),
+        ...(withAt ? { at: interiorPoint(region) } : {}),
         region,
       };
     })
     .filter((room) => room.area >= minArea)
     .map(({ region, ...room }) => room)
-    .sort((a, b) => a.at[1] - b.at[1] || a.at[0] - b.at[0] || b.area - a.area);
+    .sort((a, b) =>
+      withAt ? a.at[1] - b.at[1] || a.at[0] - b.at[0] || b.area - a.area : b.area - a.area,
+    );
 }
 
 function regionOf(room) {
@@ -536,13 +556,10 @@ function coveredArea(region, regions) {
   return count * SAMPLE_STEP * SAMPLE_STEP;
 }
 
-export function planRoomSync(project, { auto = false, materials = null } = {}) {
-  const detected = detectRooms(project);
-  if (!detected.length || detected.some((room) => room.holes.length)) return null;
+function matchRooms(project, detected, auto) {
   const existing = (project.architecture?.rooms || []).filter(
     (room) => Array.isArray(room.poly) && room.poly.length >= 3,
   );
-  const settings = project.rooms || {};
   const pairs = [];
   detected.forEach((face, k) =>
     existing.forEach((room, j) => {
@@ -560,7 +577,15 @@ export function planRoomSync(project, { auto = false, materials = null } = {}) {
     takenRooms.add(pair.j);
   }
   const dropped = existing.filter((_, j) => !takenRooms.has(j));
+  return { existing, pairs, match, dropped };
+}
+
+export function planRoomSync(project, { auto = false, materials = null } = {}) {
+  const detected = detectRooms(project);
+  if (!detected.length || detected.some((room) => room.holes.length)) return null;
+  const { existing, pairs, match, dropped } = matchRooms(project, detected, auto);
   if (dropped.length && !auto) return null;
+  const settings = project.rooms || {};
   const used = new Set([...existing.map((room) => room.id), ...Object.keys(settings)]);
   const names = new Set(existing.map((room) => settings[room.id]?.name ?? room.name ?? room.id));
   const rooms = [];
@@ -595,6 +620,82 @@ export function planRoomSync(project, { auto = false, materials = null } = {}) {
   return { rooms, settings: roomSettings, dropped: dropped.map((room) => room.id) };
 }
 
+const roomLabel = (project, room) =>
+  `${project.rooms?.[room.id]?.name ?? room.name ?? 'Room'} (${room.id})`;
+const pointText = ({ x, y }) => `(${Math.round(x)}, ${Math.round(y)})`;
+
+const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) <= 1;
+function onWallSpan(wall, point) {
+  const dx = wall.end.x - wall.start.x,
+    dy = wall.end.y - wall.start.y,
+    length = Math.hypot(dx, dy);
+  const along = ((point.x - wall.start.x) * dx + (point.y - wall.start.y) * dy) / length;
+  const across = Math.abs((point.x - wall.start.x) * dy - (point.y - wall.start.y) * dx) / length;
+  return across <= 1 && along > 1 && along < length - 1;
+}
+
+function openWallEnds(project) {
+  const walls = activeWalls(projectWalls(project), project.demolished || []);
+  const ends = [];
+  for (const wall of walls)
+    for (const key of ['start', 'end']) {
+      const point = wall[key];
+      const joined = walls.some(
+        (other) =>
+          other !== wall &&
+          (near(other.start, point) || near(other.end, point) || onWallSpan(other, point)),
+      );
+      if (!joined) ends.push({ id: wall.id, point });
+    }
+  return ends;
+}
+
+function openEndsText(project) {
+  const ends = openWallEnds(project);
+  if (!ends.length) return '';
+  return ` Open wall ends: ${ends
+    .slice(0, 3)
+    .map(({ id, point }) => `${id} at ${pointText(point)}`)
+    .join('; ')}.`;
+}
+
+export function roomSyncProblem(project) {
+  const detected = detectRooms(project);
+  if (!detected.length)
+    return `The walls do not enclose a room of at least 0.5 m2.${openEndsText(project)} Close the gap with moveWall, updateWall or addWall, then run syncRoomsWithWalls again.`;
+  const holed = detected.find((face) => face.holes.length);
+  if (holed) {
+    const owner = (project.architecture?.rooms || [])
+      .map((room) => ({
+        room,
+        overlap: sampledOverlap(regionOf(holed), regionOf(room)),
+      }))
+      .filter(({ overlap }) => overlap > 0)
+      .sort((a, b) => b.overlap - a.overlap)[0];
+    const where = owner
+      ? roomLabel(project, owner.room)
+      : `the area at ${pointText({ x: holed.at[0], y: holed.at[1] })}`;
+    return `${where} has a wall inside it that is not joined to the outer walls, so the room cannot be rebuilt. Join or remove that wall with updateWall or removeWall, then run syncRoomsWithWalls again.`;
+  }
+  const { dropped } = matchRooms(project, detected, false);
+  if (dropped.length) {
+    const names = dropped
+      .slice(0, 3)
+      .map((room) => roomLabel(project, room))
+      .join(', ');
+    return `${names} no longer matches a closed area of walls.${openEndsText(project)} Move the walls around it with moveWall, or remove it with removeRoom, then run syncRoomsWithWalls again.`;
+  }
+  return null;
+}
+
+export function roomsOutOfStep(project) {
+  const faces = detectRooms(project, { withAt: false });
+  return (project.architecture?.rooms || [])
+    .filter((room) => Array.isArray(room.poly) && room.poly.length >= 3)
+    .filter((room) => !faces.some((face) => samePolygon(room.poly, face.poly)))
+    .map((room) => ({ id: room.id, name: project.rooms?.[room.id]?.name ?? room.name ?? room.id }));
+}
+
 const FOLLOW_TOLERANCE = 30;
 
 function samePolygon(a, b) {
@@ -614,7 +715,7 @@ export function roomsFollowWalls(project) {
     (room) => Array.isArray(room.poly) && room.poly.length >= 3,
   );
   if (!rooms.length) return false;
-  const faces = detectRooms(project);
+  const faces = detectRooms(project, { withAt: false });
   if (faces.length !== rooms.length || faces.some((face) => face.holes.length)) return false;
   const free = rooms.map((room) => room.poly);
   return faces.every((face) => {
@@ -628,6 +729,115 @@ export function roomsFollowWalls(project) {
 export function followWallsSync(previous, next, { materials = null } = {}) {
   if (next.layoutType !== 'empty' || !roomsFollowWalls(previous)) return null;
   return planRoomSync(next, { auto: true, materials });
+}
+
+const LOCAL_TOLERANCE = 20;
+const MAX_ROOM_SHIFT = 3000;
+const cross2 = (a, b) => a.x * b.y - a.y * b.x;
+const unitOf = (a, b) => {
+  const dx = b.x - a.x,
+    dy = b.y - a.y,
+    length = Math.hypot(dx, dy);
+  return { x: dx / length, y: dy / length };
+};
+function faceLines(project) {
+  const faces = [];
+  for (const wall of activeWalls(projectWalls(project), project.demolished || [])) {
+    const unit = unitOf(wall.start, wall.end),
+      length = Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y);
+    for (const side of [1, -1]) {
+      const offset = (side * wall.thickness) / 2;
+      faces.push({
+        key: `${wall.id}:${side}`,
+        origin: { x: wall.start.x + unit.y * offset, y: wall.start.y - unit.x * offset },
+        unit,
+        length,
+        reach: Math.abs(offset) + LOCAL_TOLERANCE,
+      });
+    }
+  }
+  return faces;
+}
+const lineDistance = (p, face) =>
+  Math.abs(cross2(face.unit, { x: p.x - face.origin.x, y: p.y - face.origin.y }));
+const alongFace = (p, face) =>
+  (p.x - face.origin.x) * face.unit.x + (p.y - face.origin.y) * face.unit.y;
+function liesOnFace(a, b, face) {
+  const edge = unitOf(a, b);
+  if (!(Math.abs(cross2(edge, face.unit)) <= 0.01)) return false;
+  const [alongA, alongB] = [a, b].map((p) => alongFace(p, face));
+  return (
+    [a, b].every((p) => lineDistance(p, face) <= LOCAL_TOLERANCE) &&
+    Math.min(alongA, alongB) <= face.length + face.reach &&
+    Math.max(alongA, alongB) >= -face.reach
+  );
+}
+function intersectLines(a, b) {
+  const denom = cross2(a.u, b.u);
+  if (!(Math.abs(denom) >= 1e-3)) return null;
+  const s = cross2({ x: b.p.x - a.p.x, y: b.p.y - a.p.y }, b.u) / denom;
+  return { x: a.p.x + s * a.u.x, y: a.p.y + s * a.u.y };
+}
+export function followRoomsLocally(previous, next) {
+  const oldFaces = faceLines(previous),
+    newFaces = new Map(faceLines(next).map((face) => [face.key, face]));
+  const moved = (face) => {
+    const current = newFaces.get(face.key);
+    return (
+      !!current &&
+      (Math.abs(cross2(face.unit, current.unit)) > 1e-6 || lineDistance(current.origin, face) > 0.5)
+    );
+  };
+  for (const room of next.architecture?.rooms || []) {
+    if (!Array.isArray(room.poly) || room.poly.length < 3) continue;
+    const poly = room.poly.map(([x, y]) => ({ x, y })),
+      n = poly.length;
+    const edges = poly.map((a, i) => {
+      const b = poly[(i + 1) % n];
+      const candidates = oldFaces.filter((f) => liesOnFace(a, b, f));
+      const face = candidates.find((f) => moved(f)) || candidates[0];
+      if (face && newFaces.has(face.key))
+        return {
+          line: { p: newFaces.get(face.key).origin, u: newFaces.get(face.key).unit },
+          moved: moved(face),
+        };
+      return { line: { p: a, u: unitOf(a, b) }, moved: false };
+    });
+    if (!edges.some((edge) => edge.moved)) continue;
+    const corners = poly.map((v, i) => {
+      const inbound = edges[(i - 1 + n) % n],
+        outbound = edges[i];
+      if (!inbound.moved && !outbound.moved) return v;
+      const hit = intersectLines(inbound.line, outbound.line);
+      if (!hit || !Number.isFinite(hit.x) || !Number.isFinite(hit.y)) return null;
+      return Math.hypot(hit.x - v.x, hit.y - v.y) > MAX_ROOM_SHIFT ? null : hit;
+    });
+    if (corners.some((c) => c === null)) continue;
+    const points = corners
+      .map((c) => [Math.round(c.x * 10) / 10, Math.round(c.y * 10) / 10])
+      .filter((p, i, list) => {
+        const q = list[(i + list.length - 1) % list.length];
+        return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.5;
+      });
+    if (points.length < 3) continue;
+    const region = { outer: points.map(([x, y]) => ({ x, y })), holes: [] };
+    if (regionArea(region) < 100) continue;
+    room.poly = points;
+    if (!Array.isArray(room.at) || !inside({ x: room.at[0], y: room.at[1] }, region.outer))
+      room.at = interiorPoint(region);
+  }
+}
+
+const sameVertices = (a, b) =>
+  a.length === b.length && a.every(([x, y]) => b.some(([u, v]) => Math.hypot(x - u, y - v) <= 0.5));
+export function keepUnchangedRooms(previous, next) {
+  const before = new Map((previous.architecture?.rooms || []).map((room) => [room.id, room]));
+  for (const room of next.architecture?.rooms || []) {
+    const old = before.get(room.id);
+    if (!old || !Array.isArray(old.poly) || !sameVertices(old.poly, room.poly)) continue;
+    room.poly = old.poly;
+    if (old.at) room.at = old.at;
+  }
 }
 
 export function wallSignature(project) {

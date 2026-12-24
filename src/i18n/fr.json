@@ -1890,6 +1890,8 @@
   "ui.property.stairs.guidance": "Repère de conception, pas une conformité au code de la construction.",
   "ui.insights.rooms.walls.title": "Les pièces ne correspondent pas aux murs",
   "ui.insights.rooms.walls.detail": "Les murs délimitent des espaces que la liste des pièces ne reflète pas. La reconstruction conserve les noms, sols et usages des pièces qui correspondent encore.",
+  "ui.insights.rooms.enclosed.title": "La pièce n'a pas d'accès",
+  "ui.insights.rooms.enclosed.detail": "Les murs enferment cette pièce de tous les côtés, et aucune porte ni aucune ouverture ne mène à une autre pièce. Ajoutez une porte ou une ouverture, ou retirez un mur si la pièce fait partie d'un espace plus grand.",
   "ui.insights.fix.rooms": "Reconstruire les pièces à partir des murs",
   "ui.insights.stairs.steep.title": "Escalier raide",
   "ui.insights.stairs.steep.detail": "{item} a des contremarches de {riser} mm et un giron de {going} mm (2H+G = {sum} mm). Plus de marches avec des contremarches plus basses se montent plus facilement.",

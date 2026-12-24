@@ -1890,6 +1890,8 @@
   "ui.property.stairs.guidance": "仅为规划参考，不代表符合建筑规范。",
   "ui.insights.rooms.walls.title": "房间与墙体不一致",
   "ui.insights.rooms.walls.detail": "墙体围合出的空间与房间列表不一致。重建时会保留仍然吻合的房间名称、地面材料和用途。",
+  "ui.insights.rooms.enclosed.title": "房间无法进入",
+  "ui.insights.rooms.enclosed.detail": "墙体将此房间四面围合，没有门或门洞通向其他房间。请添加门或门洞，或在它属于更大空间时拆除一面墙。",
   "ui.insights.fix.rooms": "根据墙体重建房间",
   "ui.insights.stairs.steep.title": "陡峭楼梯",
   "ui.insights.stairs.steep.detail": "{item} 的踢面高 {riser} mm、踏面深 {going} mm（2R+G = {sum} mm）。踏步更多、踢面更低的楼梯更容易攀爬。",

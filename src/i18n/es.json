@@ -1890,6 +1890,8 @@
   "ui.property.stairs.guidance": "Orientación de planificación, no cumplimiento del código de edificación.",
   "ui.insights.rooms.walls.title": "Las habitaciones no coinciden con los muros",
   "ui.insights.rooms.walls.detail": "Los muros cierran espacios que la lista de habitaciones no refleja. Al reconstruir se conservan los nombres, suelos y usos de las habitaciones que siguen encajando.",
+  "ui.insights.rooms.enclosed.title": "La habitación no tiene acceso",
+  "ui.insights.rooms.enclosed.detail": "Los muros cierran esta habitación por todos los lados y ninguna puerta o vano la conecta con otra habitación. Añade una puerta o un vano, o quita un muro si la habitación forma parte de un espacio mayor.",
   "ui.insights.fix.rooms": "Reconstruir habitaciones desde los muros",
   "ui.insights.stairs.steep.title": "Escalera empinada",
   "ui.insights.stairs.steep.detail": "{item} tiene contrahuellas de {riser} mm y huellas de {going} mm (2C+H = {sum} mm). Más peldaños con menor contrahuella son más fáciles de subir.",

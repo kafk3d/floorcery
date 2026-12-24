@@ -1890,6 +1890,8 @@
   "ui.property.stairs.guidance": "Orientação de projeto, não conformidade com o código de obras.",
   "ui.insights.rooms.walls.title": "Os cômodos não correspondem às paredes",
   "ui.insights.rooms.walls.detail": "As paredes delimitam espaços que a lista de cômodos não reflete. Reconstruir mantém nomes, pisos e usos dos cômodos que ainda se encaixam.",
+  "ui.insights.rooms.enclosed.title": "O cômodo não tem acesso",
+  "ui.insights.rooms.enclosed.detail": "As paredes fecham este cômodo por todos os lados, e nenhuma porta ou vão leva a outro cômodo. Adicione uma porta ou vão, ou remova uma parede se o cômodo fizer parte de um espaço maior.",
   "ui.insights.fix.rooms": "Reconstruir cômodos a partir das paredes",
   "ui.insights.stairs.steep.title": "Escada íngreme",
   "ui.insights.stairs.steep.detail": "{item} tem espelhos de {riser} mm e pisos de {going} mm (2E+P = {sum} mm). Mais degraus com espelho menor são mais fáceis de subir.",

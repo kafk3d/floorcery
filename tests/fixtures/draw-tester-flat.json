@@ -1,0 +1,219 @@
+{
+  "expectedRevision": 0,
+  "label": "Draw flat",
+  "floorPlan": {
+    "ceilingHeight": 2800,
+    "walls": [
+      {
+        "id": "w-top",
+        "start": {
+          "x": 150,
+          "y": 150
+        },
+        "end": {
+          "x": 8250,
+          "y": 150
+        },
+        "thickness": 300,
+        "height": 2800,
+        "type": "exterior"
+      },
+      {
+        "id": "w-right",
+        "start": {
+          "x": 8250,
+          "y": 150
+        },
+        "end": {
+          "x": 8250,
+          "y": 6050
+        },
+        "thickness": 300,
+        "height": 2800,
+        "type": "exterior"
+      },
+      {
+        "id": "w-bottom",
+        "start": {
+          "x": 150,
+          "y": 6050
+        },
+        "end": {
+          "x": 8250,
+          "y": 6050
+        },
+        "thickness": 300,
+        "height": 2800,
+        "type": "exterior"
+      },
+      {
+        "id": "w-left",
+        "start": {
+          "x": 150,
+          "y": 150
+        },
+        "end": {
+          "x": 150,
+          "y": 6050
+        },
+        "thickness": 300,
+        "height": 2800,
+        "type": "exterior"
+      },
+      {
+        "id": "w-bed-right",
+        "start": {
+          "x": 3550,
+          "y": 150
+        },
+        "end": {
+          "x": 3550,
+          "y": 3950
+        },
+        "thickness": 100,
+        "height": 2800,
+        "type": "partition"
+      },
+      {
+        "id": "w-bed-bottom",
+        "start": {
+          "x": 150,
+          "y": 3950
+        },
+        "end": {
+          "x": 3550,
+          "y": 3950
+        },
+        "thickness": 100,
+        "height": 2800,
+        "type": "partition"
+      },
+      {
+        "id": "w-bath-right",
+        "start": {
+          "x": 5650,
+          "y": 150
+        },
+        "end": {
+          "x": 5650,
+          "y": 2550
+        },
+        "thickness": 100,
+        "height": 2800,
+        "type": "partition"
+      },
+      {
+        "id": "w-bath-bottom",
+        "start": {
+          "x": 3550,
+          "y": 2550
+        },
+        "end": {
+          "x": 5650,
+          "y": 2550
+        },
+        "thickness": 100,
+        "height": 2800,
+        "type": "partition"
+      }
+    ],
+    "rooms": [
+      {
+        "id": "room-bedroom",
+        "name": "Bedroom",
+        "use": "bedroom",
+        "mat": "wood",
+        "poly": [
+          [300, 300],
+          [3500, 300],
+          [3500, 3900],
+          [300, 3900]
+        ]
+      },
+      {
+        "id": "room-bathroom",
+        "name": "Bathroom",
+        "use": "bathroom",
+        "mat": "tile800",
+        "poly": [
+          [3600, 300],
+          [5600, 300],
+          [5600, 2500],
+          [3600, 2500]
+        ]
+      },
+      {
+        "id": "room-living",
+        "name": "Kitchen and living",
+        "use": "living",
+        "mat": "oakwhite",
+        "poly": [
+          [5700, 300],
+          [8100, 300],
+          [8100, 5900],
+          [300, 5900],
+          [300, 4000],
+          [3600, 4000],
+          [3600, 2600],
+          [5700, 2600]
+        ]
+      }
+    ],
+    "openings": [
+      {
+        "id": "door-entry",
+        "wallId": "w-bottom",
+        "offset": 3850,
+        "width": 1000,
+        "type": "doorentry",
+        "name": "Entrance door"
+      },
+      {
+        "id": "win-bed",
+        "wallId": "w-top",
+        "offset": 1750,
+        "width": 1200,
+        "type": "window",
+        "sillHeight": 900,
+        "windowHeight": 1200,
+        "name": "Bedroom window"
+      },
+      {
+        "id": "win-living-1",
+        "wallId": "w-right",
+        "offset": 2350,
+        "width": 1500,
+        "type": "window",
+        "sillHeight": 900,
+        "windowHeight": 1200,
+        "name": "Living window 1"
+      },
+      {
+        "id": "win-living-2",
+        "wallId": "w-right",
+        "offset": 4350,
+        "width": 1500,
+        "type": "window",
+        "sillHeight": 900,
+        "windowHeight": 1200,
+        "name": "Living window 2"
+      },
+      {
+        "id": "door-bed",
+        "wallId": "w-bed-bottom",
+        "offset": 2000,
+        "width": 800,
+        "type": "door",
+        "name": "Bedroom door"
+      },
+      {
+        "id": "door-bath",
+        "wallId": "w-bath-bottom",
+        "offset": 1050,
+        "width": 700,
+        "type": "door",
+        "name": "Bathroom door"
+      }
+    ]
+  }
+}

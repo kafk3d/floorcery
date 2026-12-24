@@ -157,11 +157,13 @@ test('a double bed against a wall is offered a move that opens both sides', () =
 
 test('windowless bathrooms get ventilation advice unless a window or room type says otherwise', () => {
   const bath = { id: 'bath', name: 'Bathroom', poly: square(0, 0, 2000, 2000) };
-  const source = project({ rooms: [bath], walls: box(0, 0, 2000, 2000) });
+  const door = { id: 'bath-door', type: 'dooropen', cx: 1000, cy: 0, w: 800, d: 100, rot: 0 };
+  const source = project({ rooms: [bath], walls: box(0, 0, 2000, 2000), furniture: [door] });
   assert.deepEqual(rules(collectInsights(source)), ['bathroom.ventilation']);
   const windowed = project({
     rooms: [bath],
     walls: box(0, 0, 2000, 2000),
+    furniture: [door],
     windows: [[500, -100, 1500, 0]],
   });
   assert.deepEqual(rules(collectInsights(windowed)), []);

@@ -15,17 +15,29 @@ import {
   applyFurnitureProperties,
   maxFrontClearance,
 } from '../models/furnitureSpec.js';
-import { applyRoomPlan, planRoomSync } from '../architecture/core/roomDetection.js';
+import {
+  applyRoomPlan,
+  followRoomsLocally,
+  followWallsSync,
+  keepUnchangedRooms,
+  planRoomSync,
+  roomSyncProblem,
+  roomsOutOfStep,
+} from '../architecture/core/roomDetection.js';
 import {
   geometryOperations,
   applyGeometryOperation,
+  GeometryError,
   updateRoomGeometry,
   validateRoomGeometry,
   normalizeProjectGeometry,
   floorPlanSchema,
   pair,
   projectWalls,
+  roomPolygon,
+  wallMoveDistance,
 } from './projectGeometry.js';
+import { batchWarnings } from './batchWarnings.js';
 import { projectSchema, validateProject } from '../services/projectValidation.js';
 import { collectInsights, summarizeInsights } from '../insights/insightEngine.js';
 import { checkApplianceClearance, checkOpeningClearance } from '../insights/openingClearance.js';
@@ -147,7 +159,15 @@ const furniturePatch = z
     cy: coordinate.optional(),
     w: dimension.optional(),
     d: dimension.optional(),
-    rot: z.number().finite().min(-36000).max(36000).optional(),
+    rot: z
+      .number()
+      .finite()
+      .min(-36000)
+      .max(36000)
+      .optional()
+      .describe(
+        'Rotation in degrees, clockwise seen from above. At 0 the back or head faces the top edge of the plan and the front faces the bottom edge; 90 turns the back to the right, 180 to the bottom, 270 to the left. Example: a bed whose headboard should sit against the left wall uses rot 270, not 0.',
+      ),
     color: color.optional(),
     frameColor: color.optional(),
     h: z.number().finite().min(5).max(100000).optional(),
@@ -412,16 +432,17 @@ const levelOperations = [
     .strict(),
 ];
 const levelOperationTypes = new Set(levelOperations.map((schema) => schema.shape.type.value));
-const targeted = (schema) =>
-  levelScoped.has(schema.shape.type.value)
-    ? schema.extend({
-        levelId: levelId
-          .optional()
-          .describe(
-            'Level this operation edits. Defaults to the batch levelId, then the active level.',
-          ),
-      })
-    : schema;
+const targeted = (schema) => {
+  if (!levelScoped.has(schema.shape.type.value)) return schema;
+  const extended = schema.extend({
+    levelId: levelId
+      .optional()
+      .describe(
+        'Level this operation edits. Defaults to the batch levelId, then the active level.',
+      ),
+  });
+  return schema.description ? extended.describe(schema.description) : extended;
+};
 const operationSchemas = [
   ...levelOperations,
   ...geometryOperations,
@@ -457,7 +478,13 @@ const operationSchemas = [
       id: id.optional(),
       cx: coordinate.optional().describe('Centre X in mm. Required unless wall is given.'),
       cy: coordinate.optional().describe('Centre Y in mm. Required unless wall is given.'),
-      rot: z.number().finite().default(0),
+      rot: z
+        .number()
+        .finite()
+        .default(0)
+        .describe(
+          'Rotation in degrees, clockwise seen from above. At 0 the back or head faces the top edge of the plan and the front faces the bottom edge; 90 turns the back to the right, 180 to the bottom, 270 to the left. Example: a bed whose headboard should sit against the left wall uses rot 270, not 0.',
+        ),
       color: color.optional(),
       properties: furniturePatch
         .optional()
@@ -486,7 +513,7 @@ const operationSchemas = [
         .object({
           name: z.string().min(1).max(120).optional(),
           mat: id.optional(),
-          poly: z.array(pair).min(3).max(500).optional(),
+          poly: roomPolygon.optional(),
           at: pair.optional(),
           use: z.enum(roomUses).nullable().optional(),
           layout: z
@@ -680,7 +707,7 @@ export function getProjectSchema() {
     schemaVersion: 2,
     units: 'mm',
     wallCoordinates:
-      'Centerline endpoints. Opening offset is measured from wall.start, not the wall edge. Room polygons close implicitly; do not repeat the first vertex.',
+      'Walls are centre lines (start and end) with a thickness centred on them. Room polygons trace the inner wall faces, so a room area is the clear floor inside the walls. Opening offset is measured from wall.start along the centre line. Room polygons close implicitly; do not repeat the first vertex. moveWall moves a whole wall and carries its joined walls and openings.',
     floorPlan: z.toJSONSchema(floorPlanSchema),
     batch: z.toJSONSchema(batchSchema),
     project: z.toJSONSchema(projectSchema),
@@ -716,7 +743,7 @@ function footprintOf(project, operation) {
   if (systemOperationTypes.includes(operation.type)) return systemFootprint(project, operation);
   if (['updateRoom', 'removeRoom'].includes(operation.type)) return room(operation.id);
   if (operation.type === 'addRoom') return room(operation.room.id);
-  if (['updateWall', 'removeWall'].includes(operation.type))
+  if (['updateWall', 'moveWall', 'removeWall'].includes(operation.type))
     return [wall(operation.id), project.furniture?.filter((item) => item.wallId === operation.id)];
   if (operation.type === 'addWall') return wall(operation.wall.id);
   const openings = project.furniture?.filter((item) => /^(door|window)/.test(item.type || ''));
@@ -840,7 +867,74 @@ function linkStair(project, item, toLevel, placed = true) {
   if (placed) applyStairProperties(item, { rise }, { ceilingHeight: own.height });
   else syncStair(Object.assign(item, { rise }), { ceilingHeight: own.height });
 }
-function applyOperation(next, operation, { catalog, materials, created, now }) {
+function geometryStep(run) {
+  try {
+    return run();
+  } catch (error) {
+    if (error instanceof GeometryError) throw new EditorApiError(error.code, error.message);
+    throw error;
+  }
+}
+function reportMovedWalls(previous, next, moves) {
+  const before = new Map(projectWalls(previous).map((wall) => [wall.id, wall]));
+  for (const wall of projectWalls(next)) {
+    const old = before.get(wall.id);
+    if (!old) continue;
+    const moved = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) > 0.5;
+    const start = moved(old.start, wall.start),
+      end = moved(old.end, wall.end);
+    if (start && end) moves.moved.push(wall.id);
+    else if (start || end) moves.stretched.push(wall.id);
+  }
+}
+function applyMoveWall(next, operation, materials, moves = { moved: [], stretched: [] }) {
+  const wall = projectWalls(next).find((value) => value.id === operation.id);
+  if (!wall)
+    throw new EditorApiError(
+      'NOT_FOUND',
+      `Unknown wall: ${operation.id}. Read the wall IDs with get_project and retry.`,
+    );
+  if (Math.abs(geometryStep(() => wallMoveDistance(wall, operation))) < 1e-9) return;
+  const previous = structuredClone(next);
+  geometryStep(() => applyGeometryOperation(next, operation, materials, []));
+  reportMovedWalls(previous, next, moves);
+  followRoomsLocally(previous, next);
+  if (roomsOutOfStep(next).length) {
+    const plan = followWallsSync(previous, next, { materials });
+    if (plan) {
+      applyRoomPlan(next, plan);
+      keepUnchangedRooms(previous, next);
+    }
+  }
+  refuseRoomLoss(previous, next, operation);
+}
+function refuseRoomLoss(previous, next, operation) {
+  const distance = Math.round(
+    wallMoveDistance(
+      projectWalls(previous).find((w) => w.id === operation.id),
+      operation,
+    ),
+  );
+  const label = (project, id) =>
+    project.rooms?.[id]?.name ?? project.architecture?.rooms?.find((r) => r.id === id)?.name ?? id;
+  const nextIds = new Set((next.architecture?.rooms || []).map((room) => room.id));
+  const lost = (previous.architecture?.rooms || []).find(
+    (room) => Array.isArray(room.poly) && room.poly.length >= 3 && !nextIds.has(room.id),
+  );
+  if (lost)
+    throw new EditorApiError(
+      'ROOM_WOULD_BE_LOST',
+      `Moving ${operation.id} by ${distance} mm would remove room ${label(previous, lost.id)} (${lost.id}): the wall would run across or close it. Move ${operation.id} less, or remove the room with removeRoom first, then move the wall.`,
+    );
+  const before = new Set(roomsOutOfStep(previous).map((room) => room.id));
+  const stale = roomsOutOfStep(next).find((room) => !before.has(room.id));
+  if (stale)
+    throw new EditorApiError(
+      'ROOM_OUT_OF_STEP',
+      `Moving ${operation.id} by ${distance} mm would leave room ${label(next, stale.id)} (${stale.id}) out of step with its walls. Move ${operation.id} less, or move the room's other walls with updateWall in the same batch.`,
+    );
+}
+function applyOperation(next, operation, { catalog, materials, created, now, moves }) {
   if (bidOperationTypes.has(operation.type)) {
     try {
       const bidId = applyBidOperation(next, operation);
@@ -893,7 +987,8 @@ function applyOperation(next, operation, { catalog, materials, created, now }) {
     if (!plan)
       throw new EditorApiError(
         'INVALID_ROOMS',
-        'Rooms cannot be rebuilt from the walls without removing a room or enclosing a hole.',
+        roomSyncProblem(next) ||
+          'Rooms cannot be rebuilt from the walls. Check that every room is closed by walls, then run syncRoomsWithWalls again.',
       );
     applyRoomPlan(next, plan);
     return;
@@ -911,7 +1006,8 @@ function applyOperation(next, operation, { catalog, materials, created, now }) {
     next.estimateSettings = operation.settings;
     return;
   }
-  if (applyGeometryOperation(next, operation, materials, created)) return;
+  if (operation.type === 'moveWall') return applyMoveWall(next, operation, materials, moves);
+  if (geometryStep(() => applyGeometryOperation(next, operation, materials, created))) return;
   if (systemStep(() => applySystemOperation(next, operation, created))) return;
   if (operation.type === 'addFurniture') {
     const item = resolveCatalogItem(catalog, operation.catalogId);
@@ -963,7 +1059,10 @@ function applyOperation(next, operation, { catalog, materials, created, now }) {
     created.push(objectId);
   } else if (operation.type === 'updateRoom') {
     if (!Object.hasOwn(next.rooms, operation.id))
-      throw new EditorApiError('NOT_FOUND', `Unknown room: ${operation.id}`);
+      throw new EditorApiError(
+        'NOT_FOUND',
+        `Unknown room: ${operation.id}. Read the room IDs with get_room_facts and retry.`,
+      );
     if (operation.patch.mat && !Object.hasOwn(materials, operation.patch.mat))
       throw new EditorApiError('INVALID_MATERIAL', `Unknown material: ${operation.patch.mat}`);
     const { use, layout, ...patch } = operation.patch;
@@ -1032,8 +1131,9 @@ export function prepareBatch(input, project, catalog, materials, options = {}) {
   const batch = (options.editor ? editorBatchSchema : batchSchema).parse(input);
   const next = plain(project),
     created = [],
+    moves = { moved: [], stretched: [] },
     now = options.now || new Date().toISOString(),
-    context = { catalog, materials, created, now };
+    context = { catalog, materials, created, now, moves };
   for (const operation of batchOperations(batch)) {
     if (levelOperationTypes.has(operation.type)) {
       applyLevelOperation(next, operation, created);
@@ -1069,7 +1169,7 @@ export function prepareBatch(input, project, catalog, materials, options = {}) {
   }
   if (batch.operations.some((operation) => noteOperationTypes.has(operation.type)))
     pruneAttachments(next);
-  return { batch, next: validateProject(next), created };
+  return { batch, next: validateProject(next), created, moves };
 }
 export function createEditorApi({
   getState,
@@ -1130,21 +1230,41 @@ export function createEditorApi({
       return existing.result;
     }
     ready(command.expectedRevision);
-    const { next, created } = prepare();
-    const changed =
-        JSON.stringify(next) !== JSON.stringify(getState()) && transact(next, command.label),
+    const { next, created, moves } = prepare();
+    const before = getState();
+    const differs = JSON.stringify(next) !== JSON.stringify(before);
+    const warnings =
+      kind === 'batch'
+        ? differs
+          ? batchWarnings(before, next, { catalog: getCatalog() })
+          : []
+        : null;
+    const changed = differs && transact(next, command.label),
       revision = getRevision();
     if (changed) lastAgentRevision = agent ? revision : null;
+    const movement = {
+      ...(moves?.moved.length ? { movedWalls: moves.moved } : {}),
+      ...(moves?.stretched.length ? { stretchedWalls: moves.stretched } : {}),
+    };
     const result = Promise.resolve()
       .then(() => (changed ? flush() : undefined))
       .then(
-        () => ({ changed, revision, created, persistence: changed ? 'saved' : 'unchanged' }),
+        () => ({
+          changed,
+          revision,
+          created,
+          persistence: changed ? 'saved' : 'unchanged',
+          ...movement,
+          ...(warnings ? { warnings } : {}),
+        }),
         () => ({
           changed,
           revision,
           created,
           persistence: 'failed',
           message: 'Edits are visible and undoable, but local saving failed.',
+          ...movement,
+          ...(warnings ? { warnings } : {}),
         }),
       );
     requests.set(command.requestId, { signature, result });

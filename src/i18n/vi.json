@@ -1890,6 +1890,8 @@
   "ui.property.stairs.guidance": "Gợi ý khi lập kế hoạch, không phải tuân thủ quy chuẩn xây dựng.",
   "ui.insights.rooms.walls.title": "Các phòng không khớp với tường",
   "ui.insights.rooms.walls.detail": "Các bức tường khép kín những không gian mà danh sách phòng chưa phản ánh. Dựng lại sẽ giữ tên, sàn và công năng của các phòng vẫn khớp.",
+  "ui.insights.rooms.enclosed.title": "Không có lối vào phòng",
+  "ui.insights.rooms.enclosed.detail": "Các bức tường khép kín phòng này cả bốn phía, không có cửa hay lối thông sang phòng khác. Hãy thêm cửa hoặc lối thông, hoặc bỏ một bức tường nếu phòng là một phần của không gian lớn hơn.",
   "ui.insights.fix.rooms": "Dựng lại phòng từ tường",
   "ui.insights.stairs.steep.title": "Cầu thang dốc",
   "ui.insights.stairs.steep.detail": "{item} có chiều cao bậc {riser} mm và chiều sâu mặt bậc {going} mm (2R+G = {sum} mm). Nhiều bậc hơn với chiều cao bậc thấp hơn sẽ dễ leo hơn.",

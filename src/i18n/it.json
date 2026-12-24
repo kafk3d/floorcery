@@ -1890,6 +1890,8 @@
   "ui.property.stairs.guidance": "Indicazione di progetto, non conformità alla normativa edilizia.",
   "ui.insights.rooms.walls.title": "Le stanze non corrispondono ai muri",
   "ui.insights.rooms.walls.detail": "I muri delimitano spazi che l'elenco delle stanze non riflette. Ricostruire mantiene nomi, pavimenti e usi delle stanze che corrispondono ancora.",
+  "ui.insights.rooms.enclosed.title": "La stanza non ha accesso",
+  "ui.insights.rooms.enclosed.detail": "Le pareti chiudono questa stanza su tutti i lati e nessuna porta o varco la collega a un'altra stanza. Aggiungi una porta o un varco, oppure rimuovi una parete se la stanza fa parte di uno spazio più ampio.",
   "ui.insights.fix.rooms": "Ricostruisci le stanze dai muri",
   "ui.insights.stairs.steep.title": "Scala ripida",
   "ui.insights.stairs.steep.detail": "{item} ha alzate di {riser} mm e pedate di {going} mm (2a+p = {sum} mm). Più scalini con alzata più bassa sono più comodi da salire.",

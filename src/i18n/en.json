@@ -1890,6 +1890,8 @@
   "ui.property.stairs.guidance": "Planning guidance, not building-code compliance.",
   "ui.insights.rooms.walls.title": "Rooms do not match the walls",
   "ui.insights.rooms.walls.detail": "The walls enclose spaces that the room list does not match. Rebuilding keeps the names, flooring and uses of rooms that still fit.",
+  "ui.insights.rooms.enclosed.title": "Room has no way in",
+  "ui.insights.rooms.enclosed.detail": "The walls close this room on every side, and no door or doorway leads to another room. Add a door or opening, or remove a wall if this room is part of a larger space.",
   "ui.insights.fix.rooms": "Rebuild rooms from the walls",
   "ui.insights.stairs.steep.title": "Steep stairs",
   "ui.insights.stairs.steep.detail": "{item} has {riser} mm risers and {going} mm goings (2R+G = {sum} mm). More steps with a lower riser are easier to climb.",

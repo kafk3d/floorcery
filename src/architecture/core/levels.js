@@ -26,6 +26,7 @@ export const levelScoped = new Set([
   'setFloorPlan',
   'addWall',
   'updateWall',
+  'moveWall',
   'removeWall',
   'addRoom',
   'removeRoom',
