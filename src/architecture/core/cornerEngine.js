@@ -96,15 +96,35 @@ const covers = (r, s) => r[0] <= s[0] && r[1] <= s[1] && r[2] >= s[2] && r[3] >=
 
 const overlaps = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
-export function rectWallCorners(walls, demolished = [], openings = []) {
+const segmentKinds = { structural: 'b', exterior: 'e' };
+
+function straightSegmentRect(w) {
+  const { start, end, thickness } = w;
+  const level = Math.abs(start.y - end.y) < 0.5,
+    plumb = Math.abs(start.x - end.x) < 0.5;
+  if (level === plumb) return null;
+  const half = thickness / 2;
+  return normalRect(
+    level
+      ? [start.x, start.y - half, end.x, start.y + half]
+      : [start.x - half, start.y, start.x + half, end.y],
+  );
+}
+
+export function rectWallCorners(walls, demolished = [], openings = [], segments = []) {
   const live = walls
     .map((w, i) => ({ i, r: normalRect(w), kind: w[4] }))
     .filter((w) => w.kind !== 'low' && !demolished.includes('w' + w.i));
+  for (const segment of segments) {
+    const r = !demolished.includes(segment.id) && straightSegmentRect(segment);
+    if (r) live.push({ i: null, r, kind: segmentKinds[segment.type] || 'n' });
+  }
   const across = live.filter((w) => w.r[2] - w.r[0] >= w.r[3] - w.r[1]);
   const down = live.filter((w) => w.r[3] - w.r[1] > w.r[2] - w.r[0]);
   const corners = new Map();
   for (const h of across)
     for (const v of down) {
+      if (h.i === null && v.i === null) continue;
       if (h.r[0] > v.r[2] || v.r[0] > h.r[2] || v.r[1] > h.r[3] || h.r[1] > v.r[3]) continue;
       const rect = [v.r[0], h.r[1], v.r[2], h.r[3]];
       if (live.some((w) => covers(w.r, rect)) || openings.some((o) => overlaps(o, rect))) continue;
@@ -114,7 +134,10 @@ export function rectWallCorners(walls, demolished = [], openings = []) {
       if (known) known.walls.push(h.i, v.i);
       else corners.set(key, { rect, kind, walls: [h.i, v.i] });
     }
-  return [...corners.values()].map((c) => ({ ...c, walls: [...new Set(c.walls)] }));
+  return [...corners.values()].map((c) => ({
+    ...c,
+    walls: [...new Set(c.walls)].filter((i) => i !== null),
+  }));
 }
 
 export function openingRects({ windows = [], doors = [], slides = [], furniture = [] } = {}) {

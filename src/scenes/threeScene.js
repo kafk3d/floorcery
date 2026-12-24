@@ -3929,11 +3929,22 @@ function buildArchFrom(source) {
     }
   };
 
+  const capFaces = (geometry, height) => {
+    const { position, normal } = geometry.attributes;
+    geometry.clearGroups();
+    for (let i = 0; i < position.count; i += 3) {
+      const cap = normal.getY(i) > 0.9 && position.getY(i) > height - 0.002 ? 1 : 0;
+      const last = geometry.groups.at(-1);
+      if (last?.materialIndex === cap) last.count += 3;
+      else geometry.addGroup(i, 3, cap);
+    }
+  };
   const placementLines = wallCentreLines(WALLS, ANGLED_WALLS, state.demolished);
   const cornerRects = rectWallCorners(
     WALLS,
     state.demolished,
     openingRects({ windows: WINS, doors: DOORS, slides: SLIDES, furniture: state.furniture }),
+    ANGLED_WALLS,
   );
   const segmentGap = ([px, py], [ax, ay], [bx, by]) => {
     const dx = bx - ax,
@@ -4072,7 +4083,8 @@ function buildArchFrom(source) {
         holes.forEach((hole) => shape.holes.push(new THREE.Path(vectors(hole))));
         const geometry = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
         geometry.translate(0, 0, -thick / 2);
-        const mesh = new THREE.Mesh(geometry, wallMat);
+        capFaces(geometry, height);
+        const mesh = new THREE.Mesh(geometry, [wallMat, capMat]);
         mesh.castShadow = mesh.receiveShadow = true;
         group.add(mesh);
       },
@@ -4092,7 +4104,11 @@ function buildArchFrom(source) {
   junctions.forEach(({ p, r, n }) => {
     if (n < 2) return;
     const height = Math.min(top, 2.8);
-    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, height, 16), wallMat);
+    const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, height, 16), [
+      wallMat,
+      capMat,
+      wallMat,
+    ]);
     mesh.position.set(wx(p.x), height / 2, wz(p.y));
     mesh.castShadow = mesh.receiveShadow = true;
     archUp.add(mesh);
@@ -4937,6 +4953,162 @@ function flyToRoom(id) {
   );
 }
 
+const CAPTURE_CUT_M = 1.2;
+const CAPTURE_HOME_FILL = 0.9;
+function captureSilhouette(rooms, walls, angled) {
+  const points = [];
+  for (const h of [0, CAPTURE_CUT_M * 1000]) {
+    for (const w of walls)
+      points.push([w[0], h, w[1]], [w[2], h, w[1]], [w[2], h, w[3]], [w[0], h, w[3]]);
+    for (const room of rooms) for (const [x, y] of room.poly || []) points.push([x, h, y]);
+    for (const w of angled)
+      if (w.start && w.end) points.push([w.start.x, h, w.start.y], [w.end.x, h, w.end.y]);
+  }
+  return points;
+}
+function frameCapture({ roomId = null } = {}) {
+  const room = roomId ? ROOMS.find((item) => item.id === roomId) : null;
+  const bounds = roomId
+    ? room?.poly?.length
+      ? planBounds({ rooms: [room] })
+      : null
+    : planBounds({ rooms: ROOMS, walls: liveWallList(), angledWalls: ANGLED_WALLS });
+  if (!bounds) return false;
+  opt.cut = CAPTURE_CUT_M;
+  sync(true);
+  lampG.visible = false;
+  sun.castShadow = false;
+  const frame = isoFrame(bounds, {
+    aspect: SW() / SH(),
+    fovDeg: FOV,
+    ceilingMm: CAPTURE_CUT_M * 1000,
+    margin: 1 / CAPTURE_HOME_FILL,
+    points: captureSilhouette(
+      roomId ? [room] : ROOMS,
+      roomId ? [] : liveWallList(),
+      roomId ? [] : ANGLED_WALLS,
+    ),
+  });
+  fitOrbitRange(frame.distance);
+  setPose(pose(planPoint(frame.target), planPoint(frame.position)));
+  renderDirty = true;
+  return true;
+}
+let lastCaptureLabelReport = null;
+function captureWithLabels() {
+  const source = renderer.domElement;
+  const canvas = document.createElement('canvas');
+  canvas.width = source.width;
+  canvas.height = source.height;
+  const context = canvas.getContext('2d');
+  context.drawImage(source, 0, 0);
+  lastCaptureLabelReport = { labels: 0, areaDropped: 0, shrunk: 0, skipped: 0, overlaps: 0 };
+  if (!labelG.visible) return canvas.toDataURL('image/png');
+  const fontPx = Math.round(canvas.width * 0.017),
+    family = getComputedStyle(document.body).fontFamily || 'sans-serif';
+  const items = [];
+  for (const label of labelG.children) {
+    if (!label.visible || !label.element) continue;
+    const projected = label.position.clone().project(camera);
+    if (projected.z > 1) continue;
+    items.push({
+      name: label.element.firstChild?.textContent || '',
+      area: label.element.querySelector('small')?.textContent || '',
+      cx: ((projected.x + 1) / 2) * canvas.width,
+      cy: ((1 - projected.y) / 2) * canvas.height,
+      factor: 1,
+      withArea: true,
+    });
+  }
+  const measure = (item) => {
+    const size = Math.round(fontPx * item.factor);
+    context.font = `600 ${size}px ${family}`;
+    const nameWidth = context.measureText(item.name).width;
+    context.font = `400 ${Math.round(size * 0.9)}px ${family}`;
+    const areaWidth =
+      item.withArea && item.area ? context.measureText(item.area).width + size * 0.5 : 0;
+    const pad = size * 0.55,
+      width = nameWidth + areaWidth + pad * 2,
+      height = size * 1.9;
+    return {
+      x0: item.cx - width / 2,
+      y0: item.cy - height / 2,
+      x1: item.cx + width / 2,
+      y1: item.cy + height / 2,
+      size,
+      pad,
+      nameWidth,
+      areaWidth,
+    };
+  };
+  const overlapsOrOutside = (box, others) =>
+    box.x0 < 0 ||
+    box.y0 < 0 ||
+    box.x1 > canvas.width ||
+    box.y1 > canvas.height ||
+    others.some(
+      (other) => box.x0 < other.x1 && other.x0 < box.x1 && box.y0 < other.y1 && other.y0 < box.y1,
+    );
+  for (let pass = 0; pass < 40; pass++) {
+    const boxes = items.map((item) => measure(item));
+    const bad = items.filter((item, i) =>
+      overlapsOrOutside(
+        boxes[i],
+        boxes.filter((_, j) => j !== i),
+      ),
+    );
+    if (!bad.length) break;
+    for (const item of bad) {
+      if (item.withArea && item.area) {
+        item.withArea = false;
+        lastCaptureLabelReport.areaDropped++;
+      } else if (item.factor > 0.8) {
+        item.factor *= 0.9;
+        lastCaptureLabelReport.shrunk++;
+      }
+    }
+  }
+  const drawn = [];
+  for (const item of items) {
+    const box = measure(item);
+    if (overlapsOrOutside(box, drawn)) {
+      lastCaptureLabelReport.skipped++;
+      continue;
+    }
+    drawn.push(box);
+    context.fillStyle = 'rgba(255,255,255,0.94)';
+    context.strokeStyle = 'rgba(161,161,170,0.7)';
+    context.lineWidth = Math.max(1, fontPx / 14);
+    context.beginPath();
+    context.roundRect(box.x0, box.y0, box.x1 - box.x0, box.y1 - box.y0, (box.y1 - box.y0) / 2);
+    context.fill();
+    context.stroke();
+    context.textBaseline = 'middle';
+    context.textAlign = 'left';
+    context.font = `600 ${box.size}px ${family}`;
+    context.fillStyle = '#18181b';
+    context.fillText(item.name, box.x0 + box.pad, item.cy);
+    if (item.withArea && item.area) {
+      context.font = `400 ${Math.round(box.size * 0.9)}px ${family}`;
+      context.fillStyle = '#52525b';
+      context.fillText(item.area, box.x0 + box.pad + box.nameWidth + box.size * 0.5, item.cy);
+    }
+  }
+  lastCaptureLabelReport.labels = items.length;
+  lastCaptureLabelReport.drawn = drawn.length;
+  lastCaptureLabelReport.overlaps = drawn.reduce(
+    (count, box, i) =>
+      count +
+      drawn
+        .slice(i + 1)
+        .filter(
+          (other) =>
+            box.x0 < other.x1 && other.x0 < box.x1 && box.y0 < other.y1 && other.y0 < box.y1,
+        ).length,
+    0,
+  );
+  return canvas.toDataURL('image/png');
+}
 function setSplit(on) {
   stage.classList.toggle('is3d', !on);
   renderDirty = true;
@@ -6088,8 +6260,10 @@ registerScene({
   capture: async () => {
     await waitForSceneAssets();
     drawScene();
-    return renderer.domElement.toDataURL('image/png');
+    return captureWithLabels();
   },
+  frameCapture,
+  captureLabelReport: () => lastCaptureLabelReport,
   renderShot,
   measureViews,
   active: () => active,
