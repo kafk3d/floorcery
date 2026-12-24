@@ -2866,7 +2866,8 @@ function renderDims() {
   };
   const g = $('#gDims');
 
-  const [frameLeft, frameTop, frameRight, frameBottom] = houseBounds(ROOMS);
+  const [frameLeft, frameTop, frameRight, frameBottom] =
+    captureDimensionFrame ?? houseBounds(ROOMS);
 
   const dimensionWalls = [
     ...WALLS.filter((_, i) => !state.demolished.includes('w' + i)),
@@ -4831,6 +4832,7 @@ const CAPTURE_DIMENSION_MARGIN = 1600;
 const CAPTURE_DIMENSION_PX_AT_800 = 10;
 const CAPTURE_LABEL_FLOOR_PX_AT_800 = 10;
 let dimensionScale = 1;
+let captureDimensionFrame = null;
 const CAPTURE_LABEL_PX_AT_800 = 14;
 const CAPTURE_LABEL_MAX_FACTOR = 2.5;
 let lastCaptureLabelReport = null;
@@ -4861,6 +4863,10 @@ function frameCapture2D(roomId = null) {
     planViewFor(framed, { width: svg.clientWidth, height: svg.clientHeight, fill: 0.9 }),
   );
   applyView();
+  captureDimensionFrame = null;
+  if (!room && !ROOMS.some((r) => r.poly?.length)) {
+    captureDimensionFrame = [home.minX, home.minY, home.maxX, home.maxY];
+  }
   if (!room) {
     dimensionScale = 1;
     renderDims();
