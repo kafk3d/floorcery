@@ -1,8 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { frameRoom, pickView, rayDepth } from '../src/render/renderCamera.js';
-import { buildRenderBrief, colorName, pickRenderRoom } from '../src/render/renderBrief.js';
+import { frameRoom, pickView, rayDepth, roomInView } from '../src/render/renderCamera.js';
+import {
+  buildRenderBrief,
+  colorName,
+  colorsDiffer,
+  pickRenderRoom,
+} from '../src/render/renderBrief.js';
 import { renderRequestSchema } from '../src/render/renderRequest.js';
 import { createRenderCapture } from '../src/services/renderCapture.js';
 import { createEditorApi } from '../src/editor/editorApi.js';
@@ -100,6 +105,70 @@ test('degenerate rooms produce no views', () => {
   assert.deepEqual(frameRoom(null, []), []);
 });
 
+test('colour names keep the hue of saturated and mid-tone colours', () => {
+  const expected = [
+    ['#ca896b', 'terracotta'],
+    ['#b96546', 'rust'],
+    ['#b4815e', 'tan brown'],
+    ['#789688', 'sage green'],
+    ['#92afa9', 'sage green'],
+    ['#f59e0b', 'orange'],
+    ['#006d77', 'dark teal'],
+    ['#c9a227', 'mustard'],
+    ['#ff0000', 'red'],
+    ['#d4b8af', 'dusty pink'],
+    ['#8b987b', 'olive green'],
+    ['#bac8ca', 'misty blue-grey'],
+    ['#c7bfb1', 'greige'],
+    ['#e3d9c8', 'greige'],
+    ['#505652', 'charcoal'],
+    ['#303631', 'charcoal'],
+    ['#7f7f7f', 'grey'],
+    ['#c8c8c8', 'light grey'],
+    ['#faf7f0', 'warm white'],
+    ['#f4eee5', 'warm white'],
+    ['#ffffff', 'white'],
+    ['#e0e5e3', 'off-white'],
+    ['#1d1d1f', 'black'],
+    ['#755942', 'brown'],
+    ['#465a4d', 'forest green'],
+    ['#b5c1ac', 'sage green'],
+    ['#75868b', 'slate blue-grey'],
+    ['#f4f1eb', 'warm white'],
+    ['#c4a18c', 'terracotta'],
+  ];
+  for (const [hex, name] of expected) assert.equal(colorName(hex), name, hex);
+  assert.ok(expected.length >= 25);
+});
+
+test('every paint preset gets a paint name and keeps its family', () => {
+  const presets = JSON.parse(
+    readFileSync(new URL('../src/data/paintPresets.json', import.meta.url)),
+  );
+  const names = Object.fromEntries(presets.map((preset) => [preset.id, colorName(preset.color)]));
+  assert.deepEqual(names, {
+    chalk: 'warm white',
+    linen: 'greige',
+    stone: 'greige',
+    clay: 'terracotta',
+    sage: 'sage green',
+    olive: 'olive green',
+    forest: 'forest green',
+    mist: 'misty blue-grey',
+    slate: 'slate blue-grey',
+    graphite: 'charcoal',
+    charcoal: 'charcoal',
+    blush: 'dusty pink',
+  });
+});
+
+test('a plan colour and its sampled colour are compared by hue only when both are saturated', () => {
+  assert.equal(colorsDiffer('#789688', '#ca896b'), true);
+  assert.equal(colorsDiffer('#ca896b', '#c08a6a'), false);
+  assert.equal(colorsDiffer('#f4eee5', '#789688'), false);
+  assert.equal(colorsDiffer('#92afa9', '#f2f1ee'), true);
+});
+
 test('colour names read like paint names', () => {
   assert.equal(colorName('#f4eee5'), 'warm white');
   assert.equal(colorName('#ffffff'), 'white');
@@ -136,6 +205,159 @@ test('the brief describes the framed room, its finishes and only the visible fur
     ['bed', 'wardrobe'],
   );
   assert.ok(brief.furniture.every((item) => !/^(door|window)/.test(item.type)));
+});
+
+test('custom view requests need a pose inside the allowed ranges', () => {
+  const pose = { x: 2000, y: 2000, yawDeg: 90, eyeMm: 1400, hfovDeg: 70 };
+  assert.equal(renderRequestSchema.parse({ camera: 'custom', view: pose }).view.pitchDeg, 0);
+  assert.ok(renderRequestSchema.shape.view);
+  assert.throws(() => renderRequestSchema.parse({ camera: 'custom' }));
+  assert.throws(() => renderRequestSchema.parse({ view: pose }));
+  assert.throws(() => renderRequestSchema.parse({ camera: 'auto', view: pose }));
+  assert.throws(() =>
+    renderRequestSchema.parse({ camera: 'custom', view: { ...pose, pitchDeg: 45 } }),
+  );
+  assert.throws(() =>
+    renderRequestSchema.parse({ camera: 'custom', view: { ...pose, eyeMm: 300 } }),
+  );
+  assert.throws(() =>
+    renderRequestSchema.parse({ camera: 'custom', view: { ...pose, hfovDeg: 120 } }),
+  );
+  assert.throws(() => renderRequestSchema.parse({ camera: 'custom', view: { ...pose, extra: 1 } }));
+});
+
+test('a camera outside every room looks at the room in front of it', () => {
+  const rooms = [
+    {
+      id: 'a',
+      poly: [
+        [0, 0],
+        [4000, 0],
+        [4000, 4000],
+        [0, 4000],
+      ],
+    },
+    {
+      id: 'b',
+      poly: [
+        [6000, 0],
+        [9000, 0],
+        [9000, 4000],
+        [6000, 4000],
+      ],
+    },
+  ];
+  assert.equal(roomInView(rooms, { x: 2000, y: 2000 }, 0).id, 'a');
+  assert.equal(roomInView(rooms, { x: 5000, y: 2000 }, 0).id, 'b');
+  assert.equal(roomInView(rooms, { x: 5000, y: 2000 }, 180).id, 'a');
+  assert.equal(roomInView(rooms, { x: 7500, y: -1000 }, 90).id, 'b');
+  assert.equal(roomInView(rooms, { x: 7500, y: -1000 }, 270), null);
+  assert.equal(roomInView(rooms, { x: 5000, y: 2000 }, 90), null);
+});
+
+test('the brief lists visible furniture grouped, with colour, frame position and partial flags', () => {
+  const chair = (id, cx) => ({
+    id,
+    type: 'chair',
+    name: 'Dining Chair',
+    cx,
+    cy: 1500,
+    w: 500,
+    d: 500,
+    h: 900,
+    color: '#ca896b',
+  });
+  const project = {
+    furniture: [
+      chair('chair-1', 1000),
+      chair('chair-2', 1800),
+      chair('chair-3', 2600),
+      chair('chair-4', 3400),
+      {
+        id: 'sofa',
+        type: 'sofa',
+        name: 'Sofa',
+        cx: 2000,
+        cy: 3500,
+        w: 2000,
+        d: 900,
+        h: 850,
+        color: '#789688',
+      },
+      { id: 'hidden', type: 'sofa', name: 'Sofa', cx: 2000, cy: 900, w: 2000, d: 900, h: 850 },
+    ],
+    rooms: { r: { name: 'Dining', use: 'living' } },
+    architecture: {
+      rooms: [
+        {
+          id: 'r',
+          poly: [
+            [0, 0],
+            [6000, 0],
+            [6000, 4000],
+            [0, 4000],
+          ],
+        },
+      ],
+      wallSegments: [],
+    },
+  };
+  const brief = buildRenderBrief(project, {
+    roomId: 'r',
+    camera: { positionMm: [500, 2000] },
+    observed: [
+      { id: 'chair-1', share: 0.02, bbox: [0.05, 0.4, 0.2, 0.9], partial: true },
+      { id: 'chair-2', share: 0.02, bbox: [0.3, 0.4, 0.4, 0.9] },
+      { id: 'chair-3', share: 0.02, bbox: [0.45, 0.4, 0.55, 0.9] },
+      { id: 'chair-4', share: 0.02, bbox: [0.6, 0.4, 0.7, 0.9] },
+      { id: 'sofa', share: 0.1, bbox: [0.7, 0.5, 1, 0.95], partial: true, sampledHex: '#ca896b' },
+    ],
+  });
+  assert.deepEqual(brief.furniture.map((item) => item.label).sort(), ['4 Dining Chairs', 'Sofa']);
+  const chairs = brief.furniture.find((item) => item.count === 4);
+  assert.equal(chairs.count, 4);
+  assert.deepEqual(chairs.ids, ['chair-1', 'chair-2', 'chair-3', 'chair-4']);
+  assert.equal(chairs.partial, true);
+  assert.equal(chairs.colorHex, '#ca896b');
+  assert.equal(chairs.color, 'terracotta');
+  assert.deepEqual(chairs.sizeMm, [500, 500, 900]);
+  assert.match(chairs.position, /^(left|centre|right) (foreground|middle|background)$/);
+  assert.equal(chairs.text, '4 Dining Chairs, terracotta (#ca896b)');
+  const sofa = brief.furniture.find((item) => item.name === 'Sofa');
+  assert.equal(sofa.partial, true);
+  assert.match(sofa.position, /^right /);
+  assert.ok(brief.furniture.every((item) => item.id !== 'hidden' && !item.ids?.includes('hidden')));
+  assert.ok(brief.furniture.every((item) => !/\d\.\d+ m|\d m\b/.test(item.text)));
+});
+
+test('an object with no plan colour takes its colour from the sampled pixels', () => {
+  const project = {
+    furniture: [{ id: 'rug', type: 'rug', name: 'Rug', cx: 1000, cy: 1000, w: 2000, d: 1500 }],
+    rooms: { r: { name: 'Room' } },
+    architecture: {
+      rooms: [
+        {
+          id: 'r',
+          poly: [
+            [0, 0],
+            [4000, 0],
+            [4000, 4000],
+            [0, 4000],
+          ],
+        },
+      ],
+      wallSegments: [],
+    },
+  };
+  const [rug] = buildRenderBrief(project, {
+    roomId: 'r',
+    observed: [
+      { id: 'rug', share: 0.05, bbox: [0, 0.5, 0.5, 1], partial: false, sampledHex: '#ca896b' },
+    ],
+  }).furniture;
+  assert.equal(rug.colorSource, 'sample');
+  assert.equal(rug.color, 'terracotta');
+  assert.equal(rug.colorHex, '#ca896b');
 });
 
 test('branded products are named by brand and series', () => {
@@ -182,14 +404,32 @@ test('branded products are named by brand and series', () => {
   });
   assert.equal(
     brief.furniture[0].text,
-    'STORKLINTA bed frame (IKEA, white, Standard Double), 1.4 × 2 m',
+    'STORKLINTA bed frame (IKEA, white, Standard Double), white (#f2f0ea)',
   );
+  assert.deepEqual(brief.furniture[0].sizeMm, [1440, 1990]);
 });
+
+function neutralMeasure(views) {
+  return views.map(() => ({
+    classes: { wall: 0.3, floor: 0.2, ceiling: 0.1, glass: 0.05, other: 0, empty: 0 },
+    objects: [
+      {
+        id: 'sofa',
+        share: 0.15,
+        bbox: [0.2, 0.3, 0.8, 0.9],
+        partial: false,
+        facing: 1,
+        distance: 2,
+      },
+    ],
+  }));
+}
 
 function captureFixture({ active = false, project = template('one-bed-open-plan') } = {}) {
   const shots = [];
   const controller = {
     active: () => active,
+    measureViews: async (views) => neutralMeasure(views),
     renderShot: async (options) => {
       shots.push(options);
       return {
@@ -276,6 +516,7 @@ test('render capture waits for a 3D transition or drag to finish', async () => {
     scene: async () => ({
       active: () => false,
       animating: () => animating,
+      measureViews: async (views) => neutralMeasure(views),
       renderShot: async ({ view }) => ({
         mode: 'auto',
         preview: 'data:image/jpeg;base64,AA==',
@@ -306,6 +547,7 @@ test('render captures run one at a time', async () => {
     getProject: () => template('studio-flat'),
     scene: async () => ({
       active: () => false,
+      measureViews: async (views) => neutralMeasure(views),
       renderShot: async ({ view }) => {
         order.push(`start:${view.position}`);
         if (order.length === 1) await gate;

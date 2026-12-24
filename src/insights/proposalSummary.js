@@ -13,6 +13,7 @@ const groups = {
   removeOpening: 'walls',
   updateArchitecture: 'walls',
   setFloorPlan: 'floorplan',
+  syncRoomsWithWalls: 'rooms',
 };
 const order = ['floorplan', 'clear', 'remove', 'walls', 'rooms', 'add', 'update', 'settings'];
 export function summarizeOperations(operations = []) {

@@ -4,7 +4,7 @@ import { roomFacts } from '../insights/planFacts.js';
 import { isServicePoint } from '../furniture/models/serviceTypes.js';
 import { defaultFinishes } from '../materials/projectFinishes.js';
 
-export const renderBriefVersion = 1;
+export const renderBriefVersion = 2;
 
 const hueNames = [
   [12, 'red'],
@@ -48,19 +48,29 @@ function neutralName(l, tint) {
 }
 
 function mutedName(h, l) {
-  if (h < 70 || h >= 330) return l > 0.7 ? 'greige' : l > 0.4 ? 'taupe' : 'dark taupe';
-  if (h < 170) return l > 0.62 ? 'sage green' : l > 0.4 ? 'olive green' : 'forest green';
+  if (h < 70 || h >= 330)
+    return l > 0.7 ? 'greige' : l > 0.5 ? 'sand beige' : l > 0.4 ? 'taupe' : 'dark taupe';
+  if (h < 170) {
+    if (l > 0.62) return 'sage green';
+    if (l > 0.4) return h >= 125 ? 'sage green' : 'olive green';
+    return 'forest green';
+  }
   if (h < 260) return l > 0.62 ? 'misty blue-grey' : l > 0.38 ? 'slate blue-grey' : 'dark slate';
   return l > 0.6 ? 'lilac grey' : 'aubergine grey';
 }
 
-function warmName(s, l) {
+function warmName(h, s, l) {
   if (s > 0.7 && l > 0.4 && l < 0.68) return 'orange';
-  if (l > 0.78) return 'beige';
+  if (l > 0.78) return h < 30 ? 'peach' : 'beige';
+  if (h < 30) {
+    if (l > 0.55) return 'terracotta';
+    if (l > 0.36) return s >= 0.42 ? 'rust' : 'tan brown';
+    return l > 0.24 ? 'brown' : 'dark brown';
+  }
+  if (h >= 38 && s > 0.5 && l > 0.4 && l < 0.6) return 'mustard';
   if (l > 0.6) return s > 0.5 ? 'honey' : 'sand beige';
   if (l > 0.42) return 'tan brown';
-  if (l > 0.24) return 'brown';
-  return 'dark brown';
+  return l > 0.24 ? 'brown' : 'dark brown';
 }
 
 export function colorName(hex) {
@@ -72,7 +82,7 @@ export function colorName(hex) {
   if (l > 0.9 && s < 0.65) return neutralName(l, warm ? 'warm ' : 'cool ');
   if (s < 0.2 || (l > 0.8 && s < 0.35)) return mutedName(h, l);
   if ((h < 22 || h >= 330) && l > 0.62 && s < 0.5) return 'dusty pink';
-  if (h >= 15 && h < 48) return warmName(s, l);
+  if (h >= 15 && h < 48) return warmName(h, s, l);
   let name = hueNames.find(([limit]) => h < limit)[1];
   if (name === 'yellow' && l < 0.42) name = 'olive';
   if (name === 'olive' && l > 0.6) name = 'lime green';
@@ -84,14 +94,26 @@ export function colorName(hex) {
   return `${shade}${name}`;
 }
 
+export function colorsDiffer(planHex, sampledHex) {
+  const plan = hsl(planHex),
+    sample = hsl(sampledHex);
+  if (!plan || !sample) return false;
+  if (plan.c >= 0.08 && sample.c < 0.04) return true;
+  if (plan.c < 0.08 || sample.c < 0.08) return false;
+  const gap = Math.abs(plan.h - sample.h) % 360;
+  return Math.min(gap, 360 - gap) > 60;
+}
+
+const hexOf = (value) => {
+  const hex = String(value || '')
+    .trim()
+    .toLowerCase();
+  return /^#[0-9a-f]{6}$/.test(hex) ? hex : null;
+};
+
 const describeColor = (hex) => {
   const name = colorName(hex);
   return name ? `${name} (${String(hex).toLowerCase()})` : '';
-};
-
-const metres = (mm) => {
-  const value = Math.round(mm / 100) / 10;
-  return Number.isInteger(value) ? `${value}` : value.toFixed(1);
 };
 
 const layoutWords = {
@@ -127,18 +149,44 @@ function productFor(item, catalog) {
   return entry?.product || null;
 }
 
-function describeItem(item, catalog) {
+function pluralName(name) {
+  const words = name.split(' ');
+  const last = words.pop();
+  const plural = /[^aeiou]y$/i.test(last)
+    ? last.replace(/y$/i, 'ies')
+    : /(s|x|ch|sh)$/i.test(last)
+      ? `${last}es`
+      : `${last}s`;
+  return [...words, plural].join(' ');
+}
+
+function framePosition(bbox, distanceMm) {
+  const centre = (bbox[0] + bbox[2]) / 2;
+  const horizontal = centre < 1 / 3 ? 'left' : centre > 2 / 3 ? 'right' : 'centre';
+  const depth = distanceMm < 1800 ? 'foreground' : distanceMm < 3600 ? 'middle' : 'background';
+  return `${horizontal} ${depth}`;
+}
+
+function distanceFrom(item, camera) {
+  const [x, y] = camera?.positionMm || [0, 0];
+  return Math.hypot(item.cx - x, item.cy - y);
+}
+
+function describeItem(item, catalog, seen, camera) {
   const product = productFor(item, catalog);
   const name = String(item.name || item.type || 'object').trim();
   const series = product?.series && !name.includes(product.series) ? ` ${product.series}` : '';
   const brand = product
     ? ` (${product.brand}${series}${product.variant ? `, ${product.variant}` : ''})`
     : '';
-  const size = [item.w, item.d]
-    .filter((value) => Number(value) > 0)
-    .map(metres)
-    .join(' × ');
-  const color = !product && item.color ? colorName(item.color) : '';
+  const planHex = hexOf(item.color);
+  const sampledHex = seen?.sampledHex || null;
+  const colorHex = planHex || sampledHex;
+  const color = colorHex ? colorName(colorHex) : '';
+  const colorCheck =
+    planHex && sampledHex && colorsDiffer(planHex, sampledHex)
+      ? 'sampled colour differs in hue'
+      : undefined;
   return {
     id: String(item.id),
     type: item.type,
@@ -146,12 +194,73 @@ function describeItem(item, catalog) {
     ...(product
       ? { brand: product.brand, series: product.series, variant: product.variant || undefined }
       : {}),
-    ...(color ? { color } : {}),
+    ...(color ? { color, colorHex, ...(planHex ? {} : { colorSource: 'sample' }) } : {}),
+    ...(colorCheck ? { colorCheck } : {}),
     sizeMm: [item.w, item.d, ...(Number(item.h) > 0 ? [item.h] : [])].map((value) =>
       Math.round(Number(value) || 0),
     ),
-    text: `${name}${brand}${color ? `, ${color}` : ''}${size ? `, ${size} m` : ''}`,
+    ...(seen?.bbox ? { position: framePosition(seen.bbox, distanceFrom(item, camera)) } : {}),
+    ...(seen?.partial ? { partial: true } : {}),
+    share: seen?.share || 0,
+    area: (item.w || 0) * (item.d || 0),
+    brandText: brand,
+    box: seen?.bbox,
+    distance: distanceFrom(item, camera),
   };
+}
+
+function groupItems(entries) {
+  const groups = new Map();
+  for (const entry of entries) {
+    const key = JSON.stringify([entry.type, entry.name, entry.brand, entry.color, entry.sizeMm]);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(entry);
+  }
+  return [...groups.values()]
+    .map((members) => {
+      const first = members[0];
+      const count = members.length;
+      const boxes = members.map((member) => member.box).filter(Boolean);
+      const union = boxes.length
+        ? [
+            Math.min(...boxes.map((box) => box[0])),
+            Math.min(...boxes.map((box) => box[1])),
+            Math.max(...boxes.map((box) => box[2])),
+            Math.max(...boxes.map((box) => box[3])),
+          ]
+        : null;
+      const distance = members.reduce((sum, member) => sum + member.distance, 0) / count;
+      const label = count > 1 ? `${count} ${pluralName(first.name)}` : first.name;
+      const colorText = first.color
+        ? `, ${first.color}${first.colorHex ? ` (${first.colorHex})` : ''}`
+        : '';
+      const colorCheck = members.find((member) => member.colorCheck)?.colorCheck;
+      const share = members.reduce((sum, member) => sum + member.share, 0);
+      const entry = {
+        id: first.id,
+        ids: members.map((member) => member.id),
+        type: first.type,
+        name: first.name,
+        count,
+        label,
+        ...(first.brand
+          ? { brand: first.brand, series: first.series, variant: first.variant }
+          : {}),
+        ...(first.color ? { color: first.color, colorHex: first.colorHex } : {}),
+        ...(first.colorSource ? { colorSource: first.colorSource } : {}),
+        ...(colorCheck ? { colorCheck } : {}),
+        sizeMm: first.sizeMm,
+        ...(union ? { position: framePosition(union, distance) } : {}),
+        ...(members.some((member) => member.partial) ? { partial: true } : {}),
+        ...(share ? { share: Math.round(share * 1000) / 1000 } : {}),
+        text: `${label}${first.brandText}${colorText}`,
+        area: first.area * count,
+      };
+      if (!entry.position) delete entry.position;
+      return entry;
+    })
+    .sort((a, b) => (b.share || 0) - (a.share || 0) || b.area - a.area)
+    .map(({ area, ...item }) => item);
 }
 
 export function pickRenderRoom(project, { levelId, roomId, selectedRoomId } = {}) {
@@ -176,12 +285,19 @@ export function pickRenderRoom(project, { levelId, roomId, selectedRoomId } = {}
 
 export function buildRenderBrief(
   project,
-  { levelId, roomId, visibleIds, camera, materials = {}, catalog = [] } = {},
+  { levelId, roomId, visibleIds, observed, camera, materials = {}, catalog = [] } = {},
 ) {
   const level = levelId || activeLevelId(project);
   const floor = levelProject(project, level);
   const fact = roomId ? roomFacts(project, { levelId: level, roomId })[0] || null : null;
-  const visible = Array.isArray(visibleIds) ? new Set(visibleIds.map(String)) : null;
+  const seen = new Map(
+    (Array.isArray(observed) ? observed : []).map((entry) => [String(entry.id), entry]),
+  );
+  const visible = Array.isArray(visibleIds)
+    ? new Set(visibleIds.map(String))
+    : seen.size
+      ? new Set(seen.keys())
+      : null;
   const furniture = (floor.furniture || []).filter(
     (item) =>
       !/^(door|window|win)/.test(String(item.type || '')) &&
@@ -190,10 +306,9 @@ export function buildRenderBrief(
         ? visible.has(String(item.id))
         : fact?.objects?.some((object) => object.id === String(item.id))),
   );
-  const items = furniture
-    .map((item) => ({ ...describeItem(item, catalog), area: (item.w || 0) * (item.d || 0) }))
-    .sort((a, b) => b.area - a.area)
-    .map(({ area, ...item }) => item);
+  const items = groupItems(
+    furniture.map((item) => describeItem(item, catalog, seen.get(String(item.id)), camera || {})),
+  );
   const finishes = { ...defaultFinishes, ...(project.finishes || {}) };
   return {
     version: renderBriefVersion,

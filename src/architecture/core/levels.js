@@ -35,6 +35,7 @@ export const levelScoped = new Set([
   'updateArchitecture',
   'setMeasurements',
   'setAreaMeasurements',
+  'syncRoomsWithWalls',
   'addFurniture',
   'updateFurniture',
   'removeFurniture',

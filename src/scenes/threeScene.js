@@ -1,4 +1,7 @@
 import { showsCounterFixtures, sinkTapPath } from '../models/counterFixtures.js';
+import { builtinExtras, builtinExtrasKey } from '../models/builtinExtras.js';
+import { roomSeamQuads } from '../architecture/core/roomSeams.js';
+import { inferRoomUse } from '../insights/roomUse.js';
 import { MATS } from '../data/catalog.js';
 import bundledMaterials from '../catalog/bundledMaterials.json' with { type: 'json' };
 import { buildExpandedFurniture } from '../furniture/models/expandedFurniture.js';
@@ -13,6 +16,7 @@ import { defaultFinishes } from '../materials/projectFinishes.js';
 import { furnitureHeight, applyFurnitureProperties } from '../models/furnitureSpec.js';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.js';
 import { rectWallCorners, openingRects } from '../architecture/core/cornerEngine.js';
+import { wallOutlines } from '../architecture/core/wallOutline.js';
 import { levelContent, levelProject, levelStack, levelVoids } from '../architecture/core/levels.js';
 import { isStair, stairHeightAt, stairSpec } from '../furniture/models/stairSpec.js';
 import { convexIntersection, polygonArea } from '../architecture/core/polygonClip.js';
@@ -75,6 +79,7 @@ import {
 } from '../editor/planEditor.js';
 import { viewState } from '../stores/viewState.js';
 import { polylabel } from '../editor/planAnnotations.js';
+import { planBounds, isoFrame, topFrame, walkStart } from './cameraPoses.js';
 import { areaShort } from '../editor/planMetrics.js';
 
 import * as THREE from 'three';
@@ -411,6 +416,22 @@ function init() {
 }
 
 const matCache = new Map();
+const ceilingMats = new Set();
+let ceilingBounce = 0.5;
+function ceilingMaterial(color) {
+  const m = new THREE.MeshStandardMaterial({
+    color,
+    roughness: 1,
+    emissive: color,
+    emissiveIntensity: ceilingBounce,
+  });
+  ceilingMats.add(m);
+  return m;
+}
+function setCeilingBounce(value) {
+  ceilingBounce = value;
+  for (const m of ceilingMats) m.emissiveIntensity = value;
+}
 let envTex = null,
   envK = 1;
 function mat(color, o = {}) {
@@ -1097,7 +1118,8 @@ function bayCushionHeightOffset(f) {
 }
 
 let sceneCeiling = H;
-function buildFurniture(f) {
+const PIECE_BLEED = 4;
+function buildFurniture(f, furniture = []) {
   const expanded = buildExpandedFurniture(f);
   const sizePreset = isSizePreset(f.catalogItemId);
   const standaloneTable =
@@ -1116,7 +1138,8 @@ function buildFurniture(f) {
     d = M(f.d),
     c = f.color || '#ddd',
     bz = -d / 2,
-    R = rng(Math.round(f.w * 7 + f.d * 13 + f.cx + f.cy));
+    R = rng(Math.round(f.w * 7 + f.d * 13 + f.cx + f.cy)),
+    builtin = builtinExtras(f, furniture);
   const HT = (fallback) => M(furnitureHeight(f, fallback * 1000));
   const isHand = editorPreferences.renderStyle === 'handDrawn';
   const frCol = isHand ? '#cca986' : f.frameColor || '#c8ab8d';
@@ -1610,15 +1633,19 @@ function buildFurniture(f) {
         );
         plantPot(g, -w * 0.26, 0.75, 0.04, 0.75);
         const sz = d / 2 + 0.25;
-        [
-          [-1, -1],
-          [1, -1],
-          [-1, 1],
-          [1, 1],
-        ].forEach(([a, b]) =>
-          g.add(rod([a * 0.13, 0, sz + b * 0.13], [a * 0.12, 0.4, sz + b * 0.12], 0.01, wm, 0.014)),
-        );
-        g.add(rbox(0.34, 0.08, 0.34, fabric('#ede8df'), 0, 0.4, sz, 0.035));
+        if (builtin.seat !== false) {
+          [
+            [-1, -1],
+            [1, -1],
+            [-1, 1],
+            [1, 1],
+          ].forEach(([a, b]) =>
+            g.add(
+              rod([a * 0.13, 0, sz + b * 0.13], [a * 0.12, 0.4, sz + b * 0.12], 0.01, wm, 0.014),
+            ),
+          );
+          g.add(rbox(0.34, 0.08, 0.34, fabric('#ede8df'), 0, 0.4, sz, 0.035));
+        }
         break;
       }
       case 'desk': {
@@ -1832,19 +1859,20 @@ function buildFurniture(f) {
         legs(g, w, d, 0.1, mat(isHand ? '#4a3b30' : '#1f2937', { roughness: 0.5 }), 0.08, 0.012);
         g.add(rbox(w, 0.4, d - 0.02, sm, 0, 0.1, -0.01, 0.01));
         fronts(g, -w / 2 + 0.005, 0.105, w - 0.01, 0.39, d / 2 - 0.02, n, 1, sm, 'edge');
-        g.add(
-          rbox(
-            1.45,
-            0.84,
-            0.025,
-            mat('#18181a', { roughness: 0.4, metalness: 0.3 }),
-            0,
-            0.95,
-            bz + 0.03,
-            0.004,
-          ),
-          box(1.43, 0.81, 0.002, screenMat(), 0, 0.962, bz + 0.0435),
-        );
+        if (builtin.screen !== false)
+          g.add(
+            rbox(
+              1.45,
+              0.84,
+              0.025,
+              mat('#18181a', { roughness: 0.4, metalness: 0.3 }),
+              0,
+              0.95,
+              bz + 0.03,
+              0.004,
+            ),
+            box(1.43, 0.81, 0.002, screenMat(), 0, 0.962, bz + 0.0435),
+          );
         g.add(
           rbox(0.9, 0.06, 0.09, '#2a2a2c', 0, 0.5, -0.02, 0.02),
           box(0.86, 0.045, 0.002, fabric('#3a3a3c'), 0, 0.507, 0.026),
@@ -1945,47 +1973,49 @@ function buildFurniture(f) {
           box(w - 0.22, 0.07, d - 0.22, lw, 0, top - 0.105),
         );
         if (sizePreset || standaloneTable) break;
-        g.add(box(w * 0.7, 0.003, 0.32, fabric(isHand ? '#faf6ef' : '#ede8df'), 0, top, 0));
-        for (let i = 0; i < ns; i++)
-          [-1, 1].forEach((s) => {
-            const x = -w / 2 + (w / ns) * (i + 0.5),
-              z = s * (d / 2 - 0.17);
-            g.add(box(0.36, 0.003, 0.26, fabric('#f4efe8'), x, top, z));
-            plate(g, 0.11, x, top + 0.003, z);
-            g.add(
-              cyl(
-                0.028,
-                0.024,
-                0.09,
-                mat('#dfeef3', { transparent: true, opacity: 0.35, roughness: 0.05 }),
-                x + 0.14,
-                top + 0.003,
-                z - s * 0.09,
-                16,
-              ),
-            );
-            const cz = s * (d / 2 + 0.16),
-              cy = 0.44,
-              cg = new THREE.Group();
-            cg.position.set(x, 0, cz);
-            cg.rotation.y = s > 0 ? Math.PI : 0;
-            [
-              [-0.16, -0.16],
-              [0.16, -0.16],
-              [-0.16, 0.16],
-              [0.16, 0.16],
-            ].forEach(([cx, czz]) =>
-              cg.add(rod([cx, 0, czz], [cx * 0.85, cy, czz * 0.85], 0.01, lw, 0.015)),
-            );
-            const chairFabric = isHand ? (i % 2 === 0 ? '#be654d' : '#6b846b') : '#b87462';
-            cg.add(rbox(0.38, 0.045, 0.38, fabric(chairFabric), 0, cy, 0, 0.02));
-            cg.add(
-              rod([-0.16, cy, -0.15], [-0.14, 0.82, -0.15], 0.01, lw),
-              rod([0.16, cy, -0.15], [0.14, 0.82, -0.15], 0.01, lw),
-            );
-            cg.add(rbox(0.36, 0.13, 0.02, lw, 0, 0.68, -0.15, 0.01));
-            g.add(cg);
-          });
+        if (builtin.seats !== false) {
+          g.add(box(w * 0.7, 0.003, 0.32, fabric(isHand ? '#faf6ef' : '#ede8df'), 0, top, 0));
+          for (let i = 0; i < ns; i++)
+            [-1, 1].forEach((s) => {
+              const x = -w / 2 + (w / ns) * (i + 0.5),
+                z = s * (d / 2 - 0.17);
+              g.add(box(0.36, 0.003, 0.26, fabric('#f4efe8'), x, top, z));
+              plate(g, 0.11, x, top + 0.003, z);
+              g.add(
+                cyl(
+                  0.028,
+                  0.024,
+                  0.09,
+                  mat('#dfeef3', { transparent: true, opacity: 0.35, roughness: 0.05 }),
+                  x + 0.14,
+                  top + 0.003,
+                  z - s * 0.09,
+                  16,
+                ),
+              );
+              const cz = s * (d / 2 + 0.16),
+                cy = 0.44,
+                cg = new THREE.Group();
+              cg.position.set(x, 0, cz);
+              cg.rotation.y = s > 0 ? Math.PI : 0;
+              [
+                [-0.16, -0.16],
+                [0.16, -0.16],
+                [-0.16, 0.16],
+                [0.16, 0.16],
+              ].forEach(([cx, czz]) =>
+                cg.add(rod([cx, 0, czz], [cx * 0.85, cy, czz * 0.85], 0.01, lw, 0.015)),
+              );
+              const chairFabric = isHand ? (i % 2 === 0 ? '#be654d' : '#6b846b') : '#b87462';
+              cg.add(rbox(0.38, 0.045, 0.38, fabric(chairFabric), 0, cy, 0, 0.02));
+              cg.add(
+                rod([-0.16, cy, -0.15], [-0.14, 0.82, -0.15], 0.01, lw),
+                rod([0.16, cy, -0.15], [0.14, 0.82, -0.15], 0.01, lw),
+              );
+              cg.add(rbox(0.36, 0.13, 0.02, lw, 0, 0.68, -0.15, 0.01));
+              g.add(cg);
+            });
+        }
         plantPot(g, 0, top + 0.003, 0, 1.05);
         break;
       }
@@ -3454,6 +3484,8 @@ function shapeWithVoids(poly, voids, flip) {
   return shape;
 }
 function buildArch() {
+  ceilingMats.forEach((material) => material.dispose());
+  ceilingMats.clear();
   clearGroup(archFloor);
   clearGroup(archUp);
   clearGroup(lampG);
@@ -3492,7 +3524,7 @@ function buildLevels() {
           (f) => !/^(window|door)/.test(f.type) && f.type !== 'customglb' && !bundledVariant(f),
         )
         .forEach((f, rank) => {
-          const group = buildFurniture(f);
+          const group = buildFurniture(f, source.state.furniture);
           layerFurniture(group, rank);
           objects.add(group);
         });
@@ -3527,6 +3559,15 @@ function buildArchFrom(source) {
   const ceilingY = M(projectCeilingHeight(state.architecture, state.demolished));
   const top = Math.min(cut, ceilingY);
   if (source.active) sceneCeiling = ceilingY;
+  const seams = roomSeamQuads({
+    rooms: ROOMS,
+    walls: WALLS,
+    voids: [...source.floorVoids, ...source.ceilingVoids],
+    outdoor: (room) =>
+      inferRoomUse({ ...room, name: state.rooms?.[room.id]?.name ?? room.name }, [], {
+        use: state.rooms?.[room.id]?.use,
+      }).use === 'balcony',
+  });
   if (wallMat)
     wallMat.color.set(
       editorPreferences.renderStyle === 'handDrawn'
@@ -3547,18 +3588,36 @@ function buildArchFrom(source) {
       fl.castShadow = true;
       archUp.add(fl);
     } else archFloor.add(fl);
+    for (const quad of bay ? [] : seams.get(r.id) || []) {
+      const sg = new THREE.ShapeGeometry(shapeOf(quad));
+      sg.rotateX(-Math.PI / 2);
+      const seam = new THREE.Mesh(sg, m);
+      seam.position.y = -0.0005;
+      seam.receiveShadow = true;
+      seam.userData.room = r.id;
+      archFloor.add(seam);
+    }
 
     const cg = new THREE.ShapeGeometry(shapeWithVoids(r.poly, source.ceilingVoids, true));
     cg.rotateX(Math.PI / 2);
     const ceil = new THREE.Mesh(
       cg,
-      mat(state.finishes?.ceilingColor || defaultFinishes.ceilingColor, { roughness: 1 }),
+      ceilingMaterial(state.finishes?.ceilingColor || defaultFinishes.ceilingColor),
     );
     ceil.position.y = ceilingY;
     ceil.visible = cut >= ceilingY;
     ceil.userData.ceiling = true;
     ceil.castShadow = !!study;
     archUp.add(ceil);
+    for (const quad of bay ? [] : seams.get(r.id) || []) {
+      const sg = new THREE.ShapeGeometry(shapeOf(quad, true));
+      sg.rotateX(Math.PI / 2);
+      const seam = new THREE.Mesh(sg, ceil.material);
+      seam.position.y = ceilingY - 0.0005;
+      seam.visible = cut >= ceilingY;
+      seam.userData.ceiling = true;
+      archUp.add(seam);
+    }
     if (r.at) {
       const lamp = new THREE.Mesh(
         new THREE.CylinderGeometry(0.22, 0.22, 0.02, 32),
@@ -3871,6 +3930,35 @@ function buildArchFrom(source) {
   };
 
   const placementLines = wallCentreLines(WALLS, ANGLED_WALLS, state.demolished);
+  const cornerRects = rectWallCorners(
+    WALLS,
+    state.demolished,
+    openingRects({ windows: WINS, doors: DOORS, slides: SLIDES, furniture: state.furniture }),
+  );
+  const segmentGap = ([px, py], [ax, ay], [bx, by]) => {
+    const dx = bx - ax,
+      dy = by - ay,
+      len = dx * dx + dy * dy;
+    const t = len ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / len)) : 0;
+    return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+  };
+  const jointBleed = ([x, y], self) => {
+    const inRect = (r) =>
+      x >= Math.min(r[0], r[2]) - 2 &&
+      x <= Math.max(r[0], r[2]) + 2 &&
+      y >= Math.min(r[1], r[3]) - 2 &&
+      y <= Math.max(r[1], r[3]) + 2;
+    const joins =
+      cornerRects.some(({ rect }) => inRect(rect)) ||
+      WALLS.some((r, j) => j !== self && !state.demolished.includes('w' + j) && inRect(r)) ||
+      ANGLED_WALLS.some(
+        (a) =>
+          a !== self &&
+          segmentGap([x, y], [a.start.x, a.start.y], [a.end.x, a.end.y]) <=
+            (a.thickness || 180) / 2 + 2,
+      );
+    return joins ? PIECE_BLEED : 0;
+  };
   ANGLED_WALLS.forEach((w) => {
     const a = w.start,
       b = w.end,
@@ -3891,20 +3979,12 @@ function buildArchFrom(source) {
     group.rotation.y = -Math.atan2(b.y - a.y, b.x - a.x);
     archUp.add(group);
     const thick = M(w.thickness);
-    const wallPart = (start, end, low, high) => {
-      if (end - start < 2 || high - low < 0.005) return;
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(M(end - start), high - low, thick),
-        wallMat,
-      );
-      mesh.position.set(M((start + end) / 2), (low + high) / 2, 0);
-      mesh.castShadow = mesh.receiveShadow = true;
-      group.add(mesh);
-    };
+    const lo = jointBleed([a.x, a.y], w),
+      hi = jointBleed([b.x, b.y], w);
+    const voids = [];
     let cursor = 0;
     openings.forEach(({ f, start, end }) => {
       if (end <= cursor + 1) return;
-      wallPart(cursor, start, 0, height);
       const isDoor = f.type.startsWith('door');
       if (!isDoor) {
         placedStandardWindows.add(f.id);
@@ -3913,13 +3993,12 @@ function buildArchFrom(source) {
       const spec = isDoor ? null : windowSpec(f);
       const sill = isDoor ? 0 : M(spec.sill);
       const head = isDoor ? 2.1 : M(spec.head);
-      wallPart(
+      voids.push({
         start,
         end,
-        0,
-        Math.min(!isDoor && isStandardWindow(f) ? masonryTop(f, spec) : sill, height),
-      );
-      wallPart(start, end, head, height);
+        low: (!isDoor && isStandardWindow(f) ? masonryTop(f, spec) : sill) * 1000,
+        high: head * 1000,
+      });
       const mid = M((start + end) / 2),
         width = M(end - start);
       if (isDoor) {
@@ -3986,7 +4065,18 @@ function buildArchFrom(source) {
       }
       cursor = Math.max(cursor, end);
     });
-    wallPart(cursor, L, 0, height);
+    wallOutlines({ from: -lo, to: L + hi, height: height * 1000, openings: voids }).forEach(
+      ({ outline, holes }) => {
+        const vectors = (points) => points.map(([x, y]) => new THREE.Vector2(M(x), M(y)));
+        const shape = new THREE.Shape(vectors(outline));
+        holes.forEach((hole) => shape.holes.push(new THREE.Path(vectors(hole))));
+        const geometry = new THREE.ExtrudeGeometry(shape, { depth: thick, bevelEnabled: false });
+        geometry.translate(0, 0, -thick / 2);
+        const mesh = new THREE.Mesh(geometry, wallMat);
+        mesh.castShadow = mesh.receiveShadow = true;
+        group.add(mesh);
+      },
+    );
     colliders.push([wx(w.start.x), wz(w.start.y), wx(w.end.x), wz(w.end.y), M(w.thickness || 180)]);
   });
   const junctions = new Map();
@@ -4023,43 +4113,44 @@ function buildArchFrom(source) {
       })
       .sort((a, b) => (horiz ? a.cx - b.cx : a.cy - b.cy));
     const tk = M(Math.min(Math.abs(w[2] - w[0]), Math.abs(w[3] - w[1]))) || 0.18;
+    const span = (from, to) => (horiz ? [from, w[1], to, w[3]] : [w[0], from, w[2], to]);
+    const endPoint = (t) => (horiz ? [t, (w[1] + w[3]) / 2] : [(w[0] + w[2]) / 2, t]);
+    const lo = jointBleed(endPoint(axis0), i),
+      hi = jointBleed(endPoint(axis1), i);
     if (!wins.length) {
-      wallBox(w, 0, w[4] === 'low' ? Math.min(1, top) : top);
+      wallBox(span(axis0 - lo, axis1 + hi), 0, w[4] === 'low' ? Math.min(1, top) : top);
       colliders.push([wx(w[0]), wz(w[1]), wx(w[2]), wz(w[3]), tk]);
       return;
     }
     let cursor = axis0;
     wins.forEach((f) => {
       const a = Math.max(axis0, (horiz ? f.cx : f.cy) - f.w / 2),
-        b = Math.min(axis1, (horiz ? f.cx : f.cy) + f.w / 2);
-      if (a > cursor) wallBox(horiz ? [cursor, w[1], a, w[3]] : [w[0], cursor, w[2], a], 0, top);
+        b = Math.min(axis1, (horiz ? f.cx : f.cy) + f.w / 2),
+        from = a > axis0 ? a - PIECE_BLEED : axis0 - lo,
+        to = b < axis1 ? b + PIECE_BLEED : axis1 + hi;
+      if (a > cursor)
+        wallBox(span(cursor > axis0 ? cursor - PIECE_BLEED : axis0 - lo, a + PIECE_BLEED), 0, top);
       const isDoor = f.type.startsWith('door'),
         spec = isDoor ? null : windowSpec(f),
         sill = isDoor ? 0 : M(spec.sill),
         head = isDoor ? 2.1 : M(spec.head);
       if (!isDoor) coverWindow(f, a, b);
       wallBox(
-        horiz ? [a, w[1], b, w[3]] : [w[0], a, w[2], b],
+        span(from, to),
         0,
         Math.min(isDoor ? 0 : isStandardWindow(f) ? masonryTop(f, spec) : sill, top),
       );
 
-      if (top > head && f.type !== 'windowproject')
-        wallBox(horiz ? [a, w[1], b, w[3]] : [w[0], a, w[2], b], head, top);
-      if (isDoor && !sunPassingDoors.has(f.type))
-        sunBlocker(horiz ? [a, w[1], b, w[3]] : [w[0], a, w[2], b], top);
+      if (top > head && f.type !== 'windowproject') wallBox(span(from, to), head, top);
+      if (isDoor && !sunPassingDoors.has(f.type)) sunBlocker(span(a, b), top);
       isDoor ? addUserDoor(f, horiz) : addUserWindow(f, horiz, w, top);
       cursor = Math.max(cursor, b);
     });
     if (cursor < axis1)
-      wallBox(horiz ? [cursor, w[1], axis1, w[3]] : [w[0], cursor, w[2], axis1], 0, top);
+      wallBox(span(cursor > axis0 ? cursor - PIECE_BLEED : cursor, axis1 + hi), 0, top);
   });
 
-  rectWallCorners(
-    WALLS,
-    state.demolished,
-    openingRects({ windows: WINS, doors: DOORS, slides: SLIDES, furniture: state.furniture }),
-  ).forEach(({ rect, walls }) => {
+  cornerRects.forEach(({ rect, walls }) => {
     const height = Math.min(cut, ...walls.map((i) => M(wallHeightOf(WALLS[i]) || ceilingY * 1000)));
     wallBox(rect, 0, height);
     colliders.push([
@@ -4266,7 +4357,7 @@ function buildFurn() {
           .finally(() => pendingFurnitureAssets.delete(assetReady));
         pendingFurnitureAssets.add(assetReady);
       } else {
-        const group = buildFurniture(f);
+        const group = buildFurniture(f, state.furniture);
         layerFurniture(group, rank);
         furnG.add(group);
       }
@@ -4328,6 +4419,7 @@ function buildLabels() {
           .querySelectorAll('#roomList button')
           .forEach((x) => x.classList.toggle('on', x === b));
         if (opt.mode === 'walk') setMode('orbit');
+        focusRoomId = b.dataset.room === '__all' ? null : b.dataset.room;
         b.dataset.room === '__all' ? flyTo(isoWhole()) : flyToRoom(b.dataset.room);
       }),
   );
@@ -4347,6 +4439,7 @@ function syncSoon() {
 const poseKeys = new Set(['cx', 'cy', 'rot']);
 function poseChanges(next) {
   if (next.length !== lastFurniture.length) return null;
+  if (builtinExtrasKey(lastFurniture) !== builtinExtrasKey(next)) return null;
   const moved = [];
   for (let i = 0; i < next.length; i++) {
     const a = lastFurniture[i],
@@ -4627,6 +4720,7 @@ function applyStudyLight() {
   sun.intensity = altitude <= 0 ? 0 : 1.4 + day * 3.4;
   sun.color.setHSL(0.08, 0.3 + low * 0.55, 0.9 - low * 0.2);
   hemi.intensity = 0.08 + twilight * 0.44;
+  setCeilingBounce(night ? 0 : 0.25 + day * 0.25);
   const isHand = editorPreferences.renderStyle === 'handDrawn';
   const sky = new THREE.Color(0x1c2130)
     .lerp(new THREE.Color(0xefc9a3), clamp01((altitude + 8) / 9))
@@ -4695,6 +4789,7 @@ function applyLight() {
   sun.color.setHSL(0.09, 0.5 + warm * 0.4, 0.92 - warm * 0.12);
   sun.intensity = opt.night ? 0.05 : 1.4 + Math.sin(Math.PI * t) * 1.6;
   hemi.intensity = opt.night ? 0.12 : 1.1;
+  setCeilingBounce(opt.night ? 0 : 0.5);
   const isHand = editorPreferences.renderStyle === 'handDrawn';
   const dayBg = isHand ? 0xf6ede0 : 0xf8f6f0;
   scene.background = new THREE.Color(opt.night ? 0x1c2130 : dayBg);
@@ -4739,7 +4834,24 @@ function isoFrom(P) {
     dir = new THREE.Vector3(0.3, 0.82, 0.49).normalize();
   return pose(P.t.clone(), P.t.clone().addScaledVector(dir, d));
 }
-const isoWhole = () => pose(new THREE.Vector3(0, 0, 0), new THREE.Vector3(5.5, 15.5, 10));
+let focusRoomId = null;
+let lastWalk = null;
+const liveWallList = () => WALLS.filter((w, i) => !state.demolished.includes('w' + i));
+const planPoint = (p) => new THREE.Vector3(wx(p.x), M(p.h), wz(p.y));
+function fitOrbitRange(distance) {
+  orbit.maxDistance = Math.max(45, distance * 1.6);
+}
+const isoWhole = () => {
+  const bounds = planBounds({ rooms: ROOMS, walls: liveWallList(), angledWalls: ANGLED_WALLS });
+  if (!bounds) return pose(new THREE.Vector3(0, 0, 0), new THREE.Vector3(5.5, 15.5, 10));
+  const frame = isoFrame(bounds, {
+    aspect: SW() / SH(),
+    fovDeg: FOV,
+    ceilingMm: projectCeilingHeight(state.architecture, state.demolished),
+  });
+  fitOrbitRange(frame.distance);
+  return pose(planPoint(frame.target), planPoint(frame.position));
+};
 function homePose() {
   const points = ROOMS.flatMap((room) => room.poly || []);
   if (!points.length) return isoWhole();
@@ -4756,7 +4868,17 @@ function homePose() {
     dir = new THREE.Vector3(0.3, 0.82, 0.49).normalize();
   return pose(t, t.clone().addScaledVector(dir, THREE.MathUtils.clamp(distance, 6, 60)));
 }
-const topWhole = () => pose(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 19, 1e-4));
+const topWhole = () => {
+  const bounds = planBounds({ rooms: ROOMS, walls: liveWallList(), angledWalls: ANGLED_WALLS });
+  if (!bounds) return pose(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, 19, 1e-4));
+  const frame = topFrame(bounds, {
+    aspect: SW() / SH(),
+    fovDeg: FOV,
+    ceilingMm: projectCeilingHeight(state.architecture, state.demolished),
+  });
+  fitOrbitRange(frame.height);
+  return pose(planPoint(frame.target), planPoint(frame.position));
+};
 const curPose = () => pose(orbit.target.clone(), camera.position.clone());
 
 function camTween(A, B, e) {
@@ -5101,11 +5223,48 @@ function bindJoystick() {
   el.addEventListener('pointerup', end);
   el.addEventListener('pointercancel', end);
 }
+function forgetWalkContext() {
+  focusRoomId = null;
+  lastWalk = null;
+}
+window.addEventListener('floorplan:project-change', (event) => {
+  if (event.detail?.type === 'open') forgetWalkContext();
+});
+window.addEventListener('floorplan:level-change', forgetWalkContext);
+function rememberWalker() {
+  const heading = camera.getWorldDirection(new THREE.Vector3());
+  lastWalk = {
+    x: Math.round(camera.position.x * 1000 + OX),
+    y: Math.round(camera.position.z * 1000 + OY),
+    heading: { x: heading.x, y: heading.z },
+  };
+}
+function placeWalker(selectedRoomId) {
+  const start = walkStart({
+    rooms: ROOMS,
+    walls: liveWallList(),
+    angledWalls: ANGLED_WALLS,
+    furniture: state.furniture || [],
+    doors: DOORS,
+    focusRoomId: selectedRoomId || focusRoomId,
+    lastWalk,
+  });
+  if (!start) {
+    camera.position.set(wx(4200), eye, wz(8755));
+    camera.lookAt(wx(7000), 1.5, wz(8755));
+    return;
+  }
+  camera.position.set(wx(start.x), eye, wz(start.y));
+  camera.lookAt(wx(start.x) + start.heading.x * 2.8, 1.5, wz(start.y) + start.heading.y * 2.8);
+}
 function setMode(m) {
   if (anim) return;
+  if (opt.mode === 'walk' && m !== 'walk') rememberWalker();
+  const wasWalking = opt.mode === 'walk';
   opt.mode = m;
   syncModeBtns();
   if (m === 'walk') {
+    const selectedRoomId = ui.sel?.kind === 'room' ? ui.sel.id : null;
     select(null);
     if (opt.cut < H) {
       opt.cut = H;
@@ -5124,8 +5283,8 @@ function setMode(m) {
       camera.position.set(center.x, 1.6, center.z);
       camera.lookAt(center.x + 2.8, 1.5, center.z);
     } else {
-      camera.position.set(wx(4200), 1.6, wz(8755));
-      camera.lookAt(wx(7000), 1.5, wz(8755));
+      placeWalker(selectedRoomId);
+      focusRoomId = null;
     }
     $('#walkOverlay').style.display = 'flex';
     syncHint3d();
@@ -5136,7 +5295,10 @@ function setMode(m) {
     $('#walkOverlay').style.display = 'none';
     $('#cross').style.display = 'none';
     syncHint3d();
-    if (!viewState.readOnly) orbit.target.set(0, 0, 0);
+    if (!viewState.readOnly && wasWalking)
+      orbit.target
+        .copy(camera.position)
+        .addScaledVector(camera.getWorldDirection(new THREE.Vector3()), 2);
     flyTo(viewState.readOnly ? isoFrom(planPose()) : isoWhole());
   }
   showLabels(opt.labels && m === 'orbit');
@@ -5410,13 +5572,34 @@ function relang() {
   if (inited) buildLabels();
 }
 
+const idFrame = Object.freeze({ width: 256, height: 192 });
+let idTarget = null;
+const normalizeYawDeg = (deg) => Math.round((((deg % 360) + 360) % 360) * 10) / 10;
+const shotPalette = (id) => [
+  ((id * 97) % 200) + 55,
+  ((id * 57) % 200) + 55,
+  ((id * 151) % 200) + 55,
+];
+
 function renderCameraFor(view, aspect) {
   const shotCamera = new THREE.PerspectiveCamera(45, aspect, 0.05, 200);
   if (view) {
-    const height = M(view.eyeMm);
-    shotCamera.fov = view.vfovDeg;
-    shotCamera.position.set(wx(view.position[0]), height, wz(view.position[1]));
-    shotCamera.lookAt(wx(view.target[0]), height, wz(view.target[1]));
+    const yaw = THREE.MathUtils.degToRad(view.yawDeg),
+      pitch = THREE.MathUtils.degToRad(view.pitchDeg || 0),
+      across = THREE.MathUtils.degToRad(view.hfovDeg);
+    shotCamera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(across / 2) / aspect));
+    shotCamera.position.set(wx(view.position[0]), M(view.eyeMm), wz(view.position[1]));
+    shotCamera.lookAt(
+      shotCamera.position
+        .clone()
+        .add(
+          new THREE.Vector3(
+            Math.cos(pitch) * Math.cos(yaw),
+            Math.sin(pitch),
+            Math.cos(pitch) * Math.sin(yaw),
+          ),
+        ),
+    );
   } else {
     shotCamera.position.copy(camera.position);
     shotCamera.quaternion.copy(camera.quaternion);
@@ -5430,49 +5613,161 @@ function renderCameraFor(view, aspect) {
   return shotCamera;
 }
 
-function visibleFurniture(shotCamera) {
-  const frustum = new THREE.Frustum().setFromProjectionMatrix(
-      new THREE.Matrix4().multiplyMatrices(
-        shotCamera.projectionMatrix,
-        shotCamera.matrixWorldInverse,
-      ),
-    ),
-    blockers = [];
-  archUp.traverse((node) => {
-    if (node.isMesh && node.visible && node.material !== glassMat) blockers.push(node);
-  });
-  const caster = new THREE.Raycaster(),
-    origin = shotCamera.position;
-  const seen = (target) => {
-    const direction = target.clone().sub(origin),
-      distance = direction.length();
-    if (distance < 0.05) return true;
-    caster.set(origin, direction.normalize());
-    caster.far = distance - 0.05;
-    return !caster.intersectObjects(blockers, false).length;
-  };
-  return furnG.children
-    .filter((group) => group.userData.fid && group.visible)
-    .filter((group) => {
-      const bounds = new THREE.Box3().setFromObject(group);
-      if (bounds.isEmpty() || !frustum.intersectsBox(bounds)) return false;
-      const centre = bounds.getCenter(new THREE.Vector3());
-      return [
-        centre,
-        new THREE.Vector3(centre.x, bounds.max.y - 0.02, centre.z),
-        new THREE.Vector3(bounds.min.x, centre.y, bounds.min.z),
-        new THREE.Vector3(bounds.max.x, centre.y, bounds.max.z),
-      ].some((point) => frustum.containsPoint(point) && seen(point));
-    })
-    .map((group) => String(group.userData.fid));
+function medianOf(values) {
+  const sorted = values.sort((a, b) => a - b);
+  return sorted[sorted.length >> 1] ?? 0;
 }
 
-async function renderShot({ view = null, preview, reference } = {}) {
-  if (anim) throw Error('BUSY');
-  init();
-  const current = !view && active;
+function objectPass(shotCamera, frame) {
+  const { width, height } = idFrame;
+  if (!idTarget) idTarget = new THREE.WebGLRenderTarget(width, height);
+  const groups = furnG.children.filter((group) => group.userData.fid && group.visible),
+    owners = new Map(),
+    saved = [],
+    created = [],
+    coded = new Set(),
+    black = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, toneMapped: false });
+  created.push(black);
+  const hide = (node) => {
+    saved.push({ node, material: node.material, visible: node.visible });
+    node.visible = false;
+  };
+  const remember = (node, material) => {
+    saved.push({ node, material: node.material, visible: node.visible });
+    node.material = Array.isArray(node.material) ? node.material.map(() => material) : material;
+  };
+  const nonBlocking = (node) => {
+    const material = node.material;
+    return (
+      material === glassMat ||
+      (!!material &&
+        !Array.isArray(material) &&
+        ((material.transparent && material.opacity < 0.5) || material.depthWrite === false))
+    );
+  };
+  groups.forEach((group, index) => {
+    const id = index + 1,
+      material = new THREE.MeshBasicMaterial({
+        color: new THREE.Color((id & 255) / 255, ((id >> 8) & 255) / 255, ((id >> 16) & 255) / 255),
+        fog: false,
+        toneMapped: false,
+      });
+    created.push(material);
+    owners.set(id, String(group.userData.fid));
+    group.traverse((node) => {
+      if (!node.isMesh || !node.visible || coded.has(node)) return;
+      coded.add(node);
+      if (nonBlocking(node)) hide(node);
+      else remember(node, material);
+    });
+  });
+  scene.traverse((node) => {
+    if (!node.visible || coded.has(node)) return;
+    if (node.isLine || node.isLineSegments || node.isPoints || node.isSprite) {
+      coded.add(node);
+      hide(node);
+      return;
+    }
+    if (!node.isMesh) return;
+    coded.add(node);
+    if (nonBlocking(node)) hide(node);
+    else remember(node, black);
+  });
+  const background = scene.background,
+    clearColor = renderer.getClearColor(new THREE.Color()),
+    clearAlpha = renderer.getClearAlpha(),
+    previous = renderer.getRenderTarget(),
+    pixels = new Uint8Array(width * height * 4);
+  scene.background = null;
+  renderer.setClearColor(0x000000, 1);
+  try {
+    renderer.setRenderTarget(idTarget);
+    renderer.clear();
+    renderer.render(scene, shotCamera);
+    renderer.readRenderTargetPixels(idTarget, 0, 0, width, height, pixels);
+  } finally {
+    renderer.setRenderTarget(previous);
+    renderer.setClearColor(clearColor, clearAlpha);
+    scene.background = background;
+    saved.forEach(({ node, material, visible }) => {
+      node.material = material;
+      node.visible = visible;
+    });
+    created.forEach((material) => material.dispose());
+  }
+  const stats = new Map();
+  for (let row = 0; row < height; row++) {
+    const y = height - 1 - row;
+    for (let x = 0; x < width; x++) {
+      const i = (row * width + x) * 4,
+        id = pixels[i] + pixels[i + 1] * 256 + pixels[i + 2] * 65536;
+      if (!id) continue;
+      let entry = stats.get(id);
+      if (!entry) {
+        entry = { count: 0, minX: width, maxX: -1, minY: height, maxY: -1, cells: [] };
+        stats.set(id, entry);
+      }
+      entry.count++;
+      entry.minX = Math.min(entry.minX, x);
+      entry.maxX = Math.max(entry.maxX, x);
+      entry.minY = Math.min(entry.minY, y);
+      entry.maxY = Math.max(entry.maxY, y);
+      entry.cells.push(y * width + x);
+    }
+  }
+  const observed = [],
+    picture = new ImageData(width, height);
+  for (let i = 3; i < picture.data.length; i += 4) picture.data[i] = 255;
+  for (const [id, entry] of stats) {
+    const fid = owners.get(id);
+    if (!fid) continue;
+    const share = entry.count / (width * height),
+      partial =
+        entry.minX === 0 ||
+        entry.minY === 0 ||
+        entry.maxX === width - 1 ||
+        entry.maxY === height - 1,
+      bounds = new THREE.Box3().setFromObject(groups[id - 1]),
+      small = (bounds.max.x - bounds.min.x) * (bounds.max.z - bounds.min.z) < 0.5;
+    entry.cells.forEach((cell) => {
+      const [r, g, b] = shotPalette(id);
+      picture.data.set([r, g, b, 255], cell * 4);
+    });
+    if (!(share >= 0.003 || (share >= 0.001 && small && !partial))) continue;
+    const channels = [[], [], []];
+    entry.cells.forEach((cell) => {
+      const x = (cell % width) * 4 + 2,
+        y = Math.floor(cell / width) * 4 + 2,
+        i = (y * frame.width + x) * 4;
+      channels[0].push(frame.data[i]);
+      channels[1].push(frame.data[i + 1]);
+      channels[2].push(frame.data[i + 2]);
+    });
+    const [r, g, b] = channels.map(medianOf);
+    observed.push({
+      id: fid,
+      share: Math.round(share * 10000) / 10000,
+      bbox: [
+        Math.round((entry.minX / width) * 1000) / 1000,
+        Math.round((entry.minY / height) * 1000) / 1000,
+        Math.round(((entry.maxX + 1) / width) * 1000) / 1000,
+        Math.round(((entry.maxY + 1) / height) * 1000) / 1000,
+      ],
+      partial,
+      sampledHex: `#${[r, g, b].map((value) => value.toString(16).padStart(2, '0')).join('')}`,
+    });
+  }
+  const masks = document.createElement('canvas');
+  masks.width = width;
+  masks.height = height;
+  masks.getContext('2d').putImageData(picture, 0, 0);
+  return { observed, masks: masks.toDataURL('image/png') };
+}
+
+async function beginShot(current) {
   const before = { cut: opt.cut, visible: new Map() };
-  if (!current) opt.cut = Math.max(H, sceneCeiling || H) + 0.02;
+  const ceiling = M(projectCeilingHeight(state.architecture, state.demolished));
+  if (!current && opt.cut < ceiling) opt.cut = Math.max(H, ceiling) + 0.02;
   try {
     sync(!active || opt.cut !== before.cut);
     await waitForSceneAssets();
@@ -5491,14 +5786,6 @@ async function renderShot({ view = null, preview, reference } = {}) {
       node.visible = true;
     }
   });
-  const pixelRatio = renderer.getPixelRatio(),
-    size = renderer.getSize(new THREE.Vector2()),
-    shotCamera = renderCameraFor(current ? null : view, preview.width / preview.height),
-    sky = { intensity: hemi.intensity, ground: hemi.groundColor.getHex() };
-  if (!opt.night && editorPreferences.renderStyle !== 'handDrawn') {
-    hemi.intensity = Math.max(hemi.intensity, 1.45);
-    hemi.groundColor.set(0xe9e4dc);
-  }
   const hinges = [];
   if (!current) {
     doors.forEach((door) => (door.pivot.rotation.y = door.a0));
@@ -5508,21 +5795,64 @@ async function renderShot({ view = null, preview, reference } = {}) {
       node.rotation.y = 0;
     });
   }
+  return { before, hinges };
+}
+
+function endShot({ before, hinges }) {
+  doors.forEach((door) => (door.pivot.rotation.y = door.cur));
+  hinges.forEach((hinge) => (hinge.rotation.y = hinge.userData.swingOpen));
+  before.visible.forEach((visible, node) => (node.visible = visible));
+  if (opt.cut !== before.cut) {
+    opt.cut = before.cut;
+    if (active) sync();
+  }
+  renderDirty = true;
+  if (active) {
+    drawScene();
+    labelRenderer.render(scene, camera);
+  }
+}
+
+async function renderShot({ view = null, preview, reference } = {}) {
+  if (anim) throw Error('BUSY');
+  init();
+  const current = !view && active;
+  const shot = await beginShot(current);
+  const pixelRatio = renderer.getPixelRatio(),
+    size = renderer.getSize(new THREE.Vector2()),
+    shotCamera = renderCameraFor(current ? null : view, preview.width / preview.height),
+    sky = { intensity: hemi.intensity, ground: hemi.groundColor.getHex() };
+  if (!opt.night && editorPreferences.renderStyle !== 'handDrawn') {
+    hemi.intensity = Math.max(hemi.intensity, 1.45);
+    hemi.groundColor.set(0xe9e4dc);
+  }
   try {
     renderer.setPixelRatio(1);
     renderer.setSize(preview.width, preview.height, false);
     renderer.render(scene, shotCamera);
+    const frame = document.createElement('canvas');
+    frame.width = preview.width;
+    frame.height = preview.height;
+    const frameContext = frame.getContext('2d', { willReadFrequently: true });
+    frameContext.drawImage(renderer.domElement, 0, 0, preview.width, preview.height);
+    const framePixels = frameContext.getImageData(0, 0, preview.width, preview.height);
     const canvas = document.createElement('canvas');
     canvas.width = reference.width;
     canvas.height = reference.height;
     const context = canvas.getContext('2d');
     context.imageSmoothingQuality = 'high';
     context.drawImage(renderer.domElement, 0, 0, reference.width, reference.height);
+    const previewUrl = renderer.domElement.toDataURL('image/jpeg', 0.9),
+      referenceUrl = canvas.toDataURL('image/png'),
+      { observed, masks } = objectPass(shotCamera, framePixels);
+    const direction = shotCamera.getWorldDirection(new THREE.Vector3());
     return {
       mode: current ? 'current' : 'auto',
-      preview: renderer.domElement.toDataURL('image/jpeg', 0.9),
-      reference: canvas.toDataURL('image/png'),
-      visibleIds: visibleFurniture(shotCamera),
+      preview: previewUrl,
+      reference: referenceUrl,
+      masks,
+      observed,
+      visibleIds: observed.map((entry) => entry.id),
       camera: {
         positionMm: [
           Math.round(shotCamera.position.x * 1000 + OX),
@@ -5539,26 +5869,211 @@ async function renderShot({ view = null, preview, reference } = {}) {
                 ),
             ) * 10,
           ) / 10,
+        yawDeg: normalizeYawDeg(THREE.MathUtils.radToDeg(Math.atan2(direction.z, direction.x))),
+        pitchDeg: Math.round(THREE.MathUtils.radToDeg(Math.asin(direction.y)) * 10) / 10 || 0,
       },
     };
   } finally {
-    doors.forEach((door) => (door.pivot.rotation.y = door.cur));
-    hinges.forEach((hinge) => (hinge.rotation.y = hinge.userData.swingOpen));
     hemi.intensity = sky.intensity;
     hemi.groundColor.setHex(sky.ground);
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(size.x, size.y, false);
-    before.visible.forEach((visible, node) => (node.visible = visible));
-    if (opt.cut !== before.cut) {
-      opt.cut = before.cut;
-      if (active) sync();
-    }
-    renderDirty = true;
-    if (active) {
-      drawScene();
-      labelRenderer.render(scene, camera);
-    }
+    endShot(shot);
   }
+}
+
+const measureSize = Object.freeze({ width: 96 });
+let measureTarget = null;
+
+function isUnder(node, root) {
+  for (let o = node; o; o = o.parent) if (o === root) return true;
+  return false;
+}
+
+function measureClass(node) {
+  const material = node.material;
+  if (
+    material === glassMat ||
+    (!!material && !Array.isArray(material) && material.transparent && material.opacity < 0.5)
+  )
+    return 'glass';
+  let owner = node;
+  while (owner && owner !== scene && owner.userData.fid === undefined) owner = owner.parent;
+  if (owner && owner !== scene) return `f:${owner.userData.fid}`;
+  if (node.userData.ceiling) return 'ceiling';
+  if (isUnder(node, archFloor)) return 'floor';
+  if (isUnder(node, archUp)) return 'wall';
+  return 'other';
+}
+
+async function measureViews(views, { aspect = 4 / 3 } = {}) {
+  if (anim) throw Error('BUSY');
+  init();
+  const shot = await beginShot(false);
+  const { width } = measureSize,
+    height = Math.max(1, Math.round(width / aspect)),
+    total = width * height,
+    shadowAuto = renderer.shadowMap.autoUpdate,
+    background = scene.background,
+    clearColor = renderer.getClearColor(new THREE.Color()),
+    clearAlpha = renderer.getClearAlpha(),
+    previous = renderer.getRenderTarget(),
+    keys = [],
+    ids = new Map(),
+    materials = new Map(),
+    created = [],
+    saved = [],
+    groups = new Map(),
+    info = new Map(),
+    pixels = new Uint8Array(total * 4),
+    results = [];
+  if (!measureTarget || measureTarget.width !== width || measureTarget.height !== height) {
+    measureTarget?.dispose();
+    measureTarget = new THREE.WebGLRenderTarget(width, height);
+  }
+  const idFor = (key) => {
+    if (!ids.has(key)) {
+      keys.push(key);
+      ids.set(key, keys.length);
+    }
+    return ids.get(key);
+  };
+  const paint = (node, key) => {
+    const id = idFor(key);
+    if (!materials.has(id)) {
+      const material = new THREE.MeshBasicMaterial({
+        color: new THREE.Color((id & 255) / 255, ((id >> 8) & 255) / 255, ((id >> 16) & 255) / 255),
+        fog: false,
+        toneMapped: false,
+      });
+      created.push(material);
+      materials.set(id, material);
+    }
+    const material = materials.get(id);
+    saved.push({ node, material: node.material, visible: node.visible });
+    node.material = Array.isArray(node.material) ? node.material.map(() => material) : material;
+  };
+  const meshes = [],
+    lines = [];
+  scene.traverseVisible((node) => {
+    const material = node.material;
+    if (node.isLine || node.isPoints || node.isSprite) lines.push(node);
+    else if (
+      node.isMesh &&
+      !Array.isArray(material) &&
+      material?.transparent &&
+      material.opacity < 0.05
+    )
+      lines.push(node);
+    else if (node.isMesh) meshes.push(node);
+  });
+  lines.forEach((node) => saved.push({ node, material: node.material, visible: node.visible }));
+  lines.forEach((node) => (node.visible = false));
+  meshes.forEach((node) => paint(node, measureClass(node)));
+  furnG?.children.forEach((group) => {
+    if (group.userData.fid !== undefined) groups.set(String(group.userData.fid), group);
+  });
+  scene.updateMatrixWorld(true);
+  renderer.shadowMap.autoUpdate = false;
+  scene.background = null;
+  renderer.setClearColor(0x000000, 1);
+  try {
+    for (const key of keys) {
+      const group = key.startsWith('f:') && groups.get(key.slice(2));
+      if (!group) continue;
+      const box = new THREE.Box3().setFromObject(group);
+      info.set(key.slice(2), {
+        centre: box.getCenter(new THREE.Vector3()),
+        front: new THREE.Vector3(0, 0, 1).applyQuaternion(
+          group.getWorldQuaternion(new THREE.Quaternion()),
+        ),
+      });
+    }
+    for (const view of views) {
+      const cam = renderCameraFor(view, aspect);
+      renderer.setRenderTarget(measureTarget);
+      renderer.clear();
+      renderer.render(scene, cam);
+      renderer.readRenderTargetPixels(measureTarget, 0, 0, width, height, pixels);
+      const stats = new Map();
+      let empty = 0;
+      for (let row = 0; row < height; row++) {
+        const y = height - 1 - row;
+        for (let x = 0; x < width; x++) {
+          const i = (row * width + x) * 4,
+            id = pixels[i] + pixels[i + 1] * 256 + pixels[i + 2] * 65536;
+          if (!id) {
+            empty++;
+            continue;
+          }
+          let entry = stats.get(id);
+          if (!entry) {
+            entry = { count: 0, minX: width, maxX: -1, minY: height, maxY: -1 };
+            stats.set(id, entry);
+          }
+          entry.count++;
+          entry.minX = Math.min(entry.minX, x);
+          entry.maxX = Math.max(entry.maxX, x);
+          entry.minY = Math.min(entry.minY, y);
+          entry.maxY = Math.max(entry.maxY, y);
+        }
+      }
+      const classes = { wall: 0, floor: 0, ceiling: 0, glass: 0, other: 0, empty: 0 },
+        objects = [];
+      classes.empty = empty / total;
+      for (const [id, entry] of stats) {
+        const key = keys[id - 1],
+          share = entry.count / total;
+        if (!key.startsWith('f:')) {
+          classes[key] = (classes[key] || 0) + share;
+          continue;
+        }
+        const fid = key.slice(2),
+          known = info.get(fid);
+        let facing = null,
+          distance = null;
+        if (known) {
+          const dx = cam.position.x - known.centre.x,
+            dz = cam.position.z - known.centre.z,
+            length = Math.hypot(dx, dz) || 1;
+          facing = (known.front.x * dx + known.front.z * dz) / length;
+          distance = length;
+        }
+        objects.push({
+          id: fid,
+          share: Math.round(share * 10000) / 10000,
+          bbox: [
+            Math.round((entry.minX / width) * 1000) / 1000,
+            Math.round((entry.minY / height) * 1000) / 1000,
+            Math.round(((entry.maxX + 1) / width) * 1000) / 1000,
+            Math.round(((entry.maxY + 1) / height) * 1000) / 1000,
+          ],
+          partial:
+            entry.minX === 0 ||
+            entry.minY === 0 ||
+            entry.maxX === width - 1 ||
+            entry.maxY === height - 1,
+          facing: facing === null ? null : Math.round(facing * 1000) / 1000,
+          distance: distance === null ? null : Math.round(distance * 100) / 100,
+        });
+      }
+      for (const key of Object.keys(classes))
+        classes[key] = Math.round(classes[key] * 10000) / 10000;
+      results.push({ size: [width, height], classes, objects });
+    }
+  } finally {
+    renderer.setRenderTarget(previous);
+    renderer.setClearColor(clearColor, clearAlpha);
+    scene.background = background;
+    renderer.shadowMap.autoUpdate = shadowAuto;
+    saved.forEach(({ node, material, visible }) => {
+      node.material = material;
+      node.visible = visible;
+    });
+    created.forEach((material) => material.dispose());
+    endShot(shot);
+  }
+  return results;
 }
 
 registerScene({
@@ -5576,7 +6091,15 @@ registerScene({
     return renderer.domElement.toDataURL('image/png');
   },
   renderShot,
+  measureViews,
   active: () => active,
+  cameraMatrices: () => {
+    camera.updateMatrixWorld();
+    return {
+      view: camera.matrixWorldInverse.toArray(),
+      projection: camera.projectionMatrix.toArray(),
+    };
+  },
   animating: () => !!anim,
   editing: () => !!transformBefore,
   serviceModels: () =>

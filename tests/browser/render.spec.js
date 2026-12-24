@@ -154,3 +154,140 @@ test('a capture right after switching to 3D waits for the fly-in instead of fail
   });
   expect(result).toEqual({ camera: 'auto', reference: 512 });
 });
+
+test('a custom view renders the pose it is given and reports the room it looks at', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const project = (await (await fetch('/src/templates/one-bed-open-plan.json')).json()).project;
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    host.openProject(project);
+    await host.setView('3d');
+    const living = project.architecture.rooms.find((room) => room.id === 'living');
+    const xs = living.poly.map(([x]) => x),
+      ys = living.poly.map(([, y]) => y);
+    const pose = {
+      x: Math.round((Math.min(...xs) + Math.max(...xs)) / 2),
+      y: Math.round((Math.min(...ys) + Math.max(...ys)) / 2),
+      yawDeg: 0,
+      pitchDeg: 0,
+      eyeMm: 1400,
+      hfovDeg: 70,
+    };
+    const capture = await host.prepareRender({ camera: 'custom', view: pose });
+    const outside = await host.prepareRender({
+      camera: 'custom',
+      view: { ...pose, x: -20000, y: -20000 },
+    });
+    return {
+      pose,
+      request: capture.request,
+      view: capture.view,
+      reference: capture.reference,
+      kind: capture.brief.camera.kind,
+      roomId: capture.brief.room?.id,
+      outsideRoom: outside.request.roomId ?? null,
+      outsideView: outside.view,
+    };
+  });
+  expect(result.request.camera).toBe('custom');
+  expect(result.kind).toBe('custom');
+  expect(result.roomId).toBe('living');
+  expect(result.view).toMatchObject({
+    x: result.pose.x,
+    y: result.pose.y,
+    yawDeg: 0,
+    pitchDeg: 0,
+    eyeMm: 1400,
+  });
+  expect(result.view.hfovDeg).toBeCloseTo(70, 0);
+  expect(result.reference).toMatchObject({ width: 512, height: 384 });
+  expect(result.outsideRoom).toBeNull();
+  expect(result.outsideView.x).toBe(-20000);
+});
+
+test('an object hidden behind a wall is not listed, while the same object in view is', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
+  const result = await page.evaluate(async () => {
+    const template = (await (await fetch('/src/templates/one-bed-open-plan.json')).json()).project;
+    const living = template.architecture.rooms.find((room) => room.id === 'living');
+    const poly = living.poly;
+    const inside = (p) => {
+      let result = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [ax, ay] = poly[i],
+          [bx, by] = poly[j];
+        if (ay > p.y !== by > p.y && p.x < ((bx - ax) * (p.y - ay)) / (by - ay) + ax)
+          result = !result;
+      }
+      return result;
+    };
+    const cx = poly.reduce((sum, [x]) => sum + x, 0) / poly.length,
+      cy = poly.reduce((sum, [, y]) => sum + y, 0) / poly.length;
+    const openings = template.furniture.filter((item) => /^(door|window)/.test(item.type));
+    const edges = poly
+      .map(([x, y], i) => {
+        const [nx, ny] = poly[(i + 1) % poly.length];
+        const mid = { x: (x + nx) / 2, y: (y + ny) / 2 },
+          length = Math.hypot(nx - x, ny - y),
+          nxOut = -(ny - y) / length,
+          nyOut = (nx - x) / length;
+        const outward = inside({ x: mid.x + nxOut * 100, y: mid.y + nyOut * 100 })
+          ? { x: -nxOut, y: -nyOut }
+          : { x: nxOut, y: nyOut };
+        return { mid, length, outward };
+      })
+      .filter(({ mid }) =>
+        openings.every((item) => Math.hypot(item.cx - mid.x, item.cy - mid.y) > 900),
+      )
+      .sort((a, b) => b.length - a.length);
+    const edge = edges[0];
+    const yawDeg = (Math.atan2(edge.mid.y - cy, edge.mid.x - cx) * 180) / Math.PI;
+    const chair = (id, cx, cy) => ({
+      id,
+      type: 'chair',
+      name: 'Dining Chair',
+      cx: Math.round(cx),
+      cy: Math.round(cy),
+      w: 500,
+      d: 500,
+      h: 900,
+      rot: 0,
+      color: '#ca896b',
+    });
+    const reach = Math.hypot(edge.mid.x - cx, edge.mid.y - cy);
+    const project = structuredClone(template);
+    project.furniture.push(
+      chair(
+        'control-chair',
+        cx + ((edge.mid.x - cx) / reach) * 1200,
+        cy + ((edge.mid.y - cy) / reach) * 1200,
+      ),
+      chair('hidden-chair', edge.mid.x + edge.outward.x * 400, edge.mid.y + edge.outward.y * 400),
+    );
+    const host = await (await import('/src/services/editorHost.js')).getEditorHost();
+    host.openProject(project);
+    await host.setView('3d');
+    const capture = await host.prepareRender({
+      camera: 'custom',
+      view: {
+        x: Math.round(cx),
+        y: Math.round(cy),
+        yawDeg: Math.round(yawDeg * 10) / 10,
+        pitchDeg: 0,
+        eyeMm: 1350,
+        hfovDeg: 70,
+      },
+    });
+    return {
+      listed: capture.brief.furniture.flatMap((item) => item.ids || [item.id]),
+    };
+  });
+  expect(result.listed).toContain('control-chair');
+  expect(result.listed).not.toContain('hidden-chair');
+});

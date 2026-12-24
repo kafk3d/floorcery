@@ -497,7 +497,7 @@
   "Restore Selected Version (Undoable)": "ui.studio.version.restore",
   "Return to editor": "ui.return.to.editor",
   "Returned to normal editing mode": "ui.editor.returned.to.normal.editing.mode",
-  "Room": "ui.rooms.2",
+  "Room": "ui.package.room",
   "Room Labels": "ui.room.labels",
   "Room Layout": "ui.room.layout.2",
   "Room finish applied": "ui.floor.material.applied.to.selected.room",

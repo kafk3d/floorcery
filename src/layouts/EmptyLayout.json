@@ -1,18 +1,6 @@
 {
   "layoutType": "empty",
-  "furniture": [
-    {
-      "id": "fmv5yxqlq2",
-      "type": "bed",
-      "name": "Double Bed 1.5m",
-      "cx": 2330,
-      "cy": 1040,
-      "w": 1500,
-      "d": 2000,
-      "rot": 0,
-      "color": "#d8c7dc"
-    }
-  ],
+  "furniture": [],
   "rooms": {
     "space": {
       "name": "Open Space",

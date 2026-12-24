@@ -11,11 +11,11 @@ const yawStep = 5;
 const minDepth = 1400;
 const minSpacing = 700;
 
-const toRad = (deg) => (deg * Math.PI) / 180;
+export const toRad = (deg) => (deg * Math.PI) / 180;
 const toDeg = (rad) => (rad * 180) / Math.PI;
-const point = (value) => (Array.isArray(value) ? { x: value[0], y: value[1] } : value);
+export const point = (value) => (Array.isArray(value) ? { x: value[0], y: value[1] } : value);
 
-function inside(p, polygon) {
+export function inside(p, polygon) {
   let result = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const a = polygon[i],
@@ -26,7 +26,7 @@ function inside(p, polygon) {
   return result;
 }
 
-function edgeDistance(p, polygon) {
+export function edgeDistance(p, polygon) {
   let best = Infinity;
   for (let i = 0; i < polygon.length; i++) {
     const a = polygon[i],
@@ -60,7 +60,7 @@ export function rayDepth(origin, yaw, polygon) {
   return best;
 }
 
-function footprint(item, margin) {
+export function footprint(item, margin) {
   const w = Math.max(0, Number(item.w) || 0) / 2 + margin,
     d = Math.max(0, Number(item.d) || 0) / 2 + margin,
     a = toRad(Number(item.rot) || 0),
@@ -74,10 +74,10 @@ function footprint(item, margin) {
   ].map(([x, y]) => ({ x: item.cx + x * c - y * s, y: item.cy + x * s + y * c }));
 }
 
-const isOpening = (item) => /^(door|window|win)/.test(String(item.type || ''));
-const isWindow = (item) => /^(window|win)/.test(String(item.type || ''));
-const isDoor = (item) => String(item.type || '').startsWith('door');
-const heightOf = (item) => {
+export const isOpening = (item) => /^(door|window|win)/.test(String(item.type || ''));
+export const isWindow = (item) => /^(window|win)/.test(String(item.type || ''));
+export const isDoor = (item) => String(item.type || '').startsWith('door');
+export const heightOf = (item) => {
   try {
     return Number(item.h) || furnitureHeight(item) || 0;
   } catch {
@@ -318,4 +318,22 @@ export function frameRoom(room, furniture = [], { aspect = 4 / 3, eyeMm = eyeHei
 export function pickView(views, angle = 0) {
   if (!views.length) return null;
   return views[((angle % views.length) + views.length) % views.length];
+}
+
+export function roomInView(rooms, origin, yawDeg, { reach = 20000, step = 100 } = {}) {
+  const shapes = rooms.map((room) => ({ room, polygon: (room.poly || []).map(point) }));
+  const containing = (p) =>
+    shapes.find((shape) => shape.polygon.length >= 3 && inside(p, shape.polygon))?.room;
+  const here = containing(origin);
+  if (here) return here;
+  const yaw = toRad(yawDeg);
+  for (let d = step; d <= reach; d += step) {
+    const found = containing({ x: origin.x + Math.cos(yaw) * d, y: origin.y + Math.sin(yaw) * d });
+    if (found) return found;
+  }
+  return null;
+}
+
+export function normalizeYaw(deg) {
+  return Math.round((((deg % 360) + 360) % 360) * 10) / 10;
 }
