@@ -15,6 +15,7 @@ import {
   applyFurnitureProperties,
   maxFrontClearance,
 } from '../models/furnitureSpec.js';
+import { applyRoomPlan, planRoomSync } from '../architecture/core/roomDetection.js';
 import {
   geometryOperations,
   applyGeometryOperation,
@@ -448,6 +449,7 @@ const operationSchemas = [
       ids: z.array(z.string().min(1).max(200)).max(500),
     })
     .strict(),
+  z.object({ type: z.literal('syncRoomsWithWalls') }).strict(),
   z
     .object({
       type: z.literal('addFurniture'),
@@ -884,6 +886,16 @@ function applyOperation(next, operation, { catalog, materials, created, now }) {
       ...(status ? { status: { ...next.workPlan?.status, ...status } } : {}),
     };
     if (next.workPlan.startDate === null) delete next.workPlan.startDate;
+    return;
+  }
+  if (operation.type === 'syncRoomsWithWalls') {
+    const plan = planRoomSync(next, { materials });
+    if (!plan)
+      throw new EditorApiError(
+        'INVALID_ROOMS',
+        'Rooms cannot be rebuilt from the walls without removing a room or enclosing a hole.',
+      );
+    applyRoomPlan(next, plan);
     return;
   }
   if (operation.type === 'setDismissedInsights') {

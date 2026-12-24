@@ -27,7 +27,7 @@ Comparing tools? See [six floor planners compared](https://floorcery.app/compare
 **Draw**
 
 - Walls, doors, sliding doors and windows in millimetres with live dimension chains, snapping and alignment.
-- Room polygons with net areas in m² or ft², plus a ceiling height for the plan and a height for any single wall.
+- Rooms with net areas in m² or ft² that follow the walls you draw on a blank plan, plus a ceiling height for the plan and a height for any single wall.
 - Several storeys in one project, with straight, L-shaped, U-shaped and spiral staircases that link levels and open the floor above.
 - Import a photo, scan or PDF using **File → Trace a floor plan**. Set the scale from one known distance, review straight wall detections, and add editable walls in one undoable step. You can also trace by hand.
 - Start with a furnished template in **New plan**. Try the **1960s flat** with its walk-through living room or the **Polish M4** with two bedrooms and a separate kitchen. Both are illustrative layouts. Check the dimensions against your own flat.
@@ -45,7 +45,7 @@ Comparing tools? See [six floor planners compared](https://floorcery.app/compare
 - A lit 3D model you can orbit or walk through, alone or side by side with the plan.
 - The current level, the levels below it, or the whole house in 3D. Walk up a linked staircase.
 - A sunlight study for any city and date, in 3D and on the 2D plan.
-- Eye-level photo render input: `prepare_render` frames any room as an interior photographer would and returns a clean reference image with a brief of the finishes and furniture in view, ready for your own image model. The hosted app turns it into a realistic picture.
+- Eye-level photo render input: `prepare_render` frames any room as an interior photographer would, or from a camera you place yourself, and returns a clean reference image with a brief of the finishes and furniture in view, ready for your own image model. The hosted app turns it into a realistic picture.
 - In the hosted app, share a saved cloud revision as a revocable 2D and 3D walkthrough. Recipients can switch floors and walk through the plan from a link without an account.
 
 **Check and renovate**

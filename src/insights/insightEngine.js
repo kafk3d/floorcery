@@ -8,6 +8,7 @@ import { bedroomRules } from './rules/bedroom.js';
 import { estimateRules } from './rules/estimate.js';
 import { servicesRules } from './rules/services.js';
 import { stairsRules } from './rules/stairs.js';
+import { roomWallRules } from './rules/rooms.js';
 import { levelProjects, levelScoped, levelVoids } from '../architecture/core/levels.js';
 
 export const insightRules = [
@@ -19,6 +20,7 @@ export const insightRules = [
   bedroomRules,
   servicesRules,
   stairsRules,
+  roomWallRules,
   estimateRules,
 ];
 const severityOrder = { warning: 0, advice: 1, info: 2 };

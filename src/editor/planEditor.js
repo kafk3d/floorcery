@@ -103,6 +103,11 @@ import {
   searchFlooring,
 } from '../catalog/flooring.js';
 import { projectWalls } from './projectGeometry.js';
+import {
+  applyRoomPlan,
+  followWallsSync,
+  wallSignature,
+} from '../architecture/core/roomDetection.js';
 import { setStairLabels, stairLabelZone } from '../furniture/models/stairSymbols.js';
 import {
   snapServicePoint,
@@ -203,6 +208,7 @@ import { balconyPresets } from '../data/balconyPresets.js';
 import { completeCatalog } from '../data/completeCatalog.js';
 import { subtractZone } from '../models/roomZones.js';
 import { createTargetResolver, noteAnchors } from '../homeRecord/notes.js';
+import { builtinExtras } from '../models/builtinExtras.js';
 import { homeRecordState } from '../stores/homeRecordState.js';
 setAreaDisplay(resolveAreaDisplay(localeState.locale));
 const WALLS = [],
@@ -696,8 +702,19 @@ function save() {
 }
 const snap = () => history.snapshot(state);
 
+function reconcileRoomsWithWalls(before) {
+  if (readOnly || !before) return;
+  const previous = JSON.parse(before);
+  if (wallSignature(previous) === wallSignature(state)) return;
+  const plan = followWallsSync(previous, state, { materials: MATS });
+  if (!plan) return;
+  applyRoomPlan(state, plan);
+  ROOMS.splice(0, ROOMS.length, ...JSON.parse(JSON.stringify(state.architecture.rooms)));
+  validateSel();
+}
 function recordChange(before) {
   syncArchitecture();
+  reconcileRoomsWithWalls(before);
   syncLevelStairs(state);
   if (!history.record(before, state)) return false;
   save();
@@ -1331,15 +1348,17 @@ function handDrawnFurnSVG(t, w, d, c, f = null) {
         hdPlantSvg(0, 0, Math.min(w, d) * 0.18, '#bf7049', '#4d7553');
       const cw = Math.min(280, w * 0.22),
         cd = Math.min(160, d * 0.22);
-      s +=
-        hdRc(-w * 0.28, y - cd * 0.55, cw, cd, '#be654d', 'rx="18"') +
-        hdRc(w * 0.06, y - cd * 0.55, cw, cd, '#6b846b', 'rx="18"') +
-        hdRc(-w * 0.28, y + d - cd * 0.45, cw, cd, '#6b846b', 'rx="18"') +
-        hdRc(w * 0.06, y + d - cd * 0.45, cw, cd, '#be654d', 'rx="18"');
-      if (w >= 1700) {
+      if (builtinExtras(f, state.furniture).seats !== false) {
         s +=
-          hdRc(x - cd * 0.4, -cw * 0.5, cd, cw, '#be654d', 'rx="18"') +
-          hdRc(x + w - cd * 0.6, -cw * 0.5, cd, cw, '#6b846b', 'rx="18"');
+          hdRc(-w * 0.28, y - cd * 0.55, cw, cd, '#be654d', 'rx="18"') +
+          hdRc(w * 0.06, y - cd * 0.55, cw, cd, '#6b846b', 'rx="18"') +
+          hdRc(-w * 0.28, y + d - cd * 0.45, cw, cd, '#6b846b', 'rx="18"') +
+          hdRc(w * 0.06, y + d - cd * 0.45, cw, cd, '#be654d', 'rx="18"');
+        if (w >= 1700) {
+          s +=
+            hdRc(x - cd * 0.4, -cw * 0.5, cd, cw, '#be654d', 'rx="18"') +
+            hdRc(x + w - cd * 0.6, -cw * 0.5, cd, cw, '#6b846b', 'rx="18"');
+        }
       }
       return s;
     }
@@ -1389,8 +1408,10 @@ function handDrawnFurnSVG(t, w, d, c, f = null) {
       return (
         hdRc(x, y, w, d, '#cca986', 'rx="10"') +
         hdRc(x + 10, y + 10, w - 20, d - 20, '#dbbfa0', 'rx="6"') +
-        hdRc(-180, y + d * 0.44, 360, d * 0.14, '#2d2218', 'rx="4"') +
-        hdRc(-w * 0.28, y + d * 0.4, w * 0.56, d * 0.1, '#1a1918', 'rx="3"') +
+        (builtinExtras(f, state.furniture).screen !== false
+          ? hdRc(-180, y + d * 0.44, 360, d * 0.14, '#2d2218', 'rx="4"') +
+            hdRc(-w * 0.28, y + d * 0.4, w * 0.56, d * 0.1, '#1a1918', 'rx="3"')
+          : '') +
         hdPlantSvg(x + w - 180, 0, d * 0.24, '#bf7049', '#4d7553')
       );
     }
@@ -1437,7 +1458,9 @@ function handDrawnFurnSVG(t, w, d, c, f = null) {
         hdRc(x, y, w, d, '#cca986', 'rx="10"') +
         hdRc(x + 10, y + 10, w - 20, d - 20, '#dbbfa0', 'rx="6"') +
         hdLn(x + w * 0.15, y + 25, x + w * 0.85, y + 25, 'stroke="#614a38" stroke-width="2"') +
-        hdEc(0, d / 2 + 180, 160, 140, '#dbbfa0')
+        (builtinExtras(f, state.furniture).seat !== false
+          ? hdEc(0, d / 2 + 180, 160, 140, '#dbbfa0')
+          : '')
       );
     }
     case 'counter': {
@@ -2062,16 +2085,17 @@ function defaultFurnSVG(t, w, d, c, f = null) {
 
       const cw = Math.min(280, w * 0.22),
         cd = Math.min(160, d * 0.22);
-      s +=
-        rc(-w * 0.28, y - cd * 0.55, cw, cd, '#b87462', 'rx="18"') +
-        rc(w * 0.06, y - cd * 0.55, cw, cd, '#b87462', 'rx="18"') +
-        rc(-w * 0.28, y + d - cd * 0.45, cw, cd, '#b87462', 'rx="18"') +
-        rc(w * 0.06, y + d - cd * 0.45, cw, cd, '#b87462', 'rx="18"');
-
-      if (w >= 1700) {
+      if (builtinExtras(f, state.furniture).seats !== false) {
         s +=
-          rc(x - cd * 0.4, -cw * 0.5, cd, cw, '#b87462', 'rx="18"') +
-          rc(x + w - cd * 0.6, -cw * 0.5, cd, cw, '#b87462', 'rx="18"');
+          rc(-w * 0.28, y - cd * 0.55, cw, cd, '#b87462', 'rx="18"') +
+          rc(w * 0.06, y - cd * 0.55, cw, cd, '#b87462', 'rx="18"') +
+          rc(-w * 0.28, y + d - cd * 0.45, cw, cd, '#b87462', 'rx="18"') +
+          rc(w * 0.06, y + d - cd * 0.45, cw, cd, '#b87462', 'rx="18"');
+        if (w >= 1700) {
+          s +=
+            rc(x - cd * 0.4, -cw * 0.5, cd, cw, '#b87462', 'rx="18"') +
+            rc(x + w - cd * 0.6, -cw * 0.5, cd, cw, '#b87462', 'rx="18"');
+        }
       }
       return s;
     }
@@ -2119,8 +2143,10 @@ function defaultFurnSVG(t, w, d, c, f = null) {
       return (
         rc(x, y, w, d, '#d8bea2', 'rx="10"') +
         rc(x + 10, y + 10, w - 20, d - 20, '#dfcbb5', 'rx="6"') +
-        rc(-180, y + d * 0.44, 360, d * 0.14, '#2d3748', 'rx="4"') +
-        rc(-w * 0.28, y + d * 0.4, w * 0.56, d * 0.1, '#1a202c', 'rx="3"') +
+        (builtinExtras(f, state.furniture).screen !== false
+          ? rc(-180, y + d * 0.44, 360, d * 0.14, '#2d3748', 'rx="4"') +
+            rc(-w * 0.28, y + d * 0.4, w * 0.56, d * 0.1, '#1a202c', 'rx="3"')
+          : '') +
         plantSvg(x + w - 180, 0, d * 0.22, '#c48a60', '#5c8766')
       );
     }
@@ -2167,7 +2193,9 @@ function defaultFurnSVG(t, w, d, c, f = null) {
         rc(x, y, w, d, '#d8bea2', 'rx="10"') +
         rc(x + 10, y + 10, w - 20, d - 20, '#dfcbb5', 'rx="6"') +
         ln(x + w * 0.15, y + 25, x + w * 0.85, y + 25, 'stroke="#64748b" stroke-width="2"') +
-        ec(0, d / 2 + 180, 160, 140, '#dfcbb5')
+        (builtinExtras(f, state.furniture).seat !== false
+          ? ec(0, d / 2 + 180, 160, 140, '#dfcbb5')
+          : '')
       );
     }
     case 'counter': {

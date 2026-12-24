@@ -192,3 +192,13 @@
 ## Staircases
 
 `src/furniture/models/stairSpec.js` holds the pure parameter model, layout, limits, resize mapping and property descriptors for `stair-straight`, `stair-l` and `stair-u`. `stairSymbols.js` draws the plan symbol and `stairFurniture.js` the Three.js model from the same geometry. Stairs are catalog section `stairs`, priced as `Stairs` estimate rows, listed in the contractor bill with `ST-` references and in the work plan as the `stairs` package.
+
+## Rooms from walls
+
+`src/architecture/core/roomDetection.js` derives rooms from the walls. It takes the active walls from `projectWalls`, skips demolished ones and adds door and window openings as closing segments, since an opening does not open a room. Wall centre lines are split at crossings and T junctions and their ends are joined within half a wall thickness. Dangling ends are pruned, minimal faces are traced, each edge is offset inward by half its own thickness, and miter joins longer than four half-thicknesses fall back to a bevel. Faces under 0.5 m2 are dropped. Faces with interior loops (a closed room inside a room) report those loops as `holes`, and their area is net of them. Detection is deterministic: segments are sorted by geometry, never by generated IDs.
+
+`planRoomSync` matches detected faces to existing rooms by sampled overlap (50 mm grid), largest overlap first. A face keeps the ID, name, flooring and use of the room it mostly overlaps; a larger part keeps the identity of a split room and other parts become `Room 2`, `Room 3`. It refuses (returns null) when an existing room would be dropped or a face has holes.
+
+Two paths use it. On plans with `layoutType` `empty`, the editor's `recordChange` rebuilds rooms after a wall edit only when the rooms before the edit already follow the walls (`roomsFollowWalls`: same count, each polygon within 30 mm of its detected face, which covers the 25 mm offset of a shipped template). It uses `followWallsSync`, so rooms keep following on later edits, and a merge keeps the largest merged room's identity. A room list the user reshaped by hand no longer follows and is left alone. Every other plan gets the `rooms.walls` warning from `src/insights/rules/rooms.js` (it raises the toolbar badge) when the walls enclose a space without a room, a room straddles two walled spaces, or a blank plan's rooms differ from its walls. Its one-click fix is the `syncRoomsWithWalls` operation.
+
+Tolerances were measured on all of `src/templates` and `src/layouts` (54 faces): the lowest face coverage by rooms is 0.964, so `COVERAGE_MIN` is 0.9. The shipped apartment layouts 1 to 4 have many rooms without enclosing walls and open plans have no wall between their rooms, so a room that extends past its walls is not flagged.
