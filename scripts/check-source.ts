@@ -35,6 +35,7 @@ function checkJavaScript(source: string, file: string, expression = false): void
     : parseJavaScript(source, { sourceType: 'module', plugins: ['typescript'] });
   if ((ast as File).comments?.length) failures.push(`${file}: remove source comments`);
   walk(ast, (node) => {
+    if (node.type === 'TSAnyKeyword') failures.push(`${file}: replace any with a real type`);
     if (
       node.type !== 'CallExpression' ||
       !['t', 'tr', 'T', '$t'].includes((node.callee as Identifier)?.name)
