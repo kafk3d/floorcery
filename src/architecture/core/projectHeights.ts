@@ -1,11 +1,16 @@
-export function projectCeilingHeight(architecture = {}, demolished = []) {
+import type { Architecture } from '../../types/project.ts';
+
+export function projectCeilingHeight(
+  architecture: Pick<Architecture, 'ceilingHeight' | 'wallSegments'> = {},
+  demolished: string[] = [],
+): number {
   if (
     Number.isFinite(architecture.ceilingHeight) &&
-    architecture.ceilingHeight >= 1000 &&
-    architecture.ceilingHeight <= 10000
+    architecture.ceilingHeight! >= 1000 &&
+    architecture.ceilingHeight! <= 10000
   )
-    return architecture.ceilingHeight;
-  const votes = new Map();
+    return architecture.ceilingHeight!;
+  const votes = new Map<number, number>();
   for (const [index, wall] of (architecture.wallSegments || []).entries()) {
     if (
       wall.type === 'low' ||

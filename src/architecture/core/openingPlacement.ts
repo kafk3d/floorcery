@@ -1,7 +1,34 @@
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const isOpening = (f) => /^(window|door)/.test(f?.type || '');
-export function wallCentreLines(legacy = [], angled = [], demolished = []) {
-  const lines = [];
+import type { Furniture, LegacyWall, Point, Wall } from '../../types/project.ts';
+
+export type CentreLine = { id: string; p: Point; q: Point; thickness: number; legacy: boolean };
+export type Projection = {
+  x: number;
+  y: number;
+  t: number;
+  length: number;
+  angle: number;
+  distance: number;
+};
+export type WallProjection = CentreLine & Projection;
+export type OpeningPlacement = {
+  wallId: string;
+  cx: number;
+  cy: number;
+  rot: number;
+  depth: number;
+  offset: number;
+};
+export type OpeningInterval<T> = { f: T; start: number; end: number };
+
+const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
+export const isOpening = (f?: Partial<Pick<Furniture, 'type'>>): boolean =>
+  /^(window|door)/.test(f?.type || '');
+export function wallCentreLines(
+  legacy: LegacyWall[] = [],
+  angled: Pick<Wall, 'id' | 'start' | 'end' | 'thickness'>[] = [],
+  demolished: string[] = [],
+): CentreLine[] {
+  const lines: CentreLine[] = [];
   legacy.forEach((w, index) => {
     if (demolished.includes('w' + index)) return;
     const horizontal = Math.abs(w[2] - w[0]) >= Math.abs(w[3] - w[1]);
@@ -26,7 +53,11 @@ export function wallCentreLines(legacy = [], angled = [], demolished = []) {
   );
   return lines;
 }
-export function projectToWall(x, y, wall) {
+export function projectToWall<W extends Pick<CentreLine, 'p' | 'q'>>(
+  x: number,
+  y: number,
+  wall: W,
+): (W & Projection) | null {
   const dx = wall.q.x - wall.p.x,
     dy = wall.q.y - wall.p.y;
   const length = Math.hypot(dx, dy);
@@ -44,8 +75,13 @@ export function projectToWall(x, y, wall) {
     distance: Math.hypot(x - px, y - py),
   };
 }
-export function closestWall(x, y, walls, maxDistance = Infinity) {
-  let best = null;
+export function closestWall(
+  x: number,
+  y: number,
+  walls: CentreLine[],
+  maxDistance: number = Infinity,
+): WallProjection | null {
+  let best: WallProjection | null = null;
   for (const wall of walls) {
     const projected = projectToWall(x, y, wall);
     if (
@@ -57,7 +93,11 @@ export function closestWall(x, y, walls, maxDistance = Infinity) {
   }
   return best;
 }
-export function placeOpening(f, walls, maxDistance = Infinity) {
+export function placeOpening(
+  f: Pick<Furniture, 'cx' | 'cy' | 'w'>,
+  walls: CentreLine[],
+  maxDistance: number = Infinity,
+): OpeningPlacement | null {
   const nearest = closestWall(f.cx, f.cy, walls, maxDistance);
   if (!nearest) return null;
 
@@ -75,7 +115,11 @@ export function placeOpening(f, walls, maxDistance = Infinity) {
     offset,
   };
 }
-export function openingInterval(f, wall, tolerance = 140) {
+export function openingInterval<T extends Pick<Furniture, 'cx' | 'cy' | 'rot' | 'w'>>(
+  f: T,
+  wall: Pick<CentreLine, 'p' | 'q' | 'thickness'>,
+  tolerance: number = 140,
+): OpeningInterval<T> | null {
   const p = projectToWall(f.cx, f.cy, wall);
   if (!p || p.distance > Math.max(tolerance, wall.thickness / 2 + 60)) return null;
   const angle = (((f.rot || 0) - p.angle) * Math.PI) / 180;

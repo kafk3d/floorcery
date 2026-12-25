@@ -1,8 +1,12 @@
+import type { Pair, Point, Polygon, Wall } from '../../types/project.ts';
+
+export type SegmentBounds = { minX: number; minY: number; maxX: number; maxY: number };
+
 export const EPSILON = 0.001;
-export function length(start, end) {
+export function length(start: Point, end: Point): number {
   return Math.hypot(end.x - start.x, end.y - start.y);
 }
-export function pointAt(segment, distance) {
+export function pointAt(segment: Pick<Wall, 'start' | 'end'>, distance: number): Point {
   const len = length(segment.start, segment.end);
   if (len < EPSILON) return { ...segment.start };
   return {
@@ -10,13 +14,13 @@ export function pointAt(segment, distance) {
     y: segment.start.y + ((segment.end.y - segment.start.y) * distance) / len,
   };
 }
-export function normal(segment) {
+export function normal(segment: Pick<Wall, 'start' | 'end'>): Point {
   const len = length(segment.start, segment.end);
   return len < EPSILON
     ? { x: 0, y: 0 }
     : { x: -(segment.end.y - segment.start.y) / len, y: (segment.end.x - segment.start.x) / len };
 }
-export function boundsOfSegment(segment) {
+export function boundsOfSegment(segment: Pick<Wall, 'start' | 'end' | 'thickness'>): SegmentBounds {
   const n = normal(segment),
     h = segment.thickness / 2;
   const pts = [segment.start, segment.end].flatMap((p) => [
@@ -30,7 +34,7 @@ export function boundsOfSegment(segment) {
     maxY: Math.max(...pts.map((p) => p.y)),
   };
 }
-export function segmentFootprint(segment) {
+export function segmentFootprint(segment: Pick<Wall, 'start' | 'end' | 'thickness'>): Polygon {
   const n = normal(segment),
     h = segment.thickness / 2,
     { start: s, end: e } = segment;

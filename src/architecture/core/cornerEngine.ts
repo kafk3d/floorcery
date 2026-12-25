@@ -1,13 +1,29 @@
 import { segmentFootprint } from './geometry.ts';
+import type {
+  Furniture,
+  LegacyDoor,
+  LegacyWall,
+  LegacyWallKind,
+  LegacySlide,
+  Point,
+  Polygon,
+  Rect,
+  Wall,
+  WallType,
+} from '../../types/project.ts';
+
+export type CornerResult = { rect: Rect; kind: LegacyWallKind; walls: number[] };
+
+type LiveWall = { i: number | null; r: Rect; kind: LegacyWallKind };
 
 export function snapEndpoint(
-  point,
-  legacyWalls = [],
-  angledWalls = [],
-  tolerance = 120,
-  skip = -1,
-) {
-  const endpoints = [];
+  point: Point,
+  legacyWalls: LegacyWall[] = [],
+  angledWalls: Pick<Wall, 'start' | 'end'>[] = [],
+  tolerance: number = 120,
+  skip: number = -1,
+): Point {
+  const endpoints: Point[] = [];
   legacyWalls.forEach((w) => {
     const horizontal = w[2] - w[0] >= w[3] - w[1];
     if (horizontal)
@@ -28,21 +44,21 @@ export function snapEndpoint(
   }
   return { ...closest };
 }
-function intersection(a, v, b, w) {
+function intersection(a: Point, v: Point, b: Point, w: Point): Point | null {
   const d = v.x * w.y - v.y * w.x;
   if (Math.abs(d) < 1e-7) return null;
   const s = ((b.x - a.x) * w.y - (b.y - a.y) * w.x) / d;
   return { x: a.x + s * v.x, y: a.y + s * v.y };
 }
 
-export function joinFootprints(walls) {
+export function joinFootprints(walls: Pick<Wall, 'start' | 'end' | 'thickness'>[]): Polygon[] {
   const shapes = walls.map((w) => segmentFootprint(w));
-  const groups = new Map();
+  const groups = new Map<string, { i: number; end: number; p: Point }[]>();
   walls.forEach((w, i) =>
     [w.start, w.end].forEach((p, end) => {
       const k = `${p.x.toFixed(3)}:${p.y.toFixed(3)}`;
       if (!groups.has(k)) groups.set(k, []);
-      groups.get(k).push({ i, end, p });
+      groups.get(k)!.push({ i, end, p });
     }),
   );
 
@@ -52,7 +68,7 @@ export function joinFootprints(walls) {
       A = walls[a.i],
       B = walls[b.i];
     if (Math.abs(A.thickness - B.thickness) > 1) continue;
-    const dir = (w, end) => {
+    const dir = (w: Pick<Wall, 'start' | 'end'>, end: number): Point => {
       const other = end === 0 ? w.end : w.start;
       const l = Math.hypot(
         other.x - w[end === 0 ? 'start' : 'end'].x,
@@ -63,7 +79,11 @@ export function joinFootprints(walls) {
     const da = dir(A, a.end),
       db = dir(B, b.end);
     if (Math.abs(da.x * db.y - da.y * db.x) < 0.08) continue;
-    const offsets = (entry, w, d) => {
+    const offsets = (
+      entry: { p: Point; end: number },
+      w: Pick<Wall, 'thickness'>,
+      d: Point,
+    ): { p: Point; idx: number }[] => {
       const n = { x: (-d.y * w.thickness) / 2, y: (d.x * w.thickness) / 2 };
       return [
         { p: { x: entry.p.x + n.x, y: entry.p.y + n.y }, idx: entry.end === 0 ? 0 : 2 },
@@ -85,20 +105,22 @@ export function joinFootprints(walls) {
   return shapes;
 }
 
-const wallRank = { b: 3, e: 2 };
-const normalRect = (w) => [
+const wallRank: Partial<Record<LegacyWallKind, number>> = { b: 3, e: 2 };
+const normalRect = (w: LegacyWall): Rect => [
   Math.min(w[0], w[2]),
   Math.min(w[1], w[3]),
   Math.max(w[0], w[2]),
   Math.max(w[1], w[3]),
 ];
-const covers = (r, s) => r[0] <= s[0] && r[1] <= s[1] && r[2] >= s[2] && r[3] >= s[3];
+const covers = (r: Rect, s: Rect): boolean =>
+  r[0] <= s[0] && r[1] <= s[1] && r[2] >= s[2] && r[3] >= s[3];
 
-const overlaps = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+const overlaps = (a: Rect, b: Rect): boolean =>
+  a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
-const segmentKinds = { structural: 'b', exterior: 'e' };
+const segmentKinds: Partial<Record<WallType, LegacyWallKind>> = { structural: 'b', exterior: 'e' };
 
-function straightSegmentRect(w) {
+function straightSegmentRect(w: Pick<Wall, 'start' | 'end' | 'thickness'>): Rect | null {
   const { start, end, thickness } = w;
   const level = Math.abs(start.y - end.y) < 0.5,
     plumb = Math.abs(start.x - end.x) < 0.5;
@@ -111,9 +133,14 @@ function straightSegmentRect(w) {
   );
 }
 
-export function rectWallCorners(walls, demolished = [], openings = [], segments = []) {
-  const live = walls
-    .map((w, i) => ({ i, r: normalRect(w), kind: w[4] }))
+export function rectWallCorners(
+  walls: LegacyWall[],
+  demolished: string[] = [],
+  openings: Rect[] = [],
+  segments: Pick<Wall, 'id' | 'start' | 'end' | 'thickness' | 'type'>[] = [],
+): CornerResult[] {
+  const live: LiveWall[] = walls
+    .map((w, i) => ({ i, r: normalRect(w), kind: w[4] as LegacyWallKind }))
     .filter((w) => w.kind !== 'low' && !demolished.includes('w' + w.i));
   for (const segment of segments) {
     const r = !demolished.includes(segment.id) && straightSegmentRect(segment);
@@ -121,12 +148,12 @@ export function rectWallCorners(walls, demolished = [], openings = [], segments 
   }
   const across = live.filter((w) => w.r[2] - w.r[0] >= w.r[3] - w.r[1]);
   const down = live.filter((w) => w.r[3] - w.r[1] > w.r[2] - w.r[0]);
-  const corners = new Map();
+  const corners = new Map<string, { rect: Rect; kind: LegacyWallKind; walls: (number | null)[] }>();
   for (const h of across)
     for (const v of down) {
       if (h.i === null && v.i === null) continue;
       if (h.r[0] > v.r[2] || v.r[0] > h.r[2] || v.r[1] > h.r[3] || h.r[1] > v.r[3]) continue;
-      const rect = [v.r[0], h.r[1], v.r[2], h.r[3]];
+      const rect: Rect = [v.r[0], h.r[1], v.r[2], h.r[3]];
       if (live.some((w) => covers(w.r, rect)) || openings.some((o) => overlaps(o, rect))) continue;
       const key = rect.join(':');
       const kind = (wallRank[h.kind] || 0) >= (wallRank[v.kind] || 0) ? h.kind : v.kind;
@@ -140,10 +167,20 @@ export function rectWallCorners(walls, demolished = [], openings = [], segments 
   }));
 }
 
-export function openingRects({ windows = [], doors = [], slides = [], furniture = [] } = {}) {
+export function openingRects({
+  windows = [],
+  doors = [],
+  slides = [],
+  furniture = [],
+}: {
+  windows?: Rect[];
+  doors?: Pick<LegacyDoor, 'rect'>[];
+  slides?: Pick<LegacySlide, 'rect'>[];
+  furniture?: Pick<Furniture, 'type' | 'cx' | 'cy' | 'w' | 'd' | 'rot'>[];
+} = {}): Rect[] {
   const placed = furniture
     .filter((f) => /^(window|door)/.test(f.type || ''))
-    .map((f) => {
+    .map((f): Rect => {
       const turned = Math.abs(Math.sin(((f.rot || 0) * Math.PI) / 180)) > 0.5;
       const hx = (turned ? f.d : f.w) / 2,
         hy = (turned ? f.w : f.d) / 2;

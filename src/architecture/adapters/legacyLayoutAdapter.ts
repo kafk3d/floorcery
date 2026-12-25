@@ -1,21 +1,49 @@
 import { length } from '../core/geometry.ts';
 import { readableId } from '../../models/readableIds.ts';
-const kinds = { b: 'structural', e: 'exterior', n: 'partition', low: 'low' };
-const legacyKinds = { structural: 'b', exterior: 'e', partition: 'n', low: 'low' };
-const round = (v) => Math.round(v * 1000) / 1000;
-export function signatureOfWall(w) {
+import type {
+  Architecture,
+  LegacyWall,
+  LegacyWallKind,
+  Wall,
+  WallType,
+} from '../../types/project.ts';
+
+export type NormalizedArchitecture = Architecture & {
+  walls: LegacyWall[];
+  wallSegments: Wall[];
+  wallSchemaVersion: number;
+};
+
+const kinds: Record<LegacyWallKind, WallType> = {
+  b: 'structural',
+  e: 'exterior',
+  n: 'partition',
+  low: 'low',
+};
+const legacyKinds: Record<WallType, LegacyWallKind> = {
+  structural: 'b',
+  exterior: 'e',
+  partition: 'n',
+  low: 'low',
+};
+const round = (v: number): number => Math.round(v * 1000) / 1000;
+export function signatureOfWall(w: LegacyWall): string {
   return [round(w[0]), round(w[1]), round(w[2]), round(w[3]), w[4] || 'n'].join(':');
 }
-function wallId() {
+function wallId(): string {
   return `wall-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`}`;
 }
-export function legacyWallToSegment(w, previous, fresh = wallId) {
+export function legacyWallToSegment(
+  w: LegacyWall,
+  previous?: Pick<Wall, 'id' | 'height' | 'materialId'>,
+  fresh: () => string = wallId,
+): Wall {
   if (!Array.isArray(w) || w.length < 4 || !w.slice(0, 4).every(Number.isFinite))
     throw new TypeError('Invalid legacy wall coordinates');
   const [x0, y0, x1, y1, k = 'n'] = w;
   if (x1 <= x0 || y1 <= y0) throw new RangeError('Legacy walls must be nonzero rectangles');
   const horizontal = x1 - x0 >= y1 - y0;
-  const segment = {
+  const segment: Wall = {
     id: previous?.id || fresh(),
     start: horizontal ? { x: x0, y: (y0 + y1) / 2 } : { x: (x0 + x1) / 2, y: y0 },
     end: horizontal ? { x: x1, y: (y0 + y1) / 2 } : { x: (x0 + x1) / 2, y: y1 },
@@ -29,7 +57,9 @@ export function legacyWallToSegment(w, previous, fresh = wallId) {
   };
   return segment;
 }
-export function segmentToLegacyWall(s) {
+export function segmentToLegacyWall(
+  s: Pick<Wall, 'start' | 'end' | 'thickness' | 'type' | 'legacyKind'>,
+): LegacyWall {
   if (!s || !Number.isFinite(s.thickness) || s.thickness <= 0 || length(s.start, s.end) <= 0)
     throw new RangeError('Invalid wall segment');
   const { start: a, end: b, thickness: t } = s;
@@ -51,10 +81,14 @@ export function segmentToLegacyWall(s) {
     ];
   throw new Error('Angled walls require the segment renderer');
 }
-export function synchronizeWallSegments(walls, previous = [], taken = () => []) {
-  const buckets = new Map();
-  let used;
-  const fresh = () => {
+export function synchronizeWallSegments(
+  walls: LegacyWall[],
+  previous: Wall[] = [],
+  taken: () => string[] = () => [],
+): Wall[] {
+  const buckets = new Map<string, Wall[]>();
+  let used: Set<string> | undefined;
+  const fresh = (): string => {
     used ??= new Set([...taken(), ...(previous || []).map((s) => s.id)]);
     const id = readableId('wall', used);
     used.add(id);
@@ -64,12 +98,12 @@ export function synchronizeWallSegments(walls, previous = [], taken = () => []) 
     const key = s.legacyRect ? signatureOfWall(s.legacyRect) : null;
     if (key) {
       if (!buckets.has(key)) buckets.set(key, []);
-      buckets.get(key).push(s);
+      buckets.get(key)!.push(s);
     }
   }
   return walls.map((w) => legacyWallToSegment(w, buckets.get(signatureOfWall(w))?.shift(), fresh));
 }
-export function normalizeArchitecture(a) {
+export function normalizeArchitecture(a: Architecture | undefined): NormalizedArchitecture {
   const walls = Array.isArray(a?.walls)
     ? a.walls
     : (a?.wallSegments || []).map(segmentToLegacyWall);

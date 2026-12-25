@@ -1,15 +1,20 @@
+import type { Pair, Polygon } from '../../types/project.ts';
+
+export type OpeningSpan = { start: number; end: number; low: number; high: number };
+export type WallOutline = { outline: Pair[]; holes: Polygon[] };
+
 const EDGE = 2;
 const LEVEL = 5;
 const MIN_LENGTH = 5;
 
-function outlineOf(from, to, height, openings) {
+function outlineOf(from: number, to: number, height: number, openings: OpeningSpan[]): WallOutline {
   const doors = openings.filter((opening) => opening.low <= LEVEL),
     tall = openings.filter((opening) => opening.low > LEVEL && opening.high >= height - LEVEL),
     holes = openings.filter((opening) => opening.low > LEVEL && opening.high < height - LEVEL);
   return {
     outline: [
       [from, 0],
-      ...doors.flatMap(({ start, end, high }) => [
+      ...doors.flatMap(({ start, end, high }): Pair[] => [
         [start, 0],
         [start, high],
         [end, high],
@@ -20,7 +25,7 @@ function outlineOf(from, to, height, openings) {
       ...tall
         .slice()
         .reverse()
-        .flatMap(({ start, end, low }) => [
+        .flatMap(({ start, end, low }): Pair[] => [
           [end, height],
           [end, low],
           [start, low],
@@ -28,7 +33,7 @@ function outlineOf(from, to, height, openings) {
         ]),
       [from, height],
     ],
-    holes: holes.map(({ start, end, low, high }) => [
+    holes: holes.map(({ start, end, low, high }): Polygon => [
       [start, low],
       [start, high],
       [end, high],
@@ -37,12 +42,22 @@ function outlineOf(from, to, height, openings) {
   };
 }
 
-export function wallOutlines({ from, to, height, openings = [] }) {
-  const pieces = [];
+export function wallOutlines({
+  from,
+  to,
+  height,
+  openings = [],
+}: {
+  from: number;
+  to: number;
+  height: number;
+  openings?: OpeningSpan[];
+}): WallOutline[] {
+  const pieces: WallOutline[] = [];
   let start = from,
     cursor = from,
-    kept = [];
-  const close = (end) => {
+    kept: OpeningSpan[] = [];
+  const close = (end: number): void => {
     if (end - start >= MIN_LENGTH && height >= LEVEL)
       pieces.push(outlineOf(start, end, height, kept));
     kept = [];

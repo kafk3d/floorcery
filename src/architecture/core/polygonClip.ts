@@ -1,17 +1,20 @@
-const signedArea = (points) =>
+import type { Pair, Polygon } from '../../types/project.ts';
+
+const signedArea = (points: Polygon): number =>
   points.reduce((sum, a, i) => {
     const b = points[(i + 1) % points.length];
     return sum + a[0] * b[1] - b[0] * a[1];
   }, 0) / 2;
 
-export const polygonArea = (points = []) => (points.length < 3 ? 0 : Math.abs(signedArea(points)));
+export const polygonArea = (points: Polygon = []): number =>
+  points.length < 3 ? 0 : Math.abs(signedArea(points));
 
-export function convexIntersection(subject, clip) {
+export function convexIntersection(subject: Polygon, clip: Polygon): Polygon {
   if (subject.length < 3 || clip.length < 3) return [];
   const sign = Math.sign(signedArea(clip)) || 1;
-  const inside = (p, a, b) =>
+  const inside = (p: Pair, a: Pair, b: Pair): boolean =>
     sign * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) >= 0;
-  const cross = (p, q, a, b) => {
+  const cross = (p: Pair, q: Pair, a: Pair, b: Pair): Pair => {
     const x1 = p[0],
       y1 = p[1],
       x2 = q[0],
@@ -25,7 +28,7 @@ export function convexIntersection(subject, clip) {
     const t = ((x1 - x3) * (y3 - y4) - (y1 - y3) * (x3 - x4)) / d;
     return [x1 + t * (x2 - x1), y1 + t * (y2 - y1)];
   };
-  let output = subject.map((p) => [p[0], p[1]]);
+  let output: Polygon = subject.map((p): Pair => [p[0], p[1]]);
   for (let i = 0; i < clip.length && output.length; i++) {
     const a = clip[i],
       b = clip[(i + 1) % clip.length],
@@ -43,4 +46,5 @@ export function convexIntersection(subject, clip) {
   return output.length >= 3 ? output : [];
 }
 
-export const overlapArea = (subject, clip) => polygonArea(convexIntersection(subject, clip));
+export const overlapArea = (subject: Polygon, clip: Polygon): number =>
+  polygonArea(convexIntersection(subject, clip));
