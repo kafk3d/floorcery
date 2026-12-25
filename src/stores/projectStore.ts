@@ -1,13 +1,25 @@
-export function createProjectStore(initialState) {
+import type { Project } from '../types/project.ts';
+import type { ProjectListener } from '../types/editor.ts';
+
+export type ProjectStore = {
+  getState: () => Project;
+  readonly revision: number;
+  replace: (next: Project) => Project;
+  update: (mutator: (draft: Project) => void) => Project;
+  batch: <R>(fn: (project: Project) => R) => R;
+  subscribe: (listener: ProjectListener) => () => boolean;
+};
+
+export function createProjectStore(initialState: Project): ProjectStore {
   if (!initialState || typeof initialState !== 'object' || !Array.isArray(initialState.furniture))
     throw new TypeError('Invalid project');
-  let raw = initialState;
-  const listeners = new Set();
-  const proxies = new WeakMap();
+  let raw: Project = initialState;
+  const listeners = new Set<ProjectListener>();
+  const proxies = new WeakMap<object, object>();
   let revision = 0,
     depth = 0,
     pending = false;
-  const notify = (previous, reason) => {
+  const notify = (previous: Project, reason: string): void => {
     revision++;
     if (depth) {
       pending = true;
@@ -15,15 +27,15 @@ export function createProjectStore(initialState) {
     }
     for (const cb of [...listeners]) cb(root, previous, { revision, reason });
   };
-  const proxy = (object) => {
+  const proxy = <T extends object>(object: T): T => {
     if (!object || typeof object !== 'object') return object;
-    if (proxies.has(object)) return proxies.get(object);
+    if (proxies.has(object)) return proxies.get(object) as T;
     const wrapped = new Proxy(object, {
       get(target, key, receiver) {
-        return proxy(Reflect.get(target, key, receiver));
+        return proxy(Reflect.get(target, key, receiver) as object);
       },
       set(target, key, value, receiver) {
-        const old = target[key];
+        const old = (target as Record<PropertyKey, unknown>)[key];
         const changed = !Object.is(old, value);
         const ok = Reflect.set(target, key, value, receiver);
         if (ok && changed) notify(root, 'mutation');
@@ -39,9 +51,10 @@ export function createProjectStore(initialState) {
     proxies.set(object, wrapped);
     return wrapped;
   };
-  let root = proxy(raw);
-  const valid = (value) => value && typeof value === 'object' && Array.isArray(value.furniture);
-  function batch(fn) {
+  let root: Project = proxy(raw);
+  const valid = (value: Project): boolean =>
+    value && typeof value === 'object' && Array.isArray(value.furniture);
+  function batch<R>(fn: (project: Project) => R): R {
     depth++;
     try {
       return fn(root);
@@ -58,7 +71,7 @@ export function createProjectStore(initialState) {
     get revision() {
       return revision;
     },
-    replace(next) {
+    replace(next: Project): Project {
       if (!valid(next)) throw new TypeError('Invalid project');
       if (Object.is(root, next)) return root;
       const previous = root;
@@ -67,14 +80,14 @@ export function createProjectStore(initialState) {
       notify(previous, 'replace');
       return root;
     },
-    update(mutator) {
+    update(mutator: (draft: Project) => void): Project {
       if (typeof mutator !== 'function') throw new TypeError('Mutator required');
       const next = structuredClone(raw);
       mutator(next);
       return this.replace(next);
     },
     batch,
-    subscribe(listener) {
+    subscribe(listener: ProjectListener): () => boolean {
       if (typeof listener !== 'function') throw new TypeError('Listener required');
       listeners.add(listener);
       return () => listeners.delete(listener);

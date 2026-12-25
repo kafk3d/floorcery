@@ -1,21 +1,42 @@
 import { reactive } from 'vue';
-export const localAgentAvailable =
+import type { createEditorApi } from '../editor/editorApi.ts';
+
+type AgentApi = Omit<
+  ReturnType<typeof createEditorApi>,
+  'review_proposal' | 'withdraw_proposal' | 'close_proposals'
+>;
+type BridgeApi = Record<string, (args: never) => unknown>;
+type BridgeMessage = {
+  type: string;
+  id: string | number;
+  method: string;
+  args?: Record<string, unknown>;
+};
+type AgentConnection = {
+  status: 'disconnected' | 'connecting' | 'connected';
+  message: string;
+  sessionId: string;
+  lastAction: string;
+};
+type BridgeError = Error & { code?: string; details?: unknown };
+
+export const localAgentAvailable: boolean =
   import.meta.env.DEV &&
   typeof window !== 'undefined' &&
   ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
-export const agentConnection = reactive({
+export const agentConnection = reactive<AgentConnection>({
   status: 'disconnected',
   message: '',
   sessionId: '',
   lastAction: '',
 });
-let socket = null,
-  api = null,
-  pointers = new Set();
-export function registerEditorApi(value) {
+let socket: WebSocket | null = null,
+  api: BridgeApi | null = null,
+  pointers = new Set<number>();
+export function registerEditorApi(value: AgentApi): void {
   api = value;
 }
-export function isManualInteraction() {
+export function isManualInteraction(): boolean {
   return pointers.size > 0;
 }
 if (typeof window !== 'undefined') {
@@ -24,13 +45,13 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pointercancel', (event) => pointers.delete(event.pointerId), true);
   window.addEventListener('blur', () => pointers.clear());
 }
-export function disconnectAgent() {
+export function disconnectAgent(): void {
   socket?.close();
   socket = null;
   agentConnection.status = 'disconnected';
   agentConnection.message = '';
 }
-export async function connectAgent() {
+export async function connectAgent(): Promise<void> {
   if (!localAgentAvailable) {
     agentConnection.message = 'ui.agent.hosted';
     return;
@@ -45,10 +66,10 @@ export async function connectAgent() {
     const response = await fetch('/__floorcery/bridge', { cache: 'no-store' });
     if (!response.ok || !response.headers.get('content-type')?.includes('application/json'))
       throw Error('ui.editor.start.floorcery.with.npm.run.dev.to.enable.local.agents');
-    const config = await response.json();
+    const config = (await response.json()) as { port: number; token: string };
     const channel = new WebSocket(`ws://127.0.0.1:${config.port}`);
     socket = channel;
-    let sessionId = sessionStorage.getItem('floorcery:session');
+    let sessionId: string | null = sessionStorage.getItem('floorcery:session');
     if (!sessionId) {
       sessionId = crypto.randomUUID();
       sessionStorage.setItem('floorcery:session', sessionId);
@@ -59,16 +80,16 @@ export async function connectAgent() {
       );
     channel.onmessage = async (event) => {
       if (socket !== channel) return;
-      const message = JSON.parse(event.data);
+      const message = JSON.parse(event.data) as BridgeMessage;
       if (message.type === 'registered') {
         agentConnection.status = 'connected';
-        agentConnection.sessionId = sessionId;
+        agentConnection.sessionId = sessionId as string;
         return;
       }
       if (message.type !== 'request') return;
       try {
-        if (!Object.hasOwn(api, message.method)) throw Error('Unknown editor method');
-        const result = await api[message.method](message.args || {});
+        if (!Object.hasOwn(api as BridgeApi, message.method)) throw Error('Unknown editor method');
+        const result = await (api as BridgeApi)[message.method]((message.args || {}) as never);
         if (channel.readyState === WebSocket.OPEN)
           channel.send(JSON.stringify({ id: message.id, result }));
         agentConnection.lastAction = message.method;
@@ -78,9 +99,9 @@ export async function connectAgent() {
             JSON.stringify({
               id: message.id,
               error: {
-                code: error.code || 'INVALID_REQUEST',
-                message: error.message,
-                details: error.details,
+                code: (error as BridgeError).code || 'INVALID_REQUEST',
+                message: (error as BridgeError).message,
+                details: (error as BridgeError).details,
               },
             }),
           );
@@ -101,8 +122,8 @@ export async function connectAgent() {
     };
   } catch (error) {
     agentConnection.status = 'disconnected';
-    agentConnection.message = error.message.startsWith('ui.')
-      ? error.message
+    agentConnection.message = (error as BridgeError).message.startsWith('ui.')
+      ? (error as BridgeError).message
       : 'ui.editor.could.not.reach.the.local.agent.bridge.restart.the.dev.server.and.connect.again';
   }
 }

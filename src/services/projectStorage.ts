@@ -1,8 +1,12 @@
+import type { Project } from '../types/project.ts';
+
+export type StoredDocument<T> = { version: number; updatedAt?: string; value: T };
+
 const DB = 'floorplan-projects-v2';
 const STORE = 'documents';
 const LEGACY = 'huxing-design-v1';
-export function openProjectDB() {
-  return new Promise((resolve, reject) => {
+export function openProjectDB(): Promise<IDBDatabase> {
+  return new Promise<IDBDatabase>((resolve, reject) => {
     if (typeof indexedDB === 'undefined') return reject(new Error('IndexedDB is unavailable'));
     const req = indexedDB.open(DB, 1);
     req.onupgradeneeded = () => {
@@ -12,14 +16,17 @@ export function openProjectDB() {
     req.onerror = () => reject(req.error);
   });
 }
-async function operate(mode, fn) {
+async function operate<T>(
+  mode: IDBTransactionMode,
+  fn: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
   const db = await openProjectDB();
   try {
-    return await new Promise((resolve, reject) => {
+    return await new Promise<T>((resolve, reject) => {
       const tx = db.transaction(STORE, mode),
         store = tx.objectStore(STORE);
       const request = fn(store);
-      let result;
+      let result: T;
       request.onsuccess = () => {
         result = request.result;
       };
@@ -32,21 +39,24 @@ async function operate(mode, fn) {
     db.close();
   }
 }
-export const readDocument = (key) => operate('readonly', (store) => store.get(key));
-export const writeDocument = (key, value) => operate('readwrite', (store) => store.put(value, key));
-export const deleteDocument = (key) => operate('readwrite', (store) => store.delete(key));
-let pending = Promise.resolve();
-export function flushProjectBackups() {
+export const readDocument = <T>(key: string): Promise<T | undefined> =>
+  operate<T | undefined>('readonly', (store) => store.get(key));
+export const writeDocument = <T>(key: string, value: T): Promise<IDBValidKey> =>
+  operate<IDBValidKey>('readwrite', (store) => store.put(value, key));
+export const deleteDocument = (key: string): Promise<undefined> =>
+  operate<undefined>('readwrite', (store) => store.delete(key));
+let pending: Promise<void> = Promise.resolve();
+export function flushProjectBackups(): Promise<void> {
   return pending;
 }
-export function queueProjectBackup(project) {
-  const snapshot = JSON.parse(JSON.stringify(project));
+export function queueProjectBackup(project: Project): Promise<void> {
+  const snapshot: Project = JSON.parse(JSON.stringify(project));
   pending = pending
     .catch(() => {})
     .then(async () => {
-      const previous = await readDocument('project:latest');
+      const previous = await readDocument<StoredDocument<Project>>('project:latest');
       if (previous?.value) await writeDocument('project:backup', previous);
-      await writeDocument('project:latest', {
+      await writeDocument<StoredDocument<Project>>('project:latest', {
         version: 2,
         updatedAt: new Date().toISOString(),
         value: snapshot,
@@ -54,10 +64,10 @@ export function queueProjectBackup(project) {
     });
   return pending;
 }
-export async function recoverProject() {
+export async function recoverProject(): Promise<Project | null> {
   for (const key of ['project:latest', 'project:backup']) {
     try {
-      const data = await readDocument(key);
+      const data = await readDocument<StoredDocument<Project>>(key);
       if (data?.value && Array.isArray(data.value.furniture)) return data.value;
     } catch (e) {
       console.warn('Could not read backup', e);
@@ -65,7 +75,7 @@ export async function recoverProject() {
   }
   return null;
 }
-export function saveLegacyProject(project) {
+export function saveLegacyProject(project: Project): boolean {
   try {
     localStorage.setItem(LEGACY, JSON.stringify(project));
     return true;
