@@ -1,7 +1,10 @@
 import { z } from 'zod';
 import { currencySchema, formatMoney, minorToDecimal } from '../catalog/contracts.ts';
+import type { Translate } from '../types/editor.ts';
 import { billCategoryOrder } from './contractorBill.ts';
+import type { BillCategory, BillLine } from './contractorBill.ts';
 import { bidSum } from './bids.ts';
+import type { Bid, BidLine } from './bids.ts';
 import { toCsv } from '../export/csv.ts';
 
 export const outlierRatio = 1.4;
@@ -21,21 +24,128 @@ export const compareBidsSchema = z
       ),
   })
   .strict();
-const upper = (value) => String(value ?? '').toUpperCase();
-export function median(values) {
+export type CompareStatus = BidLine['status'] | 'included-elsewhere' | 'missing';
+export type CompareCell = {
+  bidId: string;
+  status: CompareStatus;
+  amountMinor: number | null;
+  note: string;
+  coveredBy: string | null;
+  quantityChange: { was: number; now: number } | null;
+  comparable: boolean;
+  lowest: boolean;
+  outlier: 'high' | 'low' | null;
+  estimateMinor: number | null;
+  gap?: boolean;
+};
+type PricedCell = CompareCell & { amountMinor: number };
+export type CompareRowInput = {
+  ref: string;
+  category: BillCategory | 'removed';
+  categoryLabel?: string;
+  item: string;
+  rooms: string;
+  quantity: number | null;
+  unit: string | null;
+  unitLabel: string;
+  inBill: boolean;
+};
+export type CompareRow = CompareRowInput & {
+  cells: CompareCell[];
+  medianMinor: number | null;
+  pricedCount: number;
+  lowestMinor: number | null;
+  quoted: boolean;
+};
+export type CompareTotals = {
+  quotedMinor: number;
+  linesMinor: number;
+  lumpSumsMinor: number;
+  extrasMinor: number;
+  sumMinor: number;
+  differenceMinor: number;
+  removedMinor: number;
+  estimatedMinor: number;
+  unknownGaps: number;
+  comparableMinor: number | null;
+};
+export type BidSummary = {
+  id: string;
+  contractor: Bid['contractor'];
+  currency: string;
+  comparable: boolean;
+  receivedAt: string;
+  validUntil: string | null;
+  expired: boolean;
+  packageId: string | null;
+  oneTotal: boolean;
+  counts: Record<string, number>;
+  gaps: { ref: string; item: string; status: CompareStatus; estimateMinor: number | null }[];
+  planChanged: boolean;
+  totals: CompareTotals;
+};
+export type CompareGroup = { category: string; label: string | null; rows: CompareRow[] };
+export type BidQuestionKind =
+  | 'missing'
+  | 'excluded'
+  | 'unclear'
+  | 'quantity'
+  | 'removed'
+  | 'breakdown'
+  | 'lump'
+  | 'included'
+  | 'high'
+  | 'low'
+  | 'allowance'
+  | 'arithmetic'
+  | 'extras'
+  | 'expired'
+  | 'validity';
+export type BidQuestion = {
+  kind: BidQuestionKind;
+  refs: string[];
+  items: string[];
+  label?: string;
+  amountMinor?: number;
+  sumMinor?: number;
+  totalMinor?: number | null;
+  date?: string | null;
+};
+export type BidComparisonBase = {
+  currency: string | null;
+  currencies: string[];
+  asOf: string;
+  fillGaps: boolean;
+  ratio: number;
+  bids: BidSummary[];
+  rows: CompareRow[];
+  groups: CompareGroup[];
+};
+export type BidComparison = BidComparisonBase & { questions: Record<string, BidQuestion[]> };
+export type CompareBidsOptions = {
+  bill?: BillLine[];
+  bids?: Bid[];
+  currency?: string | null;
+  projectCurrency?: string | null;
+  fillGaps?: boolean;
+  asOf?: string;
+  ratio?: number;
+};
+const upper = (value: unknown): string => String(value ?? '').toUpperCase();
+export function median(values: number[]): number | null {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b),
     middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
 }
-const today = () => new Date().toISOString().slice(0, 10);
-function chooseCurrency(bids, preferred) {
+const today = (): string => new Date().toISOString().slice(0, 10);
+function chooseCurrency(bids: Bid[], preferred: string | null): string | null {
   if (preferred && bids.some((bid) => bid.currency === preferred)) return preferred;
-  const counts = new Map();
+  const counts = new Map<string, number>();
   for (const bid of bids) counts.set(bid.currency, (counts.get(bid.currency) || 0) + 1);
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || preferred || null;
 }
-const changed = (was, now) =>
+const changed = (was: number, now: number): boolean =>
   Number.isFinite(was) && Number.isFinite(now) && Math.abs(was - now) > Math.max(0.01, now * 0.02);
 export function compareBids({
   bill = [],
@@ -45,11 +155,11 @@ export function compareBids({
   fillGaps = true,
   asOf = today(),
   ratio = outlierRatio,
-} = {}) {
+}: CompareBidsOptions = {}): BidComparison {
   const compareIn = currency || chooseCurrency(bids, projectCurrency);
-  const comparable = (bid) => bid.currency === compareIn;
+  const comparable = (bid: Bid): boolean => bid.currency === compareIn;
   const billRefs = new Set(bill.map((line) => upper(line.ref)));
-  const removed = new Map();
+  const removed = new Map<string, CompareRowInput>();
   for (const bid of bids)
     for (const line of bid.lines)
       if (!billRefs.has(upper(line.ref)) && !removed.has(upper(line.ref)))
@@ -64,7 +174,7 @@ export function compareBids({
           inBill: false,
         });
   const rows = [
-    ...bill.map((line) => ({
+    ...bill.map((line): CompareRowInput => ({
       ref: line.ref,
       category: line.category,
       categoryLabel: line.categoryLabel,
@@ -76,17 +186,17 @@ export function compareBids({
       inBill: true,
     })),
     ...removed.values(),
-  ];
+  ] as CompareRow[];
   const lineMaps = new Map(
     bids.map((bid) => [bid.id, new Map(bid.lines.map((line) => [upper(line.ref), line]))]),
   );
   for (const row of rows) {
-    row.cells = bids.map((bid) => {
-      const line = lineMaps.get(bid.id).get(upper(row.ref));
+    row.cells = bids.map((bid): CompareCell => {
+      const line = lineMaps.get(bid.id)!.get(upper(row.ref));
       const lump = bid.lumpSums.find((item) =>
         (item.covers || []).some((ref) => upper(ref) === upper(row.ref)),
       );
-      const status = line ? line.status : lump ? 'included-elsewhere' : 'missing';
+      const status: CompareStatus = line ? line.status : lump ? 'included-elsewhere' : 'missing';
       return {
         bidId: bid.id,
         status,
@@ -95,8 +205,8 @@ export function compareBids({
         note: line?.note || '',
         coveredBy: status === 'included-elsewhere' ? (lump?.label ?? null) : null,
         quantityChange:
-          row.inBill && line && changed(line.quantity, row.quantity)
-            ? { was: line.quantity, now: row.quantity }
+          row.inBill && line && changed(line.quantity!, row.quantity!)
+            ? { was: line.quantity!, now: row.quantity! }
             : null,
         comparable: comparable(bid),
         lowest: false,
@@ -104,7 +214,9 @@ export function compareBids({
         estimateMinor: null,
       };
     });
-    const priced = row.cells.filter((cell) => cell.comparable && cell.status === 'priced');
+    const priced = row.cells.filter(
+      (cell): cell is PricedCell => cell.comparable && cell.status === 'priced',
+    );
     const amounts = priced.map((cell) => cell.amountMinor);
     row.medianMinor = median(amounts);
     row.pricedCount = priced.length;
@@ -113,11 +225,11 @@ export function compareBids({
     for (const cell of priced) {
       cell.lowest = spread && cell.amountMinor === row.lowestMinor;
       const reference = median(priced.filter((other) => other !== cell).map((o) => o.amountMinor));
-      if (reference > 0)
+      if ((reference as number) > 0)
         cell.outlier =
-          cell.amountMinor > reference * ratio
+          cell.amountMinor > (reference as number) * ratio
             ? 'high'
-            : cell.amountMinor * ratio < reference
+            : cell.amountMinor * ratio < (reference as number)
               ? 'low'
               : null;
     }
@@ -134,13 +246,15 @@ export function compareBids({
     }
     row.quoted = row.cells.some((cell) => cell.status !== 'missing');
   }
-  const summaries = bids.map((bid, index) => {
+  const summaries = bids.map((bid, index): BidSummary => {
     const cells = rows.map((row) => ({ row, cell: row.cells[index] }));
     const counts = Object.fromEntries(
-      ['priced', 'allowance', 'included-elsewhere', 'excluded', 'question'].map((s) => [
-        s,
-        cells.filter(({ row, cell }) => row.inBill && cell.status === s).length,
-      ]),
+      ['priced', 'allowance', 'included-elsewhere', 'excluded', 'question'].map(
+        (s): [string, number] => [
+          s,
+          cells.filter(({ row, cell }) => row.inBill && cell.status === s).length,
+        ],
+      ),
     );
     counts.missing = cells.filter(({ cell }) => cell.gap && cell.status === 'missing').length;
     counts.unquoted = cells.filter(
@@ -194,8 +308,9 @@ export function compareBids({
       },
     };
   });
-  const groupOf = (row) => (row.inBill && !row.quoted && bids.length ? 'unquoted' : row.category);
-  const groups = [...billCategoryOrder, 'unquoted', 'removed']
+  const groupOf = (row: CompareRow): string =>
+    row.inBill && !row.quoted && bids.length ? 'unquoted' : row.category;
+  const groups: CompareGroup[] = [...billCategoryOrder, 'unquoted', 'removed']
     .map((category) => ({
       category,
       label: rows.find((row) => row.category === category)?.categoryLabel || null,
@@ -211,32 +326,41 @@ export function compareBids({
     bids: summaries,
     rows,
     groups,
-  };
+  } as BidComparison;
   comparison.questions = Object.fromEntries(
-    bids.map((bid, index) => [bid.id, bidQuestions(comparison, index, bids[index])]),
+    bids.map((bid, index): [string, BidQuestion[]] => [
+      bid.id,
+      bidQuestions(comparison, index, bids[index]),
+    ]),
   );
   return comparison;
 }
-export const groupLabel = (group, t) =>
+export const groupLabel = (group: CompareGroup, t: Translate): string | null =>
   group.category === 'removed'
     ? t('ui.bids.removed.group')
     : group.category === 'unquoted'
       ? t('ui.bids.unquoted.group')
       : group.label;
-const label = (row) => `${row.item} (${row.ref})`;
-function bidQuestions(comparison, index, bid) {
+const label = (row: CompareRow): string => `${row.item} (${row.ref})`;
+function bidQuestions(comparison: BidComparisonBase, index: number, bid: Bid): BidQuestion[] {
   const summary = comparison.bids[index];
   const cells = comparison.rows.map((row) => ({ row, cell: row.cells[index] }));
-  const pick = (test) => cells.filter(({ row, cell }) => test(cell, row));
-  const questions = [];
-  const add = (kind, entries, extra = {}) => {
+  const pick = (
+    test: (cell: CompareCell, row: CompareRow) => unknown,
+  ): { row: CompareRow; cell: CompareCell }[] => cells.filter(({ row, cell }) => test(cell, row));
+  const questions: BidQuestion[] = [];
+  const add = (
+    kind: BidQuestionKind,
+    entries: { row: CompareRow; cell: CompareCell }[],
+    extra: Partial<Omit<BidQuestion, 'kind' | 'refs' | 'items'>> = {},
+  ) => {
     if (entries.length)
       questions.push({
         kind,
         refs: entries.map(({ row }) => row.ref),
         items: entries.map(({ row, cell }) => {
           if (kind === 'quantity')
-            return `${label(row)}: ${cell.quantityChange.was} → ${cell.quantityChange.now} ${row.unitLabel}`.trim();
+            return `${label(row)}: ${cell.quantityChange!.was} → ${cell.quantityChange!.now} ${row.unitLabel}`.trim();
           if (kind === 'unclear' && cell.note) return `${label(row)}: ${cell.note}`;
           return label(row);
         }),
@@ -308,7 +432,10 @@ function bidQuestions(comparison, index, bid) {
   else if (!summary.validUntil) questions.push({ kind: 'validity', refs: [], items: [] });
   return questions;
 }
-export function listText(items, { t, locale = 'en', limit = 6 }) {
+export function listText(
+  items: string[],
+  { t, locale = 'en', limit = 6 }: { t: Translate; locale?: string; limit?: number },
+): string {
   const shown = items.slice(0, limit);
   if (items.length > limit) shown.push(t('ui.bids.more', { count: items.length - limit }));
   try {
@@ -317,18 +444,25 @@ export function listText(items, { t, locale = 'en', limit = 6 }) {
     return shown.join(', ');
   }
 }
-export function questionText(question, { t, locale = 'en', currency }) {
-  const money = (value) => formatMoney(value, currency, locale);
+export function questionText(
+  question: BidQuestion,
+  { t, locale = 'en', currency }: { t: Translate; locale?: string; currency: string },
+): string {
+  const money = (value: number) => formatMoney(value, currency, locale);
   return t(`ui.bids.q.${question.kind}`, {
     items: listText(question.items, { t, locale }),
-    label: question.label,
+    label: question.label as string,
     amount: question.amountMinor !== undefined ? money(question.amountMinor) : '',
     sum: question.sumMinor !== undefined ? money(question.sumMinor) : '',
-    total: question.totalMinor !== undefined ? money(question.totalMinor) : '',
+    total: question.totalMinor !== undefined ? money(question.totalMinor as number) : '',
     date: question.date ? new Date(`${question.date}T12:00:00Z`).toLocaleDateString(locale) : '',
   });
 }
-export function questionLetter(summary, questions, { t, locale = 'en' }) {
+export function questionLetter(
+  summary: BidSummary,
+  questions: BidQuestion[],
+  { t, locale = 'en' }: { t: Translate; locale?: string },
+): string {
   return [
     t('ui.bids.letter.greeting', { name: summary.contractor.name }),
     '',
@@ -342,17 +476,17 @@ export function questionLetter(summary, questions, { t, locale = 'en' }) {
     t('ui.bids.letter.closing'),
   ].join('\n');
 }
-export function statusText(cell, t) {
+export function statusText(cell: CompareCell, t: Translate): string {
   if (cell.status === 'included-elsewhere')
     return cell.coveredBy
       ? t('ui.bids.status.in', { label: cell.coveredBy })
       : t('ui.bids.status.included');
   return t(`ui.bids.status.${cell.status}`);
 }
-export function comparisonCsv(comparison, { t }) {
-  const amount = (value, currency) =>
-    value === null || value === undefined ? '' : minorToDecimal(value, currency);
-  const flags = (cell) =>
+export function comparisonCsv(comparison: BidComparison, { t }: { t: Translate }): string {
+  const amount = (value: number | null | undefined, currency: string | null): string =>
+    value === null || value === undefined ? '' : minorToDecimal(value, currency as string);
+  const flags = (cell: CompareCell) =>
     [
       statusText(cell, t),
       cell.lowest && t('ui.bids.lowest'),
@@ -390,7 +524,7 @@ export function comparisonCsv(comparison, { t }) {
     ]),
     amount(row.medianMinor, comparison.currency),
   ]);
-  const total = (key, title) => [
+  const total = (key: keyof CompareTotals, title: string) => [
     '',
     '',
     title,
@@ -412,16 +546,25 @@ export function comparisonCsv(comparison, { t }) {
     total('comparableMinor', t('ui.bids.total.comparable')),
   ]);
 }
-const escape = (value) =>
+const escape = (value: unknown): string =>
   String(value ?? '').replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<
+          string,
+          string
+        >
+      )[c],
   );
-export function comparisonHtml(comparison, { t, locale = 'en', title = '' }) {
-  const money = (value, currency) =>
-    value === null || value === undefined ? '' : formatMoney(value, currency, locale);
+export function comparisonHtml(
+  comparison: BidComparison,
+  { t, locale = 'en', title = '' }: { t: Translate; locale?: string; title?: string },
+): string {
+  const money = (value: number | null | undefined, currency: string | null): string =>
+    value === null || value === undefined ? '' : formatMoney(value, currency as string, locale);
   const people = comparison.bids;
-  const cellHtml = (cell, index) => {
+  const cellHtml = (cell: CompareCell, index: number): string => {
     const parts = [];
     if (cell.amountMinor !== null)
       parts.push(`<b>${escape(money(cell.amountMinor, people[index].currency))}</b>`);
@@ -451,12 +594,14 @@ export function comparisonHtml(comparison, { t, locale = 'en', title = '' }) {
             .join('')}`,
     )
     .join('');
-  const totals = [
-    ['quotedMinor', 'ui.bids.total.quoted'],
-    ['removedMinor', 'ui.bids.total.removed'],
-    ['estimatedMinor', 'ui.bids.total.estimated'],
-    ['comparableMinor', 'ui.bids.total.comparable'],
-  ]
+  const totals = (
+    [
+      ['quotedMinor', 'ui.bids.total.quoted'],
+      ['removedMinor', 'ui.bids.total.removed'],
+      ['estimatedMinor', 'ui.bids.total.estimated'],
+      ['comparableMinor', 'ui.bids.total.comparable'],
+    ] as const
+  )
     .map(
       ([key, name]) =>
         `<tr class="total"><th colspan="3">${escape(t(name))}</th>${people.map((bid) => `<td class="n">${escape(money(bid.totals[key], bid.currency))}</td>`).join('')}</tr>`,

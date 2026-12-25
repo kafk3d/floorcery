@@ -107,7 +107,7 @@ export const serviceMounting: Readonly<Record<ServiceType, ServiceMounting>> = O
   drain: { elev: 0, h: 20, trade: 'plumbing' },
 });
 export const serviceTypes = Object.freeze(Object.keys(serviceMounting));
-export const isServicePoint = <T extends ServiceSpecInput>(item: T): item is T & ServicePoint =>
+export const isServicePoint = <T extends ServiceSpecInput>(item: T): item is T & { type: ServiceType } =>
   Object.hasOwn(serviceMounting, item?.type as string);
 
 export const serviceFinishes: Readonly<Record<ServiceFinish, ServiceFinishStyle>> = Object.freeze({

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { Furniture, Point, Project } from '../types/project.ts';
+import type { Furniture, Point, Project, SavedQuote } from '../types/project.ts';
 import type { CatalogItem, Materials } from '../types/catalog.ts';
 import type { Translate, ViewMode } from '../types/editor.ts';
 import type { StairFurniture } from '../furniture/models/stairSpec.ts';
@@ -1358,7 +1358,7 @@ export function prepareBatch(
         label: save.label,
         baseRevision: batch.expectedRevision,
         requestId: batch.requestId,
-        quote,
+        quote: quote as SavedQuote['quote'],
       },
     ].slice(-10);
     created.push(save.id);

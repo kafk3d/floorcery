@@ -2727,7 +2727,7 @@ function renderFurn() {
       const badge = stack ? serviceStackBadge(f, stack.length, Math.min(140, 11 / view.s)) : '';
       const opening = f.type.startsWith('window') || f.type.startsWith('door');
       const label =
-        !opening && !NOLABEL.includes(f.type) && !isServicePoint(f as Furniture) && !isStair(f)
+        !opening && !NOLABEL.includes(f.type) && !isServicePoint(f) && !isStair(f)
           ? furnitureLabel(f)
           : '';
       const hitArea = opening
@@ -2745,7 +2745,7 @@ function renderFurn() {
           f.d,
           symbol,
           illustrationReady(url, refreshPlanIllustrations) ? url : '',
-          isServicePoint(f as Furniture),
+          isServicePoint(f),
         );
       }
       return `<g class="furn cursor-move" data-fid="${esc(f.id)}" data-type="${esc(f.type)}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">${sillBoardSVG(f)}${gap}${symbol}${label}${hitArea}${badge}</g>`;
@@ -2918,7 +2918,7 @@ function roomLabelContext() {
         (f) =>
           !f.type.startsWith('wall') &&
           !LABEL_FREE_TYPES.test(f.type) &&
-          !isServicePoint(f as Furniture) &&
+          !isServicePoint(f) &&
           f.w > 0 &&
           f.d > 0,
       )
@@ -7006,7 +7006,7 @@ function printServices() {
   const points = state.furniture.filter(
     (f) =>
       isServicePoint(f) ||
-      (isConnectable(f) && state.systems?.some((s) => s.id === (f as Furniture).system)),
+      (isConnectable(f) && state.systems?.some((s) => s.id === f.system)),
   );
   if (!points.length) return null;
   const openings = state.furniture.filter((f) => /^(door|window)/.test(f.type));

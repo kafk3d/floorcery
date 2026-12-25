@@ -94,6 +94,8 @@ export type Furniture = {
   el?: string;
   groupId?: string | null;
   zoneId?: string;
+  estimatePrice?: number;
+  owned?: boolean;
   smart?: { clearance?: number };
   wallId?: string;
   vertical?: boolean;

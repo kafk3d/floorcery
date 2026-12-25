@@ -1,13 +1,97 @@
 import { activeLevelId, levelProject } from '../architecture/core/levels.ts';
 import { projectRooms } from '../insights/geometry.ts';
+import type { ProjectRoom } from '../insights/geometry.ts';
 import { roomFacts } from '../insights/planFacts.ts';
+import type { RoomFact } from '../insights/planFacts.ts';
 import { isServicePoint } from '../furniture/models/serviceTypes.ts';
 import { defaultFinishes } from '../materials/projectFinishes.ts';
 import { footprint as itemFootprint } from './renderCamera.ts';
+import type { CatalogItem, ProductReference } from '../types/catalog.ts';
+import type { Furniture, Point, Project } from '../types/project.ts';
 
 export const renderBriefVersion = 2;
 
-const hueNames = [
+export type MaterialInfo = { name?: string; pattern?: string; sw?: string };
+export type RenderCamera = { positionMm?: number[]; [key: string]: unknown };
+export type Observed = {
+  id: string | number;
+  bbox?: number[];
+  partial?: boolean;
+  share?: number;
+  sampledHex?: string | null;
+};
+export type ItemFact = {
+  id: string;
+  type: string;
+  kind?: string;
+  name: string;
+  brand?: string;
+  series?: string;
+  variant?: string;
+  color?: string;
+  colorHex?: string | null;
+  colorSource?: 'sample';
+  colorCheck?: string;
+  sizeMm: number[];
+  position?: string;
+  partial?: boolean;
+  share: number;
+  area: number;
+  brandText: string;
+  box?: number[];
+  distance: number;
+  under?: string[];
+};
+export type RenderItem = {
+  id: string;
+  ids: string[];
+  type: string;
+  kind?: string;
+  name: string;
+  count: number;
+  label: string;
+  brand?: string;
+  series?: string;
+  variant?: string;
+  color?: string;
+  colorHex?: string | null;
+  colorSource?: 'sample';
+  colorCheck?: string;
+  sizeMm: number[];
+  position?: string;
+  partial?: boolean;
+  share?: number;
+  under?: string[];
+  text: string;
+};
+export type RenderBrief = {
+  version: number;
+  levelId: string;
+  room: {
+    id: string;
+    name: string;
+    use: RoomFact['use'];
+    sizeMm: [number, number] | null;
+    floorM2: number;
+    ceilingMm: number;
+    windows: number;
+    doors: number;
+  } | null;
+  finishes: { floor: string | null; walls: string; ceiling: string };
+  furniture: RenderItem[];
+  camera: RenderCamera | null;
+};
+export type RenderBriefOptions = {
+  levelId?: string;
+  roomId?: string;
+  visibleIds?: (string | number)[] | null;
+  observed?: Observed[];
+  camera?: RenderCamera | null;
+  materials?: Record<string, MaterialInfo>;
+  catalog?: CatalogItem[];
+};
+
+const hueNames: [number, string][] = [
   [12, 'red'],
   [40, 'orange'],
   [66, 'yellow'],
@@ -20,7 +104,7 @@ const hueNames = [
   [360, 'red'],
 ];
 
-function hsl(hex) {
+function hsl(hex: unknown): { h: number; s: number; l: number; c: number } | null {
   const value = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''))?.[1];
   if (!value) return null;
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(value.slice(i, i + 2), 16) / 255),
@@ -39,7 +123,7 @@ function hsl(hex) {
   return { h, s, l, c: d };
 }
 
-function neutralName(l, tint) {
+function neutralName(l: number, tint: string): string {
   if (l > 0.9) return `${tint}white`;
   if (l > 0.8) return `${tint}off-white`;
   if (l > 0.62) return `${tint}light grey`;
@@ -48,7 +132,7 @@ function neutralName(l, tint) {
   return 'black';
 }
 
-function mutedName(h, l) {
+function mutedName(h: number, l: number): string {
   if (h < 70 || h >= 330)
     return l > 0.7 ? 'greige' : l > 0.5 ? 'sand beige' : l > 0.4 ? 'taupe' : 'dark taupe';
   if (h < 170) {
@@ -60,7 +144,7 @@ function mutedName(h, l) {
   return l > 0.6 ? 'lilac grey' : 'aubergine grey';
 }
 
-function warmName(h, s, l) {
+function warmName(h: number, s: number, l: number): string {
   if (s > 0.7 && l > 0.4 && l < 0.68) return 'orange';
   if (l > 0.78) return h < 30 ? 'peach' : 'beige';
   if (h < 30) {
@@ -74,7 +158,7 @@ function warmName(h, s, l) {
   return l > 0.24 ? 'brown' : 'dark brown';
 }
 
-export function colorName(hex) {
+export function colorName(hex: unknown): string {
   const color = hsl(hex);
   if (!color) return '';
   const { h, s, l, c } = color;
@@ -84,7 +168,7 @@ export function colorName(hex) {
   if (s < 0.2 || (l > 0.8 && s < 0.35)) return mutedName(h, l);
   if ((h < 22 || h >= 330) && l > 0.62 && s < 0.5) return 'dusty pink';
   if (h >= 15 && h < 48) return warmName(h, s, l);
-  let name = hueNames.find(([limit]) => h < limit)[1];
+  let name = hueNames.find(([limit]) => h < limit)![1];
   if (name === 'yellow' && l < 0.42) name = 'olive';
   if (name === 'olive' && l > 0.6) name = 'lime green';
   if (name === 'red' && l < 0.35) name = 'burgundy';
@@ -95,7 +179,7 @@ export function colorName(hex) {
   return `${shade}${name}`;
 }
 
-export function colorsDiffer(planHex, sampledHex) {
+export function colorsDiffer(planHex: unknown, sampledHex: unknown): boolean {
   const plan = hsl(planHex),
     sample = hsl(sampledHex);
   if (!plan || !sample) return false;
@@ -105,7 +189,7 @@ export function colorsDiffer(planHex, sampledHex) {
   return Math.min(gap, 360 - gap) > 60;
 }
 
-const kindByType = {
+const kindByType: Record<string, string> = {
   rug: 'floor covering',
   carpet: 'floor covering',
   floorlamp: 'light',
@@ -114,28 +198,31 @@ const kindByType = {
   sconce: 'light',
 };
 
-const hexOf = (value) => {
+const hexOf = (value: unknown): string | null => {
   const hex = String(value || '')
     .trim()
     .toLowerCase();
   return /^#[0-9a-f]{6}$/.test(hex) ? hex : null;
 };
 
-const describeColor = (hex) => {
+const describeColor = (hex: unknown): string => {
   const name = colorName(hex);
   return name ? `${name} (${String(hex).toLowerCase()})` : '';
 };
 
-const layoutWords = {
+const layoutWords: Record<string, string> = {
   straight: 'laid straight',
   brick: 'laid in a brick bond',
   random: 'laid in random lengths',
 };
 
-function floorDescription(fact, materials) {
+function floorDescription(
+  fact: RoomFact | null | undefined,
+  materials: Record<string, MaterialInfo> | undefined,
+): string {
   const floor = fact?.floor;
   if (!floor) return '';
-  const material = materials?.[floor.material] || {};
+  const material: MaterialInfo = materials?.[floor.material] || {};
   const base = floor.product || material.name || String(floor.material);
   const pattern = material.pattern || (floor.product ? 'wood' : '');
   const kind = /wood|plank|oak|walnut|parquet|laminate|vinyl/i.test(`${pattern} ${base}`)
@@ -144,14 +231,15 @@ function floorDescription(fact, materials) {
       ? 'tiles'
       : '';
   const layout = floor.layout?.pattern ? layoutWords[floor.layout.pattern] || '' : '';
-  const angle = Number(floor.layout?.angle) ? ` at ${Number(floor.layout.angle)}°` : '';
+  const angle = Number(floor.layout?.angle) ? ` at ${Number(floor.layout!.angle)}°` : '';
   const tone = material.sw ? `, ${colorName(material.sw)} tone` : '';
   return [base, kind, layout && `${layout}${angle}`].filter(Boolean).join(' ') + tone;
 }
 
-const floorCover = (item) => kindByType[item.type] === 'floor covering';
+const floorCover = (item: Pick<Furniture, 'type'>): boolean =>
+  kindByType[item.type] === 'floor covering';
 
-function pointInside(x, y, polygon) {
+function pointInside(x: number, y: number, polygon: Point[]): boolean {
   let inside = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const a = polygon[i],
@@ -161,7 +249,7 @@ function pointInside(x, y, polygon) {
   return inside;
 }
 
-function coverShare(area, item) {
+function coverShare(area: Point[], item: Parameters<typeof itemFootprint>[0]): number {
   const [origin, along, , across] = itemFootprint(item, 0);
   const steps = 8;
   let inside = 0;
@@ -176,7 +264,10 @@ function coverShare(area, item) {
   return inside / ((steps + 1) * (steps + 1));
 }
 
-function productFor(item, catalog) {
+function productFor(
+  item: Pick<Furniture, 'type' | 'catalogItemId'>,
+  catalog: CatalogItem[],
+): NonNullable<CatalogItem['product']> | null {
   const entry =
     catalog.find(
       (candidate) =>
@@ -186,9 +277,9 @@ function productFor(item, catalog) {
   return entry?.product || null;
 }
 
-function pluralName(name) {
+function pluralName(name: string): string {
   const words = name.split(' ');
-  const last = words.pop();
+  const last = words.pop()!;
   const plural = /[^aeiou]y$/i.test(last)
     ? last.replace(/y$/i, 'ies')
     : /(s|x|ch|sh)$/i.test(last)
@@ -197,19 +288,27 @@ function pluralName(name) {
   return [...words, plural].join(' ');
 }
 
-function framePosition(bbox, distanceMm) {
+function framePosition(bbox: number[], distanceMm: number): string {
   const centre = (bbox[0] + bbox[2]) / 2;
   const horizontal = centre < 1 / 3 ? 'left' : centre > 2 / 3 ? 'right' : 'centre';
   const depth = distanceMm < 1800 ? 'foreground' : distanceMm < 3600 ? 'middle' : 'background';
   return `${horizontal} ${depth}`;
 }
 
-function distanceFrom(item, camera) {
+function distanceFrom(
+  item: Pick<Furniture, 'cx' | 'cy'>,
+  camera: RenderCamera | null | undefined,
+): number {
   const [x, y] = camera?.positionMm || [0, 0];
   return Math.hypot(item.cx - x, item.cy - y);
 }
 
-function describeItem(item, catalog, seen, camera) {
+function describeItem(
+  item: Furniture,
+  catalog: CatalogItem[],
+  seen: Observed | undefined,
+  camera: RenderCamera | null | undefined,
+): ItemFact {
   const product = productFor(item, catalog);
   const name = String(item.name || item.type || 'object').trim();
   const series = product?.series && !name.includes(product.series) ? ` ${product.series}` : '';
@@ -232,7 +331,7 @@ function describeItem(item, catalog, seen, camera) {
     ...(product
       ? { brand: product.brand, series: product.series, variant: product.variant || undefined }
       : {}),
-    ...(color ? { color, colorHex, ...(planHex ? {} : { colorSource: 'sample' }) } : {}),
+    ...(color ? { color, colorHex, ...(planHex ? {} : { colorSource: 'sample' as const }) } : {}),
     ...(colorCheck ? { colorCheck } : {}),
     sizeMm: [item.w, item.d, ...(Number(item.h) > 0 ? [item.h] : [])].map((value) =>
       Math.round(Number(value) || 0),
@@ -247,18 +346,18 @@ function describeItem(item, catalog, seen, camera) {
   };
 }
 
-function groupItems(entries) {
-  const groups = new Map();
+function groupItems(entries: ItemFact[]): RenderItem[] {
+  const groups = new Map<string, ItemFact[]>();
   for (const entry of entries) {
     const key = JSON.stringify([entry.type, entry.name, entry.brand, entry.color, entry.sizeMm]);
     if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(entry);
+    groups.get(key)!.push(entry);
   }
   return [...groups.values()]
     .map((members) => {
       const first = members[0];
       const count = members.length;
-      const boxes = members.map((member) => member.box).filter(Boolean);
+      const boxes = members.map((member) => member.box).filter(Boolean) as number[][];
       const union = boxes.length
         ? [
             Math.min(...boxes.map((box) => box[0])),
@@ -303,12 +402,19 @@ function groupItems(entries) {
     .map(({ area, ...item }) => item);
 }
 
-export function pickRenderRoom(project, { levelId, roomId, selectedRoomId } = {}) {
+export function pickRenderRoom(
+  project: Project,
+  {
+    levelId,
+    roomId,
+    selectedRoomId,
+  }: { levelId?: string; roomId?: string; selectedRoomId?: string | null } = {},
+): ProjectRoom | null {
   const level = levelId || activeLevelId(project);
   const rooms = projectRooms(levelProject(project, level)).filter(
     (room) => room.settings?.counted !== false,
   );
-  const area = (room) =>
+  const area = (room: ProjectRoom): number =>
     Math.abs(
       room.poly.reduce((sum, [x, y], i) => {
         const [nx, ny] = room.poly[(i + 1) % room.poly.length];
@@ -324,14 +430,25 @@ export function pickRenderRoom(project, { levelId, roomId, selectedRoomId } = {}
 }
 
 export function buildRenderBrief(
-  project,
-  { levelId, roomId, visibleIds, observed, camera, materials = {}, catalog = [] } = {},
-) {
+  project: Project,
+  {
+    levelId,
+    roomId,
+    visibleIds,
+    observed,
+    camera,
+    materials = {},
+    catalog = [],
+  }: RenderBriefOptions = {},
+): RenderBrief {
   const level = levelId || activeLevelId(project);
   const floor = levelProject(project, level);
   const fact = roomId ? roomFacts(project, { levelId: level, roomId })[0] || null : null;
-  const seen = new Map(
-    (Array.isArray(observed) ? observed : []).map((entry) => [String(entry.id), entry]),
+  const seen = new Map<string, Observed>(
+    (Array.isArray(observed) ? observed : []).map((entry): [string, Observed] => [
+      String(entry.id),
+      entry,
+    ]),
   );
   const visible = Array.isArray(visibleIds)
     ? new Set(visibleIds.map(String))
@@ -346,7 +463,7 @@ export function buildRenderBrief(
         ? visible.has(String(item.id))
         : fact?.objects?.some((object) => object.id === String(item.id))),
   );
-  const underOf = (item) => {
+  const underOf = (item: Furniture): string[] => {
     const area = itemFootprint(item, 0);
     return furniture
       .filter((other) => other.id !== item.id && !floorCover(other))
@@ -364,7 +481,7 @@ export function buildRenderBrief(
       .map((entry) => entry.name);
   };
   const items = groupItems(
-    furniture.map((item) => {
+    furniture.map((item): ItemFact => {
       const entry = describeItem(item, catalog, seen.get(String(item.id)), camera || {});
       return floorCover(item) ? { ...entry, under: underOf(item) } : entry;
     }),

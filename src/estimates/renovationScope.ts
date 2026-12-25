@@ -5,37 +5,81 @@ import { pointInPolygon, projectRooms } from '../insights/geometry.ts';
 import { openingAreaBelow as below, openingTouches as touches } from '../insights/planFacts.ts';
 import { inferRoomUse } from '../insights/roomUse.ts';
 import { phaseChanges } from '../architecture/core/phases.ts';
+import type { PhaseChanges } from '../architecture/core/phases.ts';
+import type { RoomUse } from '../insights/roomUses.ts';
+import type { Point, Project } from '../types/project.ts';
 
 export { projectOpenings };
 
-export const renovationDefaults = Object.freeze({
+export type RenovationSettings = {
+  paintCoats: number;
+  paintCoverageM2PerLiter: number;
+  wetWallTileHeight: number;
+  backsplashHeight: number;
+  doorHeight: number;
+};
+export const renovationDefaults: Readonly<RenovationSettings> = Object.freeze({
   paintCoats: 2,
   paintCoverageM2PerLiter: 10,
   wetWallTileHeight: 2100,
   backsplashHeight: 600,
   doorHeight: 2100,
 });
-const tiledUses = new Set(['bathroom', 'toilet']);
+const tiledUses = new Set<RoomUse | null>(['bathroom', 'toilet']);
 const backsplashTypes = new Set(['counter', 'basecabinet']);
-const m2 = (value) => Math.round(value * 1000) / 1000;
-const length = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
-const perimeter = (polygon) =>
+export type RenovationRoom = {
+  id: string;
+  name: string;
+  use: RoomUse | null;
+  floorM2: number;
+  perimeterM: number;
+  ceilingHeightMm: number;
+  grossWallM2: number;
+  openingsM2: number;
+  wallTileM2: number;
+  wallPaintM2: number;
+  ceilingPaintM2: number;
+  skirtingM: number;
+  doors: number;
+  windows: number;
+};
+export type RenovationScope = {
+  settings: RenovationSettings;
+  rooms: RenovationRoom[];
+  totals: {
+    wallPaintM2: number;
+    ceilingPaintM2: number;
+    wallTileM2: number;
+    skirtingM: number;
+    doors: number;
+    windows: number;
+  };
+  demolition: { walls: number; lengthM: number; areaM2: number; volumeM3: number };
+  phases: (PhaseChanges['totals'] & { baseline: PhaseChanges['baseline'] }) | null;
+  assumptions: string;
+};
+const m2 = (value: number): number => Math.round(value * 1000) / 1000;
+const length = (a: Point, b: Point): number => Math.hypot(b.x - a.x, b.y - a.y);
+const perimeter = (polygon: Point[]): number =>
   polygon.reduce(
     (sum, point, index) => sum + length(point, polygon[(index + 1) % polygon.length]),
     0,
   );
-const area = (polygon) =>
+const area = (polygon: Point[]): number =>
   Math.abs(
     polygon.reduce((sum, a, index) => {
       const b = polygon[(index + 1) % polygon.length];
       return sum + a.x * b.y - b.x * a.y;
     }, 0),
   ) / 2;
-export function renovationScope(project, overrides = {}) {
-  const settings = { ...renovationDefaults, ...overrides };
+export function renovationScope(
+  project: Project,
+  overrides: Partial<RenovationSettings> = {},
+): RenovationScope {
+  const settings: RenovationSettings = { ...renovationDefaults, ...overrides };
   const ceiling = projectCeilingHeight(project.architecture, project.demolished);
   const openings = projectOpenings(project, settings);
-  const rooms = projectRooms(project).map((room) => {
+  const rooms: RenovationRoom[] = projectRooms(project).map((room): RenovationRoom => {
     const { use } = inferRoomUse(room, project.furniture, room.settings);
     const edge = perimeter(room.polygon),
       floor = area(room.polygon);
@@ -105,7 +149,8 @@ export function renovationScope(project, overrides = {}) {
       areaM2: phases.totals.removedAreaM2,
       volumeM3: phases.totals.removedVolumeM3,
     });
-  const total = (key) => m2(rooms.reduce((sum, room) => sum + room[key], 0));
+  const total = (key: 'wallPaintM2' | 'ceilingPaintM2' | 'wallTileM2' | 'skirtingM') =>
+    m2(rooms.reduce((sum, room) => sum + room[key], 0));
   return {
     settings,
     rooms,

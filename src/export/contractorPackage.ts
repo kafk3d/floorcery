@@ -11,32 +11,77 @@ import { roomAt } from '../insights/geometry.ts';
 import { toCsv } from './csv.ts';
 import { systemTitle } from '../furniture/models/serviceSystems.ts';
 import { levelProjects } from '../architecture/core/levels.ts';
+import type { Project, ServiceSystem } from '../types/project.ts';
+import type { CatalogItem } from '../types/catalog.ts';
+import type { Translate } from '../types/editor.ts';
+import type { BillRoom, ContractorBill } from '../estimates/contractorBill.ts';
+import type { WorkPackage, WorkPlan } from '../estimates/workPlan.ts';
+import type { CsvValue } from './csv.ts';
+
+export type PackageSheet = { id: string; title: string; svg: string; folder?: string };
+export type PackageFile = { name: string; content: string };
+type SharedItem = Record<string, unknown>;
+type ShareFloor = {
+  furniture?: SharedItem[];
+  rooms?: Record<string, SharedItem>;
+  measures?: { a: unknown; b: unknown; label?: unknown }[];
+  baseline?: { label: string };
+  [key: string]: unknown;
+};
+type ShareLevel = {
+  id: unknown;
+  name: unknown;
+  slab: unknown;
+  elevation: unknown;
+  content?: ShareFloor;
+};
+export type ShareableProject = ShareFloor & { levels?: ShareLevel[] };
+type PointRow = { ref: string; point: string; room: string; height: number; system: string };
+export type ContractorPackageOptions = {
+  project: Project;
+  catalog?: CatalogItem[];
+  sheets?: PackageSheet[];
+  t: Translate;
+  locale?: string;
+  title?: string;
+  revision?: number | null;
+  date?: Date;
+  packageId?: string | null;
+  includeProject?: boolean;
+  roomLabel?: (name: string) => string;
+};
 
 export const packageLimitBytes = 40 * 1024 * 1024;
-const sheetFiles = {
+const sheetFiles: Readonly<Record<string, string>> = {
   proposed: '01-proposed-plan.svg',
   demolition: '02-demolition-plan.svg',
   construction: '03-new-work-plan.svg',
   services: '04-electrical-and-plumbing-plan.svg',
 };
-const sheetFile = (id) => {
-  const [, base, page] = String(id).match(/^(.*?)(?:-(\d+))?$/);
+const sheetFile = (id: string): string => {
+  const [, base, page] = String(id).match(/^(.*?)(?:-(\d+))?$/)!;
   if (!sheetFiles[base]) return `${id}.svg`;
   return page ? sheetFiles[base].replace(/\.svg$/, `-${page}.svg`) : sheetFiles[base];
 };
-const escape = (value) =>
+const escape = (value: unknown): string =>
   String(value ?? '').replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<
+          string,
+          string
+        >
+      )[c],
   );
 const rtl = new Set(['ar', 'fa', 'he', 'ur']);
-const wellFormed = (text) =>
+const wellFormed = (text: unknown): string =>
   String(text).replace(
     /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g,
     '\uFFFD',
   );
-const xmlSafe = (svg) => wellFormed(svg).replaceAll('&nbsp;', '&#160;');
-const round = (value, digits = 2) => Number(Number(value || 0).toFixed(digits));
+const xmlSafe = (svg: string): string => wellFormed(svg).replaceAll('&nbsp;', '&#160;');
+const round = (value: number, digits = 2): number => Number(Number(value || 0).toFixed(digits));
 export const scopeHeaders = [
   'Ref',
   'Category',
@@ -48,7 +93,7 @@ export const scopeHeaders = [
   'Amount',
   'Notes',
 ];
-const pad = (value) => String(value).padStart(2, '0');
+const pad = (value: number): string => String(value).padStart(2, '0');
 const projectFields = [
   'layoutType',
   'furniture',
@@ -75,10 +120,10 @@ const furnitureText = new Set([
   'wallId',
   'groupId',
 ]);
-const keepScalar = ([key, value]) =>
+const keepScalar = ([key, value]: [string, unknown]): boolean =>
   !privateKey.test(key) &&
   ((typeof value === 'number' && Number.isFinite(value)) || typeof value === 'boolean');
-function shareFurniture(item) {
+function shareFurniture(item: SharedItem): SharedItem {
   return Object.fromEntries(
     Object.entries(item).filter(
       (entry) =>
@@ -87,7 +132,7 @@ function shareFurniture(item) {
     ),
   );
 }
-function shareRoom(room) {
+function shareRoom(room: SharedItem): SharedItem {
   return Object.fromEntries(
     Object.entries(room).filter(
       (entry) =>
@@ -96,7 +141,7 @@ function shareRoom(room) {
     ),
   );
 }
-function shareFloor(copy) {
+function shareFloor(copy: ShareFloor): ShareFloor {
   if (copy.furniture) copy.furniture = copy.furniture.map(shareFurniture);
   if (copy.rooms)
     copy.rooms = Object.fromEntries(
@@ -111,14 +156,16 @@ function shareFloor(copy) {
   if (copy.baseline) copy.baseline.label = '';
   return copy;
 }
-export function shareableProject(project) {
+export function shareableProject(project: Project): ShareableProject {
   const copy = shareFloor(
     structuredClone(
       Object.fromEntries(
-        projectFields.filter((key) => key in project).map((key) => [key, project[key]]),
+        projectFields
+          .filter((key) => key in project)
+          .map((key): [string, unknown] => [key, (project as Record<string, unknown>)[key]]),
       ),
-    ),
-  );
+    ) as ShareFloor,
+  ) as ShareableProject;
   if (copy.levels)
     copy.levels = copy.levels.map((level) => {
       const { id, name, slab, elevation, content } = level;
@@ -130,12 +177,19 @@ export function shareableProject(project) {
           elevation,
           content: content && shareFloor(content),
         }).filter(([, value]) => value !== undefined),
-      );
+      ) as ShareLevel;
     });
   return copy;
 }
-function pointRows(project, rooms, catalog, t) {
-  const systems = new Map((project.systems || []).map((system) => [system.id, system]));
+function pointRows(
+  project: Project,
+  rooms: BillRoom[],
+  catalog: CatalogItem[],
+  t: Translate,
+): PointRow[] {
+  const systems = new Map<string | undefined, ServiceSystem>(
+    (project.systems || []).map((system): [string, ServiceSystem] => [system.id, system]),
+  );
   const floors = levelProjects(project);
   return floors
     .flatMap((floor) =>
@@ -150,13 +204,18 @@ function pointRows(project, rooms, catalog, t) {
           { x: item.cx, y: item.cy },
         )?.name || '',
       height: isWallMounted(item) ? centreHeight(item) : Math.round(Number(item.elev) || 0),
-      system: systems.has(item.system) ? systemTitle(systems.get(item.system)) : '',
+      system: systems.has(item.system) ? systemTitle(systems.get(item.system)!) : '',
     }));
 }
-function table(headers, rows, numeric = [], blank = []) {
-  const cls = (index) =>
+function table(
+  headers: string[],
+  rows: unknown[][],
+  numeric: number[] = [],
+  blank: number[] = [],
+): string {
+  const cls = (index: number): string =>
     [numeric.includes(index) && 'n', blank.includes(index) && 'blank'].filter(Boolean).join(' ');
-  const attr = (index) => (cls(index) ? ` class="${cls(index)}"` : '');
+  const attr = (index: number): string => (cls(index) ? ` class="${cls(index)}"` : '');
   return `<div class="wrap"><table><thead><tr>${headers.map((header, index) => `<th${attr(index)}>${escape(header)}</th>`).join('')}</tr></thead><tbody>${rows
     .map(
       (row) =>
@@ -183,7 +242,7 @@ export function buildContractorPackage({
   packageId = null,
   includeProject = false,
   roomLabel = (name) => name,
-}) {
+}: ContractorPackageOptions): PackageFile[] {
   const { lines, quote, rooms } = contractorBill(project, { catalog, t, roomLabel, date });
   const plan = createWorkPlan(project, { catalog });
   const points = pointRows(project, rooms, catalog, t);
@@ -192,9 +251,9 @@ export function buildContractorPackage({
     revision: revision ?? '—',
   });
   const packages = plan.packages.filter((item) => item.included);
-  const schedule = (item) =>
+  const schedule = (item: WorkPackage): string =>
     item.startDate ? `${item.startDate} – ${item.endDate}` : `${item.startDay}–${item.endDay}`;
-  const quantity = ({ value, unit }) =>
+  const quantity = ({ value, unit }: WorkPackage['quantity']): string =>
     unit === 'rooms'
       ? t('ui.work.unit.rooms', { value })
       : unit === 'items'
@@ -202,7 +261,7 @@ export function buildContractorPackage({
         : unit === 'points'
           ? t('ui.work.unit.points', { value })
           : `${round(value, 1)} ${unit === 'm2' ? 'm²' : unit}`;
-  const roomName = (id) => rooms.find((room) => room.id === id)?.name || id;
+  const roomName = (id: string): string => rooms.find((room) => room.id === id)?.name || id;
   const hasPhases = sheets.some((sheet) => ['demolition', 'construction'].includes(sheet.id));
   const html = `<!doctype html><html lang="${escape(locale)}"${rtl.has(locale.split('-')[0]) ? ' dir="rtl"' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(t('ui.package.title'))} · ${escape(title)}</title><style>${styles}</style></head><body>
 <h1>${escape(t('ui.package.title'))}</h1><p><strong>${escape(title)}</strong></p><p class="muted">${escape(prepared)}</p>${packageId ? `<p class="muted">${escape(t('ui.package.id', { id: packageId }))}</p>` : ''}<p>${escape(t('ui.package.intro'))}</p>
@@ -240,7 +299,7 @@ export function buildContractorPackage({
       t('ui.package.tiles'),
       t('ui.package.skirting'),
     ],
-    quote.renovation.rooms.map((room) => [
+    quote.renovation!.rooms.map((room) => [
       roomLabel(room.name),
       round(room.floorM2),
       round(room.wallPaintM2),
@@ -294,7 +353,7 @@ ${sheets.length ? `<h2>${escape(t('ui.package.drawings'))}</h2>` : ''}${sheets
     )
     .join('')}
 </body></html>`;
-  const files = [
+  const files: PackageFile[] = [
     { name: 'quote-request.html', content: html },
     {
       name: 'scope.csv',
@@ -331,7 +390,7 @@ ${sheets.length ? `<h2>${escape(t('ui.package.drawings'))}</h2>` : ''}${sheets
           'Doors',
           'Windows',
         ],
-        ...quote.renovation.rooms.map((room) => [
+        ...quote.renovation!.rooms.map((room) => [
           roomLabel(room.name),
           room.use || '',
           round(room.floorM2),

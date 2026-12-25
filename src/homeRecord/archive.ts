@@ -1,30 +1,65 @@
 import { toCsv } from '../export/csv.ts';
+import type { CsvValue } from '../export/csv.ts';
 import { readZip } from '../export/zip.ts';
+import type { ZipEntry, ZipFile } from '../export/zip.ts';
 import { sanitizeProjectStrings, validateProject } from '../services/projectValidation.ts';
+import type { UnvalidatedProject } from '../services/projectValidation.ts';
 import { projectRooms } from '../insights/geometry.ts';
 import { levelProjects } from '../architecture/core/levels.ts';
 import { attachmentSchema, createTargetResolver } from './notes.ts';
+import type { TargetView } from './notes.ts';
+import type { Attachment, HomeNote, Polygon, Project } from '../types/project.ts';
+import type { Translate } from '../types/editor.ts';
 
 export const archiveProjectFile = 'project.floorcery.json';
 export const archiveLimits = { bytes: 600 * 1024 * 1024, project: 6 * 1024 * 1024 };
-const plainName = (value) =>
+export type NoteItem = { note: HomeNote; object: TargetView };
+export type NoteGroup = {
+  id: string;
+  kind: 'project' | 'room' | 'other' | 'detached';
+  name?: string;
+  items: NoteItem[];
+};
+export type HomeArchive = {
+  project: Project;
+  files: { meta: Attachment; bytes: Uint8Array }[];
+  missing: string[];
+};
+export type ArchiveReadmeOptions = {
+  t?: Translate;
+  label?: (value: string) => string;
+  title?: string;
+  date?: Date;
+  locale?: string;
+  missing?: Set<string>;
+};
+export type BuildHomeArchiveOptions = {
+  project: Project;
+  files?: Map<string, Uint8Array>;
+  t: Translate;
+  label?: (value: string) => string;
+  title?: string;
+  date?: Date;
+  locale?: string;
+};
+const plainName = (value: unknown): string =>
   String(value ?? '')
     .normalize('NFC')
     .replace(/[\u0000-\u001f\u007f/\\:*?"<>|`]+/g, '-')
     .replace(/^[.\s-]+|[\s.]+$/g, '')
     .slice(-80);
-export function attachmentPath(meta) {
+export function attachmentPath(meta: Pick<Attachment, 'id' | 'name'>): string {
   return `attachments/${meta.id}-${plainName(meta.name) || 'file'}`;
 }
-const polygonArea = (poly) =>
+const polygonArea = (poly: Polygon): number =>
   Math.abs(
     poly.reduce((sum, p, index) => {
       const q = poly[(index + 1) % poly.length];
       return sum + p[0] * q[1] - q[0] * p[1];
     }, 0),
   ) / 2e6;
-function size(bytes, locale) {
-  const units = [
+function size(bytes: number, locale: string): string {
+  const units: [string, number][] = [
     ['MB', 1024 * 1024],
     ['KB', 1024],
   ];
@@ -33,11 +68,14 @@ function size(bytes, locale) {
       return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / value)} ${unit}`;
   return `${bytes} B`;
 }
-export const markdownText = (value) =>
+export const markdownText = (value: unknown): string =>
   String(value ?? '')
     .replace(/\s+/g, ' ')
     .replace(/[\\`*_[\]<>|#]/g, '\\$&');
-export function noteGroups(project, { label = (value) => value } = {}) {
+export function noteGroups(
+  project: Project,
+  { label = (value: string) => value }: { label?: (value: string) => string } = {},
+): NoteGroup[] {
   const resolve = createTargetResolver(project, { label });
   const rooms = levelProjects(project).flatMap((floor) =>
     projectRooms(floor.project).filter(
@@ -45,7 +83,9 @@ export function noteGroups(project, { label = (value) => value } = {}) {
         floor.project.architecture?.rooms?.find((value) => value.id === room.id)?.counted !== false,
     ),
   );
-  const groups = new Map([['project', { id: 'project', kind: 'project', items: [] }]]);
+  const groups = new Map<string, NoteGroup>([
+    ['project', { id: 'project', kind: 'project', items: [] }],
+  ]);
   for (const room of rooms)
     groups.set(`room:${room.id}`, {
       id: room.id,
@@ -64,13 +104,18 @@ export function noteGroups(project, { label = (value) => value } = {}) {
         : object.room && groups.has(`room:${object.room.id}`)
           ? `room:${object.room.id}`
           : 'other';
-    groups.get(key).items.push({ note, object });
+    groups.get(key)!.items.push({ note, object });
   }
   return [...groups.values()].filter((group) => group.items.length);
 }
-export function notesCsv(project, { label = (value) => value } = {}) {
+export function notesCsv(
+  project: Project,
+  { label = (value: string) => value }: { label?: (value: string) => string } = {},
+): string {
   const resolve = createTargetResolver(project, { label });
-  const files = new Map((project.attachments || []).map((item) => [item.id, item]));
+  const files = new Map<string, Attachment>(
+    (project.attachments || []).map((item): [string, Attachment] => [item.id, item]),
+  );
   return toCsv([
     [
       'note_id',
@@ -93,7 +138,7 @@ export function notesCsv(project, { label = (value) => value } = {}) {
       'height_above_floor_mm',
       'wall_geometry_state',
     ],
-    ...(project.notes || []).map((note) => {
+    ...(project.notes || []).map((note): CsvValue[] => {
       const object = resolve(note.target, note.wallPhoto);
       return [
         note.id,
@@ -103,13 +148,13 @@ export function notesCsv(project, { label = (value) => value } = {}) {
         note.status || '',
         note.date || '',
         note.target.kind,
-        note.target.id || '',
+        (note.target as { id?: string }).id || '',
         object.type || '',
         object.name || '',
         object.room?.name || '',
         object.exists ? 'no' : 'yes',
         (note.attachments || [])
-          .map((id) => (files.has(id) ? attachmentPath(files.get(id)) : id))
+          .map((id) => (files.has(id) ? attachmentPath(files.get(id)!) : id))
           .join('; '),
         note.createdAt,
         note.updatedAt,
@@ -122,18 +167,20 @@ export function notesCsv(project, { label = (value) => value } = {}) {
   ]);
 }
 export function archiveReadme(
-  project,
+  project: Project,
   {
     t = (key) => key,
     label = (value) => value,
     title = 'Floorcery',
     date = new Date(),
     locale = 'en',
-    missing = new Set(),
-  } = {},
-) {
+    missing = new Set<string>(),
+  }: ArchiveReadmeOptions = {},
+): string {
   const day = date.toISOString().slice(0, 10);
-  const files = new Map((project.attachments || []).map((item) => [item.id, item]));
+  const files = new Map<string, Attachment>(
+    (project.attachments || []).map((item): [string, Attachment] => [item.id, item]),
+  );
   const lines = [
     `# ${t('ui.notes.archive.title', { name: markdownText(title) })}`,
     '',
@@ -147,7 +194,7 @@ export function archiveReadme(
       .filter((room) => Array.isArray(room.poly) && room.poly.length >= 3 && room.counted !== false)
       .map((room) => ({ ...room, settings: floor.project.rooms?.[room.id] })),
   );
-  const number = (value) =>
+  const number = (value: number): string =>
     new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
       value,
     );
@@ -168,7 +215,7 @@ export function archiveReadme(
   lines.push('', `## ${t('ui.notes.archive.notes')}`, '');
   const groups = noteGroups(project, { label });
   if (!groups.length) lines.push(t('ui.notes.empty.title'), '');
-  const heading = (group) =>
+  const heading = (group: NoteGroup): string =>
     group.kind === 'project'
       ? t('ui.notes.target.project')
       : group.kind === 'detached'
@@ -176,7 +223,7 @@ export function archiveReadme(
         : group.kind === 'other'
           ? t('ui.notes.group.other')
           : markdownText(group.name);
-  const objectName = (object, group, note) =>
+  const objectName = (object: TargetView, group: NoteGroup, note: HomeNote): string =>
     !object.exists
       ? `${t(`ui.notes.target.${object.kind}`)} ${object.id}`
       : object.kind === 'project'
@@ -200,7 +247,7 @@ export function archiveReadme(
         note.wallPhoto?.reference.offsetMm != null &&
           t('ui.wall.photo.measurement', {
             offset: note.wallPhoto.reference.offsetMm,
-            height: note.wallPhoto.reference.heightMm,
+            height: note.wallPhoto.reference.heightMm as number,
           }),
         object.wallPhotoState === 'changed' && t('ui.wall.photo.changed'),
       ].filter(Boolean);
@@ -238,13 +285,13 @@ export function archiveReadme(
 }
 export function buildHomeArchive({
   project,
-  files = new Map(),
+  files = new Map<string, Uint8Array>(),
   t,
   label,
   title,
   date = new Date(),
   locale,
-}) {
+}: BuildHomeArchiveOptions): ZipFile[] {
   const missing = new Set(
     (project.attachments || []).map((meta) => meta.id).filter((value) => !files.has(value)),
   );
@@ -257,17 +304,17 @@ export function buildHomeArchive({
     { name: 'notes.csv', content: notesCsv(project, { label }) },
     ...(project.attachments || [])
       .filter((meta) => files.has(meta.id))
-      .map((meta) => ({ name: attachmentPath(meta), content: files.get(meta.id) })),
+      .map((meta) => ({ name: attachmentPath(meta), content: files.get(meta.id)! })),
   ];
 }
-async function sha256(bytes) {
-  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+async function sha256(bytes: Uint8Array): Promise<string> {
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes as Uint8Array<ArrayBuffer>);
   return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, '0')).join('');
 }
-export async function readHomeArchive(input) {
+export async function readHomeArchive(input: ArrayBuffer | Uint8Array): Promise<HomeArchive> {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (bytes.length > archiveLimits.bytes) throw new Error('The archive is too large.');
-  const entries = readZip(bytes);
+  const entries: ZipEntry[] = readZip(bytes);
   const projectEntry =
     entries.find((entry) => entry.name === archiveProjectFile) ||
     entries.find((entry) => entry.name.endsWith(`/${archiveProjectFile}`));
@@ -275,11 +322,13 @@ export async function readHomeArchive(input) {
   if (projectEntry.size > archiveLimits.project) throw new Error('Project exceeds the 5 MB limit.');
   const prefix = projectEntry.name.slice(0, -archiveProjectFile.length);
   const project = validateProject(
-    sanitizeProjectStrings(JSON.parse(new TextDecoder().decode(await projectEntry.read()))),
+    sanitizeProjectStrings(
+      JSON.parse(new TextDecoder().decode(await projectEntry.read())) as UnvalidatedProject,
+    ),
   );
-  const byName = new Map(entries.map((entry) => [entry.name, entry]));
-  const files = [],
-    missing = [];
+  const byName = new Map<string, ZipEntry>(entries.map((entry) => [entry.name, entry]));
+  const files: HomeArchive['files'] = [],
+    missing: string[] = [];
   for (const meta of project.attachments || []) {
     attachmentSchema.parse(meta);
     const entry =

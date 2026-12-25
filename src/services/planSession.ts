@@ -4,7 +4,7 @@ import type { PlanEntry, PlanLibrary } from './planLibrary.ts';
 import { getEditorHost } from './editorHost.ts';
 import { t } from '../i18n/index.ts';
 import { levelProjects } from '../architecture/core/levels.ts';
-import type { Project, Room } from '../types/project.ts';
+import type { Project } from '../types/project.ts';
 
 type EditorHost = {
   getProject: () => Project;
@@ -40,12 +40,7 @@ export function projectArea(project: Project | null | undefined): number {
   if (!project) return 0;
   return levelProjects(project)
     .flatMap((floor) => floor.project.architecture?.rooms || [])
-    .filter(
-      (room) =>
-        (room as Room & { counted?: boolean }).counted !== false &&
-        Array.isArray(room.poly) &&
-        room.poly.length > 2,
-    )
+    .filter((room) => room.counted !== false && Array.isArray(room.poly) && room.poly.length > 2)
     .reduce((sum, room) => {
       const twice = room.poly.reduce((acc, point, index) => {
         const next = room.poly[(index + 1) % room.poly.length];

@@ -1,17 +1,25 @@
 import { getEditorHost } from '../services/editorHost.ts';
 import { authorizeExport } from '../services/exportAccess.ts';
 import { buildPrintSheet, printLabels } from '../print/printSheet.ts';
+import type { PrintPhase } from '../print/printSheet.ts';
 import { catalog } from '../services/catalogIndex.ts';
 import { localeState, t } from '../i18n/index.ts';
 import { buildContractorPackage } from './contractorPackage.ts';
 import { createZip } from './zip.ts';
 import { newPackageId } from '../estimates/contractorBill.ts';
+import type { PackageFile, PackageSheet } from './contractorPackage.ts';
+
+export type ContractorDownloadOptions = {
+  includeProject?: boolean;
+  date?: Date;
+  packageId?: string;
+};
 
 export async function contractorPackageFiles({
   includeProject = false,
   date = new Date(),
   packageId = newPackageId(date),
-} = {}) {
+}: ContractorDownloadOptions = {}): Promise<PackageFile[]> {
   const host = await getEditorHost();
   const { printSource, roomLabel } = await import('../editor/planEditor.ts');
   const levels = host.getLevels?.() || [];
@@ -24,11 +32,11 @@ export async function contractorPackageFiles({
       : [{ prefix: '', source: printSource() }];
   const source = sources[0].source;
   const labels = printLabels(t);
-  const sheets = sources.flatMap(({ prefix, source }) => {
-    const modes = [
+  const sheets: PackageSheet[] = sources.flatMap(({ prefix, source }) => {
+    const modes: PrintPhase[] = [
       'proposed',
-      ...(source.phase ? ['demolition', 'construction'] : []),
-      ...(source.services ? ['services'] : []),
+      ...(source.phase ? (['demolition', 'construction'] as const) : []),
+      ...(source.services ? (['services'] as const) : []),
     ];
     return modes.flatMap((mode) => {
       const name = mode === 'proposed' ? t('ui.print.phase.proposed') : labels[mode];
@@ -70,12 +78,17 @@ export async function contractorPackageFiles({
     roomLabel,
   });
 }
-export async function downloadContractorPackage(options = {}) {
+export async function downloadContractorPackage(
+  options: ContractorDownloadOptions = {},
+): Promise<boolean> {
   const name = 'contractor-package.zip';
   if (!(await authorizeExport(name))) return false;
-  const blob = new Blob([createZip(await contractorPackageFiles(options))], {
-    type: 'application/zip',
-  });
+  const blob = new Blob(
+    [createZip(await contractorPackageFiles(options)) as Uint8Array<ArrayBuffer>],
+    {
+      type: 'application/zip',
+    },
+  );
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
