@@ -1890,6 +1890,8 @@
   "ui.property.stairs.guidance": "Planlama rehberliği, yapı yönetmeliğine uygunluk değildir.",
   "ui.insights.rooms.walls.title": "Odalar duvarlarla eşleşmiyor",
   "ui.insights.rooms.walls.detail": "Duvarların çevrelediği alanlar oda listesiyle eşleşmiyor. Yeniden oluşturma, hâlâ uyan odaların adlarını, zeminlerini ve kullanımlarını korur.",
+  "ui.insights.rooms.enclosed.title": "Odaya giriş yok",
+  "ui.insights.rooms.enclosed.detail": "Duvarlar bu odayı dört yandan kapatıyor ve başka bir odaya açılan kapı ya da geçit yok. Bir kapı veya geçit ekleyin; oda daha geniş bir alanın parçasıysa bir duvarı kaldırın.",
   "ui.insights.fix.rooms": "Odaları duvarlardan yeniden oluştur",
   "ui.insights.stairs.steep.title": "Dik merdiven",
   "ui.insights.stairs.steep.detail": "{item} için yükselti {riser} mm, basamak derinliği {going} mm (2R+G = {sum} mm). Yükseltisi daha düşük ve basamağı daha çok olan merdiven çıkmak daha kolaydır.",

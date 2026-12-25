@@ -30,6 +30,7 @@ import { createProjectStore } from '../stores/projectStore.js';
 import { createSelectionManager } from './selectionManager.js';
 import { createSvgRenderer, setSvgLayerMarkup } from './svgRendering.js';
 import {
+  pointInPolygon,
   createTextMeasurer,
   fitFurnitureLabel,
   layoutDimensionText,
@@ -209,6 +210,7 @@ import { completeCatalog } from '../data/completeCatalog.js';
 import { subtractZone } from '../models/roomZones.js';
 import { createTargetResolver, noteAnchors } from '../homeRecord/notes.js';
 import { builtinExtras } from '../models/builtinExtras.js';
+import { planBounds, planViewFor } from '../scenes/cameraPoses.js';
 import { homeRecordState } from '../stores/homeRecordState.js';
 setAreaDisplay(resolveAreaDisplay(localeState.locale));
 const WALLS = [],
@@ -2570,6 +2572,9 @@ function renderFurn() {
         ? `<rect x="${-f.w / 2 - 80}" y="${-f.d / 2 - 80}" width="${f.w + 160}" height="${f.d + 160}" fill="transparent" pointer-events="all"/>`
         : '';
       let symbol = furnSVG(f.type, f.w, f.d, f.color, f, furnished);
+      const gap = ['dooropen', 'doorentry'].includes(f.type)
+        ? `<rect data-door-gap x="${-f.w / 2}" y="${-f.d / 2}" width="${f.w}" height="${f.d}" fill="#f4efe6"/>`
+        : '';
       if (furnished) {
         const url = furnitureIllustrationUrl(f.type, f.color, f);
         symbol = furnishedPlanSymbol(
@@ -2581,7 +2586,7 @@ function renderFurn() {
           isServicePoint(f),
         );
       }
-      return `<g class="furn cursor-move" data-fid="${esc(f.id)}" data-type="${esc(f.type)}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">${sillBoardSVG(f)}${symbol}${label}${hitArea}${badge}</g>`;
+      return `<g class="furn cursor-move" data-fid="${esc(f.id)}" data-type="${esc(f.type)}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">${sillBoardSVG(f)}${gap}${symbol}${label}${hitArea}${badge}</g>`;
     })
     .join('');
   setSvgLayerMarkup('#gFurn', markup);
@@ -2639,7 +2644,7 @@ function renderWalls() {
     slides: SLIDES,
     furniture: state.furniture,
   });
-  const corners = rectWallCorners(WALLS, state.demolished, openings)
+  const corners = rectWallCorners(WALLS, state.demolished, openings, ANGLED_WALLS)
     .map(({ rect: [x0, y0, x1, y1], kind }) => {
       const fill =
         kind === 'b'
@@ -2851,8 +2856,8 @@ function renderDims() {
 
     for (const label of layoutDimensionText(pts, {
       measure: measureText,
-      size: 180,
-      minSize: 130,
+      size: 180 * dimensionScale,
+      minSize: 130 * dimensionScale,
     })) {
       const offset = label.row ? 70 + label.size * 0.74 : -70;
       s += horiz ? txt(label.mid, at + offset, label) : txt(at + offset, label.mid, label, true);
@@ -2861,7 +2866,8 @@ function renderDims() {
   };
   const g = $('#gDims');
 
-  const [frameLeft, frameTop, frameRight, frameBottom] = houseBounds(ROOMS);
+  const [frameLeft, frameTop, frameRight, frameBottom] =
+    captureDimensionFrame ?? houseBounds(ROOMS);
 
   const dimensionWalls = [
     ...WALLS.filter((_, i) => !state.demolished.includes('w' + i)),
@@ -4821,6 +4827,202 @@ function applyView() {
   renderPolygonTools();
   renderNotes();
   renderSystemTags();
+}
+const CAPTURE_DIMENSION_MARGIN = 1600;
+const CAPTURE_DIMENSION_PX_AT_800 = 10;
+const CAPTURE_LABEL_FLOOR_PX_AT_800 = 10;
+let dimensionScale = 1;
+let captureDimensionFrame = null;
+const CAPTURE_LABEL_PX_AT_800 = 14;
+const CAPTURE_LABEL_MAX_FACTOR = 2.5;
+let lastCaptureLabelReport = null;
+function frameCapture2D(roomId = null) {
+  const room = roomId ? ROOMS.find((item) => item.id === roomId) : null;
+  if (roomId && !room?.poly?.length) return false;
+  const home = room
+    ? null
+    : planBounds({
+        rooms: ROOMS,
+        walls: WALLS.filter((_, i) => !state.demolished.includes('w' + i)),
+        angledWalls: ANGLED_WALLS,
+      });
+  const bounds = room ? planBounds({ rooms: [room] }) : home;
+  if (!bounds) return false;
+  const framed = room
+    ? bounds
+    : {
+        minX: bounds.minX - CAPTURE_DIMENSION_MARGIN,
+        minY: bounds.minY - CAPTURE_DIMENSION_MARGIN,
+        maxX: bounds.maxX + CAPTURE_DIMENSION_MARGIN,
+        maxY: bounds.maxY + CAPTURE_DIMENSION_MARGIN,
+      };
+  ui.layers.dims = !room;
+  $('#gDims').setAttribute('display', room ? 'none' : 'inline');
+  Object.assign(
+    view,
+    planViewFor(framed, { width: svg.clientWidth, height: svg.clientHeight, fill: 0.9 }),
+  );
+  applyView();
+  captureDimensionFrame = null;
+  if (!room && !ROOMS.some((r) => r.poly?.length)) {
+    captureDimensionFrame = [home.minX, home.minY, home.maxX, home.maxY];
+  }
+  if (!room) {
+    dimensionScale = 1;
+    renderDims();
+    const planScale = svg.clientWidth / svg.viewBox.baseVal.width;
+    const smallest = Math.min(
+      ...[...$('#gDims').querySelectorAll('text')].map(
+        (t) => Number(t.getAttribute('font-size')) * planScale,
+      ),
+    );
+    if (Number.isFinite(smallest) && smallest > 0)
+      dimensionScale = Math.min(
+        2.5,
+        Math.max(1, (CAPTURE_DIMENSION_PX_AT_800 * svg.clientWidth) / 800 / smallest),
+      );
+    renderDims();
+    for (let pass = 0; pass < 30 && dimensionScale > 1 && captureDimensionOverlaps() > 0; pass++) {
+      dimensionScale = Math.max(1, dimensionScale * 0.92);
+      renderDims();
+    }
+  }
+  lastCaptureLabelReport = enlargeCaptureLabels(svg.clientWidth);
+  return true;
+}
+function captureLabelBox(text) {
+  const box = text.getBBox();
+  return { x0: box.x, y0: box.y, x1: box.x + box.width, y1: box.y + box.height };
+}
+function captureDimensionOverlaps() {
+  const boxes = [...$('#gDims').querySelectorAll('text')]
+    .filter((node) => !node.closest('[data-zoom-hidden]'))
+    .map((node) => node.getBoundingClientRect());
+  let count = 0;
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i],
+        b = boxes[j];
+      if (
+        a.left < b.right - 0.5 &&
+        b.left < a.right - 0.5 &&
+        a.top < b.bottom - 0.5 &&
+        b.top < a.bottom - 0.5
+      )
+        count++;
+    }
+  return count;
+}
+function captureBoxesOverlap(a, b) {
+  return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+}
+function captureBoxInside(box, poly) {
+  return [
+    [box.x0, box.y0],
+    [box.x1, box.y0],
+    [box.x1, box.y1],
+    [box.x0, box.y1],
+  ].every(([x, y]) => pointInPolygon(x, y, poly));
+}
+function enlargeCaptureLabels(width) {
+  const planScale = width / svg.viewBox.baseVal.width;
+  const target = (CAPTURE_LABEL_PX_AT_800 * width) / 800;
+  const rooms = ROOMS.filter((r) => r.at && r.poly?.length > 2);
+  const ownerOf = (x, y) => {
+    let best = null;
+    for (const room of rooms)
+      if (pointInPolygon(x, y, room.poly) && (!best || area(room.poly) < area(best.poly)))
+        best = room;
+    return best;
+  };
+  const groups = new Map();
+  for (const text of $('#gLabels').querySelectorAll('text')) {
+    const x = Number(text.getAttribute('x')),
+      y = Number(text.getAttribute('y'));
+    const owner = ownerOf(x, y);
+    const key = owner ? owner.id : `loose-${x}-${y}`;
+    if (!groups.has(key))
+      groups.set(key, { owner, texts: [], anchor: { x, y }, factor: 1, areaDropped: false });
+    const group = groups.get(key);
+    group.texts.push({
+      el: text,
+      x,
+      y,
+      size: Number(text.getAttribute('font-size')),
+      stroke: Number(text.getAttribute('stroke-width') || 0),
+      name: text.getAttribute('font-weight') === '600',
+    });
+  }
+  const apply = (group) => {
+    const cx = group.anchor.x,
+      cy = group.anchor.y,
+      f = group.factor;
+    for (const item of group.texts) {
+      item.el.setAttribute('font-size', item.size * f);
+      if (item.el.hasAttribute('stroke-width'))
+        item.el.setAttribute('stroke-width', item.stroke * f);
+      item.el.setAttribute('x', Math.round(cx + (item.x - cx) * f));
+      item.el.setAttribute('y', Math.round(cy + (item.y - cy) * f));
+    }
+  };
+  for (const group of groups.values()) {
+    const need = Math.max(...group.texts.map((item) => target / (item.size * planScale)));
+    group.factor = Math.min(CAPTURE_LABEL_MAX_FACTOR, Math.max(1, need));
+    group.floor = Math.max(
+      1,
+      (CAPTURE_LABEL_FLOOR_PX_AT_800 * width) /
+        800 /
+        (planScale * Math.min(...group.texts.map((item) => item.size))),
+    );
+    group.area = group.texts.find((item) => !item.name);
+    apply(group);
+  }
+  const offending = () => {
+    const boxes = [...groups.values()].flatMap((group) =>
+      group.texts
+        .filter((item) => item.el.getAttribute('display') !== 'none')
+        .map((item) => ({ group, box: captureLabelBox(item.el) })),
+    );
+    const bad = new Set();
+    for (const { group, box } of boxes)
+      if (group.owner && !captureBoxInside(box, group.owner.poly)) bad.add(group);
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++)
+        if (boxes[i].group !== boxes[j].group && captureBoxesOverlap(boxes[i].box, boxes[j].box)) {
+          bad.add(boxes[i].group);
+          bad.add(boxes[j].group);
+        }
+    return bad;
+  };
+  let shrunk = 0;
+  let areaDropped = 0;
+  for (let pass = 0; pass < 60; pass++) {
+    const bad = offending();
+    if (!bad.size) break;
+    for (const group of bad) {
+      if (group.factor > group.floor + 0.0001) {
+        group.factor = Math.max(group.floor, group.factor * 0.9);
+        apply(group);
+        shrunk++;
+      } else if (group.area && !group.areaDropped) {
+        group.areaDropped = true;
+        group.area.el.setAttribute('display', 'none');
+        areaDropped++;
+      } else if (group.factor > 1.0001) {
+        group.factor = Math.max(1, group.factor * 0.9);
+        apply(group);
+        shrunk++;
+      }
+    }
+  }
+  const unresolved = offending().size;
+  return {
+    rooms: groups.size,
+    shrunk,
+    areaDropped,
+    unresolved,
+    scale: Math.max(...[...groups.values()].map((g) => g.factor), 1),
+  };
 }
 function fitView() {
   const geometry = readOnly
@@ -7284,6 +7486,12 @@ if (readOnly) {
     setActiveLevel,
     getLevels: () => levelStack(state),
     prepareRender,
+    frameCapture: async ({ roomId = null } = {}) => {
+      if (focus3D()) return (await ensureScene()).frameCapture({ roomId });
+      return frameCapture2D(roomId);
+    },
+    captureLabels: async () =>
+      focus3D() ? (await ensureScene()).captureLabelReport() : lastCaptureLabelReport,
     capture: async () => {
       if (focus3D()) return sceneController.capture();
       const { capturePlan } = await import('../services/capturePlan.js');

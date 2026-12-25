@@ -84,23 +84,62 @@ function fitDistance(points, { target, dir, aspect, fovDeg, margin }) {
   return high;
 }
 
+function screenCentre(points, { target, dir, distance, aspect, fovDeg }) {
+  const forward = unit(dir.map((c) => -c)),
+    right = unit(cross(forward, [0, 1, 0])),
+    up = cross(right, forward),
+    tanV = Math.tan((fovDeg * Math.PI) / 360),
+    tanH = tanV * aspect,
+    eye = target.map((c, i) => c - forward[i] * distance);
+  let minU = Infinity,
+    maxU = -Infinity,
+    minW = Infinity,
+    maxW = -Infinity;
+  for (const p of points) {
+    const v = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]],
+      depth = dot(v, forward);
+    if (depth <= 0) continue;
+    const u = dot(v, right) / (depth * tanH),
+      w = dot(v, up) / (depth * tanV);
+    minU = Math.min(minU, u);
+    maxU = Math.max(maxU, u);
+    minW = Math.min(minW, w);
+    maxW = Math.max(maxW, w);
+  }
+  const cu = (minU + maxU) / 2,
+    cw = (minW + maxW) / 2;
+  if (!Number.isFinite(cu) || !Number.isFinite(cw)) return target;
+  return target.map((c, i) => c + right[i] * cu * tanH * distance + up[i] * cw * tanV * distance);
+}
+
 export function isoFrame(
   bounds,
-  { aspect = 1, fovDeg = 45, ceilingMm = WALL_HEIGHT_MM, margin = 1.08 } = {},
+  { aspect = 1, fovDeg = 45, ceilingMm = WALL_HEIGHT_MM, margin = 1.08, points = null } = {},
 ) {
-  const cx = (bounds.minX + bounds.maxX) / 2,
-    cy = (bounds.minY + bounds.maxY) / 2,
-    dir = unit(ISO_DIRECTION),
-    distance = fitDistance(boxCorners(bounds, ceilingMm), {
-      target: [cx, 0, cy],
+  const dir = unit(ISO_DIRECTION),
+    corners = points?.length ? points : null;
+  const fit = (target) =>
+    fitDistance(corners || boxCorners(bounds, ceilingMm), {
+      target,
       dir,
       aspect,
       fovDeg,
       margin,
     });
+  let target = [(bounds.minX + bounds.maxX) / 2, 0, (bounds.minY + bounds.maxY) / 2];
+  if (corners)
+    for (let pass = 0; pass < 4; pass++) {
+      const distance = fit(target);
+      target = screenCentre(corners, { target, dir, distance, aspect, fovDeg });
+    }
+  const distance = fit(target);
   return {
-    target: { x: cx, y: cy, h: 0 },
-    position: { x: cx + dir[0] * distance, y: cy + dir[2] * distance, h: dir[1] * distance },
+    target: { x: target[0], y: target[2], h: target[1] },
+    position: {
+      x: target[0] + dir[0] * distance,
+      y: target[2] + dir[2] * distance,
+      h: target[1] + dir[1] * distance,
+    },
     distance,
   };
 }
@@ -122,6 +161,15 @@ export function topFrame(
       }),
     );
   return { target: { x: cx, y: cy, h: 0 }, position: { x: cx, y: cy + 1, h: height }, height };
+}
+
+export function planViewFor(bounds, { width, height, fill = 0.9 } = {}) {
+  const spanX = Math.max(1, bounds.maxX - bounds.minX),
+    spanY = Math.max(1, bounds.maxY - bounds.minY);
+  const s = Math.min((width * fill) / spanX, (height * fill) / spanY);
+  const cx = (bounds.minX + bounds.maxX) / 2,
+    cy = (bounds.minY + bounds.maxY) / 2;
+  return { s, x0: cx - width / (2 * s), y0: cy - height / (2 * s) };
 }
 
 function distancePointBox(px, py, x0, y0, x1, y1) {

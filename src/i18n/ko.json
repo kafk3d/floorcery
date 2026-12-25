@@ -1890,6 +1890,8 @@
   "ui.property.stairs.guidance": "계획 참고용이며 건축 법규 준수를 의미하지 않습니다.",
   "ui.insights.rooms.walls.title": "방이 벽과 맞지 않습니다",
   "ui.insights.rooms.walls.detail": "벽이 둘러싼 공간과 방 목록이 일치하지 않습니다. 다시 만들면 아직 맞는 방의 이름, 바닥재, 용도는 유지됩니다.",
+  "ui.insights.rooms.enclosed.title": "방으로 들어갈 길이 없습니다",
+  "ui.insights.rooms.enclosed.detail": "벽이 방의 사방을 막고 있으며 다른 방으로 이어지는 문이나 개구부가 없습니다. 문이나 개구부를 추가하거나, 더 넓은 공간의 일부라면 벽을 하나 지우세요.",
   "ui.insights.fix.rooms": "벽을 기준으로 방 다시 만들기",
   "ui.insights.stairs.steep.title": "가파른 계단",
   "ui.insights.stairs.steep.detail": "{item}의 챌판 높이는 {riser} mm, 디딤판 깊이는 {going} mm입니다(2R+G = {sum} mm). 단이 많고 챌판이 낮은 계단이 오르기 더 쉽습니다.",

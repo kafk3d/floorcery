@@ -3,6 +3,7 @@ import { projectRooms } from '../insights/geometry.js';
 import { roomFacts } from '../insights/planFacts.js';
 import { isServicePoint } from '../furniture/models/serviceTypes.js';
 import { defaultFinishes } from '../materials/projectFinishes.js';
+import { footprint as itemFootprint } from './renderCamera.js';
 
 export const renderBriefVersion = 2;
 
@@ -104,6 +105,15 @@ export function colorsDiffer(planHex, sampledHex) {
   return Math.min(gap, 360 - gap) > 60;
 }
 
+const kindByType = {
+  rug: 'floor covering',
+  carpet: 'floor covering',
+  floorlamp: 'light',
+  pendant: 'light',
+  ceilinglight: 'light',
+  sconce: 'light',
+};
+
 const hexOf = (value) => {
   const hex = String(value || '')
     .trim()
@@ -137,6 +147,33 @@ function floorDescription(fact, materials) {
   const angle = Number(floor.layout?.angle) ? ` at ${Number(floor.layout.angle)}°` : '';
   const tone = material.sw ? `, ${colorName(material.sw)} tone` : '';
   return [base, kind, layout && `${layout}${angle}`].filter(Boolean).join(' ') + tone;
+}
+
+const floorCover = (item) => kindByType[item.type] === 'floor covering';
+
+function pointInside(x, y, polygon) {
+  let inside = false;
+  for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+    const a = polygon[i],
+      b = polygon[j];
+    if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+function coverShare(area, item) {
+  const [origin, along, , across] = itemFootprint(item, 0);
+  const steps = 8;
+  let inside = 0;
+  for (let i = 0; i <= steps; i++)
+    for (let j = 0; j <= steps; j++) {
+      const u = i / steps,
+        v = j / steps;
+      const x = origin.x + (along.x - origin.x) * u + (across.x - origin.x) * v,
+        y = origin.y + (along.y - origin.y) * u + (across.y - origin.y) * v;
+      if (pointInside(x, y, area)) inside += 1;
+    }
+  return inside / ((steps + 1) * (steps + 1));
 }
 
 function productFor(item, catalog) {
@@ -190,6 +227,7 @@ function describeItem(item, catalog, seen, camera) {
   return {
     id: String(item.id),
     type: item.type,
+    ...(kindByType[item.type] ? { kind: kindByType[item.type] } : {}),
     name,
     ...(product
       ? { brand: product.brand, series: product.series, variant: product.variant || undefined }
@@ -240,6 +278,7 @@ function groupItems(entries) {
         id: first.id,
         ids: members.map((member) => member.id),
         type: first.type,
+        ...(first.kind ? { kind: first.kind } : {}),
         name: first.name,
         count,
         label,
@@ -253,6 +292,7 @@ function groupItems(entries) {
         ...(union ? { position: framePosition(union, distance) } : {}),
         ...(members.some((member) => member.partial) ? { partial: true } : {}),
         ...(share ? { share: Math.round(share * 1000) / 1000 } : {}),
+        ...(first.under?.length ? { under: first.under } : {}),
         text: `${label}${first.brandText}${colorText}`,
         area: first.area * count,
       };
@@ -306,8 +346,28 @@ export function buildRenderBrief(
         ? visible.has(String(item.id))
         : fact?.objects?.some((object) => object.id === String(item.id))),
   );
+  const underOf = (item) => {
+    const area = itemFootprint(item, 0);
+    return furniture
+      .filter((other) => other.id !== item.id && !floorCover(other))
+      .map((other) => {
+        const share = coverShare(area, other);
+        return {
+          name: String(other.name || other.type || 'object').trim(),
+          overlap: share * (other.w || 0) * (other.d || 0),
+          share,
+        };
+      })
+      .filter((entry) => entry.share >= 0.05)
+      .sort((a, b) => b.overlap - a.overlap)
+      .slice(0, 2)
+      .map((entry) => entry.name);
+  };
   const items = groupItems(
-    furniture.map((item) => describeItem(item, catalog, seen.get(String(item.id)), camera || {})),
+    furniture.map((item) => {
+      const entry = describeItem(item, catalog, seen.get(String(item.id)), camera || {});
+      return floorCover(item) ? { ...entry, under: underOf(item) } : entry;
+    }),
   );
   const finishes = { ...defaultFinishes, ...(project.finishes || {}) };
   return {

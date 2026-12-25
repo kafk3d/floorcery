@@ -1890,6 +1890,8 @@
   "ui.property.stairs.guidance": "Wskazówka planistyczna, nie zgodność z przepisami budowlanymi.",
   "ui.insights.rooms.walls.title": "Pomieszczenia nie pasują do ścian",
   "ui.insights.rooms.walls.detail": "Ściany wyznaczają przestrzenie, których lista pomieszczeń nie odzwierciedla. Odbudowa zachowuje nazwy, podłogi i funkcje pomieszczeń, które nadal pasują.",
+  "ui.insights.rooms.enclosed.title": "Pomieszczenie nie ma wejścia",
+  "ui.insights.rooms.enclosed.detail": "Ściany zamykają to pomieszczenie ze wszystkich stron, a żadne drzwi ani przejście nie prowadzą do innego pomieszczenia. Dodaj drzwi lub przejście albo usuń jedną ścianę, jeśli pomieszczenie jest częścią większej przestrzeni.",
   "ui.insights.fix.rooms": "Odtwórz pomieszczenia ze ścian",
   "ui.insights.stairs.steep.title": "Strome schody",
   "ui.insights.stairs.steep.detail": "{item}: podstopnie {riser} mm, stopnie {going} mm (2h+s = {sum} mm). Więcej stopni o niższym podstopniu pokonuje się łatwiej.",

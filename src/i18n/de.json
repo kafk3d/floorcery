@@ -1890,6 +1890,8 @@
   "ui.property.stairs.guidance": "Planungshilfe, keine Prüfung nach Bauvorschriften.",
   "ui.insights.rooms.walls.title": "Räume passen nicht zu den Wänden",
   "ui.insights.rooms.walls.detail": "Die Wände umschließen Flächen, die die Raumliste nicht abbildet. Beim Neuaufbau bleiben Namen, Bodenbeläge und Nutzungen erhalten, soweit ein Raum noch passt.",
+  "ui.insights.rooms.enclosed.title": "Raum ohne Zugang",
+  "ui.insights.rooms.enclosed.detail": "Die Wände schließen diesen Raum auf allen Seiten ab, und keine Tür oder Durchgangsöffnung führt in einen anderen Raum. Füge eine Tür oder Öffnung hinzu oder entferne eine Wand, wenn der Raum Teil eines größeren Bereichs ist.",
   "ui.insights.fix.rooms": "Räume aus den Wänden neu aufbauen",
   "ui.insights.stairs.steep.title": "Steile Treppe",
   "ui.insights.stairs.steep.detail": "{item}: Steigung {riser} mm, Auftritt {going} mm (2S+A = {sum} mm). Mehr Stufen mit niedrigerer Steigung sind bequemer zu steigen.",

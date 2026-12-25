@@ -41,3 +41,27 @@ test('dimensions convert correctly', () => {
   assert.equal(makeDimensionLabel(1250, 'm'), '1.25 m');
   assert.equal(makeDimensionLabel(-1), '—');
 });
+
+test('narrow passage is not reported across a wall', () => {
+  const wall = { start: { x: 550, y: -1000 }, end: { x: 550, y: 1000 }, thickness: 100 };
+  assert.equal(
+    collectPlanIssues([f('a', 0, 0), f('b', 1100, 0)], [wall]).filter((x) => x.kind === 'walkway')
+      .length,
+    0,
+  );
+});
+test('wardrobe and sofa either side of a partition raise no clearance issue', () => {
+  const partition = { start: { x: -2000, y: 0 }, end: { x: 2000, y: 0 }, thickness: 100 };
+  const wardrobe = {
+    id: 'w',
+    type: 'wardrobe',
+    name: 'Wardrobe',
+    cx: 0,
+    cy: -350,
+    w: 1800,
+    d: 600,
+    rot: 0,
+  };
+  const sofa = { id: 's', type: 'sofa', name: 'Sofa', cx: 0, cy: 350, w: 2200, d: 600, rot: 0 };
+  assert.deepEqual(collectPlanIssues([wardrobe, sofa], [partition]), []);
+});

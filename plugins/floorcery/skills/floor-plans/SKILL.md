@@ -13,13 +13,14 @@ If Floorcery tools fail with an authentication error, ask the user to run `/mcp`
 
 ## Workflow
 
-1. `list_projects`, then pick the project the user means. If they want a different home or a variant to compare, use `create_project` (blank, or with a full project snapshot) instead of overwriting the current one.
-2. `get_project` for levels, rooms, object IDs and the current `revision`. Read `get_project_schema` before building walls and rooms from scratch.
+1. `list_projects`, then pick the project the user means. If they want a different home or a variant to compare, use `create_project` (blank, from a furnished starter plan in `list_templates`, or with a full project snapshot) instead of overwriting the current one.
+2. `get_project` for levels, rooms, object IDs and the current `revision`. Read `get_project_schema` before building walls and rooms from scratch, or pass it `operation` for the fields of one edit.
 3. `search_catalog` for real sizes before placing furniture, including IKEA, MUJI, Article and Herman Miller products by article number. Use the returned `catalogId`. `search_flooring` finds laminate and vinyl products to lay with `updateRoom` `patch.mat` and `patch.layout`.
-4. Edit with `apply_batch`, or `set_floor_plan` for walls, rooms and openings. Pass `expectedRevision` from the last read and a new `requestId`. Each batch is one undo step. On `REVISION_CONFLICT`, read again and reconsider.
+4. Edit with `apply_batch`, or `set_floor_plan` for walls, rooms and openings. Pass `expectedRevision` from the last read and a new `requestId`. Each batch is one undo step. Read the `warnings` it returns and fix what the batch caused. On `REVISION_CONFLICT`, read again and reconsider. To move a wall, use `moveWall` with `distance`: joined walls stretch and the rooms on both sides follow. A move that would remove a room is refused. With `rot` 0 the back or headboard faces the top of the plan; 90 turns it to the right, 180 to the bottom, 270 to the left.
 5. For changes the user did not ask for, use `propose_batch` with a short rationale. The user approves or rejects it in the editor.
 6. Check `diagnostics` and `get_insights`, then `capture_view` in 2D or 3D to show the result.
-7. To show what a room could look like, use `prepare_render`, then give its reference image to an image model with a prompt written from the brief that keeps the layout. Present the picture as illustrative; the plan stays the source of measurements.
+7. To show what a room could look like, use `render_photo` when the tools include it. Otherwise use `prepare_render`, then give its reference image to an image model with a prompt written from the brief that keeps the layout. Present the picture as illustrative; the plan stays the source of measurements.
+8. When the user wants a file to print or hand over, `export_plan` returns a PDF or SVG drawing to scale, a DXF for CAD or a CSV bill of quantities, when the tools include it.
 
 ## Measurements
 

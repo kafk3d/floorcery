@@ -1,0 +1,80 @@
+{
+  "label": "Furnish flat",
+  "operations": [
+    {
+      "type": "addFurniture",
+      "catalogId": "floorcery:variant:00001",
+      "id": "bed-double",
+      "cx": 1200,
+      "cy": 1500,
+      "rot": 0
+    },
+    {
+      "type": "addFurniture",
+      "catalogId": "floorcery:variant:00006",
+      "id": "wardrobe-1",
+      "cx": 3200,
+      "cy": 2300,
+      "rot": 90
+    },
+    {
+      "type": "addFurniture",
+      "catalogId": "floorcery:variant:00013",
+      "id": "sofa-3",
+      "cx": 1500,
+      "cy": 5450,
+      "rot": 0
+    },
+    {
+      "type": "addFurniture",
+      "catalogId": "floorcery:variant:00027",
+      "id": "table-dining",
+      "cx": 5000,
+      "cy": 4900,
+      "rot": 0
+    },
+    {
+      "type": "addFurniture",
+      "catalogId": "floorcery:variant:00036",
+      "id": "fridge-main",
+      "cx": 7750,
+      "cy": 650,
+      "rot": 0,
+      "properties": {
+        "frontClearance": 600
+      }
+    },
+    {
+      "type": "addFurniture",
+      "catalogId": "floorcery:variant:00109",
+      "id": "base-1",
+      "cx": 5900,
+      "cy": 600,
+      "rot": 0
+    },
+    {
+      "type": "addFurniture",
+      "catalogId": "floorcery:variant:00109",
+      "id": "base-2",
+      "cx": 6300,
+      "cy": 600,
+      "rot": 0
+    },
+    {
+      "type": "addFurniture",
+      "catalogId": "floorcery:variant:00109",
+      "id": "base-3",
+      "cx": 6700,
+      "cy": 600,
+      "rot": 0
+    },
+    {
+      "type": "addFurniture",
+      "catalogId": "floorcery:variant:00109",
+      "id": "base-4",
+      "cx": 7100,
+      "cy": 600,
+      "rot": 0
+    }
+  ]
+}

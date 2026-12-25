@@ -1890,6 +1890,8 @@
   "ui.property.stairs.guidance": "Panduan perencanaan, bukan kepatuhan pada peraturan bangunan.",
   "ui.insights.rooms.walls.title": "Ruangan tidak sesuai dengan dinding",
   "ui.insights.rooms.walls.detail": "Dinding membatasi area yang tidak sesuai dengan daftar ruangan. Membangun ulang mempertahankan nama, lantai, dan fungsi ruangan yang masih sesuai.",
+  "ui.insights.rooms.enclosed.title": "Ruangan tidak punya akses",
+  "ui.insights.rooms.enclosed.detail": "Dinding menutup ruangan ini di semua sisi, dan tidak ada pintu atau bukaan yang menghubungkannya ke ruangan lain. Tambahkan pintu atau bukaan, atau hapus satu dinding jika ruangan ini bagian dari ruang yang lebih besar.",
   "ui.insights.fix.rooms": "Bangun ulang ruangan dari dinding",
   "ui.insights.stairs.steep.title": "Tangga curam",
   "ui.insights.stairs.steep.detail": "{item} memiliki tanjakan {riser} mm dan injakan {going} mm (2T+I = {sum} mm). Anak tangga lebih banyak dengan tanjakan lebih rendah lebih mudah dinaiki.",

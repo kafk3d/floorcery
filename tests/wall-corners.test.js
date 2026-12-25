@@ -69,3 +69,24 @@ test('template outlines have no missing corner squares once corners are filled',
       assert.ok(covered(walls, corners, x, y), `${file} corner ${x},${y}`);
   }
 });
+
+test('corners are filled where rectangle walls meet walls drawn in the other direction', () => {
+  const walls = [
+    [-150, -300, 7950, 0, 'e'],
+    [7800, -150, 8100, 5750, 'e'],
+  ];
+  const segment = (id, start, end) => ({ id, start, end, thickness: 300, type: 'exterior' });
+  const segments = [
+    segment('bottom', { x: 7950, y: 5750 }, { x: -150, y: 5750 }),
+    segment('left', { x: -150, y: 5750 }, { x: -150, y: -150 }),
+  ];
+  const rects = (...args) => rectWallCorners(...args).map(({ rect }) => rect.join(' '));
+  assert.deepEqual(rects(walls, [], [], segments).sort(), [
+    '-300 -300 0 0',
+    '7800 -300 8100 0',
+    '7800 5600 8100 5900',
+  ]);
+  assert.deepEqual(rects(walls, ['left', 'bottom'], [], segments), ['7800 -300 8100 0']);
+  const slanted = [segment('slant', { x: -150, y: -150 }, { x: 900, y: 1200 })];
+  assert.deepEqual(rects([walls[0]], [], [], slanted), []);
+});

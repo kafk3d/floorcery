@@ -212,6 +212,7 @@ const theme = `
 .fc-sheet .t-num{font-variant-numeric:tabular-nums}
 .fc-sheet .t-note{fill:#555}
 .fc-plan *{filter:none!important}
+.fc-plan [pointer-events="all"][fill="transparent"]{display:none!important}
 .fc-plan .l-rooms polygon{fill:#fff!important;stroke:none!important}
 .fc-plan .l-rooms rect{fill:#fff!important;stroke:#111!important;stroke-width:.5px!important;vector-effect:non-scaling-stroke}
 .fc-plan .l-walls rect,.fc-plan .l-walls polygon{fill:#111!important;stroke:none!important}
@@ -224,6 +225,7 @@ const theme = `
 .fc-plan .l-open text{fill:#111!important;stroke:none!important}
 .fc-plan .l-furn *{fill:#fff!important;stroke:#777!important;stroke-width:.4px!important;vector-effect:non-scaling-stroke}
 .fc-plan .l-furn [data-type^="door"] *,.fc-plan .l-furn [data-type^="window"] *{stroke:#111!important;stroke-width:.6px!important}
+.fc-plan .l-furn [data-type^="door"] path{fill:none!important}
 .fc-plan .l-furn text{fill:#666!important;stroke:none!important}
 .fc-plan .l-furn .svc *{fill:none!important;stroke:#111!important;stroke-width:.9px!important}
 .fc-plan .l-furn .svc .svc-body{fill:#fff!important}

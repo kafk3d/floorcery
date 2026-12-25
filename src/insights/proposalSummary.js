@@ -7,6 +7,7 @@ const groups = {
   removeRoom: 'rooms',
   addWall: 'walls',
   updateWall: 'walls',
+  moveWall: 'walls',
   removeWall: 'walls',
   addOpening: 'walls',
   updateOpening: 'walls',
