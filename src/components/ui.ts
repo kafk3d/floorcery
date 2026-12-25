@@ -42,7 +42,10 @@ export const statValueClass = 'big mt-1 block text-xl font-medium tracking-tight
 export const totalClass =
   'total mt-3 flex items-center justify-between border-t border-line pt-2.5 text-[13px] [&_b]:font-mono [&_b]:font-medium [&_b]:tabular-nums';
 export const mutedClass = 'muted text-xs leading-relaxed text-mute';
-export const collapse = {
+export const collapse: Record<
+  string,
+  Partial<Record<'button' | 'label' | 'hide' | 'show', string>>
+> = {
   subtitle: { hide: 'in-[[data-collapse~=subtitle]]:hidden!' },
   secondary: {
     hide: 'in-[[data-collapse~=secondary]]:hidden!',

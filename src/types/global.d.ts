@@ -5,3 +5,9 @@ declare global {
     floorplanTranslate?: Translate;
   }
 }
+
+declare module 'vue' {
+  interface ComponentCustomProperties {
+    $t: Translate;
+  }
+}

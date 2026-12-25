@@ -32,8 +32,12 @@
 </template>
 <script setup lang="ts">
 import { computed } from 'vue';
+import type { PropType } from 'vue';
+import type { Project } from '../types/project.ts';
 
-const props = defineProps({ project: { type: Object, default: null } });
+const props = defineProps({
+  project: { type: Object as PropType<Pick<Project, 'architecture'> | null>, default: null },
+});
 const rooms = computed(() =>
   (props.project?.architecture?.rooms || [])
     .filter((room) => Array.isArray(room.poly) && room.poly.length > 2)
@@ -43,8 +47,8 @@ const walls = computed(() =>
   (props.project?.architecture?.wallSegments || []).filter((wall) => wall.start && wall.end),
 );
 const box = computed(() => {
-  const xs = [],
-    ys = [];
+  const xs: number[] = [],
+    ys: number[] = [];
   for (const room of props.project?.architecture?.rooms || [])
     for (const [x, y] of room.poly || []) {
       xs.push(x);

@@ -155,14 +155,17 @@ import { getEditorHost } from '../services/editorHost.ts';
 import { localeState, t } from '../i18n/index.ts';
 import { maxLevels } from '../architecture/core/levels.ts';
 
-const ordered = computed(() => [...levelState.levels].reverse());
-const index = computed(() => levelState.levels.findIndex((level) => level.active));
-const active = computed(() => levelState.levels[index.value] || null);
-const upper = computed(() => levelState.levels[index.value + 1] || null);
-const lower = computed(() => (index.value > 0 ? levelState.levels[index.value - 1] : null));
+import type { LevelRow } from '../architecture/core/levels.ts';
+const ordered = computed<LevelRow[]>(() => [...levelState.levels].reverse());
+const index = computed(() => levelState.levels.findIndex((level: LevelRow) => level.active));
+const active = computed<LevelRow | null>(() => levelState.levels[index.value] || null);
+const upper = computed<LevelRow | null>(() => levelState.levels[index.value + 1] || null);
+const lower = computed<LevelRow | null>(() =>
+  index.value > 0 ? levelState.levels[index.value - 1] : null,
+);
 const full = computed(() => levelState.levels.length >= maxLevels);
-const defaultName = (level) => t('ui.levels.default', { n: level.index + 1 });
-const levelName = (level) => level.name || defaultName(level);
+const defaultName = (level: LevelRow): string => t('ui.levels.default', { n: level.index + 1 });
+const levelName = (level: LevelRow): string => level.name || defaultName(level);
 const metres = computed(
   () =>
     new Intl.NumberFormat(localeState.locale, {
@@ -171,12 +174,14 @@ const metres = computed(
       signDisplay: 'exceptZero',
     }),
 );
-const elevation = (mm) => `${metres.value.format(mm / 1000)} m`;
-const report = (error) =>
+const elevation = (mm: number): string => `${metres.value.format(mm / 1000)} m`;
+const report = (error: unknown) =>
   window.dispatchEvent(
-    new CustomEvent('floorplan:toast', { detail: error?.message || String(error) }),
+    new CustomEvent('floorplan:toast', {
+      detail: (error as Error | undefined)?.message || String(error),
+    }),
   );
-async function apply(operations, label) {
+async function apply(operations: Record<string, unknown>[], label: string) {
   const host = await getEditorHost();
   try {
     return await host.applyBatch(
@@ -193,17 +198,17 @@ async function apply(operations, label) {
     return null;
   }
 }
-async function choose(id) {
+async function choose(id: string | null | undefined): Promise<void> {
   if (!id || id === levelState.activeId) return;
   (await getEditorHost()).setActiveLevel(id);
 }
-function freshId() {
-  const used = new Set(levelState.levels.map((level) => level.id));
+function freshId(): string {
+  const used = new Set(levelState.levels.map((level: LevelRow) => level.id));
   let n = levelState.levels.length + 1;
   while (used.has(`level-${n}`)) n++;
   return `level-${n}`;
 }
-async function add(position, copy) {
+async function add(position: 'above' | 'below', copy: 'exterior' | 'all'): Promise<void> {
   const id = freshId();
   const result = await apply(
     [{ type: 'addLevel', level: { id }, position, relativeTo: levelState.activeId, copy }],
@@ -211,15 +216,15 @@ async function add(position, copy) {
   );
   if (result) await choose(id);
 }
-function rename(event) {
-  const name = event.target.value.trim();
+function rename(event: Event): void {
+  const name = (event.target as HTMLInputElement).value.trim();
   apply(
     [{ type: 'updateLevel', id: levelState.activeId, patch: { name: name || null } }],
     'Rename level',
   );
 }
-function setHeight(event) {
-  const value = Math.round(Number(event.target.value));
+function setHeight(event: Event): void {
+  const value = Math.round(Number((event.target as HTMLInputElement).value));
   if (!Number.isFinite(value)) return;
   apply(
     [
@@ -232,8 +237,8 @@ function setHeight(event) {
     'Level height',
   );
 }
-function setSlab(event) {
-  const value = Math.round(Number(event.target.value));
+function setSlab(event: Event): void {
+  const value = Math.round(Number((event.target as HTMLInputElement).value));
   if (!Number.isFinite(value)) return;
   apply(
     [
@@ -246,7 +251,7 @@ function setSlab(event) {
     'Level slab',
   );
 }
-function remove() {
+function remove(): void {
   if (!active.value || !confirm(t('ui.levels.delete.confirm', { name: levelName(active.value) })))
     return;
   apply([{ type: 'removeLevel', id: active.value.id, removeContent: true }], 'Delete level');

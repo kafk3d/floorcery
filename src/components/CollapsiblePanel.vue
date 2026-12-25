@@ -151,6 +151,7 @@
 </template>
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useId, watch } from 'vue';
+import type { PropType } from 'vue';
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue';
 import { t } from '../i18n/index.ts';
 import {
@@ -159,28 +160,36 @@ import {
   setPanelOpen,
   sidebarState,
 } from '../stores/sidebarState.ts';
+import type { PanelSide } from '../stores/sidebarState.ts';
 import AppIcon from './AppIcon.vue';
 import BrandLogo from './BrandLogo.vue';
 import { brandLogos } from '../data/brandLogos.ts';
 import PanelResize from './PanelResize.vue';
 
+type PanelSection = {
+  element: HTMLElement & { open?: boolean };
+  icon: string;
+  brand: string | null;
+  label: string;
+};
+
 const props = defineProps({
-  side: { type: String, required: true },
+  side: { type: String as PropType<PanelSide>, required: true },
   title: { type: String, required: true },
   sectionSelector: { type: String, required: true },
   labelSelector: { type: String, default: 'h3' },
-  sectionIcons: { type: Array, default: () => [] },
+  sectionIcons: { type: Array as PropType<string[]>, default: () => [] },
   flyoutClass: { type: String, default: '' },
 });
-const aside = ref(null),
-  content = ref(null),
-  floating = ref(null),
-  flyoutHost = ref(null);
-const reference = shallowRef(null),
-  sections = shallowRef([]),
-  activeIndex = ref(null);
+const aside = ref<HTMLElement | null>(null),
+  content = ref<HTMLElement | null>(null),
+  floating = ref<HTMLElement | null>(null),
+  flyoutHost = ref<HTMLElement | null>(null);
+const reference = shallowRef<HTMLElement | null>(null),
+  sections = shallowRef<PanelSection[]>([]),
+  activeIndex = ref<number | null>(null);
 const collapsed = computed(() => isPanelCollapsed(props.side));
-const activeSection = computed(() => sections.value[activeIndex.value]);
+const activeSection = computed(() => sections.value[activeIndex.value as number]);
 const flyoutOpen = computed(() => collapsed.value && !!activeSection.value);
 const contentId = useId(),
   flyoutId = useId();
@@ -195,17 +204,19 @@ const { floatingStyles, update } = useFloating(reference, floating, {
   strategy: 'fixed',
   middleware: [offset(8), flip(), shift({ padding: 12 })],
 });
-const originalStates = new Map();
-let timer, observer, cleanup;
+const originalStates = new Map<HTMLElement, { open?: boolean; hidden: HTMLElement['hidden'] }>();
+let timer: ReturnType<typeof setTimeout> | undefined,
+  observer: MutationObserver | undefined,
+  cleanup: (() => void) | undefined;
 
-function cancelClose() {
+function cancelClose(): void {
   clearTimeout(timer);
 }
-function close() {
+function close(): void {
   cancelClose();
   activeIndex.value = null;
 }
-function scheduleClose(event) {
+function scheduleClose(event?: Event & { pointerType?: string }): void {
   if (event?.pointerType === 'touch') return;
   cancelClose();
   timer = setTimeout(() => {
@@ -218,9 +229,9 @@ function scheduleClose(event) {
     close();
   }, 180);
 }
-function show(button, index) {
+function show(button: EventTarget | null, index: number): void {
   cancelClose();
-  reference.value = button;
+  reference.value = button as HTMLElement | null;
   activeIndex.value = index;
   if (sidebarState.narrow || matchMedia('(pointer: coarse)').matches)
     claimSurface(`${props.side}-flyout`);
@@ -231,47 +242,57 @@ watch(
     if (surface !== `${props.side}-flyout` && activeIndex.value !== null) close();
   },
 );
-function hover(event, index) {
-  if (event.pointerType !== 'touch') show(event.currentTarget, index);
+function hover(event: PointerEvent, index: number): void {
+  if (event.pointerType !== 'touch') show(event.currentTarget as HTMLElement, index);
 }
-async function enterSection(event, index) {
+async function enterSection(event: KeyboardEvent, index: number): Promise<void> {
   if (!['Enter', ' ', props.side === 'left' ? 'ArrowRight' : 'ArrowLeft'].includes(event.key))
     return;
   event.preventDefault();
-  show(event.currentTarget, index);
+  show(event.currentTarget as HTMLElement, index);
   await nextTick();
   const firstControl = activeSection.value?.element.querySelector(
     'input,select,button,[tabindex="0"]',
   );
-  (firstControl || floating.value)?.focus();
+  ((firstControl as HTMLElement | null) || floating.value)?.focus();
 }
-async function expand() {
+async function expand(): Promise<void> {
   close();
   setPanelOpen(props.side, true);
   await nextTick();
-  aside.value?.querySelector('.panel-heading button')?.focus();
+  (aside.value?.querySelector('.panel-heading button') as HTMLElement | null | undefined)?.focus();
 }
-async function collapse() {
+async function collapse(): Promise<void> {
   setPanelOpen(props.side, false);
   await nextTick();
-  aside.value?.querySelector('[role="toolbar"] > button')?.focus();
+  (
+    aside.value?.querySelector('[role="toolbar"] > button') as HTMLElement | null | undefined
+  )?.focus();
 }
-function refreshSections() {
+function refreshSections(): void {
   const previousActive = activeSection.value;
   const activeElement = previousActive?.element;
-  const found = [...content.value.querySelectorAll(props.sectionSelector)]
+  const found: PanelSection[] = [
+    ...(content.value as HTMLElement).querySelectorAll<PanelSection['element']>(
+      props.sectionSelector,
+    ),
+  ]
     .filter((element) => !element.hidden)
     .map((element, index) => {
-      const heading = element.querySelector(props.labelSelector)?.cloneNode(true);
+      const heading = element.querySelector<HTMLElement>(props.labelSelector)?.cloneNode(true) as
+        | HTMLElement
+        | undefined;
       heading?.querySelectorAll('small, [data-copy-id]').forEach((node) => node.remove());
       return {
         element,
         icon:
           element.dataset.icon ||
-          props.sectionIcons[element.dataset.sectionIndex ?? index] ||
+          props.sectionIcons[(element.dataset.sectionIndex ?? index) as number] ||
           'box',
-        brand: brandLogos[element.dataset.brand] ? element.dataset.brand : null,
-        label: heading?.textContent.replace(/\s+/g, ' ').trim() || props.title,
+        brand: brandLogos[element.dataset.brand as string]
+          ? (element.dataset.brand as string)
+          : null,
+        label: heading?.textContent!.replace(/\s+/g, ' ').trim() || props.title,
       };
     });
   if (
@@ -290,13 +311,13 @@ function refreshSections() {
     const index = found.findIndex(
       (section) =>
         section.element === activeElement ||
-        (!activeElement.isConnected && section.label === previousActive.label),
+        (!activeElement.isConnected && section.label === previousActive!.label),
     );
     if (index < 0) close();
     else activeIndex.value = index;
   }
 }
-function focusSection() {
+function focusSection(): void {
   for (const { element } of sections.value) {
     if (!originalStates.has(element))
       originalStates.set(element, { open: element.open, hidden: element.hidden });
@@ -311,18 +332,22 @@ function focusSection() {
   }
   if (content.value) content.value.scrollTop = 0;
 }
-function restoreSections() {
+function restoreSections(): void {
   for (const [element, state] of originalStates) {
     element.removeAttribute('data-panel-active');
     element.hidden = state.hidden;
-    if (element instanceof HTMLDetailsElement) element.open = state.open;
+    if (element instanceof HTMLDetailsElement) element.open = state.open as boolean;
   }
   originalStates.clear();
 }
-function outside(event) {
-  if (!aside.value?.contains(event.target) && !floating.value?.contains(event.target)) close();
+function outside(event: PointerEvent): void {
+  if (
+    !aside.value?.contains(event.target as Node) &&
+    !floating.value?.contains(event.target as Node)
+  )
+    close();
 }
-function keydown(event) {
+function keydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape' || !flyoutOpen.value || document.querySelector('[role="listbox"]'))
     return;
   event.preventDefault();
@@ -342,7 +367,11 @@ watch([activeSection, flyoutOpen], async () => {
 });
 onMounted(() => {
   observer = new MutationObserver(refreshSections);
-  observer.observe(content.value, { childList: true, subtree: true, characterData: true });
+  observer.observe(content.value as HTMLElement, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+  });
   refreshSections();
   document.addEventListener('pointerdown', outside, true);
   document.addEventListener('keydown', keydown, true);

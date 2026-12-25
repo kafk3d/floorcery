@@ -65,7 +65,8 @@
 import { btnClass, btnOutlineClass, formClass } from './ui.ts';
 import { computed } from 'vue';
 import { localeState, t } from '../i18n/index.ts';
+import type { TranslateParams } from '../types/editor.ts';
 const isEn = computed(() => localeState.locale === 'en');
 const isZh = computed(() => (localeState.locale || '').startsWith('zh'));
-const tr = (text, params) => t(text, params);
+const tr = (text: string, params?: TranslateParams): string => t(text, params);
 </script>

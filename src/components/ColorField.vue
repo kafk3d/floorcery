@@ -48,6 +48,6 @@ defineProps({
   disabled: Boolean,
 });
 defineEmits(['save']);
-const trigger = ref(null),
+const trigger = ref<HTMLButtonElement | null>(null),
   picking = ref(false);
 </script>

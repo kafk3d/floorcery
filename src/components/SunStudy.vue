@@ -38,7 +38,7 @@
           :value="sunStudy.date"
           :aria-label="t('ui.sun.date')"
           class="h-7 w-[8.6rem] border-0 bg-transparent px-1 font-mono text-[12px] text-ink tabular-nums outline-none"
-          @change="setDate($event.target.value)"
+          @change="setDate(($event.target as HTMLInputElement).value)"
         />
         <button
           type="button"
@@ -131,7 +131,7 @@
               :value="site.latitude.toFixed(4)"
               :class="inputClass"
               class="font-mono text-[12px]"
-              @change="setCoordinate('latitude', $event.target.value)"
+              @change="setCoordinate('latitude', ($event.target as HTMLInputElement).value)"
             />
           </label>
           <label class="flex flex-col gap-1 text-[11px] text-mute">
@@ -144,7 +144,7 @@
               :value="site.longitude.toFixed(4)"
               :class="inputClass"
               class="font-mono text-[12px]"
-              @change="setCoordinate('longitude', $event.target.value)"
+              @change="setCoordinate('longitude', ($event.target as HTMLInputElement).value)"
             />
           </label>
         </div>
@@ -195,8 +195,8 @@
             :value="northPreview"
             :aria-label="t('ui.sun.north')"
             class="h-8 min-w-0 flex-1 accent-ink"
-            @input="northDraft = +$event.target.value"
-            @change="commitNorth(+$event.target.value)"
+            @input="northDraft = +($event.target as HTMLInputElement).value"
+            @change="commitNorth(+($event.target as HTMLInputElement).value)"
           />
           <button
             type="button"
@@ -235,7 +235,7 @@
           v-for="mark in marks"
           :key="mark.key"
           class="pointer-events-none absolute top-5 h-4 w-px bg-ink/40"
-          :style="{ left: `${(mark.minutes / 1440) * 100}%` }"
+          :style="{ left: `${((mark.minutes as number) / 1440) * 100}%` }"
         ></span>
       </template>
       <span
@@ -253,7 +253,7 @@
         :aria-label="t('ui.sun.time')"
         :aria-valuetext="clock(sunStudy.minutes)"
         class="absolute inset-x-0 top-4 h-6 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:size-5 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-paper [&::-moz-range-thumb]:bg-ink [&::-moz-range-track]:bg-transparent [&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-paper [&::-webkit-slider-thumb]:bg-ink [&::-webkit-slider-thumb]:shadow-[0_1px_4px_rgb(24_24_27/0.35)]"
-        @input="setMinutes(+$event.target.value)"
+        @input="setMinutes(+($event.target as HTMLInputElement).value)"
       />
       <div
         class="pointer-events-none absolute inset-x-0 bottom-0 flex justify-between font-mono text-[10px] text-faint tabular-nums"
@@ -287,7 +287,9 @@
         </div>
         <div class="flex gap-1.5">
           <dt>{{ t('ui.sun.daylight') }}</dt>
-          <dd class="text-graphite">{{ duration(times.sunset - times.sunrise) }}</dd>
+          <dd class="text-graphite">
+            {{ duration((times.sunset as number) - (times.sunrise as number)) }}
+          </dd>
         </div>
       </template>
       <span class="flex-1"></span>
@@ -307,6 +309,7 @@ import { computed, onUnmounted, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import MenuPopover from './MenuPopover.vue';
 import { t } from '../i18n/index.ts';
+import type { Site } from '../types/project.ts';
 import { sunStudy } from '../stores/sunStudy.ts';
 import { viewState } from '../stores/viewState.ts';
 import { sceneController } from '../services/sceneController.ts';
@@ -324,7 +327,7 @@ import {
 const fallback = defaultSite();
 const query = ref(''),
   locating = ref(false),
-  northDraft = ref(null);
+  northDraft = ref<number | null>(null);
 const savedSite = computed(() => viewState.site || fallback);
 const site = computed(() =>
   northDraft.value === null ? savedSite.value : { ...savedSite.value, north: northDraft.value },
@@ -344,7 +347,7 @@ const matches = computed(() => {
     .slice(0, 40);
 });
 const gradient = computed(() => {
-  const stops = [];
+  const stops: string[] = [];
   for (let minute = 0; minute <= 1440; minute += 30) {
     const altitude = degrees(sunAt(sunStudy.date || today.value, minute, site.value).altitude);
     const color =
@@ -362,47 +365,47 @@ const gradient = computed(() => {
   return `linear-gradient(to right, ${stops.join(', ')})`;
 });
 
-function degrees(radians) {
+function degrees(radians: number): number {
   return (radians * 180) / Math.PI;
 }
-function clock(minutes) {
+function clock(minutes: number | null | undefined): string {
   if (minutes === null || minutes === undefined) return '—';
   const total = Math.round(minutes) % 1440;
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
-function duration(minutes) {
+function duration(minutes: number): string {
   const total = Math.round(minutes);
   return `${Math.floor(total / 60)}h ${String(total % 60).padStart(2, '0')}m`;
 }
-function setMinutes(value) {
+function setMinutes(value: number): void {
   sunStudy.minutes = Math.max(0, Math.min(1435, value));
 }
-function setDate(value) {
+function setDate(value: string): void {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) sunStudy.date = value;
 }
-function shiftDay(delta) {
+function shiftDay(delta: number): void {
   const [year, month, day] = (sunStudy.date || today.value).split('-').map(Number);
   const next = new Date(Date.UTC(year, month - 1, day + delta));
   setDate(next.toISOString().slice(0, 10));
 }
-function saveSite(next) {
+function saveSite(next: Site): void {
   window.dispatchEvent(new CustomEvent('floorplan:set-site', { detail: next }));
 }
-function chooseCity(city) {
+function chooseCity(city: (typeof cities)[number]): void {
   saveSite({ ...siteFromCity(city), north: savedSite.value.north || 0 });
   query.value = '';
 }
-function setCoordinate(key, value) {
+function setCoordinate(key: 'latitude' | 'longitude', value: string): void {
   const number = Number(value);
   const limit = key === 'latitude' ? 90 : 180;
   if (!Number.isFinite(number) || Math.abs(number) > limit) return;
   saveSite({ ...savedSite.value, [key]: number, label: savedSite.value.label });
 }
-function commitNorth(value) {
+function commitNorth(value: number): void {
   northDraft.value = null;
   saveSite({ ...savedSite.value, north: ((Math.round(value) % 360) + 360) % 360 });
 }
-function useMyLocation() {
+function useMyLocation(): void {
   if (!navigator.geolocation) return;
   locating.value = true;
   navigator.geolocation.getCurrentPosition(
@@ -422,7 +425,7 @@ function useMyLocation() {
 }
 let frame = 0,
   last = 0;
-function step(now) {
+function step(now: number): void {
   if (!sunStudy.playing) return;
   const elapsed = last ? Math.min(100, now - last) : 16;
   last = now;
@@ -435,7 +438,7 @@ function step(now) {
   sunStudy.minutes = next;
   frame = requestAnimationFrame(step);
 }
-function togglePlay() {
+function togglePlay(): void {
   sunStudy.playing = !sunStudy.playing;
   cancelAnimationFrame(frame);
   last = 0;
@@ -445,7 +448,7 @@ function togglePlay() {
     frame = requestAnimationFrame(step);
   }
 }
-function close() {
+function close(): void {
   sunStudy.playing = false;
   sunStudy.active = false;
 }

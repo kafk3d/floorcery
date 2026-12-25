@@ -30,8 +30,13 @@
 
 <script setup lang="ts">
 import { useId } from 'vue';
+import type { PropType } from 'vue';
 import AppIcon from './AppIcon.vue';
-defineProps({ label: { type: String, required: true }, items: { type: Array, required: true } });
+type ChoiceItem = { value: string; label: string; icon: string };
+defineProps({
+  label: { type: String, required: true },
+  items: { type: Array as PropType<ChoiceItem[]>, required: true },
+});
 const value = defineModel({ type: String, required: true });
 const name = useId();
 </script>

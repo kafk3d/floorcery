@@ -158,8 +158,9 @@ import {
   ArrowUp,
   ArrowDown,
 } from '@lucide/vue';
+import type { LucideIcon } from '@lucide/vue';
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 18 } });
-const icons = {
+const icons: Record<string, LucideIcon> = {
   baby: Baby,
   dumbbell: Dumbbell,
   paw: PawPrint,

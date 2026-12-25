@@ -122,11 +122,11 @@ import {
   localAgentAvailable,
 } from '../services/agentConnection.ts';
 const open = ref(false),
-  root = ref(null);
-function outside(event) {
-  if (open.value && !root.value?.contains(event.target)) open.value = false;
+  root = ref<HTMLElement | null>(null);
+function outside(event: PointerEvent): void {
+  if (open.value && !root.value?.contains(event.target as Node)) open.value = false;
 }
-function keyDown(event) {
+function keyDown(event: KeyboardEvent): void {
   if (event.key === 'Escape') open.value = false;
 }
 onMounted(() => {
@@ -137,7 +137,7 @@ onUnmounted(() => {
   document.removeEventListener('pointerdown', outside, true);
   document.removeEventListener('keydown', keyDown);
 });
-const actionLabels = {
+const actionLabels: Record<string, string> = {
   get_project: 'ui.editor.read.project',
   get_project_schema: 'ui.editor.read.project',
   get_catalog_item: 'ui.catalog.source',

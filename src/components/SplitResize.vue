@@ -27,11 +27,11 @@ import { onMounted, ref } from 'vue';
 
 const storageKey = 'floorcery:split-ratio';
 const ratio = ref(0.5);
-const clamp = (value) => Math.min(0.75, Math.max(0.25, value));
-function apply() {
+const clamp = (value: number): number => Math.min(0.75, Math.max(0.25, value));
+function apply(): void {
   document.getElementById('stage')?.style.setProperty('--split', String(ratio.value));
 }
-function set(value, persist = false) {
+function set(value: number, persist: boolean = false): void {
   ratio.value = clamp(value);
   apply();
   if (!persist) return;
@@ -40,15 +40,15 @@ function set(value, persist = false) {
   } catch {}
   window.dispatchEvent(new Event('resize'));
 }
-function start(event) {
-  const handle = event.currentTarget,
+function start(event: PointerEvent): void {
+  const handle = event.currentTarget as HTMLElement,
     stage = document.getElementById('stage');
   if (!stage) return;
   event.preventDefault();
   handle.setPointerCapture(event.pointerId);
   handle.classList.add('dragging');
   const box = stage.getBoundingClientRect();
-  const move = (e) => set((e.clientX - box.left) / box.width);
+  const move = (e: PointerEvent): void => set((e.clientX - box.left) / box.width);
   const end = () => {
     handle.classList.remove('dragging');
     handle.removeEventListener('pointermove', move);
@@ -60,8 +60,10 @@ function start(event) {
   handle.addEventListener('pointerup', end);
   handle.addEventListener('pointercancel', end);
 }
-function key(event) {
-  const step = { ArrowLeft: -0.02, ArrowRight: 0.02 }[event.key];
+function key(event: KeyboardEvent): void {
+  const step = ({ ArrowLeft: -0.02, ArrowRight: 0.02 } as Record<string, number | undefined>)[
+    event.key
+  ];
   if (event.key === 'Home') set(0.25, true);
   else if (event.key === 'End') set(0.75, true);
   else if (step) set(ratio.value + step, true);

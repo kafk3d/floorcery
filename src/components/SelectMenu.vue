@@ -104,27 +104,37 @@
 let sequence = 0;
 </script>
 <script setup lang="ts">
+import type { Placement } from '@floating-ui/vue';
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
+import type { PropType } from 'vue';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/vue';
 import AppIcon from './AppIcon.vue';
 import BrandLogo from './BrandLogo.vue';
 import { brandLogos } from '../data/brandLogos.ts';
 import { floatingClass, layer } from './ui.ts';
 
+type SelectValue = string | number | boolean | null;
+type SelectOption = {
+  value: SelectValue;
+  label: string;
+  brand?: string;
+  disabled?: boolean;
+};
+
 defineOptions({ inheritAttrs: false });
 const props = defineProps({
-  modelValue: { type: [String, Number, Boolean, null], default: null },
-  options: { type: Array, required: true },
+  modelValue: { type: [String, Number, Boolean, null] as PropType<SelectValue>, default: null },
+  options: { type: Array as PropType<SelectOption[]>, required: true },
   label: { type: String, default: '' },
   id: { type: String, default: undefined },
   placeholder: { type: String, default: '' },
   variant: { type: String, default: 'field' },
   triggerClass: { type: [String, Array, Object], default: '' },
   disabled: { type: Boolean, default: false },
-  placement: { type: String, default: 'bottom-start' },
+  placement: { type: String as PropType<Placement>, default: 'bottom-start' },
 });
 const emit = defineEmits(['update:modelValue', 'change']);
-const variants = {
+const variants: Record<string, string> = {
   field:
     'inline-flex h-8 w-full min-w-0 items-center gap-2 rounded-lg border border-line bg-paper ps-2.5 pe-2 text-[13px] text-ink transition-colors hover:border-rule disabled:opacity-50 aria-expanded:border-accent-600 pointer-coarse:h-10',
   quiet:
@@ -134,13 +144,13 @@ const variants = {
 };
 const uid = `fc-select-${++sequence}`;
 const listId = `${uid}-list`;
-const optionId = (index) => `${uid}-option-${index}`;
-const trigger = ref(null),
-  list = ref(null),
+const optionId = (index: number): string => `${uid}-option-${index}`;
+const trigger = ref<HTMLElement | null>(null),
+  list = ref<HTMLElement | null>(null),
   open = ref(false),
   active = ref(-1),
   inDialog = ref(false),
-  teleportTo = ref('body');
+  teleportTo = ref<string | HTMLElement>('body');
 const current = computed(() => props.options.find((option) => option.value === props.modelValue));
 const { floatingStyles } = useFloating(trigger, list, {
   placement: props.placement,
@@ -162,23 +172,23 @@ const { floatingStyles } = useFloating(trigger, list, {
   ],
   whileElementsMounted: autoUpdate,
 });
-const enabled = (index) =>
+const enabled = (index: number): boolean =>
   index >= 0 && index < props.options.length && !props.options[index].disabled;
-function move(from, step) {
+function move(from: number, step: number): number {
   for (let i = 1; i <= props.options.length; i++) {
     const index = (from + step * i + props.options.length * 2) % props.options.length;
     if (enabled(index)) return index;
   }
   return from;
 }
-function reveal() {
+function reveal(): void {
   nextTick(() =>
     document.getElementById(optionId(active.value))?.scrollIntoView({ block: 'nearest' }),
   );
 }
-function show() {
+function show(): void {
   if (props.disabled || open.value) return;
-  const dialog = trigger.value?.closest('[role="dialog"], [aria-modal="true"]');
+  const dialog = trigger.value?.closest<HTMLElement>('[role="dialog"], [aria-modal="true"]');
   inDialog.value = !!dialog;
   teleportTo.value = dialog || 'body';
   trigger.value?.focus({ preventScroll: true });
@@ -187,15 +197,15 @@ function show() {
   active.value = enabled(selected) ? selected : move(-1, 1);
   reveal();
 }
-function hide(focus = true) {
+function hide(focus = true): void {
   open.value = false;
   if (focus) trigger.value?.focus({ preventScroll: true });
 }
-function toggle() {
+function toggle(): void {
   if (open.value) hide();
   else show();
 }
-function choose(index, focus = true) {
+function choose(index: number, focus = true): void {
   if (!enabled(index)) {
     hide(focus);
     return;
@@ -207,8 +217,8 @@ function choose(index, focus = true) {
   nextTick(() => emit('change', value));
 }
 let typed = '',
-  typedTimer;
-function typeahead(key) {
+  typedTimer: ReturnType<typeof setTimeout> | undefined;
+function typeahead(key: string): void {
   clearTimeout(typedTimer);
   typed += key.toLowerCase();
   typedTimer = setTimeout(() => (typed = ''), 600);
@@ -222,7 +232,7 @@ function typeahead(key) {
     }
   }
 }
-function keydown(event) {
+function keydown(event: KeyboardEvent): void {
   const { key } = event;
   if (!open.value) {
     if (['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(key)) {
@@ -257,8 +267,9 @@ function keydown(event) {
     choose(active.value);
   } else if (key.length === 1 && /\S/.test(key)) typeahead(key);
 }
-function outside(event) {
-  if (!trigger.value?.contains(event.target) && !list.value?.contains(event.target)) hide(false);
+function outside(event: PointerEvent): void {
+  if (!trigger.value?.contains(event.target as Node) && !list.value?.contains(event.target as Node))
+    hide(false);
 }
 watch(open, (value) => {
   if (value) document.addEventListener('pointerdown', outside, true);
