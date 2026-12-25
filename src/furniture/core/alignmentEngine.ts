@@ -1,4 +1,21 @@
-export function furnitureBounds(f) {
+import type { Furniture } from '../../types/project.ts';
+
+export type FurnitureBounds = {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  cx: number;
+  cy: number;
+};
+export type FurniturePosition = { id: string; cx: number; cy: number };
+export type AlignMode = 'left' | 'right' | 'centerX' | 'top' | 'bottom' | 'centerY';
+export type DistributeMode = 'distributeX' | 'distributeY';
+type AlignableFurniture = Pick<Furniture, 'id' | 'cx' | 'cy' | 'w' | 'd' | 'rot'>;
+
+export function furnitureBounds(
+  f: Pick<Furniture, 'cx' | 'cy' | 'w' | 'd' | 'rot'>,
+): FurnitureBounds {
   const a = ((f.rot || 0) * Math.PI) / 180,
     c = Math.abs(Math.cos(a)),
     s = Math.abs(Math.sin(a));
@@ -13,7 +30,7 @@ export function furnitureBounds(f) {
     cy: f.cy,
   };
 }
-export function alignFurniture(items, mode) {
+export function alignFurniture(items: AlignableFurniture[], mode: AlignMode): FurniturePosition[] {
   if (items.length < 2) return [];
   const box = items.map((f) => ({ f, b: furnitureBounds(f) }));
   const left = Math.min(...box.map((x) => x.b.left)),
@@ -40,7 +57,10 @@ export function alignFurniture(items, mode) {
             : f.cy,
   }));
 }
-export function distributeFurniture(items, mode) {
+export function distributeFurniture(
+  items: AlignableFurniture[],
+  mode: DistributeMode,
+): FurniturePosition[] {
   if (items.length < 3) return [];
   const horizontal = mode === 'distributeX';
   if (!horizontal && mode !== 'distributeY') return [];
@@ -50,7 +70,7 @@ export function distributeFurniture(items, mode) {
   const begin = horizontal ? 'left' : 'top',
     end = horizontal ? 'right' : 'bottom';
   const space =
-    (sorted.at(-1).b[end] -
+    (sorted.at(-1)!.b[end] -
       sorted[0].b[begin] -
       sorted.reduce((v, x) => v + x.b[end] - x.b[begin], 0)) /
     (sorted.length - 1);

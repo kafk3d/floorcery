@@ -11,13 +11,30 @@ import {
   sameRun,
   separatedByWall,
 } from '../furniture/core/collisionEngine.ts';
+import type { PlanWall } from '../furniture/core/collisionEngine.ts';
 import { isStair } from '../furniture/models/stairSpec.ts';
-const finite = (n) => Number.isFinite(Number(n));
+import type { Furniture } from '../types/project.ts';
+const finite = (n: unknown): boolean => Number.isFinite(Number(n));
+export type PlanIssue = {
+  id: string;
+  kind: 'furniture' | 'wall' | 'walkway';
+  severity: 'collision' | 'clearance' | 'advisory';
+  furnitureId: string;
+  otherId: string | null;
+  wallId?: string | number;
+  title: string;
+  detail: string;
+  x: number;
+  y: number;
+  distance: number;
+  required: number;
+};
+export type IssueSummary = { collisions: number; clearances: number; walkways: number };
 export function collectPlanIssues(
-  furniture = [],
-  walls = [],
-  { clearance = 600, walkway = 900 } = {},
-) {
+  furniture: Furniture[] = [],
+  walls: PlanWall[] = [],
+  { clearance = 600, walkway = 900 }: { clearance?: number; walkway?: number } = {},
+): PlanIssue[] {
   const objects = furniture.filter(
     (f) =>
       f &&
@@ -28,8 +45,8 @@ export function collectPlanIssues(
       !excludedFurniture(f),
   );
   const openings = furniture.filter(isDoorOpening);
-  const issues = [],
-    seen = new Set();
+  const issues: PlanIssue[] = [],
+    seen = new Set<string>();
   for (const f of objects) {
     const hits = checkFurnitureCollision(f, objects, walls, { clearance });
     for (const hit of hits) {
@@ -100,14 +117,14 @@ export function collectPlanIssues(
     }
   return issues;
 }
-export function makeDimensionLabel(value, unit = 'mm') {
+export function makeDimensionLabel(value: number, unit: 'mm' | 'm' = 'mm'): string {
   const n = Number(value);
   if (!Number.isFinite(n) || n < 0) return '—';
   return unit === 'm'
     ? `${(n / 1000).toFixed(2)} m`
     : `${Math.round(n).toLocaleString('en-US')} mm`;
 }
-export function chooseIssueSummary(issues) {
+export function chooseIssueSummary(issues: PlanIssue[]): IssueSummary {
   return {
     collisions: issues.filter((i) => i.severity === 'collision').length,
     clearances: issues.filter((i) => i.severity === 'clearance').length,

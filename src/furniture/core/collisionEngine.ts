@@ -1,8 +1,32 @@
+import type { Furniture, LegacyWall, Point, Wall } from '../../types/project.ts';
 import { heightDefaults, furnitureHeight } from '../../models/furnitureSpec.ts';
 import { isServicePoint } from '../models/serviceTypes.ts';
 import { isStair } from '../models/stairSpec.ts';
 const EPS = 1e-7;
-export const isDoorOpening = (f) => /^door/.test(f?.type || '');
+export type CollisionItem = Pick<
+  Furniture,
+  'id' | 'type' | 'cx' | 'cy' | 'w' | 'd' | 'rot' | 'elev' | 'h' | 'name'
+> & { smart?: { clearance?: number } };
+export type PlanWall = (LegacyWall | Wall) & { id?: string; demolished?: boolean };
+export type FurnitureCollision = {
+  type: 'furniture';
+  severity: 'collision' | 'clearance';
+  otherId: string;
+  distance: number;
+  required: number;
+  polygon: Point[];
+};
+export type WallCollision = {
+  type: 'wall';
+  severity: 'collision';
+  wallId: string | number;
+  distance: number;
+  required: number;
+  polygon: Point[];
+};
+export type CollisionResult = FurnitureCollision | WallCollision;
+export const isDoorOpening = (f: Pick<Furniture, 'type'> | null | undefined): boolean =>
+  /^door/.test(f?.type || '');
 const SIDE_BY_SIDE_UNITS = new Set([
   'basecabinet',
   'counter',
@@ -22,12 +46,15 @@ const RUN_JOINT_MM = 100;
 const SEAT_TYPES = new Set(['chair', 'officechair', 'barstool', 'highchair', 'armchair']);
 const TABLE_TYPES = new Set(['table', 'roundtable', 'desk', 'standingdesk', 'studiodesk']);
 
-export const excludedFurniture = (f) =>
+export const excludedFurniture = (f: Pick<Furniture, 'type'>): boolean =>
   /^(window|door|wall)/.test(f.type || '') ||
   ['rug', 'carpet', 'flooring', 'plant', 'floorlamp', 'accesspanel'].includes(f.type) ||
   isServicePoint(f);
-const dot = (p, a) => p.x * a.x + p.y * a.y;
-export function polygonForFurniture(f, expansion = 0) {
+const dot = (p: Point, a: Point): number => p.x * a.x + p.y * a.y;
+export function polygonForFurniture(
+  f: Pick<Furniture, 'cx' | 'cy' | 'w' | 'd' | 'rot'>,
+  expansion: number = 0,
+): Point[] {
   const w = Math.max(0, Number(f.w) || 0) / 2 + expansion,
     h = Math.max(0, Number(f.d) || 0) / 2 + expansion;
   const a = ((Number(f.rot) || 0) * Math.PI) / 180,
@@ -43,7 +70,7 @@ export function polygonForFurniture(f, expansion = 0) {
     y: (Number(f.cy) || 0) + x * s + y * c,
   }));
 }
-export function polygonForWall(w) {
+export function polygonForWall(w: PlanWall): Point[] {
   if (Array.isArray(w))
     return [
       { x: w[0], y: w[1] },
@@ -65,7 +92,7 @@ export function polygonForWall(w) {
     { x: a.x - nx, y: a.y - ny },
   ];
 }
-export function overlapSAT(a, b) {
+export function overlapSAT(a: Point[], b: Point[]): boolean {
   if (a.length < 3 || b.length < 3) return false;
   for (const poly of [a, b])
     for (let i = 0; i < poly.length; i++) {
@@ -79,14 +106,14 @@ export function overlapSAT(a, b) {
     }
   return true;
 }
-function pointSegmentDistance(p, a, b) {
+function pointSegmentDistance(p: Point, a: Point, b: Point): number {
   const dx = b.x - a.x,
     dy = b.y - a.y,
     l = dx * dx + dy * dy;
   const t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0;
   return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
 }
-export function polygonDistance(a, b) {
+export function polygonDistance(a: Point[], b: Point[]): number {
   if (overlapSAT(a, b)) return 0;
   let best = Infinity;
   for (const [p, q] of [
@@ -98,7 +125,12 @@ export function polygonDistance(a, b) {
         best = Math.min(best, pointSegmentDistance(pt, q[i], q[(i + 1) % q.length]));
   return best;
 }
-function clipSegment(p, q, poly, margin = 0) {
+function clipSegment(
+  p: Point,
+  q: Point,
+  poly: Point[],
+  margin: number = 0,
+): [number, number] | null {
   const area = poly.reduce((sum, a, i) => {
     const b = poly[(i + 1) % poly.length];
     return sum + a.x * b.y - b.x * a.y;
@@ -125,10 +157,10 @@ function clipSegment(p, q, poly, margin = 0) {
   }
   return [t0, t1];
 }
-function closestPoints(a, b) {
+function closestPoints(a: Point[], b: Point[]): [Point, Point] | null {
   if (overlapSAT(a, b)) return null;
-  let best = { d: Infinity, pair: null };
-  const consider = (pts, segs, swap) => {
+  let best: { d: number; pair: [Point, Point] | null } = { d: Infinity, pair: null };
+  const consider = (pts: Point[], segs: Point[], swap: boolean): void => {
     for (const p of pts)
       for (let i = 0; i < segs.length; i++) {
         const u = segs[i],
@@ -146,13 +178,19 @@ function closestPoints(a, b) {
   consider(b, a, true);
   return best.pair;
 }
-export function separatedByWall(a, b, walls = [], openings = []) {
+export function separatedByWall(
+  a: Point[],
+  b: Point[],
+  walls: PlanWall[] = [],
+  openings: CollisionItem[] = [],
+): boolean {
   const pair = closestPoints(a, b);
   if (!pair) return false;
   const [p, q] = pair;
-  const at = (t) => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+  const at = (t: number): Point => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
   const doors = openings.filter(isDoorOpening).map((o) => polygonForFurniture(o, 20));
-  const throughDoor = (u, v) => doors.some((d) => clipSegment(u, u, d) && clipSegment(v, v, d));
+  const throughDoor = (u: Point, v: Point): boolean =>
+    doors.some((d) => clipSegment(u, u, d) && clipSegment(v, v, d));
   return walls.some((w) => {
     if (w?.demolished) return false;
     const wall = polygonForWall(w);
@@ -162,7 +200,7 @@ export function separatedByWall(a, b, walls = [], openings = []) {
     return !throughDoor(at(range[0]), at(range[1]));
   });
 }
-export function sideBySideUnits(a, b) {
+export function sideBySideUnits(a: CollisionItem, b: CollisionItem): boolean {
   if (!SIDE_BY_SIDE_UNITS.has(a.type) || !SIDE_BY_SIDE_UNITS.has(b.type)) return false;
   if (!furnitureSharesHeight(a, b)) return false;
   const turn = ((((Number(a.rot) || 0) - (Number(b.rot) || 0)) % 180) + 180) % 180;
@@ -178,18 +216,22 @@ export function sideBySideUnits(a, b) {
   const shared = (Number(a.d) + Number(b.d)) / 2 - Math.abs(across);
   return gap > -EPS && gap <= RUN_JOINT_MM && shared >= Math.min(a.d, b.d) / 2;
 }
-export function seatAtTable(a, b) {
+export function seatAtTable(a: CollisionItem, b: CollisionItem): boolean {
   return (
     (SEAT_TYPES.has(a.type) && TABLE_TYPES.has(b.type)) ||
     (TABLE_TYPES.has(a.type) && SEAT_TYPES.has(b.type))
   );
 }
-export function sameRun(a, b, furniture = []) {
+export function sameRun(
+  a: CollisionItem,
+  b: CollisionItem,
+  furniture: CollisionItem[] = [],
+): boolean {
   if (sideBySideUnits(a, b)) return true;
   const seen = new Set([a.id]),
-    queue = [a];
+    queue: CollisionItem[] = [a];
   while (queue.length) {
-    const current = queue.shift();
+    const current = queue.shift()!;
     for (const other of furniture) {
       if (seen.has(other.id) || !sideBySideUnits(current, other)) continue;
       if (other.id === b.id) return true;
@@ -199,22 +241,27 @@ export function sameRun(a, b, furniture = []) {
   }
   return false;
 }
-export function furnitureVerticalRange(f) {
-  const bottom = Number.isFinite(f.elev) ? f.elev : 0;
+export function furnitureVerticalRange(f: CollisionItem): [number, number] {
+  const bottom = Number.isFinite(f.elev) ? (f.elev as number) : 0;
   const known = Number.isFinite(f.h) || Object.hasOwn(heightDefaults, f.type);
   return [bottom, known ? bottom + furnitureHeight(f) : Infinity];
 }
-export function furnitureSharesHeight(a, b) {
+export function furnitureSharesHeight(a: CollisionItem, b: CollisionItem): boolean {
   const [a0, a1] = furnitureVerticalRange(a),
     [b0, b1] = furnitureVerticalRange(b);
   return Math.min(a1, b1) - Math.max(a0, b0) > EPS;
 }
-export function checkFurnitureCollision(f, furniture = [], walls = [], options = {}) {
+export function checkFurnitureCollision(
+  f: CollisionItem,
+  furniture: CollisionItem[] = [],
+  walls: PlanWall[] = [],
+  options: { clearance?: number } = {},
+): CollisionResult[] {
   if (!f || excludedFurniture(f)) return [];
   const gap = Math.max(0, Number(options.clearance ?? f.smart?.clearance ?? 600));
   const footprint = polygonForFurniture(f),
     openings = furniture.filter(isDoorOpening),
-    result = [];
+    result: CollisionResult[] = [];
   for (const other of furniture) {
     if (other.id === f.id || excludedFurniture(other) || !furnitureSharesHeight(f, other)) continue;
     const target = polygonForFurniture(other),

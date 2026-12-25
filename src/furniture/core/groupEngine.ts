@@ -1,4 +1,12 @@
-export function rotateFurnitureSet(items, angleDegrees) {
+import type { Furniture } from '../../types/project.ts';
+
+export type RotatedFurniture = { id: string; cx: number; cy: number; rot: number };
+export type GroupableFurniture = Omit<Furniture, 'groupId'> & { groupId?: string | null };
+
+export function rotateFurnitureSet(
+  items: Pick<Furniture, 'id' | 'cx' | 'cy' | 'rot'>[],
+  angleDegrees: number,
+): RotatedFurniture[] {
   if (!items.length || !Number.isFinite(angleDegrees)) return [];
   const minX = Math.min(...items.map((f) => f.cx));
   const maxX = Math.max(...items.map((f) => f.cx));
@@ -20,11 +28,17 @@ export function rotateFurnitureSet(items, angleDegrees) {
     };
   });
 }
-export function makeFurnitureGroup(items, groupId) {
+export function makeFurnitureGroup(
+  items: GroupableFurniture[],
+  groupId: string | null | undefined,
+): boolean {
   if (!groupId || items.length < 2) return false;
   for (const furniture of items) furniture.groupId = groupId;
   return true;
 }
-export function clearFurnitureGroup(items, ids) {
+export function clearFurnitureGroup(
+  items: GroupableFurniture[],
+  ids: ReadonlySet<string | null | undefined>,
+): void {
   for (const furniture of items) if (ids.has(furniture.groupId)) furniture.groupId = null;
 }

@@ -1,17 +1,19 @@
+import type { Pair, Polygon } from '../types/project.ts';
 import { polylabel } from './planAnnotations.ts';
 import { area, areaUnit, bbox } from './planMetrics.ts';
+import type { PolygonHandle } from './planPolygons.ts';
 
-const points = (poly) => poly.map((point) => point.join(',')).join(' ');
+const points = (poly: Polygon): string => poly.map((point) => point.join(',')).join(' ');
 const outlineStroke = 'stroke="#e8492b" vector-effect="non-scaling-stroke"';
 const areaStroke = 'stroke="#665c50" vector-effect="non-scaling-stroke"';
-const labelAnchors = new WeakMap();
+const labelAnchors = new WeakMap<Polygon, [number, number, number]>();
 
-export function areaMeasurementMarkup(poly, scale) {
+export function areaMeasurementMarkup(poly: Polygon, scale: number): string {
   if (!labelAnchors.has(poly)) {
     const [x0, y0, x1, y1] = bbox(poly);
     labelAnchors.set(poly, polylabel(poly, Math.max(5, Math.hypot(x1 - x0, y1 - y0) / 300)));
   }
-  const [x, y] = labelAnchors.get(poly);
+  const [x, y] = labelAnchors.get(poly)!;
   return `<g data-area-measurement>
     <polygon points="${points(poly)}" fill="#665c50" fill-opacity=".12" ${areaStroke} stroke-width="1.5" stroke-dasharray="5 3"/>
     <text x="${x}" y="${y}" font-size="${13 * scale}" font-weight="600" text-anchor="middle" dominant-baseline="central"
@@ -19,15 +21,20 @@ export function areaMeasurementMarkup(poly, scale) {
   </g>`;
 }
 
-export function areaDraftMarkup(poly, cursor, scale) {
+export function areaDraftMarkup(poly: Polygon, cursor: Pair | null, scale: number): string {
   if (!poly.length) return '';
   const preview = cursor ? [...poly, cursor] : poly;
   return `<polyline points="${points(preview)}" fill="${preview.length >= 3 ? '#665c501f' : 'none'}" ${areaStroke} stroke-width="1.5"/>
-    ${preview.length >= 3 ? `<polyline points="${points([preview.at(-1), poly[0]])}" fill="none" ${areaStroke} stroke-width="1.5" stroke-dasharray="4 3"/>` : ''}
+    ${preview.length >= 3 ? `<polyline points="${points([preview.at(-1)!, poly[0]])}" fill="none" ${areaStroke} stroke-width="1.5" stroke-dasharray="4 3"/>` : ''}
     ${poly.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${(i === 0 ? 4.5 : 3) * scale}" fill="${i === 0 ? '#fff' : '#665c50'}" ${areaStroke} stroke-width="1.5"/>`).join('')}`;
 }
 
-export function floorOutlineMarkup(poly, selected, scale, coarse) {
+export function floorOutlineMarkup(
+  poly: Polygon,
+  selected: PolygonHandle | null,
+  scale: number,
+  coarse: boolean,
+): string {
   const hit = (coarse ? 16 : 9) * scale;
   const edges = poly.map(([x, y], index) => {
     const [nx, ny] = poly[(index + 1) % poly.length];

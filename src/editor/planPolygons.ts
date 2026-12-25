@@ -1,14 +1,18 @@
+import type { Pair, Polygon } from '../types/project.ts';
 import { area } from './planMetrics.ts';
+
+export type PolygonHandle = { kind: 'edge' | 'corner'; index: number };
 
 export const polygonPointLimit = 500;
 export const areaMeasurementLimit = 200;
 
-const same = (a, b) => a[0] === b[0] && a[1] === b[1];
-const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-const between = (a, b, c) =>
+const same = (a: Pair, b: Pair): boolean => a[0] === b[0] && a[1] === b[1];
+const cross = (a: Pair, b: Pair, c: Pair): number =>
+  (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+const between = (a: Pair, b: Pair, c: Pair): boolean =>
   c.every((value, i) => value >= Math.min(a[i], b[i]) && value <= Math.max(a[i], b[i]));
 
-function intersects(a, b, c, d) {
+function intersects(a: Pair, b: Pair, c: Pair, d: Pair): boolean {
   const abC = cross(a, b, c);
   const abD = cross(a, b, d);
   const cdA = cross(c, d, a);
@@ -22,7 +26,7 @@ function intersects(a, b, c, d) {
   );
 }
 
-export function validPlanPolygon(poly) {
+export function validPlanPolygon(poly: unknown): boolean {
   if (!Array.isArray(poly) || poly.length < 3 || poly.length > polygonPointLimit) return false;
   for (const point of poly) {
     if (
@@ -50,7 +54,12 @@ export function validPlanPolygon(poly) {
   return true;
 }
 
-export function movePolygonHandle(poly, handle, dx, dy) {
+export function movePolygonHandle(
+  poly: Polygon,
+  handle: PolygonHandle,
+  dx: number,
+  dy: number,
+): Polygon {
   const { kind, index } = handle;
   const next = (index + 1) % poly.length;
   if (kind === 'edge') {
@@ -66,7 +75,7 @@ export function movePolygonHandle(poly, handle, dx, dy) {
   }
   dx = Math.round(dx);
   dy = Math.round(dy);
-  return poly.map(([x, y], i) =>
+  return poly.map(([x, y], i): Pair =>
     i === index || (kind === 'edge' && i === next) ? [x + dx, y + dy] : [x, y],
   );
 }

@@ -1,13 +1,48 @@
-const dot = (a, b) => a.x * b.x + a.y * b.y;
-const rad = (deg) => (deg * Math.PI) / 180;
-const round10 = (v) => Math.round(v / 10) * 10;
-export function furnitureHalfExtents(f) {
+import type { Furniture, LegacyWall, Point, Wall } from '../../types/project.ts';
+
+export type WallSegment = { a: Point; b: Point; thickness: number };
+export type FurnitureSnapGuide = {
+  axis: 'x' | 'y';
+  position: number;
+  from: number;
+  to: number;
+  kind: 'furniture';
+};
+export type WallSnapGuide = {
+  axis: 'wall';
+  a: Point;
+  b: Point;
+  position: Point;
+  distance: number;
+  kind: 'wall';
+  wallAngle: number;
+};
+export type SnapGuide = FurnitureSnapGuide | WallSnapGuide;
+export type SnapOptions = { wallSnap?: boolean; furnitureSnap?: boolean };
+export type SnapResult = {
+  x: number;
+  y: number;
+  guides: SnapGuide[];
+  wallAngle: number | null;
+};
+type SnapTarget = Pick<Furniture, 'id' | 'cx' | 'cy' | 'w' | 'd' | 'rot'>;
+type SnapOffer = { target: number; delta: number; guide: FurnitureSnapGuide };
+type WallOffer = { delta: number; x: number; y: number; wallAngle: number; guide: WallSnapGuide };
+
+const dot = (a: Point, b: Point): number => a.x * b.x + a.y * b.y;
+const rad = (deg: number): number => (deg * Math.PI) / 180;
+const round10 = (v: number): number => Math.round(v / 10) * 10;
+export function furnitureHalfExtents(f: Pick<Furniture, 'w' | 'd' | 'rot'>): Point {
   const c = Math.abs(Math.cos(rad(f.rot || 0))),
     s = Math.abs(Math.sin(rad(f.rot || 0)));
   return { x: (f.w * c + f.d * s) / 2, y: (f.w * s + f.d * c) / 2 };
 }
-export function wallSegmentsFromPlan(rects = [], angled = [], demolished = []) {
-  const result = [];
+export function wallSegmentsFromPlan(
+  rects: LegacyWall[] = [],
+  angled: Wall[] = [],
+  demolished: string[] = [],
+): WallSegment[] {
+  const result: WallSegment[] = [];
   rects.forEach((r, i) => {
     if (demolished.includes('w' + i)) return;
     const [x0, y0, x1, y1] = r;
@@ -24,21 +59,26 @@ export function wallSegmentsFromPlan(rects = [], angled = [], demolished = []) {
   return result;
 }
 export function calculateFurnitureSnap(
-  f,
-  candidate,
-  others = [],
-  walls = [],
-  tolerance = 100,
-  { wallSnap = true, furnitureSnap = true } = {},
-) {
+  f: Pick<Furniture, 'id' | 'w' | 'd' | 'rot'>,
+  candidate: Point,
+  others: SnapTarget[] = [],
+  walls: WallSegment[] = [],
+  tolerance: number = 100,
+  { wallSnap = true, furnitureSnap = true }: SnapOptions = {},
+): SnapResult {
   let x = round10(candidate.x),
     y = round10(candidate.y);
-  let guides = [];
+  let guides: SnapGuide[] = [];
   const half = furnitureHalfExtents(f),
     tol = Math.max(1, tolerance);
 
-  const best = { x: null, y: null };
-  const offer = (axis, target, distance, guide) => {
+  const best: { x: SnapOffer | null; y: SnapOffer | null } = { x: null, y: null };
+  const offer = (
+    axis: 'x' | 'y',
+    target: number,
+    distance: number,
+    guide: FurnitureSnapGuide,
+  ): void => {
     const delta = Math.abs(distance);
     if (delta > tol || (best[axis] && best[axis].delta <= delta)) return;
     best[axis] = { target, delta, guide };
@@ -73,7 +113,7 @@ export function calculateFurnitureSnap(
             });
     }
 
-  let wallBest = null;
+  let wallBest: WallOffer | null = null;
   if (wallSnap)
     for (const w of walls) {
       const vx = w.b.x - w.a.x,

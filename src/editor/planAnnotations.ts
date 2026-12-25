@@ -1,10 +1,72 @@
+import type { Polygon, Rect } from '../types/project.ts';
+
+export type PolygonRings = Polygon | Polygon[];
+export type PolygonShape = { poly: Polygon; weight?: number };
+export type TextMeasure = (
+  text: string | null | undefined,
+  size: number,
+  weight?: number,
+) => number;
+export type TextContext = Pick<CanvasRenderingContext2D, 'font' | 'measureText'>;
+export type RoomLabelPlacement = {
+  x: number;
+  y: number;
+  size: number;
+  areaSize: number;
+  lines: string[];
+  area: string;
+  width: number;
+  height: number;
+  fits: boolean;
+};
+export type RoomLabelLine = {
+  text: string;
+  x: number;
+  y: number;
+  size: number;
+  name: boolean;
+};
+export type FurnitureLabelFit = {
+  text: string;
+  size: number;
+  x: number;
+  y: number;
+  truncated: boolean;
+};
+type DimensionSegment = {
+  index: number;
+  start: number;
+  end: number;
+  length: number;
+  mid: number;
+  text: string;
+};
+export type DimensionLabel = DimensionSegment & {
+  row: number;
+  size: number;
+  width: number;
+  inside: boolean;
+};
+type LabelVariant = {
+  size: number;
+  areaSize: number;
+  lines: string[];
+  withArea: boolean;
+  width: number;
+  height: number;
+  penalty: number;
+};
+type PreparedShape = { poly: Polygon; weight: number; bounds: Rect; rectangle: boolean };
+type RoomCandidate = { x: number; y: number; clear: number; distance: number };
+type Cell = { x: number; y: number; h: number; d: number; max: number };
+
 const WIDE =
   /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]/u;
 const NARROW = /[ijlI.,:;'|!()[\]{}tf]/;
 const BROAD = /[mwMW@%]/;
 const EPSILON = 1e-6;
 
-export function estimateTextWidth(text, weight = 400) {
+export function estimateTextWidth(text: string | null | undefined, weight: number = 400): number {
   let em = 0;
   for (const char of String(text ?? '')) {
     if (WIDE.test(char)) em += 1;
@@ -18,9 +80,12 @@ export function estimateTextWidth(text, weight = 400) {
   return em * (weight >= 600 ? 1.05 : 1);
 }
 
-export function createTextMeasurer(fontFamily = 'sans-serif', contextFactory = null) {
-  const cache = new Map();
-  let context;
+export function createTextMeasurer(
+  fontFamily: string = 'sans-serif',
+  contextFactory: (() => TextContext | null | undefined) | null = null,
+): TextMeasure {
+  const cache = new Map<string, number>();
+  let context: TextContext | null | undefined;
   return (text, size, weight = 400) => {
     const value = String(text ?? '');
     const key = `${weight}|${value}`;
@@ -44,9 +109,10 @@ export function createTextMeasurer(fontFamily = 'sans-serif', contextFactory = n
   };
 }
 
-export const defaultMeasure = (text, size, weight = 400) => estimateTextWidth(text, weight) * size;
+export const defaultMeasure: TextMeasure = (text, size, weight = 400) =>
+  estimateTextWidth(text, weight) * size;
 
-export function polygonBounds(poly) {
+export function polygonBounds(poly: Polygon): Rect {
   let x0 = Infinity,
     y0 = Infinity,
     x1 = -Infinity,
@@ -60,7 +126,7 @@ export function polygonBounds(poly) {
   return [x0, y0, x1, y1];
 }
 
-export function pointInPolygon(x, y, poly) {
+export function pointInPolygon(x: number, y: number, poly: Polygon): boolean {
   let inside = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const [ax, ay] = poly[i],
@@ -70,7 +136,14 @@ export function pointInPolygon(x, y, poly) {
   return inside;
 }
 
-function segmentDistanceSq(px, py, ax, ay, bx, by) {
+function segmentDistanceSq(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): number {
   let dx = bx - ax,
     dy = by - ay,
     x = ax,
@@ -90,8 +163,8 @@ function segmentDistanceSq(px, py, ax, ay, bx, by) {
   return dx * dx + dy * dy;
 }
 
-export function signedDistance(x, y, rings) {
-  const list = Array.isArray(rings[0]?.[0]) ? rings : [rings];
+export function signedDistance(x: number, y: number, rings: PolygonRings): number {
+  const list = (Array.isArray(rings[0]?.[0]) ? rings : [rings]) as Polygon[];
   let inside = false,
     min = Infinity;
   for (const ring of list) {
@@ -105,7 +178,7 @@ export function signedDistance(x, y, rings) {
   return (inside ? 1 : -1) * Math.sqrt(min);
 }
 
-function heapPush(heap, item) {
+function heapPush(heap: Cell[], item: Cell): void {
   heap.push(item);
   let i = heap.length - 1;
   while (i > 0) {
@@ -117,9 +190,9 @@ function heapPush(heap, item) {
   heap[i] = item;
 }
 
-function heapPop(heap) {
+function heapPop(heap: Cell[]): Cell {
   const top = heap[0],
-    last = heap.pop();
+    last = heap.pop()!;
   if (heap.length) {
     let i = 0;
     const length = heap.length;
@@ -136,17 +209,21 @@ function heapPop(heap) {
   return top;
 }
 
-export function poleOfInaccessibility(distance, bounds, precision = 1) {
+export function poleOfInaccessibility(
+  distance: (x: number, y: number) => number,
+  bounds: Rect,
+  precision: number = 1,
+): { x: number; y: number; d: number } {
   const [x0, y0, x1, y1] = bounds,
     width = x1 - x0,
     height = y1 - y0,
     size = Math.max(Math.min(width, height), Math.max(width, height) / 64);
   if (!(Math.min(width, height) > 0)) return { x: x0, y: y0, d: distance(x0, y0) };
-  const cell = (x, y, h) => {
+  const cell = (x: number, y: number, h: number): Cell => {
     const d = distance(x, y);
     return { x, y, h, d, max: d + h * Math.SQRT2 };
   };
-  const heap = [],
+  const heap: Cell[] = [],
     h = size / 2;
   for (let x = x0; x < x1; x += size)
     for (let y = y0; y < y1; y += size) heapPush(heap, cell(x + h, y + h, h));
@@ -165,8 +242,8 @@ export function poleOfInaccessibility(distance, bounds, precision = 1) {
   return { x: best.x, y: best.y, d: best.d };
 }
 
-export function polylabel(rings, precision = 1) {
-  const list = Array.isArray(rings[0]?.[0]) ? rings : [rings];
+export function polylabel(rings: PolygonRings, precision: number = 1): [number, number, number] {
+  const list = (Array.isArray(rings[0]?.[0]) ? rings : [rings]) as Polygon[];
   const pole = poleOfInaccessibility(
     (x, y) => signedDistance(x, y, list),
     polygonBounds(list[0]),
@@ -175,13 +252,13 @@ export function polylabel(rings, precision = 1) {
   return [pole.x, pole.y, pole.d];
 }
 
-function segmentCrossesBox(ax, ay, bx, by, box) {
+function segmentCrossesBox(ax: number, ay: number, bx: number, by: number, box: Rect): boolean {
   const [x0, y0, x1, y1] = box;
   let t0 = 0,
     t1 = 1;
   const dx = bx - ax,
     dy = by - ay;
-  const clip = (p, q) => {
+  const clip = (p: number, q: number): boolean => {
     if (Math.abs(p) < EPSILON) return q > EPSILON;
     const r = q / p;
     if (p < 0) {
@@ -202,11 +279,15 @@ function segmentCrossesBox(ax, ay, bx, by, box) {
   );
 }
 
-function shrinkBox(box, amount = EPSILON * 10) {
+function shrinkBox(box: Rect, amount: number = EPSILON * 10): Rect {
   return [box[0] + amount, box[1] + amount, box[2] - amount, box[3] - amount];
 }
 
-export function polygonHitsBox(poly, box, bounds = polygonBounds(poly)) {
+export function polygonHitsBox(
+  poly: Polygon,
+  box: Rect,
+  bounds: Rect = polygonBounds(poly),
+): boolean {
   if (bounds[2] <= box[0] || bounds[0] >= box[2] || bounds[3] <= box[1] || bounds[1] >= box[3])
     return false;
   const inner = shrinkBox(box);
@@ -220,7 +301,7 @@ export function polygonHitsBox(poly, box, bounds = polygonBounds(poly)) {
   return false;
 }
 
-export function boxInsidePolygon(box, poly) {
+export function boxInsidePolygon(box: Rect, poly: Polygon): boolean {
   const [x0, y0, x1, y1] = box;
   for (const [x, y] of [
     [x0, y0],
@@ -235,17 +316,22 @@ export function boxInsidePolygon(box, poly) {
   return true;
 }
 
-export function splitLabel(text, measure = defaultMeasure, size = 1, weight = 600) {
+export function splitLabel(
+  text: string | null | undefined,
+  measure: TextMeasure = defaultMeasure,
+  size: number = 1,
+  weight: number = 600,
+): [string, string] | null {
   const value = String(text ?? '').trim();
-  const breaks = [];
+  const breaks: number[] = [];
   for (let i = 1; i < value.length; i++)
     if (value[i] === ' ' || value[i - 1] === '-' || value[i - 1] === '/') breaks.push(i);
   const chars = [...value];
   if (!breaks.length && chars.length >= 4 && chars.every((char) => WIDE.test(char)))
     breaks.push(value.indexOf(chars[Math.ceil(chars.length / 2)]));
-  let best = null;
+  let best: { lines: [string, string]; width: number } | null = null;
   for (const at of breaks) {
-    const lines = [value.slice(0, at).trim(), value.slice(at).trim()];
+    const lines: [string, string] = [value.slice(0, at).trim(), value.slice(at).trim()];
     if (!lines[0] || !lines[1]) continue;
     const width = Math.max(...lines.map((line) => measure(line, size, weight)));
     if (!best || width < best.width) best = { lines, width };
@@ -253,7 +339,13 @@ export function splitLabel(text, measure = defaultMeasure, size = 1, weight = 60
   return best ? best.lines : null;
 }
 
-export function truncateLabel(text, maxWidth, measure = defaultMeasure, size = 1, weight = 400) {
+export function truncateLabel(
+  text: string | null | undefined,
+  maxWidth: number,
+  measure: TextMeasure = defaultMeasure,
+  size: number = 1,
+  weight: number = 400,
+): string {
   const chars = [...String(text ?? '').trim()];
   if (measure(chars.join(''), size, weight) <= maxWidth) return chars.join('');
   let count = chars.length - 1;
@@ -266,15 +358,27 @@ export function truncateLabel(text, maxWidth, measure = defaultMeasure, size = 1
   return chars.slice(0, count).join('').trimEnd() + '\u2026';
 }
 
-function labelVariants({ name, area, measure, maxSize, minSize }) {
-  const sizes = [];
+function labelVariants({
+  name,
+  area,
+  measure,
+  maxSize,
+  minSize,
+}: {
+  name: string;
+  area: string;
+  measure: TextMeasure;
+  maxSize: number;
+  minSize: number;
+}): LabelVariant[] {
+  const sizes: number[] = [];
   for (let size = maxSize; size > minSize + 1; size *= 0.9) sizes.push(Math.round(size));
   sizes.push(minSize);
   const split = splitLabel(name, measure, 1, 600);
-  const variants = [];
+  const variants: LabelVariant[] = [];
   sizes.forEach((size, step) => {
     const areaSize = Math.round(size * 0.7);
-    const layouts = [[[name], 0]];
+    const layouts: [string[], number][] = [[[name], 0]];
     if (split) layouts.push([split, 0.45]);
     for (const [lines, linePenalty] of layouts)
       for (const withArea of area ? [true, false] : [false]) {
@@ -297,7 +401,7 @@ function labelVariants({ name, area, measure, maxSize, minSize }) {
   return variants.sort((a, b) => a.penalty - b.penalty);
 }
 
-function prepareShapes(shapes) {
+function prepareShapes(shapes: (Polygon | PolygonShape)[]): PreparedShape[] {
   return shapes
     .map((shape) => {
       const poly = Array.isArray(shape) ? shape : shape.poly;
@@ -317,10 +421,10 @@ function prepareShapes(shapes) {
         rectangle,
       };
     })
-    .filter(Boolean);
+    .filter(Boolean) as PreparedShape[];
 }
 
-function coverage(box, obstacles) {
+function coverage(box: Rect, obstacles: PreparedShape[]): number {
   const boxArea = (box[2] - box[0]) * (box[3] - box[1]);
   if (!(boxArea > 0)) return 0;
   let total = 0;
@@ -362,14 +466,24 @@ export function placeRoomLabel({
   maxSize = 250,
   minSize = 120,
   padding = 50,
-}) {
+}: {
+  poly: Polygon;
+  name: string | null | undefined;
+  area?: string;
+  blocked?: (Polygon | PolygonShape)[];
+  obstacles?: PolygonShape[];
+  measure?: TextMeasure;
+  maxSize?: number;
+  minSize?: number;
+  padding?: number;
+}): RoomLabelPlacement | null {
   if (!poly || poly.length < 3 || !String(name ?? '').trim()) return null;
   const label = String(name).trim();
   const walls = prepareShapes(blocked),
     soft = prepareShapes(obstacles);
   const bounds = polygonBounds(poly),
     diagonal = Math.hypot(bounds[2] - bounds[0], bounds[3] - bounds[1]) || 1;
-  const clearance = (x, y) => {
+  const clearance = (x: number, y: number): number => {
     let d = signedDistance(x, y, poly);
     for (const wall of walls) {
       if (
@@ -385,7 +499,7 @@ export function placeRoomLabel({
   };
   const pole = poleOfInaccessibility(clearance, bounds, 5);
   const step = Math.max(60, Math.min(bounds[2] - bounds[0], bounds[3] - bounds[1]) / 12);
-  const candidates = [{ ...pole, clear: pole.d, distance: 0 }];
+  const candidates: RoomCandidate[] = [{ ...pole, clear: pole.d, distance: 0 }];
   for (let x = bounds[0] + step / 2; x < bounds[2]; x += step)
     for (let y = bounds[1] + step / 2; y < bounds[3]; y += step) {
       const clear = clearance(x, y);
@@ -393,7 +507,7 @@ export function placeRoomLabel({
         candidates.push({ x, y, clear, distance: Math.hypot(x - pole.x, y - pole.y) / diagonal });
     }
   candidates.sort((a, b) => a.distance - b.distance);
-  let best = null;
+  let best: { cost: number; x: number; y: number; variant: LabelVariant } | null = null;
   for (const variant of labelVariants({ name: label, area, measure, maxSize, minSize })) {
     if (best && best.cost <= variant.penalty) break;
     const hw = variant.width / 2 + padding,
@@ -402,7 +516,7 @@ export function placeRoomLabel({
       const base = variant.penalty + c.distance * 0.8;
       if (best && base >= best.cost) break;
       if (c.clear < Math.min(hw, hh)) continue;
-      const box = [c.x - hw, c.y - hh, c.x + hw, c.y + hh];
+      const box: Rect = [c.x - hw, c.y - hh, c.x + hw, c.y + hh];
       if (!boxInsidePolygon(box, poly)) continue;
       if (walls.some((wall) => polygonHitsBox(wall.poly, box, wall.bounds))) continue;
       const covered = coverage(box, soft);
@@ -442,11 +556,13 @@ export function placeRoomLabel({
   };
 }
 
-export function roomLabelLines(placement) {
+export function roomLabelLines(
+  placement: Pick<RoomLabelPlacement, 'x' | 'y' | 'size' | 'areaSize' | 'lines' | 'area'>,
+): RoomLabelLine[] {
   const { x, y, size, areaSize, lines, area } = placement;
   const total = lines.length * size * 1.15 + (area ? areaSize * 1.3 : 0);
   const top = y - total / 2;
-  const rows = lines.map((text, i) => ({
+  const rows: RoomLabelLine[] = lines.map((text, i) => ({
     text,
     x,
     y: top + size * 1.15 * (i + 0.5),
@@ -474,26 +590,36 @@ export function fitFurnitureLabel({
   sizes = [140, 120, 100],
   padding = 0.06,
   minVisible = 4,
-}) {
+}: {
+  text: string | null | undefined;
+  w: number;
+  d: number;
+  rot?: number;
+  zone?: Rect | null;
+  measure?: TextMeasure;
+  sizes?: number[];
+  padding?: number;
+  minVisible?: number;
+}): FurnitureLabelFit | null {
   const label = String(text ?? '').trim();
   if (!label || !(w > 0) || !(d > 0)) return null;
   const a = ((Number(rot) || 0) * Math.PI) / 180,
     cos = Math.abs(Math.cos(a)),
     sin = Math.abs(Math.sin(a));
-  const regions = [];
-  const full = [-w / 2, -d / 2, w / 2, d / 2];
+  const regions: Rect[] = [];
+  const full: Rect = [-w / 2, -d / 2, w / 2, d / 2];
   regions.push(zone || full);
-  const inset = (r) => {
+  const inset = (r: Rect): Rect => {
     const pad = Math.min(r[2] - r[0], r[3] - r[1]) * padding + 12;
     return [r[0] + pad, r[1] + pad, r[2] - pad, r[3] - pad];
   };
-  const fits = (r, width, height) => {
+  const fits = (r: Rect, width: number, height: number): boolean => {
     const [x0, y0, x1, y1] = inset(r);
     const ex = (cos * width + sin * height) / 2,
       ey = (sin * width + cos * height) / 2;
     return ex <= (x1 - x0) / 2 && ey <= (y1 - y0) / 2;
   };
-  const result = (r, size, value) => ({
+  const result = (r: Rect, size: number, value: string): FurnitureLabelFit => ({
     text: value,
     size,
     x: (r[0] + r[2]) / 2,
@@ -505,13 +631,13 @@ export function fitFurnitureLabel({
       height = size * 1.05;
     for (const r of regions) if (fits(r, width, height)) return result(r, size, label);
   }
-  const size = sizes.at(-1),
+  const size = sizes.at(-1)!,
     height = size * 1.05;
   const region = regions.reduce((a, b) =>
     (a[2] - a[0]) * (a[3] - a[1]) >= (b[2] - b[0]) * (b[3] - b[1]) ? a : b,
   );
   const [x0, y0, x1, y1] = inset(region);
-  const limits = [];
+  const limits: number[] = [];
   if (cos > EPSILON) limits.push((x1 - x0 - sin * height) / cos);
   if (sin > EPSILON) limits.push((y1 - y0 - cos * height) / sin);
   const maxWidth = Math.min(...limits);
@@ -523,31 +649,44 @@ export function fitFurnitureLabel({
   return result(region, size, value);
 }
 
-export function mergeShortSegments(points, minimum = 30) {
+export function mergeShortSegments(points: number[], minimum: number = 30): number[] {
   const sorted = [...points].sort((a, b) => a - b);
   if (sorted.length < 3) return sorted;
   const kept = [sorted[0]];
   for (let i = 1; i < sorted.length - 1; i++)
-    if (sorted[i] - kept.at(-1) >= minimum && sorted.at(-1) - sorted[i] >= minimum)
+    if (sorted[i] - kept.at(-1)! >= minimum && sorted.at(-1)! - sorted[i] >= minimum)
       kept.push(sorted[i]);
-  kept.push(sorted.at(-1));
+  kept.push(sorted.at(-1)!);
   return kept;
 }
 
 export function layoutDimensionText(
-  points,
-  { measure = defaultMeasure, size = 170, minSize = 130, padding = 40, gap = 50 } = {},
-) {
-  const segments = points.slice(1).map((end, i) => {
+  points: number[],
+  {
+    measure = defaultMeasure,
+    size = 170,
+    minSize = 130,
+    padding = 40,
+    gap = 50,
+  }: {
+    measure?: TextMeasure;
+    size?: number;
+    minSize?: number;
+    padding?: number;
+    gap?: number;
+  } = {},
+): DimensionLabel[] {
+  const segments: DimensionSegment[] = points.slice(1).map((end, i) => {
     const start = points[i],
       length = end - start,
       text = String(Math.round(length));
     return { index: i, start, end, length, mid: (start + end) / 2, text };
   });
-  const placed = [];
-  const rows = [[], []];
-  const free = (row, from, to) => rows[row].every(([a, b]) => to + gap <= a || from - gap >= b);
-  const take = (segment, row, labelSize, width) => {
+  const placed: DimensionLabel[] = [];
+  const rows: [number, number][][] = [[], []];
+  const free = (row: number, from: number, to: number): boolean =>
+    rows[row].every(([a, b]) => to + gap <= a || from - gap >= b);
+  const take = (segment: DimensionSegment, row: number, labelSize: number, width: number): void => {
     const from = segment.mid - width / 2,
       to = segment.mid + width / 2;
     rows[row].push([from, to]);
@@ -559,7 +698,7 @@ export function layoutDimensionText(
       inside: row === 0 && width + padding * 2 <= segment.length,
     });
   };
-  const pending = [];
+  const pending: { segment: DimensionSegment; width: number }[] = [];
   for (const segment of segments) {
     if (segment.length <= 0) continue;
     const full = measure(segment.text, size),
