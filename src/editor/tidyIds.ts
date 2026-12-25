@@ -30,7 +30,10 @@ export function remapProjectObjectIds(project: Project, rename: Map<string, stri
   return project;
 }
 
-export function tidyIds(project: Project, reserved: string[] = []): { from: string; to: string }[] {
+export function tidyIds(
+  project: Project,
+  reserved: Iterable<string> = [],
+): { from: string; to: string }[] {
   const used = new Set([...usedIds(project), ...reserved]),
     rename = new Map<string, string>();
   const take = (id: unknown, kind: string): void => {
