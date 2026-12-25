@@ -7,6 +7,7 @@ import {
   printDocument,
   resolveSheet,
 } from '../src/print/printSheet.ts';
+import type { PrintLabels, PrintOptions, PrintSource } from '../src/print/printSheet.ts';
 
 const bounds = { x: -1700, y: -1700, width: 15250, height: 13960 };
 const labels = {
@@ -20,7 +21,7 @@ const labels = {
   area: 'Total area',
   landscape: 'landscape',
   portrait: 'portrait',
-};
+} as PrintLabels;
 const source = {
   bounds,
   layers: {
@@ -38,22 +39,23 @@ const source = {
   ],
   total: '87.18 m²',
   site: { latitude: 50.45, longitude: 30.52, timeZone: 'Europe/Kyiv', north: 30 },
-};
-const options = (extra = {}) => ({
-  paper: 'A3',
-  orientation: 'auto',
-  scale: 'auto',
-  furniture: true,
-  dimensions: true,
-  roomLabels: true,
-  schedule: true,
-  north: true,
-  title: '3 Bedrooms',
-  subtitle: 'Kyiv, Ukraine',
-  date: '2026-12-06',
-  labels,
-  ...extra,
-});
+} as unknown as PrintSource;
+const options = (extra: Partial<PrintOptions> = {}): PrintOptions =>
+  ({
+    paper: 'A3',
+    orientation: 'auto',
+    scale: 'auto',
+    furniture: true,
+    dimensions: true,
+    roomLabels: true,
+    schedule: true,
+    north: true,
+    title: '3 Bedrooms',
+    subtitle: 'Kyiv, Ukraine',
+    date: '2026-12-06',
+    labels,
+    ...extra,
+  }) as PrintOptions;
 
 test('auto scale picks the largest standard scale that fits the drawing area', () => {
   const frame = layout('A3', 'landscape');

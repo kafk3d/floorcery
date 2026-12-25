@@ -5,14 +5,16 @@ import {
   intersectCenterlines,
   snapToJunction,
 } from '../src/architecture/core/junctionEngine.ts';
-const W = (id, x0, y0, x1, y1) => ({
-  id,
-  start: { x: x0, y: y0 },
-  end: { x: x1, y: y1 },
-  thickness: 180,
-  height: 2800,
-  type: 'partition',
-});
+import type { LegacyWall, Wall } from '../src/types/project.ts';
+const W = (id: string, x0: number, y0: number, x1: number, y1: number) =>
+  ({
+    id,
+    start: { x: x0, y: y0 },
+    end: { x: x1, y: y1 },
+    thickness: 180,
+    height: 2800,
+    type: 'partition',
+  }) as Wall;
 test('X crossing splits centerlines into four segments and retains the first ID', () => {
   const r = insertWallAtJunctions([W('old', 0, 500, 2000, 500)], W('new', 1000, -500, 1000, 1500));
   assert.equal(r.angledWalls.length, 4);
@@ -38,7 +40,7 @@ test('Angled intersections split into four segments at the centerlines', () => {
     assert.ok([w.start, w.end].some((p) => p.x === 1000 && p.y === 1000));
 });
 test('Legacy walls with protected openings remain unsplit', () => {
-  const legacy = [[0, 410, 2000, 590, 'n']];
+  const legacy: LegacyWall[] = [[0, 410, 2000, 590, 'n']];
   const r = insertWallAtJunctions([], W('new', 1000, -500, 1000, 1500), legacy, {
     canSplitLegacy: () => false,
   });

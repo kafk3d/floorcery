@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { movePolygonHandle, validPlanPolygon } from '../src/editor/planPolygons.ts';
 import { resizeArchitecture } from '../src/models/houseGeometry.ts';
+import type { Pair, Polygon, Room } from '../src/types/project.ts';
 
 test('simple polygons allow collinear corners and reject crossings and retraced edges', () => {
   assert.ok(
@@ -54,7 +55,7 @@ test('simple polygons allow collinear corners and reject crossings and retraced 
 });
 
 test('moving an edge projects the drag onto its normal and leaves other corners in place', () => {
-  const poly = [
+  const poly: Polygon = [
     [0, 0],
     [100, 0],
     [100, 100],
@@ -69,14 +70,20 @@ test('moving an edge projects the drag onto its normal and leaves other corners 
 });
 
 test('resizing a house transforms area annotations with the room geometry', () => {
-  const poly = [
+  const poly: Polygon = [
     [100, 100],
     [1000, 100],
     [1000, 1000],
     [100, 1000],
   ];
-  const areas = [poly.map(([x, y]) => [x, y])];
-  const architecture = { rooms: [{ poly }], walls: [], doors: [], windows: [], slides: [] };
+  const areas: Polygon[] = [poly.map(([x, y]): Pair => [x, y])];
+  const architecture = {
+    rooms: [{ poly } as Room],
+    walls: [],
+    doors: [],
+    windows: [],
+    slides: [],
+  };
   resizeArchitecture(architecture, [], [], 1800, 2700, areas);
   assert.deepEqual(areas, [architecture.rooms[0].poly]);
   assert.deepEqual(areas[0][2], [1900, 2800]);

@@ -11,41 +11,63 @@ import {
   roomsFollowWalls,
 } from '../src/architecture/core/roomDetection.ts';
 import { collectInsights } from '../src/insights/insightEngine.ts';
+import type { Materials } from '../src/types/catalog.ts';
+import type {
+  Furniture,
+  LegacyDoor,
+  LegacySlide,
+  LegacyWall,
+  Pair,
+  Project,
+  Rect,
+  Room,
+  RoomSettings,
+  Wall,
+} from '../src/types/project.ts';
 
 const M2 = 1e6;
 const TOLERANCE = 2000;
-const wall = (id, [x0, y0], [x1, y1], thickness = 200) => ({
-  id,
-  start: { x: x0, y: y0 },
-  end: { x: x1, y: y1 },
-  thickness,
-  height: 2800,
-  type: 'partition',
-  loadBearing: false,
-  materialId: null,
-});
-const plan = (walls, extra = {}) => ({
-  furniture: [],
-  demolished: [],
-  architecture: {
-    version: 2,
-    walls: [],
-    angledWalls: walls,
-    windows: [],
-    doors: [],
-    slides: [],
-    rooms: [],
-  },
-  ...extra,
-});
-const box = (prefix, x0, y0, x1, y1, t = 200) => [
+const wall = (id: string, [x0, y0]: Pair, [x1, y1]: Pair, thickness: number = 200): Wall =>
+  ({
+    id,
+    start: { x: x0, y: y0 },
+    end: { x: x1, y: y1 },
+    thickness,
+    height: 2800,
+    type: 'partition',
+    loadBearing: false,
+    materialId: null,
+  }) as Wall;
+const plan = (walls: Wall[], extra: Partial<Project> = {}): Project =>
+  ({
+    furniture: [] as Furniture[],
+    demolished: [] as string[],
+    architecture: {
+      version: 2,
+      walls: [] as LegacyWall[],
+      angledWalls: walls,
+      windows: [] as Rect[],
+      doors: [] as LegacyDoor[],
+      slides: [] as LegacySlide[],
+      rooms: [] as Room[],
+    },
+    ...extra,
+  }) as Project;
+const box = (
+  prefix: string,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  t: number = 200,
+): Wall[] => [
   wall(`${prefix}-n`, [x0, y0], [x1, y0], t),
   wall(`${prefix}-e`, [x1, y0], [x1, y1], t),
   wall(`${prefix}-s`, [x1, y1], [x0, y1], t),
   wall(`${prefix}-w`, [x0, y1], [x0, y0], t),
 ];
-const areas = (project) => detectRooms(project).map((room) => room.area);
-const near = (actual, expected) =>
+const areas = (project: Project): number[] => detectRooms(project).map((room) => room.area);
+const near = (actual: number, expected: number): void =>
   assert.ok(
     Math.abs(actual - expected * M2) <= TOLERANCE,
     `expected ${expected} m2, got ${actual / M2} m2`,
@@ -120,8 +142,8 @@ test('a closed room inside a room leaves a hole in the outer room', () => {
   const walls = [...box('out', 0, 0, 8000, 6000), ...box('in', 3000, 2000, 5000, 3000)];
   const rooms = detectRooms(plan(walls));
   assert.equal(rooms.length, 2);
-  const outer = rooms.find((room) => room.holes.length === 1);
-  const inner = rooms.find((room) => room.holes.length === 0);
+  const outer = rooms.find((room) => room.holes.length === 1)!;
+  const inner = rooms.find((room) => room.holes.length === 0)!;
   near(outer.area, 7.8 * 5.8 - 2.2 * 1.2);
   near(inner.area, 1.8 * 0.8);
 });
@@ -153,7 +175,7 @@ test('a door opening in a wall does not open the room', () => {
       walls: [],
       windows: [],
       slides: [],
-      doors: [{ name: 'Door', rect: [-200, 2000, 0, 3100] }],
+      doors: [{ name: 'Door', rect: [-200, 2000, 0, 3100] } as LegacyDoor],
       rooms: [],
     },
   });
@@ -174,8 +196,8 @@ test('detection is deterministic for the same walls', () => {
 });
 
 test('the blank plan layout detects exactly its 48 m2 default room', () => {
-  const layout = JSON.parse(
-    readFileSync(new URL('../src/layouts/EmptyLayout.json', import.meta.url)),
+  const layout: Project = JSON.parse(
+    readFileSync(new URL('../src/layouts/EmptyLayout.json', import.meta.url), 'utf8'),
   );
   assert.deepEqual(areas(layout), [48000000]);
   assert.equal(compareRoomsWithWalls(layout).agrees, true);
@@ -185,16 +207,16 @@ test('the blank plan layout detects exactly its 48 m2 default room', () => {
   );
 });
 
-const blankLayout = () =>
-  JSON.parse(readFileSync(new URL('../src/layouts/EmptyLayout.json', import.meta.url)));
-const blankWalls = () => box('w', -90, -90, 8090, 6090, 180);
+const blankLayout = (): Project =>
+  JSON.parse(readFileSync(new URL('../src/layouts/EmptyLayout.json', import.meta.url), 'utf8'));
+const blankWalls = (): Wall[] => box('w', -90, -90, 8090, 6090, 180);
 const blankProject = (
-  extraWalls = [],
-  rooms = blankLayout().architecture.rooms,
-  names = { space: { name: 'Open Space', mat: 'tile800' } },
-) => {
+  extraWalls: Wall[] = [],
+  rooms: Room[] = blankLayout().architecture!.rooms!,
+  names: Record<string, RoomSettings> = { space: { name: 'Open Space', mat: 'tile800' } },
+): Project => {
   const project = plan([...blankWalls(), ...extraWalls], { layoutType: 'empty', rooms: names });
-  project.architecture.rooms = structuredClone(rooms);
+  project.architecture!.rooms = structuredClone(rooms);
   return project;
 };
 
@@ -202,11 +224,13 @@ test('a partition in the blank plan replaces the default room and keeps its iden
   const previous = blankProject();
   assert.equal(roomsFollowWalls(previous), true);
   const next = blankProject([wall('p', [3000, -90], [3000, 6090], 180)]);
-  const sync = followWallsSync(previous, next, { materials: { tile800: {} } });
+  const sync = followWallsSync(previous, next, {
+    materials: { tile800: {} } as unknown as Materials,
+  })!;
   assert.equal(sync.rooms.length, 2);
-  const kept = sync.rooms.find((room) => room.id === 'space');
+  const kept = sync.rooms.find((room) => room.id === 'space')!;
   assert.equal(kept.name, 'Open Space');
-  const added = sync.rooms.find((room) => room.id !== 'space');
+  const added = sync.rooms.find((room) => room.id !== 'space')!;
   assert.equal(added.name, 'Room 2');
   assert.equal(added.mat, 'tile800');
   applyRoomPlan(next, sync);
@@ -246,8 +270,10 @@ test('rooms keep following the walls on later edits and a merge keeps the larger
     },
   );
   assert.equal(roomsFollowWalls(twoRooms), true);
-  const removed = blankProject([], twoRooms.architecture.rooms, twoRooms.rooms);
-  const sync = followWallsSync(twoRooms, removed, { materials: { tile800: {}, wood: {} } });
+  const removed = blankProject([], twoRooms.architecture!.rooms!, twoRooms.rooms);
+  const sync = followWallsSync(twoRooms, removed, {
+    materials: { tile800: {}, wood: {} } as unknown as Materials,
+  })!;
   assert.equal(sync.rooms.length, 1);
   assert.equal(sync.rooms[0].id, 'space');
   assert.equal(sync.settings.space.name, 'Living');
@@ -268,7 +294,7 @@ test('a merge of several rooms keeps the identity of the largest, however small 
       c: { name: 'C', mat: 'tile800' },
     },
   });
-  previous.architecture.rooms = [
+  previous.architecture!.rooms = [
     {
       id: 'a',
       name: 'A',
@@ -305,8 +331,10 @@ test('a merge of several rooms keeps the identity of the largest, however small 
   ];
   assert.equal(roomsFollowWalls(previous), true);
   const next = structuredClone(previous);
-  next.architecture.angledWalls = outline;
-  const sync = followWallsSync(previous, next, { materials: { wood: {}, tile800: {} } });
+  next.architecture!.angledWalls = outline;
+  const sync = followWallsSync(previous, next, {
+    materials: { wood: {}, tile800: {} } as unknown as Materials,
+  })!;
   assert.equal(sync.rooms.length, 1);
   assert.equal(sync.rooms[0].id, 'c');
   assert.equal(sync.settings.c.name, 'C');
@@ -333,7 +361,7 @@ test('a hand-reshaped outline is not synced and gets the warning', () => {
   assert.equal(roomsFollowWalls(reshaped), false);
   const next = blankProject(
     [wall('p', [3000, -90], [3000, 6090], 180)],
-    reshaped.architecture.rooms,
+    reshaped.architecture!.rooms,
     reshaped.rooms,
   );
   assert.equal(followWallsSync(reshaped, next), null);
@@ -347,7 +375,7 @@ test('syncing a plan keeps names, flooring and uses of existing rooms that still
   const project = plan(walls, {
     rooms: { living: { name: 'Living room', mat: 'wood', use: 'living' } },
   });
-  project.architecture.rooms = [
+  project.architecture!.rooms = [
     {
       id: 'living',
       name: 'Living room',
@@ -360,10 +388,10 @@ test('syncing a plan keeps names, flooring and uses of existing rooms that still
       ],
     },
   ];
-  const next = planRoomSync(project);
+  const next = planRoomSync(project)!;
   assert.equal(next.rooms.length, 2);
-  const living = next.rooms.find((room) => room.id === 'living');
-  const other = next.rooms.find((room) => room.id !== 'living');
+  const living = next.rooms.find((room) => room.id === 'living')!;
+  const other = next.rooms.find((room) => room.id !== 'living')!;
   assert.equal(living.name, 'Living room');
   assert.equal(living.mat, 'wood');
   near(regionArea({ outer: living.poly.map(([x, y]) => ({ x, y })), holes: [] }), 4.9 * 6);
@@ -373,7 +401,7 @@ test('syncing a plan keeps names, flooring and uses of existing rooms that still
 
 test('a room outside the walls is never dropped by a sync', () => {
   const project = plan(box('w', -100, -100, 8100, 6100));
-  project.architecture.rooms = [
+  project.architecture!.rooms = [
     {
       id: 'balcony',
       name: 'Balcony',
@@ -394,8 +422,8 @@ test('templates and presets produce no room warnings', () => {
     for (const file of readdirSync(new URL(dir, import.meta.url)).filter((name) =>
       name.endsWith('.json'),
     )) {
-      const raw = JSON.parse(readFileSync(new URL(`${dir}${file}`, import.meta.url)));
-      const project = raw.project || raw;
+      const raw = JSON.parse(readFileSync(new URL(`${dir}${file}`, import.meta.url), 'utf8'));
+      const project: Project = raw.project || raw;
       assert.equal(
         compareRoomsWithWalls(project).agrees,
         true,
@@ -415,7 +443,7 @@ test('a plan whose rooms ignore a walled space gets a fix that rebuilds the room
   const project = plan(walls, {
     rooms: { living: { name: 'Living room', mat: 'wood' } },
   });
-  project.architecture.rooms = [
+  project.architecture!.rooms = [
     {
       id: 'living',
       name: 'Living room',
@@ -430,5 +458,7 @@ test('a plan whose rooms ignore a walled space gets a fix that rebuilds the room
   ];
   const insight = collectInsights(project).insights.find((item) => item.rule === 'rooms.walls');
   assert.ok(insight);
-  assert.deepEqual(insight.fix.operations, [{ type: 'syncRoomsWithWalls' }]);
+  assert.deepEqual((insight.fix as { operations: unknown }).operations, [
+    { type: 'syncRoomsWithWalls' },
+  ]);
 });

@@ -1,18 +1,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { wallOutlines } from '../src/architecture/core/wallOutline.ts';
+import type { OpeningSpan, WallOutline } from '../src/architecture/core/wallOutline.ts';
+import type { Pair } from '../src/types/project.ts';
 
-const area = (points) =>
+const area = (points: Pair[]): number =>
   Math.abs(
     points.reduce((sum, [x, y], i) => {
       const [u, v] = points[(i + 1) % points.length];
       return sum + x * v - u * y;
     }, 0) / 2,
   );
-const net = ({ outline, holes }) =>
+const net = ({ outline, holes }: WallOutline): number =>
   area(outline) - holes.reduce((sum, hole) => sum + area(hole), 0);
-const total = (pieces) => pieces.reduce((sum, piece) => sum + net(piece), 0);
-const wall = (openings, height = 2700) => wallOutlines({ from: 0, to: 5000, height, openings });
+const total = (pieces: WallOutline[]): number => pieces.reduce((sum, piece) => sum + net(piece), 0);
+const wall = (openings: OpeningSpan[], height: number = 2700): WallOutline[] =>
+  wallOutlines({ from: 0, to: 5000, height, openings });
 
 test('a plain wall is one rectangle', () => {
   const pieces = wall([]);

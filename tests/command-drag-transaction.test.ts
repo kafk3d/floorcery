@@ -2,15 +2,31 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCommandSystem } from '../src/editor/commandSystem.ts';
 import { createHistoryManager } from '../src/editor/historyManager.ts';
+import type { CommandChange, CommandSystem } from '../src/editor/commandSystem.ts';
+import type { HistoryManager } from '../src/editor/historyManager.ts';
 
-function setup() {
-  let state = {
+type DragState = {
+  furniture: { id: string; cx: number; cy: number }[];
+  architecture: { walls: number[][] };
+};
+
+type DragContext = {
+  system: CommandSystem<string>;
+  history: HistoryManager<DragState>;
+  changes: CommandChange[];
+  snapshot: () => string;
+  read: () => DragState;
+  geometry: () => number[][];
+};
+
+function setup(): DragContext {
+  let state: DragState = {
     furniture: [{ id: 'chair', cx: 100, cy: 200 }],
     architecture: { walls: [[0, 0, 100, 20]] },
   };
-  let geometry = [[0, 0, 100, 20]];
-  const history = createHistoryManager();
-  const changes = [];
+  let geometry: number[][] = [[0, 0, 100, 20]];
+  const history = createHistoryManager<DragState>();
+  const changes: CommandChange[] = [];
   const snapshot = () => JSON.stringify(state);
   const system = createCommandSystem({
     snapshot,
@@ -34,7 +50,7 @@ test('pointer drag becomes exactly one undoable command even after many move eve
   assert.equal(c.system.complete(before, { name: 'furniture-2d-drag' }), true);
   assert.equal(c.history.undoCount, 1);
   assert.deepEqual(c.changes.at(-1), { changed: true, type: 'commit', name: 'furniture-2d-drag' });
-  assert.equal(c.history.undo(c.read()).furniture[0].cx, 100);
+  assert.equal(c.history.undo(c.read())!.furniture[0].cx, 100);
 });
 
 test('cancel restores geometry and furniture without creating a history entry', () => {
@@ -46,7 +62,7 @@ test('cancel restores geometry and furniture without creating a history entry', 
   assert.equal(c.geometry()[0][2], 100);
   assert.equal(c.read().furniture[0].cx, 100);
   assert.equal(c.history.undoCount, 0);
-  assert.equal(c.changes.at(-1).type, 'cancel');
+  assert.equal(c.changes.at(-1)!.type, 'cancel');
 });
 
 test('wall geometry is recorded with project in a single commit', () => {

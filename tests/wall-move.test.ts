@@ -6,21 +6,40 @@ import { createHistoryManager } from '../src/editor/historyManager.ts';
 import { catalog, MATS } from '../src/services/catalogIndex.ts';
 import { levelProject } from '../src/architecture/core/levels.ts';
 import { projectWalls } from '../src/editor/projectGeometry.ts';
+import type {
+  BatchOperation,
+  BatchResult,
+  EditorApi,
+  EditorApiOptions,
+} from '../src/editor/editorApi.ts';
+import type { Furniture, Polygon, Project, Rect, Room, Wall } from '../src/types/project.ts';
 
-const fixture = (name) => JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url)));
+type WallSession = {
+  api: EditorApi;
+  state: () => Project;
+  revision: () => number;
+  edit: (operations: BatchOperation[], label?: string) => Promise<BatchResult>;
+  flat: () => Promise<WallSession>;
+  room: (id: string, project?: Project) => Room | undefined;
+  wall: (id: string, project?: Project) => Wall | undefined;
+  object: (id: string) => Furniture | undefined;
+};
+
+const fixture = (name: string): Record<string, unknown> =>
+  JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
 const flatPlan = fixture('draw-tester-flat.json');
 const flatFurniture = fixture('draw-tester-furnish.json');
 
-function session() {
-  const history = createHistoryManager();
-  let state = { furniture: [], rooms: {}, architecture: { wallSegments: [] } };
+function session(): WallSession {
+  const history = createHistoryManager<Project>();
+  let state: Project = { furniture: [], rooms: {}, architecture: { wallSegments: [] } };
   let revision = 0;
   const api = createEditorApi({
     getState: () => state,
     getRevision: () => revision,
     getCatalog: () => catalog,
     materials: MATS,
-    transact(next) {
+    transact(next: Project) {
       const before = history.snapshot(state);
       state = next;
       const changed = history.record(before, state);
@@ -28,15 +47,15 @@ function session() {
       return changed;
     },
     undo() {
-      state = history.undo(state);
+      state = history.undo(state)!;
       revision++;
     },
-  });
+  } as unknown as EditorApiOptions);
   return {
     api,
     state: () => state,
     revision: () => revision,
-    async edit(operations, label = 'Test edit') {
+    async edit(operations: BatchOperation[], label: string = 'Test edit'): Promise<BatchResult> {
       return api.apply_batch({
         requestId: `req-${revision}-${operations.length}-${operations[0].type}`,
         expectedRevision: revision,
@@ -44,7 +63,7 @@ function session() {
         operations,
       });
     },
-    async flat() {
+    async flat(): Promise<WallSession> {
       await api.set_floor_plan({
         ...flatPlan,
         requestId: 'draw-flat-1',
@@ -57,19 +76,19 @@ function session() {
       });
       return this;
     },
-    room(id, project = state) {
+    room(id: string, project: Project = state): Room | undefined {
       return (project.architecture?.rooms || []).find((room) => room.id === id);
     },
-    wall(id, project = state) {
+    wall(id: string, project: Project = state): Wall | undefined {
       return projectWalls(project).find((wall) => wall.id === id);
     },
-    object(id) {
+    object(id: string): Furniture | undefined {
       return state.furniture.find((item) => item.id === id);
     },
   };
 }
 
-const area = (poly) => {
+const area = (poly: Polygon): number => {
   let sum = 0;
   for (let i = 0; i < poly.length; i++) {
     const [x0, y0] = poly[i],
@@ -78,12 +97,13 @@ const area = (poly) => {
   }
   return Math.abs(sum) / 2 / 1e6;
 };
-const near = (actual, expected, tolerance = 0.005) =>
+const near = (actual: number, expected: number, tolerance: number = 0.005): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `expected ${expected}, got ${actual}`);
-const roomArea = (c, id) => area(c.room(id).poly);
-const roomIn = (project, id) => project.architecture.rooms.find((room) => room.id === id);
-const box = (plan, id) => {
-  const wall = plan.wall(id);
+const roomArea = (c: WallSession, id: string): number => area(c.room(id)!.poly);
+const roomIn = (project: Project, id: string): Room | undefined =>
+  project.architecture!.rooms!.find((room) => room.id === id);
+const box = (plan: WallSession, id: string): Rect => {
+  const wall = plan.wall(id)!;
   return [wall.start.x, wall.start.y, wall.end.x, wall.end.y];
 };
 
@@ -163,7 +183,7 @@ test('syncRoomsWithWalls names the room and the open wall ends when the walls do
         expectedRevision: c.revision(),
         operations: [{ type: 'syncRoomsWithWalls' }],
       }),
-    (error) => {
+    (error: { code: string; message: string }) => {
       assert.equal(error.code, 'INVALID_ROOMS');
       assert.match(error.message, /Bathroom \(room-bathroom\)/);
       assert.match(error.message, /w-bath-right at \(5950, 2550\)/);
@@ -181,19 +201,19 @@ test('an exterior wall moves with its joined walls, and windows and the entrance
   assert.deepEqual(box(c, 'w-bottom'), [150, 6050, 7950, 6050]);
   assert.deepEqual(box(c, 'w-right'), [7950, 150, 7950, 6050]);
   near(roomArea(c, 'room-living'), 26.64 - 0.3 * 5.6);
-  assert.equal(c.room('room-bedroom').poly.length, 4);
-  assert.equal(c.object('win-living-1').cx, 7950);
-  assert.equal(c.object('win-living-2').cx, 7950);
-  assert.equal(c.object('door-entry').cx, 4000);
-  assert.ok(result.warnings.includes('Fridge (fridge-main) now overlaps wall w-right.'));
-  assert.equal(result.warnings.length, 1);
+  assert.equal(c.room('room-bedroom')!.poly.length, 4);
+  assert.equal(c.object('win-living-1')!.cx, 7950);
+  assert.equal(c.object('win-living-2')!.cx, 7950);
+  assert.equal(c.object('door-entry')!.cx, 4000);
+  assert.ok(result.warnings!.includes('Fridge (fridge-main) now overlaps wall w-right.'));
+  assert.equal(result.warnings!.length, 1);
 });
 
 test('a wall with a door carries the door and its joined walls, and the rooms follow', async () => {
   const c = await (await session()).flat();
   const result = await c.edit([{ type: 'moveWall', id: 'w-bath-bottom', distance: -200 }]);
-  assert.equal(c.object('door-bath').cy, 2750);
-  assert.equal(c.object('door-bath').cx, 4600);
+  assert.equal(c.object('door-bath')!.cy, 2750);
+  assert.equal(c.object('door-bath')!.cx, 4600);
   assert.deepEqual(box(c, 'w-bath-bottom'), [3550, 2750, 5650, 2750]);
   assert.deepEqual(box(c, 'w-bath-right'), [5650, 150, 5650, 2750]);
   assert.deepEqual(box(c, 'w-bed-right'), [3550, 150, 3550, 3950]);
@@ -208,7 +228,7 @@ test('a T junction slides its stem end along the crossbar, and the crossbar keep
   assert.deepEqual(box(c, 'w-bed-right'), [3550, 150, 3550, 3950]);
   assert.deepEqual(box(c, 'w-bath-bottom'), [3550, 2400, 5650, 2400]);
   assert.deepEqual(box(c, 'w-bath-right'), [5650, 150, 5650, 2400]);
-  assert.equal(c.object('door-bath').cy, 2400);
+  assert.equal(c.object('door-bath')!.cy, 2400);
   near(roomArea(c, 'room-bathroom'), 4.1);
   near(roomArea(c, 'room-living'), 26.64 + 0.315);
 });
@@ -263,7 +283,7 @@ test('an L-shaped room is rebuilt as one L after its notch wall moves', async ()
   });
   near(roomArea(c, 'room-l'), 10.44);
   const result = await c.edit([{ type: 'moveWall', id: 'w-d', distance: 400 }]);
-  assert.equal(c.state().architecture.rooms.length, 1);
+  assert.equal(c.state().architecture!.rooms!.length, 1);
   near(roomArea(c, 'room-l'), 11.24);
   assert.deepEqual(result.warnings, []);
 });
@@ -299,12 +319,12 @@ test('an angled wall moves along its normal and stretches the wall joined to its
     },
   });
   const result = await c.edit([{ type: 'moveWall', id: 'w-b', distance: 200 }]);
-  const b = c.wall('w-b');
+  const b = c.wall('w-b')!;
   near(b.start.x, 4000 + 200 * (3000 / Math.hypot(2000, 3000)), 0.01);
   near(b.start.y, -200 * (2000 / Math.hypot(2000, 3000)), 0.01);
   near(b.end.x, 6000 + (b.start.x - 4000), 0.01);
   near(b.end.y, 3000 + b.start.y, 0.01);
-  const a = c.wall('w-a');
+  const a = c.wall('w-a')!;
   assert.deepEqual(a.start, { x: 0, y: 0 });
   near(a.end.x, b.start.x, 0.01);
   near(a.end.y, b.start.y, 0.01);
@@ -313,10 +333,10 @@ test('an angled wall moves along its normal and stretches the wall joined to its
 
 test('the same two-storey move edits only the level it names', async () => {
   const c = await (await session()).flat();
-  await c.edit([{ type: 'addLevel', level: { id: 'level-2' }, copy: 'all' }]);
+  await c.edit([{ type: 'addLevel', level: { id: 'level-2' }, copy: 'all' } as BatchOperation]);
   const upper = levelProject(c.state(), 'level-2');
   const upperWall = projectWalls(upper).find((wall) => wall.id.endsWith('w-bath-right'));
-  const upperRoom = upper.architecture.rooms.find((room) => room.id.endsWith('room-bathroom'));
+  const upperRoom = upper.architecture!.rooms!.find((room) => room.id.endsWith('room-bathroom'));
   assert.ok(upperWall, 'level-2 copies the bathroom wall');
   assert.ok(upperRoom, 'level-2 copies the bathroom room');
   const lowerGeometry = () => {
@@ -328,7 +348,7 @@ test('the same two-storey move edits only the level it names', async () => {
     { type: 'moveWall', id: upperWall.id, distance: 300, levelId: 'level-2' },
   ]);
   const after = levelProject(c.state(), 'level-2');
-  near(area(roomIn(after, upperRoom.id).poly), 5.06);
+  near(area(roomIn(after, upperRoom.id)!.poly), 5.06);
   assert.equal(lowerGeometry(), before1);
   assert.equal(result.changed, true);
 });
@@ -339,7 +359,7 @@ test('moving a wall too far fails and names the opening that would fall off its 
   const revision = c.revision();
   await assert.rejects(
     c.edit([{ type: 'moveWall', id: 'w-bath-right', distance: -1950 }]),
-    (error) => {
+    (error: { code: string; message: string }) => {
       assert.equal(error.code, 'INVALID_OPENING');
       assert.match(error.message, /door-bath/);
       assert.match(error.message, /w-bath-bottom/);
@@ -354,7 +374,7 @@ test("moving a wall past its joined wall's far end is refused", async () => {
   const c = await (await session()).flat();
   await assert.rejects(
     c.edit([{ type: 'moveWall', id: 'w-bath-right', distance: -2250 }]),
-    (error) => {
+    (error: { code: string; message: string }) => {
       assert.equal(error.code, 'INVALID_WALL');
       assert.match(error.message, /w-bath-bottom/);
       return true;
@@ -387,38 +407,46 @@ test('moveWall rejects a wall with both distance and to', async () => {
 
 test('a batch that creates many overlaps reports at most ten warnings within 1.5 kB', async () => {
   const c = await (await session()).flat();
-  const operations = Array.from({ length: 12 }, (_, i) => ({
-    type: 'addFurniture',
-    catalogId: 'floorcery:variant:00109',
-    id: `pile-${i}`,
-    cx: 5650,
-    cy: 300 + i * 150,
-    rot: 0,
-  }));
+  const operations = Array.from(
+    { length: 12 },
+    (_, i) =>
+      ({
+        type: 'addFurniture',
+        catalogId: 'floorcery:variant:00109',
+        id: `pile-${i}`,
+        cx: 5650,
+        cy: 300 + i * 150,
+        rot: 0,
+      }) as BatchOperation,
+  );
   const result = await c.edit(operations);
-  assert.equal(result.warnings.length, 10);
-  assert.match(result.warnings.at(-1), /^\d+ more: check get_insights and diagnostics\.$/);
+  assert.equal(result.warnings!.length, 10);
+  assert.match(result.warnings!.at(-1)!, /^\d+ more: check get_insights and diagnostics\.$/);
   assert.ok(new TextEncoder().encode(JSON.stringify(result)).length < 1500);
 });
 
 test('an unknown wall names the wall IDs to read', async () => {
   const c = await (await session()).flat();
-  await assert.rejects(c.edit([{ type: 'moveWall', id: 'w-missing', distance: 10 }]), (error) => {
-    assert.equal(error.code, 'NOT_FOUND');
-    assert.match(error.message, /get_project/);
-    return true;
-  });
+  await assert.rejects(
+    c.edit([{ type: 'moveWall', id: 'w-missing', distance: 10 }]),
+    (error: { code: string; message: string }) => {
+      assert.equal(error.code, 'NOT_FOUND');
+      assert.match(error.message, /get_project/);
+      return true;
+    },
+  );
 });
 
 test('a straight wall drawn in two pieces moves as one run and keeps its room', async () => {
   const c = session();
-  const wall = (id, x0, y0, x1, y1) => ({
-    id,
-    start: { x: x0, y: y0 },
-    end: { x: x1, y: y1 },
-    thickness: 200,
-    height: 2700,
-  });
+  const wall = (id: string, x0: number, y0: number, x1: number, y1: number): Wall =>
+    ({
+      id,
+      start: { x: x0, y: y0 },
+      end: { x: x1, y: y1 },
+      thickness: 200,
+      height: 2700,
+    }) as Wall;
   await c.edit(
     [
       {
@@ -447,18 +475,18 @@ test('a straight wall drawn in two pieces moves as one run and keeps its room', 
           openings: [],
           ceilingHeight: 2700,
         },
-      },
+      } as unknown as BatchOperation,
     ],
     'Draw two-piece wall',
   );
   const result = await c.edit([{ type: 'moveWall', id: 't1', distance: 500 }], 'Move wall run');
   assert.deepEqual(result.movedWalls, ['t1', 't2']);
   assert.deepEqual(result.stretchedWalls, ['r', 'l']);
-  const walls = Object.fromEntries(projectWalls(c.state()).map((w) => [w.id, w]));
+  const walls = Object.fromEntries(projectWalls(c.state()).map((w): [string, Wall] => [w.id, w]));
   assert.deepEqual([walls.t1.start.y, walls.t1.end.y], [-500, -500]);
   assert.deepEqual([walls.t2.start.y, walls.t2.end.y], [-500, -500]);
   assert.equal(walls.t2.start.x, 3000);
-  const [room] = c.state().architecture.rooms;
+  const [room] = c.state().architecture!.rooms!;
   assert.deepEqual(room.poly, [
     [100, -400],
     [5900, -400],

@@ -17,18 +17,24 @@ import {
   splitLabel,
   truncateLabel,
 } from '../src/editor/planAnnotations.ts';
+import type {
+  FurnitureLabelFit,
+  RoomLabelPlacement,
+  TextContext,
+} from '../src/editor/planAnnotations.ts';
+import type { Polygon, Rect } from '../src/types/project.ts';
 
 const names = JSON.parse(
-  readFileSync(new URL('./fixtures/multilingual-room-names.json', import.meta.url)),
+  readFileSync(new URL('./fixtures/multilingual-room-names.json', import.meta.url), 'utf8'),
 );
 
-const rect = (x0, y0, x1, y1) => [
+const rect = (x0: number, y0: number, x1: number, y1: number): Polygon => [
   [x0, y0],
   [x1, y0],
   [x1, y1],
   [x0, y1],
 ];
-const lShape = [
+const lShape: Polygon = [
   [0, 0],
   [6000, 0],
   [6000, 2000],
@@ -36,7 +42,10 @@ const lShape = [
   [2000, 6000],
   [0, 6000],
 ];
-const labelBox = (placement, padding = 0) => [
+const labelBox = (
+  placement: Pick<RoomLabelPlacement, 'x' | 'y' | 'width' | 'height'>,
+  padding: number = 0,
+): Rect => [
   placement.x - placement.width / 2 - padding,
   placement.y - placement.height / 2 - padding,
   placement.x + placement.width / 2 + padding,
@@ -75,7 +84,7 @@ test('room labels avoid walls inside the room outline and nested rooms', () => {
     name: 'Laundry Balcony',
     area: '2.92 m²',
     blocked: [wall],
-  });
+  })!;
   assert.ok(placement?.fits);
   assert.equal(polygonHitsBox(wall, labelBox(placement)), false);
   assert.equal(boxInsidePolygon(labelBox(placement), room), true);
@@ -86,7 +95,7 @@ test('room labels avoid walls inside the room outline and nested rooms', () => {
     name: 'Hallway',
     area: '7.20 m²',
     blocked: [bath],
-  });
+  })!;
   assert.ok(hallLabel.y + hallLabel.height / 2 <= 2000);
 });
 
@@ -98,9 +107,9 @@ test('room labels move away from furniture and fit L-shaped rooms', () => {
     name: 'Master Bedroom',
     area: '13.20 m²',
     obstacles: [bed],
-  });
+  })!;
   assert.equal(polygonHitsBox(bed.poly, labelBox(placement)), false);
-  const lPlacement = placeRoomLabel({ poly: lShape, name: 'Living Room', area: '20.00 m²' });
+  const lPlacement = placeRoomLabel({ poly: lShape, name: 'Living Room', area: '20.00 m²' })!;
   assert.equal(boxInsidePolygon(labelBox(lPlacement), lShape), true);
 });
 
@@ -117,7 +126,7 @@ test('room labels shrink, wrap or drop the area line in small rooms', () => {
   const tiny = placeRoomLabel({ poly: rect(0, 0, 600, 300), name: 'Storage', area: '0.29 m²' });
   assert.ok(!tiny || tiny.area === '');
   const lines = roomLabelLines({ ...placement, area: '1.35 m²' });
-  assert.ok(lines.at(-1).y > lines[0].y);
+  assert.ok(lines.at(-1)!.y > lines[0].y);
 });
 
 test('long names split into balanced lines and truncate with an ellipsis', () => {
@@ -134,11 +143,11 @@ test('text measurement caches canvas results and falls back to estimates', () =>
   let calls = 0;
   const context = {
     font: '',
-    measureText: (text) => {
+    measureText: (text: string) => {
       calls++;
       return { width: text.length * 50 };
     },
-  };
+  } as TextContext;
   const measure = createTextMeasurer('sans-serif', () => context);
   assert.equal(measure('Bed', 200), 300);
   assert.equal(measure('Bed', 100), 150);
@@ -154,13 +163,13 @@ test('furniture labels fit, stay horizontal under rotation and hide when they ca
     w: 1600,
     d: 2000,
     zone: [-700, -480, 700, 160],
-  });
+  })!;
   assert.equal(bed.text, 'Double Bed');
   assert.ok(bed.y < 0 && bed.y > -480);
-  const rotated = fitFurnitureLabel({ text: 'Wardrobe', w: 1800, d: 600, rot: 90 });
+  const rotated = fitFurnitureLabel({ text: 'Wardrobe', w: 1800, d: 600, rot: 90 })!;
   assert.ok(defaultMeasure(rotated.text, rotated.size) < 600);
   assert.equal(fitFurnitureLabel({ text: 'Wardrobe', w: 1800, d: 300, rot: 90 }), null);
-  const rotatedLong = fitFurnitureLabel({ text: 'Desk', w: 1400, d: 700, rot: 90 });
+  const rotatedLong = fitFurnitureLabel({ text: 'Desk', w: 1400, d: 700, rot: 90 })!;
   assert.equal(rotatedLong.text, 'Desk');
   const chair = fitFurnitureLabel({ text: 'Armchair', w: 380, d: 380 });
   assert.equal(chair, null);

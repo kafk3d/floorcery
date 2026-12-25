@@ -5,6 +5,7 @@ import {
   pointInPolygon,
   roomSeamQuads,
 } from '../src/architecture/core/roomSeams.ts';
+import type { LegacyWall, Polygon, Room } from '../src/types/project.ts';
 
 const hallway = {
   id: 'hallway',
@@ -14,7 +15,7 @@ const hallway = {
     [3300, 5600],
     [2200, 5600],
   ],
-};
+} as Pick<Room, 'id' | 'poly'>;
 const living = {
   id: 'living',
   poly: [
@@ -23,7 +24,7 @@ const living = {
     [8000, 5600],
     [3400, 5600],
   ],
-};
+} as Pick<Room, 'id' | 'poly'>;
 const balcony = {
   id: 'balcony',
   poly: [
@@ -32,9 +33,9 @@ const balcony = {
     [9500, 5600],
     [8000, 5600],
   ],
-};
-const outdoor = (room) => room.id === 'balcony';
-const wall = (x0, y0, x1, y1) => [x0, y0, x1, y1, 'n'];
+} as Pick<Room, 'id' | 'poly'>;
+const outdoor = (room: Pick<Room, 'id'>): boolean => room.id === 'balcony';
+const wall = (x0: number, y0: number, x1: number, y1: number): LegacyWall => [x0, y0, x1, y1, 'n'];
 
 test('an open threshold between two rooms gets a strip that meets the neighbour', () => {
   const quads = roomSeamQuads({ rooms: [hallway, living], walls: [], outdoor });
@@ -68,7 +69,7 @@ test('an exterior edge inside a wall keeps its strip, which then hides in the wa
     walls: [wall(8000, -125, 8250, 5725)],
     outdoor: () => false,
   });
-  assert.ok(quads.get('living').some((quad) => quad.every(([x]) => x >= 8000)));
+  assert.ok(quads.get('living')!.some((quad) => quad.every(([x]) => x >= 8000)));
 });
 
 test('strips never overlap a stair opening', () => {
@@ -81,7 +82,7 @@ test('strips never overlap a stair opening', () => {
         [3250, 4000],
       ],
     },
-  ];
+  ] as Pick<Room, 'poly'>[];
   const quads = roomSeamQuads({
     rooms: [hallway, living],
     walls: [],
@@ -93,7 +94,7 @@ test('strips never overlap a stair opening', () => {
 });
 
 test('point and distance helpers handle concave rooms', () => {
-  const l = [
+  const l: Polygon = [
     [0, 0],
     [2000, 0],
     [2000, 1000],

@@ -1,22 +1,26 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { collectInsights } from '../src/insights/insightEngine.ts';
+import type { Furniture, Point, Project, Room, RoomSettings, Wall } from '../src/types/project.ts';
 
-const wall = (id, start, end) => ({
-  id,
-  start,
-  end,
-  thickness: 100,
-  height: 2800,
-  type: 'partition',
-});
-const box = (skip = []) =>
-  [
-    ['north', { x: 0, y: 0 }, { x: 4000, y: 0 }],
-    ['east', { x: 4000, y: 0 }, { x: 4000, y: 3000 }],
-    ['south', { x: 4000, y: 3000 }, { x: 0, y: 3000 }],
-    ['west', { x: 0, y: 3000 }, { x: 0, y: 0 }],
-  ]
+const wall = (id: string, start: Point, end: Point) =>
+  ({
+    id,
+    start,
+    end,
+    thickness: 100,
+    height: 2800,
+    type: 'partition',
+  }) as Wall;
+const box = (skip: string[] = []): Wall[] =>
+  (
+    [
+      ['north', { x: 0, y: 0 }, { x: 4000, y: 0 }],
+      ['east', { x: 4000, y: 0 }, { x: 4000, y: 3000 }],
+      ['south', { x: 4000, y: 3000 }, { x: 0, y: 3000 }],
+      ['west', { x: 0, y: 3000 }, { x: 0, y: 0 }],
+    ] as [string, Point, Point][]
+  )
     .filter(([id]) => !skip.includes(id))
     .map(([id, start, end]) => wall(id, start, end));
 const room = {
@@ -28,13 +32,22 @@ const room = {
     [3950, 2950],
     [50, 2950],
   ],
-};
-const plan = ({ walls = box(), furniture = [], roomSettings = {} } = {}) => ({
-  furniture,
-  rooms: { kitchen: { name: 'Kitchen', mat: 'wood', ...roomSettings } },
-  architecture: { walls: [], angledWalls: walls, rooms: [room] },
-});
-const enclosed = (project) =>
+} as Room;
+const plan = ({
+  walls = box(),
+  furniture = [],
+  roomSettings = {},
+}: {
+  walls?: Wall[];
+  furniture?: Furniture[];
+  roomSettings?: Partial<RoomSettings>;
+} = {}) =>
+  ({
+    furniture,
+    rooms: { kitchen: { name: 'Kitchen', mat: 'wood', ...roomSettings } },
+    architecture: { walls: [], angledWalls: walls, rooms: [room] },
+  }) as Project;
+const enclosed = (project: Project) =>
   collectInsights(project).insights.filter((insight) => insight.rule === 'rooms.enclosed');
 
 test('a room closed by walls with no door or opening is named', () => {

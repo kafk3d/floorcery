@@ -9,7 +9,8 @@ import {
 } from '../src/architecture/adapters/legacyLayoutAdapter.ts';
 import { validateWallSegments } from '../src/architecture/core/wallEngine.ts';
 import { length, segmentFootprint } from '../src/architecture/core/geometry.ts';
-const wall = [0, 0, 2400, 240, 'b'];
+import type { LegacyWall } from '../src/types/project.ts';
+const wall: LegacyWall = [0, 0, 2400, 240, 'b'];
 test('Legacy wall conversion retains thickness, type and dimensions', () => {
   const s = legacyWallToSegment(wall);
   assert.equal(s.thickness, 240);
@@ -51,7 +52,9 @@ for (const filename of fs
   .readdirSync(new URL('../src/layouts/', import.meta.url))
   .filter((f) => f.endsWith('.json'))) {
   test(`Layout compatibility: ${filename}`, () => {
-    const doc = JSON.parse(fs.readFileSync(new URL(`../src/layouts/${filename}`, import.meta.url)));
+    const doc = JSON.parse(
+      fs.readFileSync(new URL(`../src/layouts/${filename}`, import.meta.url), 'utf8'),
+    );
     const input = doc.architecture || doc.geometry || doc;
     const normalized = normalizeArchitecture(input);
     assert.equal(normalized.walls.length, normalized.wallSegments.length);
