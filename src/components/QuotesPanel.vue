@@ -175,19 +175,19 @@
     />
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import AppIcon from './AppIcon.vue';
 import BidEditor from './BidEditor.vue';
 import QuoteComparison from './QuoteComparison.vue';
-import { getEditorHost } from '../services/editorHost.js';
-import { catalog } from '../services/catalogIndex.js';
-import { contractorBill } from '../estimates/contractorBill.js';
-import { compareBids } from '../estimates/bidComparison.js';
-import { importQuoteCsv } from '../estimates/bidImport.js';
-import { bidLimits } from '../estimates/bids.js';
-import { formatMoney } from '../catalog/contracts.js';
-import { localeState, t } from '../i18n/index.js';
+import { getEditorHost } from '../services/editorHost.ts';
+import { catalog } from '../services/catalogIndex.ts';
+import { contractorBill } from '../estimates/contractorBill.ts';
+import { compareBids } from '../estimates/bidComparison.ts';
+import { importQuoteCsv } from '../estimates/bidImport.ts';
+import { bidLimits } from '../estimates/bids.ts';
+import { formatMoney } from '../catalog/contracts.ts';
+import { localeState, t } from '../i18n/index.ts';
 
 let host,
   mounted = false;
@@ -237,7 +237,7 @@ onMounted(async () => {
   mounted = true;
   host = await getEditorHost();
   if (!mounted) return;
-  const editor = await import('../editor/planEditor.js');
+  const editor = await import('../editor/planEditor.ts');
   roomLabel.value = editor.roomLabel;
   title.value = editor.printSource?.().title || '';
   refresh();

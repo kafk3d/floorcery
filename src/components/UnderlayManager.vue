@@ -350,16 +350,16 @@
   </dialog>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import CheckControl from './CheckControl.vue';
-import { t as tr } from '../i18n/index.js';
-import { detectWallLines, convertDetectedWalls } from '../services/autoTraceEngine.js';
-import { getEditorHost } from '../services/editorHost.js';
-import { projectWalls } from '../editor/projectGeometry.js';
-import { readableId, usedIds } from '../models/readableIds.js';
-import { levelState } from '../stores/levelState.js';
+import { t as tr } from '../i18n/index.ts';
+import { detectWallLines, convertDetectedWalls } from '../services/autoTraceEngine.ts';
+import { getEditorHost } from '../services/editorHost.ts';
+import { projectWalls } from '../editor/projectGeometry.ts';
+import { readableId, usedIds } from '../models/readableIds.ts';
+import { levelState } from '../stores/levelState.ts';
 import {
   calibrateUnderlay,
   clearUnderlay,
@@ -367,7 +367,7 @@ import {
   saveUnderlay,
   underlay,
   underlayScope,
-} from '../services/underlayState.js';
+} from '../services/underlayState.ts';
 
 const secondary =
   'rounded-lg border border-line px-3 py-2 text-sm font-medium hover:bg-sheet disabled:cursor-not-allowed disabled:opacity-45';
@@ -501,7 +501,7 @@ function previewImage(canvas, name, scope) {
   saveUnderlay();
 }
 async function renderPdfPage(pdf, number, scope) {
-  const { rasterizeUnderlayPage } = await import('../services/underlayPdf.js');
+  const { rasterizeUnderlayPage } = await import('../services/underlayPdf.ts');
   previewImage(await rasterizeUnderlayPage(pdf, number), `PDF · ${number}`, scope);
 }
 async function showPdfPage() {
@@ -530,7 +530,7 @@ async function onFile(event) {
   error.value = '';
   try {
     if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
-      const { readUnderlayPdf } = await import('../services/underlayPdf.js');
+      const { readUnderlayPdf } = await import('../services/underlayPdf.ts');
       const pdf = await readUnderlayPdf(file);
       try {
         await renderPdfPage(pdf, 1, scope);

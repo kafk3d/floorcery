@@ -23,8 +23,8 @@
     </select>
   </div>
 </template>
-<script setup>
-import { layouts } from '../layouts/index.js';
-import { viewState } from '../stores/viewState.js';
+<script setup lang="ts">
+import { layouts } from '../layouts/index.ts';
+import { viewState } from '../stores/viewState.ts';
 const options = Object.entries(layouts).map(([id, layout]) => ({ id, name: layout.guide.name }));
 </script>

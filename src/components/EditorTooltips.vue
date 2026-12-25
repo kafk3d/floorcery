@@ -13,10 +13,10 @@
     </div>
   </Teleport>
 </template>
-<script setup>
+<script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, shallowRef, useId, watch } from 'vue';
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue';
-import { localeState } from '../i18n/index.js';
+import { localeState } from '../i18n/index.ts';
 
 const reference = shallowRef(null),
   floating = ref(null),

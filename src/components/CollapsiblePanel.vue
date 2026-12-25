@@ -149,19 +149,19 @@
     />
   </aside>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, useId, watch } from 'vue';
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue';
-import { t } from '../i18n/index.js';
+import { t } from '../i18n/index.ts';
 import {
   claimSurface,
   isPanelCollapsed,
   setPanelOpen,
   sidebarState,
-} from '../stores/sidebarState.js';
+} from '../stores/sidebarState.ts';
 import AppIcon from './AppIcon.vue';
 import BrandLogo from './BrandLogo.vue';
-import { brandLogos } from '../data/brandLogos.js';
+import { brandLogos } from '../data/brandLogos.ts';
 import PanelResize from './PanelResize.vue';
 
 const props = defineProps({

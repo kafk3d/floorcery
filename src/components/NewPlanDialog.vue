@@ -125,17 +125,17 @@
     </div>
   </Teleport>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import PlanThumb from './PlanThumb.vue';
-import { btnClass, btnOutlineClass, inputClass, layer } from './ui.js';
-import { planTemplates } from '../templates/index.js';
-import { createPlan, planState, projectArea } from '../services/planSession.js';
-import { getEditorHost } from '../services/editorHost.js';
-import { areaShort } from '../editor/planMetrics.js';
-import { t } from '../i18n/index.js';
+import { btnClass, btnOutlineClass, inputClass, layer } from './ui.ts';
+import { planTemplates } from '../templates/index.ts';
+import { createPlan, planState, projectArea } from '../services/planSession.ts';
+import { getEditorHost } from '../services/editorHost.ts';
+import { areaShort } from '../editor/planMetrics.ts';
+import { t } from '../i18n/index.ts';
 
 const open = defineModel('open', { type: Boolean, default: false });
 const props = defineProps({ submit: { type: Function, default: null } });

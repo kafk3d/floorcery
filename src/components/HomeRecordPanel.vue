@@ -185,20 +185,20 @@
     </aside>
   </Teleport>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import SelectMenu from './SelectMenu.vue';
 import NoteCard from './NoteCard.vue';
 import NoteEditor from './NoteEditor.vue';
-import { inputClass, layer } from './ui.js';
-import { homeRecordState } from '../stores/homeRecordState.js';
-import { claimSurface, releaseSurface, sidebarState } from '../stores/sidebarState.js';
-import { focusNote, recordProject, runNoteBatch, startRecord } from '../homeRecord/recordStore.js';
-import { findNotes, noteKinds, noteSummary } from '../homeRecord/notes.js';
-import { noteGroups } from '../homeRecord/archive.js';
-import { t, translateName } from '../i18n/index.js';
+import { inputClass, layer } from './ui.ts';
+import { homeRecordState } from '../stores/homeRecordState.ts';
+import { claimSurface, releaseSurface, sidebarState } from '../stores/sidebarState.ts';
+import { focusNote, recordProject, runNoteBatch, startRecord } from '../homeRecord/recordStore.ts';
+import { findNotes, noteKinds, noteSummary } from '../homeRecord/notes.ts';
+import { noteGroups } from '../homeRecord/archive.ts';
+import { t, translateName } from '../i18n/index.ts';
 
 const sectionClass =
   'm-0 flex min-w-0 items-center gap-1.5 px-0.5 text-[11px] leading-none font-medium tracking-wide text-mute uppercase';
@@ -291,7 +291,7 @@ function remove(note) {
   );
 }
 async function exportArchive() {
-  const { exportHomeArchive } = await import('../homeRecord/homeArchive.js');
+  const { exportHomeArchive } = await import('../homeRecord/homeArchive.ts');
   await exportHomeArchive();
 }
 function clearQuery() {

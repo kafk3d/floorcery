@@ -115,19 +115,19 @@
     </div>
   </section>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import ToolButton from './ToolButton.vue';
 import NoteCard from './NoteCard.vue';
 import NoteEditor from './NoteEditor.vue';
-import { homeRecordState } from '../stores/homeRecordState.js';
+import { homeRecordState } from '../stores/homeRecordState.ts';
 import {
   recordProject,
   recordResolver,
   runNoteBatch,
   startRecord,
-} from '../homeRecord/recordStore.js';
-import { noteSummary, sameTarget, targetKey as keyOf } from '../homeRecord/notes.js';
+} from '../homeRecord/recordStore.ts';
+import { noteSummary, sameTarget, targetKey as keyOf } from '../homeRecord/notes.ts';
 
 const headingClass =
   'mb-3 flex flex-wrap items-baseline gap-x-2 font-mono text-[10.5px] font-normal tracking-wide text-faint uppercase';

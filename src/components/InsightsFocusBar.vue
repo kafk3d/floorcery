@@ -109,11 +109,11 @@
     </div>
   </Teleport>
 </template>
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
-import { layer } from './ui.js';
+import { layer } from './ui.ts';
 
 const dividerClass = 'mx-0.5 h-5 w-px shrink-0 bg-line @max-xl/stage:hidden';
 

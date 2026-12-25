@@ -197,14 +197,14 @@
     </span>
   </li>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import AttachmentTile from './AttachmentTile.vue';
-import { btnClass } from './ui.js';
-import { kindIcons, recordFiles, sourceIcons } from '../homeRecord/recordStore.js';
-import { localeState, t } from '../i18n/index.js';
+import { btnClass } from './ui.ts';
+import { kindIcons, recordFiles, sourceIcons } from '../homeRecord/recordStore.ts';
+import { localeState, t } from '../i18n/index.ts';
 
 const props = defineProps({
   note: { type: Object, required: true },

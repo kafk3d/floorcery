@@ -302,16 +302,16 @@
     </dl>
   </section>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, onUnmounted, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import MenuPopover from './MenuPopover.vue';
-import { t } from '../i18n/index.js';
-import { sunStudy } from '../stores/sunStudy.js';
-import { viewState } from '../stores/viewState.js';
-import { sceneController } from '../services/sceneController.js';
-import { cities, browserTimeZone, defaultSite, siteFromCity } from '../data/cities.js';
-import { dayTimes, isoDateInZone, minutesInZone, sunAt } from '../services/solarPosition.js';
+import { t } from '../i18n/index.ts';
+import { sunStudy } from '../stores/sunStudy.ts';
+import { viewState } from '../stores/viewState.ts';
+import { sceneController } from '../services/sceneController.ts';
+import { cities, browserTimeZone, defaultSite, siteFromCity } from '../data/cities.ts';
+import { dayTimes, isoDateInZone, minutesInZone, sunAt } from '../services/solarPosition.ts';
 import {
   btnClass,
   btnIconClass,
@@ -319,7 +319,7 @@ import {
   floatingClass,
   inputClass,
   labelClass,
-} from './ui.js';
+} from './ui.ts';
 
 const fallback = defaultSite();
 const query = ref(''),

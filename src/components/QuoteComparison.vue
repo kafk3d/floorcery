@@ -477,13 +477,13 @@
     </div>
   </Teleport>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref, useId, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import CheckControl from './CheckControl.vue';
-import { layer } from './ui.js';
-import { downloadFile, printHtml, trapFocus } from './dialogSupport.js';
+import { layer } from './ui.ts';
+import { downloadFile, printHtml, trapFocus } from './dialogSupport.ts';
 import {
   compareBids,
   comparisonCsv,
@@ -492,10 +492,10 @@ import {
   questionLetter,
   questionText,
   statusText,
-} from '../estimates/bidComparison.js';
-import { formatMoney } from '../catalog/contracts.js';
-import { authorizeExport } from '../services/exportAccess.js';
-import { localeState, t } from '../i18n/index.js';
+} from '../estimates/bidComparison.ts';
+import { formatMoney } from '../catalog/contracts.ts';
+import { authorizeExport } from '../services/exportAccess.ts';
+import { localeState, t } from '../i18n/index.ts';
 
 const open = defineModel('open', { type: Boolean, default: false });
 const props = defineProps({

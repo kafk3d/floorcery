@@ -20,7 +20,7 @@
     @keydown="keydown"
   ></div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue';
 const props = defineProps({ side: { type: String, required: true } });
 const width = ref(props.side === 'left' ? 260 : 300);

@@ -28,7 +28,7 @@
   </fieldset>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { useId } from 'vue';
 import AppIcon from './AppIcon.vue';
 defineProps({ label: { type: String, required: true }, items: { type: Array, required: true } });

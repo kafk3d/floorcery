@@ -188,20 +188,20 @@
     </p>
   </fieldset>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { getEditorHost } from '../services/editorHost.js';
-import { createProjectQuote } from '../estimates/quoteEngine.js';
+import { getEditorHost } from '../services/editorHost.ts';
+import { createProjectQuote } from '../estimates/quoteEngine.ts';
 import {
   formatMoney,
   localizedPriceToMinor,
   minorToDecimal,
   currencies,
-} from '../catalog/contracts.js';
-import { quoteRowName } from '../services/quoteLabels.js';
+} from '../catalog/contracts.ts';
+import { quoteRowName } from '../services/quoteLabels.ts';
 import ToolButton from './ToolButton.vue';
 import SelectMenu from './SelectMenu.vue';
-import { localeState, t } from '../i18n/index.js';
+import { localeState, t } from '../i18n/index.ts';
 import CheckControl from './CheckControl.vue';
 let host;
 let mounted = false;

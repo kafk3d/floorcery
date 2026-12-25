@@ -318,21 +318,21 @@
     <p class="m-0 text-[11px] leading-relaxed text-mute">{{ $t('ui.systems.note') }}</p>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import SelectMenu from './SelectMenu.vue';
 import ToolButton from './ToolButton.vue';
-import { getEditorHost } from '../services/editorHost.js';
-import { describeSystems } from '../editor/systemOperations.js';
+import { getEditorHost } from '../services/editorHost.ts';
+import { describeSystems } from '../editor/systemOperations.ts';
 import {
   nextSystemLabel,
   systemIcons,
   systemKinds,
   systemNote,
   systemTitle,
-} from '../furniture/models/serviceSystems.js';
-import { t, translateName } from '../i18n/index.js';
+} from '../furniture/models/serviceSystems.ts';
+import { t, translateName } from '../i18n/index.ts';
 
 const props = defineProps({ focusId: { type: String, default: null } });
 const iconButton = 'size-7! border-transparent! bg-transparent! px-0! hover:bg-ink/[0.05]!';

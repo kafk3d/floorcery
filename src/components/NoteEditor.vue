@@ -156,31 +156,31 @@
     />
   </form>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import SelectMenu from './SelectMenu.vue';
 import AttachmentTile from './AttachmentTile.vue';
 import WallPhotoFields from './WallPhotoFields.vue';
-import { btnClass, inputClass } from './ui.js';
+import { btnClass, inputClass } from './ui.ts';
 import {
   attachmentTypes,
   noteKinds,
   noteLimits,
   noteSources,
   noteStatuses,
-} from '../homeRecord/notes.js';
+} from '../homeRecord/notes.ts';
 import {
   AttachmentError,
   forgetAttachment,
   hasAttachment,
   prepareAttachment,
   storeAttachment,
-} from '../homeRecord/attachmentStore.js';
-import { wallPhotoGeometry, wallPhotoReferenceSchema } from '../homeRecord/wallPhotos.js';
-import { recordFiles, recordProject, runNoteBatch } from '../homeRecord/recordStore.js';
-import { t } from '../i18n/index.js';
+} from '../homeRecord/attachmentStore.ts';
+import { wallPhotoGeometry, wallPhotoReferenceSchema } from '../homeRecord/wallPhotos.ts';
+import { recordFiles, recordProject, runNoteBatch } from '../homeRecord/recordStore.ts';
+import { t } from '../i18n/index.ts';
 
 const props = defineProps({
   note: { type: Object, default: null },

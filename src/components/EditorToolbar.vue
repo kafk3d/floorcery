@@ -339,24 +339,24 @@
     />
   </header>
 </template>
-<script setup>
+<script setup lang="ts">
 import logo from '../assets/floorcery-mark.svg';
 import ToolButton from './ToolButton.vue';
 import MenuPopover from './MenuPopover.vue';
 import AgentConnection from './AgentConnection.vue';
 import RoomLayoutPicker from './RoomLayoutPicker.vue';
-import { viewState } from '../stores/viewState.js';
-import { hostActions } from '../stores/hostActions.js';
+import { viewState } from '../stores/viewState.ts';
+import { hostActions } from '../stores/hostActions.ts';
 import PlanSwitcher from './PlanSwitcher.vue';
 import HouseSettings from './HouseSettings.vue';
 import AppIcon from './AppIcon.vue';
 import SelectMenu from './SelectMenu.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { locales, localeState, setLocale } from '../i18n/index.js';
-import { collapse, dividerClass, layer } from './ui.js';
-import { agentConnection } from '../services/agentConnection.js';
-import { insightsState } from '../stores/insightsState.js';
-import { homeRecordState } from '../stores/homeRecordState.js';
+import { locales, localeState, setLocale } from '../i18n/index.ts';
+import { collapse, dividerClass, layer } from './ui.ts';
+import { agentConnection } from '../services/agentConnection.ts';
+import { insightsState } from '../stores/insightsState.ts';
+import { homeRecordState } from '../stores/homeRecordState.ts';
 
 const homeUrl = import.meta.env.VITE_FLOORCERY_HOME || 'https://floorcery.app/';
 
@@ -433,14 +433,14 @@ function toggleRecord(event) {
     setTimeout(() => document.getElementById('homeRecordPanel')?.focus(), 50);
 }
 async function exportArchive() {
-  const { exportHomeArchive } = await import('../homeRecord/homeArchive.js');
+  const { exportHomeArchive } = await import('../homeRecord/homeArchive.ts');
   await exportHomeArchive();
 }
 async function importArchive(event) {
   const file = event.target.files?.[0];
   event.target.value = '';
   if (!file) return;
-  const { importHomeArchive } = await import('../homeRecord/homeArchive.js');
+  const { importHomeArchive } = await import('../homeRecord/homeArchive.ts');
   await importHomeArchive(file);
 }
 function contractorPackage() {

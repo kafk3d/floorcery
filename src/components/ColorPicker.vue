@@ -153,14 +153,14 @@
   </Teleport>
 </template>
 
-<script setup>
-import { t } from '../i18n/index.js';
+<script setup lang="ts">
+import { t } from '../i18n/index.ts';
 import { computed, nextTick, onUnmounted, ref, useId, watch } from 'vue';
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue';
-import { hexToSpectrum, normalizeHex, spectrumToHex } from '../materials/colorSpectrum.js';
+import { hexToSpectrum, normalizeHex, spectrumToHex } from '../materials/colorSpectrum.ts';
 import PaintPalette from './PaintPalette.vue';
 import ToolButton from './ToolButton.vue';
-import { btnClass, layer } from './ui.js';
+import { btnClass, layer } from './ui.ts';
 
 const props = defineProps({
   anchor: { type: Object, default: null },

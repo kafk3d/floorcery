@@ -141,13 +141,13 @@
     <p class="m-0 text-[11px] leading-relaxed text-mute">{{ $t('ui.work.note') }}</p>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import SelectMenu from './SelectMenu.vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { getEditorHost } from '../services/editorHost.js';
-import { createWorkPlan } from '../estimates/workPlan.js';
-import { formatMoney } from '../catalog/contracts.js';
-import { localeState, t } from '../i18n/index.js';
+import { getEditorHost } from '../services/editorHost.ts';
+import { createWorkPlan } from '../estimates/workPlan.ts';
+import { formatMoney } from '../catalog/contracts.ts';
+import { localeState, t } from '../i18n/index.ts';
 import CheckControl from './CheckControl.vue';
 
 let host;

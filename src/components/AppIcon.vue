@@ -8,7 +8,7 @@
     class="app-icon pointer-events-none inline-block shrink-0 align-middle"
   />
 </template>
-<script setup>
+<script setup lang="ts">
 import {
   Layers2,
   Columns2,

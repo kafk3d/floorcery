@@ -66,10 +66,10 @@
     </button>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
-import { attachmentUrl } from '../homeRecord/attachmentStore.js';
+import { attachmentUrl } from '../homeRecord/attachmentStore.ts';
 
 const props = defineProps({
   meta: { type: Object, required: true },

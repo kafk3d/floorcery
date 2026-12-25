@@ -177,37 +177,37 @@
     </aside>
   </Teleport>
 </template>
-<script setup>
-import { sunStudy } from '../stores/sunStudy.js';
+<script setup lang="ts">
+import { sunStudy } from '../stores/sunStudy.ts';
 import AppIcon from './AppIcon.vue';
 import SelectMenu from './SelectMenu.vue';
-import { btnOutlineClass, layer } from './ui.js';
-import { claimSurface, sidebarState } from '../stores/sidebarState.js';
+import { btnOutlineClass, layer } from './ui.ts';
+import { claimSurface, sidebarState } from '../stores/sidebarState.ts';
 import StudioMaterials from './StudioMaterials.vue';
 import CheckControl from './CheckControl.vue';
-import { viewState } from '../stores/viewState.js';
-import { defaultFinishes } from '../materials/projectFinishes.js';
-import { getEditorHost } from '../services/editorHost.js';
-import { quoteRowName } from '../services/quoteLabels.js';
+import { viewState } from '../stores/viewState.ts';
+import { defaultFinishes } from '../materials/projectFinishes.ts';
+import { getEditorHost } from '../services/editorHost.ts';
+import { quoteRowName } from '../services/quoteLabels.ts';
 import EstimatePanel from './EstimatePanel.vue';
 import PhasePanel from './PhasePanel.vue';
 import WorkPlanPanel from './WorkPlanPanel.vue';
 import SystemsPanel from './SystemsPanel.vue';
 import QuotesPanel from './QuotesPanel.vue';
 import ReplacementFitPanel from './ReplacementFitPanel.vue';
-import { newFitDraft } from '../homeRecord/replacementFit.js';
+import { newFitDraft } from '../homeRecord/replacementFit.ts';
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
-import { authorizeExport } from '../services/exportAccess.js';
+import { authorizeExport } from '../services/exportAccess.ts';
 import {
   calculateEstimate,
   compareDesigns,
   serializeCsv,
   plainSnapshot,
   safeTitle,
-} from '../services/designStudio.js';
-import { createDesignVersions } from '../services/designVersions.js';
-import { formatCurrency } from '../i18n/currency.js';
-import { localeState, t } from '../i18n/index.js';
+} from '../services/designStudio.ts';
+import { createDesignVersions } from '../services/designVersions.ts';
+import { formatCurrency } from '../i18n/currency.ts';
+import { localeState, t } from '../i18n/index.ts';
 let editor = null;
 const tabs = [
   { id: '3D / Materials', icon: 'box', label: 'ui.studio.materials' },
@@ -278,7 +278,7 @@ const update = (event) => {
 };
 onMounted(async () => {
   await nextTick();
-  editor = await import('../editor/planEditor.js');
+  editor = await import('../editor/planEditor.ts');
   update();
   window.addEventListener('floorplan:project-change', update);
   window.addEventListener('floorcery:contractor-package', showPackage);
@@ -350,7 +350,7 @@ function emit3d() {
   );
 }
 async function export3dHD() {
-  const sc = await import('../services/sceneController.js');
+  const sc = await import('../services/sceneController.ts');
   if (sc.sceneController?.shotHD) {
     sc.sceneController.shotHD();
     message.value = tr('ui.editor.exported.3d.4k.hd.render');
@@ -401,7 +401,7 @@ const packageProject = ref(false),
 async function exportPackage() {
   packaging.value = true;
   try {
-    const { downloadContractorPackage } = await import('../export/contractorDownload.js');
+    const { downloadContractorPackage } = await import('../export/contractorDownload.ts');
     await downloadContractorPackage({ includeProject: packageProject.value });
   } finally {
     packaging.value = false;

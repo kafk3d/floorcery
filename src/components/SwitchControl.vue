@@ -19,7 +19,7 @@
   </span>
 </template>
 
-<script setup>
+<script setup lang="ts">
 defineOptions({ inheritAttrs: false });
 defineProps({ small: Boolean });
 const checked = defineModel({ type: Boolean, required: true });

@@ -365,14 +365,14 @@
     </div>
   </Teleport>
 </template>
-<script setup>
+<script setup lang="ts">
 import SelectMenu from './SelectMenu.vue';
 import AppIcon from './AppIcon.vue';
 import SwitchControl from './SwitchControl.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, useId } from 'vue';
-import { t, localeState, locales, setLocale } from '../i18n/index.js';
-import { btnClass, btnIconClass, btnOutlineClass, inputClass } from './ui.js';
-import { editorPreferences, setAreaUnits, setRenderStyle } from '../services/editorPreferences.js';
+import { t, localeState, locales, setLocale } from '../i18n/index.ts';
+import { btnClass, btnIconClass, btnOutlineClass, inputClass } from './ui.ts';
+import { editorPreferences, setAreaUnits, setRenderStyle } from '../services/editorPreferences.ts';
 const areaOptions = [
   { value: 'auto', label: '' },
   { value: 'metric', label: 'm²' },

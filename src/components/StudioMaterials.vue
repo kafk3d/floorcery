@@ -154,21 +154,21 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ChoiceTiles from './ChoiceTiles.vue';
 import SelectMenu from './SelectMenu.vue';
 import StudioColorField from './StudioColorField.vue';
 import ToolButton from './ToolButton.vue';
-import { t, translateName } from '../i18n/index.js';
-import { typeColor } from '../data/catalog.js';
-import { normalizeHex } from '../materials/colorSpectrum.js';
-import { defaultFinishes } from '../materials/projectFinishes.js';
-import { FINISHES } from '../services/designStudio.js';
-import { getEditorHost } from '../services/editorHost.js';
-import { homeRecordState } from '../stores/homeRecordState.js';
-import { viewState } from '../stores/viewState.js';
+import { t, translateName } from '../i18n/index.ts';
+import { typeColor } from '../data/catalog.ts';
+import { normalizeHex } from '../materials/colorSpectrum.ts';
+import { defaultFinishes } from '../materials/projectFinishes.ts';
+import { FINISHES } from '../services/designStudio.ts';
+import { getEditorHost } from '../services/editorHost.ts';
+import { homeRecordState } from '../stores/homeRecordState.ts';
+import { viewState } from '../stores/viewState.ts';
 
 const props = defineProps({ project: { type: Object, required: true } });
 const tool = defineModel('tool', { type: String, required: true });

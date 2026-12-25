@@ -201,17 +201,17 @@
   </section>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import {
   checkReplacementFit,
   fitDimensions,
   newFitDraft,
   replacementServices,
-} from '../homeRecord/replacementFit.js';
-import { projectRooms } from '../insights/geometry.js';
-import { localeState, t, translateName } from '../i18n/index.js';
-import { getEditorHost } from '../services/editorHost.js';
+} from '../homeRecord/replacementFit.ts';
+import { projectRooms } from '../insights/geometry.ts';
+import { localeState, t, translateName } from '../i18n/index.ts';
+import { getEditorHost } from '../services/editorHost.ts';
 import SelectMenu from './SelectMenu.vue';
 import ToolButton from './ToolButton.vue';
 

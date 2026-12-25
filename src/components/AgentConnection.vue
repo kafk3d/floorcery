@@ -110,17 +110,17 @@
     </section>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
-import { collapse, layer } from './ui.js';
+import { collapse, layer } from './ui.ts';
 import {
   agentConnection,
   connectAgent,
   disconnectAgent,
   localAgentAvailable,
-} from '../services/agentConnection.js';
+} from '../services/agentConnection.ts';
 const open = ref(false),
   root = ref(null);
 function outside(event) {

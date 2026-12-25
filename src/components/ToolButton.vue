@@ -26,7 +26,7 @@
     </span>
   </button>
 </template>
-<script setup>
+<script setup lang="ts">
 import AppIcon from './AppIcon.vue';
 import {
   btnClass,
@@ -36,7 +36,7 @@ import {
   btnRowClass,
   btnToggleClass,
   collapse as collapseClasses,
-} from './ui.js';
+} from './ui.ts';
 defineProps({
   icon: { type: String, required: true },
   variant: { type: String, default: 'label' },

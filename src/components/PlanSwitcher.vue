@@ -185,13 +185,13 @@
   </Teleport>
   <NewPlanDialog v-model:open="creating" />
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, useId, watch } from 'vue';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import NewPlanDialog from './NewPlanDialog.vue';
-import { btnClass, floatingClass, inputClass, layer } from './ui.js';
+import { btnClass, floatingClass, inputClass, layer } from './ui.ts';
 import {
   createPlan,
   currentPlan,
@@ -201,11 +201,11 @@ import {
   planState,
   renamePlan,
   startPlans,
-} from '../services/planSession.js';
-import { getEditorHost } from '../services/editorHost.js';
-import { sanitizeProjectStrings, validateProject } from '../services/projectValidation.js';
-import { areaShort } from '../editor/planMetrics.js';
-import { localeState, t } from '../i18n/index.js';
+} from '../services/planSession.ts';
+import { getEditorHost } from '../services/editorHost.ts';
+import { sanitizeProjectStrings, validateProject } from '../services/projectValidation.ts';
+import { areaShort } from '../editor/planMetrics.ts';
+import { localeState, t } from '../i18n/index.ts';
 
 const trigger = ref(null),
   panel = ref(null),
@@ -315,7 +315,7 @@ async function imported(event) {
   event.target.value = '';
   if (!file) return;
   if (/\.zip$/i.test(file.name)) {
-    const { importHomeArchive } = await import('../homeRecord/homeArchive.js');
+    const { importHomeArchive } = await import('../homeRecord/homeArchive.ts');
     if (await importHomeArchive(file)) close(true);
     return;
   }

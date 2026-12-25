@@ -133,16 +133,16 @@
     </template>
   </CollapsiblePanel>
 </template>
-<script setup>
+<script setup lang="ts">
 import SelectMenu from './SelectMenu.vue';
-import { catalogRooms } from '../catalog/taxonomy.js';
-import { brandLogos } from '../data/brandLogos.js';
+import { catalogRooms } from '../catalog/taxonomy.ts';
+import { brandLogos } from '../data/brandLogos.ts';
 import { ref, watch, onMounted, onUnmounted } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
-import { LIB } from '../data/catalog.js';
+import { LIB } from '../data/catalog.ts';
 import CollapsiblePanel from './CollapsiblePanel.vue';
-import { isPanelCollapsed } from '../stores/sidebarState.js';
+import { isPanelCollapsed } from '../stores/sidebarState.ts';
 const query = ref(''),
   noResults = ref(false),
   maxWidth = ref(''),

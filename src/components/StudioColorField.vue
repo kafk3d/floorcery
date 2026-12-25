@@ -38,7 +38,7 @@
   />
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ColorPicker from './ColorPicker.vue';

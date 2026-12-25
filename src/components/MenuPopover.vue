@@ -60,11 +60,11 @@
     </Teleport>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { nextTick, onMounted, onUnmounted, ref, useId } from 'vue';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/vue';
 import AppIcon from './AppIcon.vue';
-import { btnClass, btnIconClass, collapse as collapseClasses, floatingClass, layer } from './ui.js';
+import { btnClass, btnIconClass, collapse as collapseClasses, floatingClass, layer } from './ui.ts';
 
 const props = defineProps({
   name: { type: String, required: true },

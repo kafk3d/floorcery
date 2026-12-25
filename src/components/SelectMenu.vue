@@ -100,16 +100,16 @@
     </ul>
   </Teleport>
 </template>
-<script>
+<script lang="ts">
 let sequence = 0;
 </script>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/vue';
 import AppIcon from './AppIcon.vue';
 import BrandLogo from './BrandLogo.vue';
-import { brandLogos } from '../data/brandLogos.js';
-import { floatingClass, layer } from './ui.js';
+import { brandLogos } from '../data/brandLogos.ts';
+import { floatingClass, layer } from './ui.ts';
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps({

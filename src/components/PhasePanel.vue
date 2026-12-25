@@ -50,11 +50,11 @@
     </template>
   </section>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { getEditorHost } from '../services/editorHost.js';
-import { phaseChanges } from '../architecture/core/phases.js';
-import { localeState } from '../i18n/index.js';
+import { getEditorHost } from '../services/editorHost.ts';
+import { phaseChanges } from '../architecture/core/phases.ts';
+import { localeState } from '../i18n/index.ts';
 
 let host;
 let mounted = false;

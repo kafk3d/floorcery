@@ -450,18 +450,18 @@
     </div>
   </Teleport>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, reactive, ref, useId, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import SelectMenu from './SelectMenu.vue';
-import { btnClass, inputClass, layer } from './ui.js';
-import { trapFocus } from './dialogSupport.js';
-import { currencies, formatMoney, minorToDecimal } from '../catalog/contracts.js';
-import { billCategoryOrder } from '../estimates/contractorBill.js';
-import { defaultMapping, draftFromImport, parseMoney } from '../estimates/bidImport.js';
-import { statusText } from '../estimates/bidComparison.js';
-import { localeState, t } from '../i18n/index.js';
+import { btnClass, inputClass, layer } from './ui.ts';
+import { trapFocus } from './dialogSupport.ts';
+import { currencies, formatMoney, minorToDecimal } from '../catalog/contracts.ts';
+import { billCategoryOrder } from '../estimates/contractorBill.ts';
+import { defaultMapping, draftFromImport, parseMoney } from '../estimates/bidImport.ts';
+import { statusText } from '../estimates/bidComparison.ts';
+import { localeState, t } from '../i18n/index.ts';
 
 const open = defineModel('open', { type: Boolean, default: false });
 const props = defineProps({

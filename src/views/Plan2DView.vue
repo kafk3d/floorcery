@@ -123,6 +123,6 @@
     <g id="gFloorOutline"></g>
   </svg>
 </template>
-<script setup>
-import { underlay, underlayScope } from '../services/underlayState.js';
+<script setup lang="ts">
+import { underlay, underlayScope } from '../services/underlayState.ts';
 </script>

@@ -703,7 +703,7 @@
   </main>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import Plan2DView from './Plan2DView.vue';
 import Scene3DView from './Scene3DView.vue';
 import AppIcon from '../components/AppIcon.vue';
@@ -713,11 +713,11 @@ import SunStudy from '../components/SunStudy.vue';
 import LevelSwitcher from '../components/LevelSwitcher.vue';
 import SplitResize from '../components/SplitResize.vue';
 import { onMounted, onUnmounted, ref } from 'vue';
-import { levelState } from '../stores/levelState.js';
-import { sunStudy } from '../stores/sunStudy.js';
-import { hostActions } from '../stores/hostActions.js';
-import { viewState } from '../stores/viewState.js';
-import { dividerClass, floatingClass, labelClass } from '../components/ui.js';
+import { levelState } from '../stores/levelState.ts';
+import { sunStudy } from '../stores/sunStudy.ts';
+import { hostActions } from '../stores/hostActions.ts';
+import { viewState } from '../stores/viewState.ts';
+import { dividerClass, floatingClass, labelClass } from '../components/ui.ts';
 
 const cluster = ref(null),
   clusterWidth = ref(0);

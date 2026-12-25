@@ -5,9 +5,9 @@
     v-html="markup"
   ></span>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
-import { brandLogoMarkup } from '../data/brandLogos.js';
+import { brandLogoMarkup } from '../data/brandLogos.ts';
 const props = defineProps({ brand: { type: String, required: true } });
 const markup = computed(() => brandLogoMarkup(props.brand, 'block h-full w-full'));
 </script>

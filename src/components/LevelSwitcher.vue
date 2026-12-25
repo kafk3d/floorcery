@@ -143,17 +143,17 @@
     </ToolButton>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
 import AppIcon from './AppIcon.vue';
 import MenuPopover from './MenuPopover.vue';
 import ToolButton from './ToolButton.vue';
-import { btnRowClass, floatingClass, formClass, labelClass } from './ui.js';
-import { viewState } from '../stores/viewState.js';
-import { levelState } from '../stores/levelState.js';
-import { getEditorHost } from '../services/editorHost.js';
-import { localeState, t } from '../i18n/index.js';
-import { maxLevels } from '../architecture/core/levels.js';
+import { btnRowClass, floatingClass, formClass, labelClass } from './ui.ts';
+import { viewState } from '../stores/viewState.ts';
+import { levelState } from '../stores/levelState.ts';
+import { getEditorHost } from '../services/editorHost.ts';
+import { localeState, t } from '../i18n/index.ts';
+import { maxLevels } from '../architecture/core/levels.ts';
 
 const ordered = computed(() => [...levelState.levels].reverse());
 const index = computed(() => levelState.levels.findIndex((level) => level.active));

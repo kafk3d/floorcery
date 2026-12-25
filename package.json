@@ -5,23 +5,24 @@
   "description": "An open-source interior design studio with live MCP tools for agents",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/prepare-public.mjs && vite",
-    "build": "node scripts/prepare-public.mjs && vite build",
+    "dev": "node scripts/prepare-public.ts && vite",
+    "build": "node scripts/prepare-public.ts && vite build",
     "preview": "vite preview",
-    "test:architecture": "node --test tests/*.test.js",
-    "test:i18n": "node scripts/check-i18n.mjs && node scripts/check-localized-content.mjs",
-    "test:i18n:english": "node scripts/check-english-regression.mjs",
-    "test": "npm run check:source && npm run test:architecture && npm run test:i18n && npm run test:i18n:english",
+    "test:architecture": "node --test tests/*.test.ts",
+    "test:i18n": "node scripts/check-i18n.ts && node scripts/check-localized-content.ts",
+    "test:i18n:english": "node scripts/check-english-regression.ts",
+    "test": "npm run check:source && npm run check:types && npm run test:architecture && npm run test:i18n && npm run test:i18n:english",
     "test:e2e": "playwright test",
-    "audit:layout": "node scripts/layout-audit.mjs",
+    "audit:layout": "node scripts/layout-audit.ts",
     "mcp": "node mcp/server.mjs",
-    "agent:bridge": "node mcp/bridge.mjs",
+    "agent:bridge": "node mcp/bridge.ts",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
-    "check:source": "node scripts/check-source.mjs",
-    "mcp:setup": "node scripts/setup-mcp.mjs",
-    "brand:icons": "node scripts/build-icons.mjs",
-    "benchmark:catalog": "node scripts/benchmark-catalog.mjs"
+    "check:source": "node scripts/check-source.ts",
+    "check:types": "vue-tsc --noEmit",
+    "mcp:setup": "node scripts/setup-mcp.ts",
+    "brand:icons": "node scripts/build-icons.ts",
+    "benchmark:catalog": "node scripts/benchmark-catalog.ts"
   },
   "dependencies": {
     "@floating-ui/vue": "^2.0.1",
@@ -40,14 +41,19 @@
     "@playwright/test": "^1.66.1",
     "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.187.0",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vue/compiler-sfc": "^3.5.47",
     "gltf-validator": "^2.0.0-dev.3.10",
     "oxfmt": "^0.83.0",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.4"
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4",
+    "vue-tsc": "^3.4.4"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.18.0"
   }
 }

@@ -319,18 +319,18 @@
     @close="close"
   />
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import InsightsAssistant from './InsightsAssistant.vue';
 import InsightsFocusBar from './InsightsFocusBar.vue';
-import { layer } from './ui.js';
-import { summarizeOperations } from '../insights/proposalSummary.js';
-import { getEditorHost } from '../services/editorHost.js';
-import { insightsState } from '../stores/insightsState.js';
-import { claimSurface, releaseSurface, sidebarState } from '../stores/sidebarState.js';
-import { t, translateName } from '../i18n/index.js';
+import { layer } from './ui.ts';
+import { summarizeOperations } from '../insights/proposalSummary.ts';
+import { getEditorHost } from '../services/editorHost.ts';
+import { insightsState } from '../stores/insightsState.ts';
+import { claimSurface, releaseSurface, sidebarState } from '../stores/sidebarState.ts';
+import { t, translateName } from '../i18n/index.ts';
 
 const localParams = (params = {}) =>
   Object.fromEntries(

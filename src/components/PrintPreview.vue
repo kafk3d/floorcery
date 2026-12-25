@@ -230,21 +230,21 @@
     </div>
   </Teleport>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import SwitchControl from './SwitchControl.vue';
 import SelectMenu from './SelectMenu.vue';
-import { getEditorHost } from '../services/editorHost.js';
+import { getEditorHost } from '../services/editorHost.ts';
 import ToolButton from './ToolButton.vue';
-import { t, localeState } from '../i18n/index.js';
+import { t, localeState } from '../i18n/index.ts';
 import {
   buildPrintSheet,
   papers,
   printDocument,
   printLabels,
   scales,
-} from '../print/printSheet.js';
+} from '../print/printSheet.ts';
 import {
   btnClass,
   btnIconClass,
@@ -252,7 +252,7 @@ import {
   floatingClass,
   inputClass,
   labelClass,
-} from './ui.js';
+} from './ui.ts';
 
 const open = ref(false),
   page = ref(0),
@@ -323,7 +323,7 @@ const fileName = () =>
   `${(options.title || 'floor-plan').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'floor-plan'}`;
 
 async function show() {
-  const { printSource } = await import('../editor/planEditor.js');
+  const { printSource } = await import('../editor/planEditor.ts');
   const levels = (await getEditorHost()).getLevels?.() || [];
   const active = levels.find((level) => level.active);
   sources.value =
