@@ -208,7 +208,11 @@ import {
 import { createDesignVersions } from '../services/designVersions.ts';
 import { formatCurrency } from '../i18n/currency.ts';
 import { localeState, t } from '../i18n/index.ts';
-let editor = null;
+import type { TranslateParams } from '../types/editor.ts';
+import type { Project } from '../types/project.ts';
+import type { DesignVersionMeta } from '../services/designVersions.ts';
+import type * as PlanEditor from '../editor/planEditor.ts';
+let editor: typeof PlanEditor | null = null;
 const tabs = [
   { id: '3D / Materials', icon: 'box', label: 'ui.studio.materials' },
   { id: 'Plans / Versions', icon: 'clock', label: 'ui.studio.versions' },
@@ -218,25 +222,27 @@ const tabs = [
   { id: 'Systems', icon: 'cable', label: 'ui.studio.systems' },
   { id: 'Replacement fit', icon: 'ruler', label: 'ui.fit.title' },
 ];
-function tabKeydown(event) {
+function tabKeydown(event: KeyboardEvent) {
   const index = tabs.findIndex((item) => item.id === tab.value);
-  const next = {
-    ArrowRight: index + 1,
-    ArrowLeft: index - 1,
-    Home: 0,
-    End: tabs.length - 1,
-  }[event.key];
+  const next = (
+    {
+      ArrowRight: index + 1,
+      ArrowLeft: index - 1,
+      Home: 0,
+      End: tabs.length - 1,
+    } as Record<string, number>
+  )[event.key];
   if (next === undefined) return;
-  const list = event.currentTarget;
+  const list = event.currentTarget as HTMLElement;
   event.preventDefault();
   event.stopPropagation();
   const rtl = document.documentElement.dir === 'rtl' && event.key.startsWith('Arrow');
   const target = rtl ? index - (next - index) : next;
   tab.value = tabs[(target + tabs.length) % tabs.length].id;
-  nextTick(() => list.querySelector('[aria-selected="true"]')?.focus());
+  nextTick(() => list.querySelector<HTMLElement>('[aria-selected="true"]')?.focus());
 }
-const panel = ref(null);
-let dockObserver;
+const panel = ref<HTMLElement | null>(null);
+let dockObserver: ResizeObserver | undefined;
 const expanded = ref(false),
   tab = ref('3D / Materials'),
   tool = ref('translate'),
@@ -247,29 +253,30 @@ const expanded = ref(false),
   message = ref(''),
   revision = ref(0),
   materialsEpoch = ref(0),
-  systemFocus = ref(null),
+  systemFocus = ref<string | null>(null),
   fitDraft = ref(newFitDraft()),
-  versions = ref([]);
-const tr = (text, params) => t(text, params);
+  versions = ref<DesignVersionMeta[]>([]);
+const tr = (text: string, params?: TranslateParams): string => t(text, params);
 const manager = createDesignVersions();
 const current = () => (editor ? plainSnapshot(editor.state) : null);
 const studioProject = computed(() => {
   revision.value;
-  const { rooms, furniture, finishes } = editor?.state || {};
+  const { rooms, furniture, finishes } = editor?.state || ({} as Partial<Project>);
   return { rooms, furniture, finishes };
 });
 const estimate = computed(() => {
   revision.value;
-  return calculateEstimate(editor?.state || { rooms: {}, furniture: [] });
+  return calculateEstimate(editor?.state || ({ rooms: {}, furniture: [] } as Project));
 });
 const comparison = computed(() => {
   revision.value;
   const old = manager.get(baseline.value);
-  return old ? compareDesigns(old, current()) : null;
+  return old ? compareDesigns(old, current()!) : null;
 });
-const currency = (v) => formatCurrency(v, localeState.locale, estimate.value.currency);
-const update = (event) => {
-  if (event?.detail?.type === 'open') {
+const currency = (v: number | null | undefined) =>
+  formatCurrency(v, localeState.locale, estimate.value.currency);
+const update = (event?: Event) => {
+  if ((event as CustomEvent<{ type?: string }> | undefined)?.detail?.type === 'open') {
     materialsEpoch.value++;
     if (!fitDraft.value.example) fitDraft.value = newFitDraft();
   }
@@ -288,7 +295,7 @@ watch(expanded, (open) => open && claimSurface('studio'));
 onMounted(async () => {
   await nextTick();
   const element = panel.value,
-    stage = element?.closest('#stage');
+    stage = element?.closest<HTMLElement>('#stage');
   if (!element || !stage || typeof ResizeObserver === 'undefined') return;
   dockObserver = new ResizeObserver(() => {
     if (element.classList.contains('collapsed'))
@@ -316,13 +323,15 @@ onUnmounted(() => {
   window.removeEventListener('floorcery:contractor-package', showPackage);
   window.removeEventListener('floorplan:systems', showSystems);
 });
-function showSystems(event) {
+function showSystems(event: Event) {
   expanded.value = true;
   tab.value = 'Systems';
   systemFocus.value = null;
-  nextTick(() => (systemFocus.value = event.detail?.id || null));
+  nextTick(
+    () => (systemFocus.value = (event as CustomEvent<{ id?: string } | null>).detail?.id || null),
+  );
 }
-async function showFitService(furnitureIds) {
+async function showFitService(furnitureIds: string[]) {
   expanded.value = false;
   await nextTick();
   const host = await getEditorHost();
@@ -335,7 +344,7 @@ async function showPackage() {
   document
     .querySelector('[data-testid="contractor-package"]')
     ?.scrollIntoView({ block: 'nearest' });
-  document.querySelector('[data-testid="contractor-package"] button')?.focus();
+  document.querySelector<HTMLElement>('[data-testid="contractor-package"] button')?.focus();
 }
 function emit3d() {
   window.dispatchEvent(
@@ -364,11 +373,11 @@ async function export3dHD() {
 function saveVersion() {
   try {
     if (!editor) throw Error(tr('ui.editor.is.not.ready'));
-    manager.save(versionName.value, current());
+    manager.save(versionName.value, current()!);
     update();
     message.value = tr('ui.version.saved');
   } catch (e) {
-    message.value = tr('ui.save.failed') + e.message;
+    message.value = tr('ui.save.failed') + (e as Error).message;
   }
 }
 function restoreVersion() {
@@ -385,7 +394,7 @@ function deleteVersion() {
   update();
   message.value = tr('ui.version.deleted');
 }
-async function file(name, blob, type) {
+async function file(name: string, blob: string, type: string) {
   if (!(await authorizeExport(name))) return;
   const url = URL.createObjectURL(new Blob([blob], { type }));
   const a = document.createElement('a');
@@ -424,13 +433,19 @@ function exportProject() {
 async function exportReport() {
   const e = estimate.value,
     profile = { locale: localeState.locale };
-  const escape = (value) =>
+  const escape = (value: unknown) =>
     String(value ?? '').replace(
       /[&<>"']/g,
-      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+      (c) =>
+        (
+          { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<
+            string,
+            string
+          >
+        )[c],
     );
   const styles = [...document.querySelectorAll('style')].map((element) => element.textContent);
-  for (const link of document.querySelectorAll('link[rel="stylesheet"]')) {
+  for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')) {
     try {
       const response = await fetch(link.href);
       if (response.ok) styles.push(await response.text());
@@ -439,7 +454,7 @@ async function exportReport() {
   const rows = e.rows
     .map(
       (row) =>
-        `<tr><td>${escape(tr(row.materialId ? 'ui.editor.flooring' : 'ui.furniture'))}</td><td>${escape(quoteRowName(row, tr))}</td><td>${row.quantity.toFixed?.(2) ?? row.quantity}</td><td>${escape(row.unit)}</td><td>${currency(row.total)}</td></tr>`,
+        `<tr><td>${escape(tr(row.materialId ? 'ui.editor.flooring' : 'ui.furniture'))}</td><td>${escape(quoteRowName(row, tr))}</td><td>${row.quantity!.toFixed?.(2) ?? row.quantity}</td><td>${escape(row.unit)}</td><td>${currency(row.total)}</td></tr>`,
     )
     .join('');
   const html = `<!doctype html><html lang="${profile.locale}"><meta charset="utf-8"><title>Floorcery · ${escape(tr('ui.estimate'))}</title><style>${styles.join('\n')}</style><body class="mx-auto max-w-4xl overflow-auto bg-white p-8 text-base text-zinc-800"><h1 class="mb-4 text-2xl font-semibold">${escape(versionName.value)} · Floorcery</h1><p class="mb-6 text-zinc-500">${new Date().toLocaleDateString(profile.locale)} · ${e.area.toFixed(2)} m²</p><table class="w-full border-collapse text-left [&_td]:border-b [&_td]:border-zinc-200 [&_td]:p-2 [&_th]:p-2"><thead><tr><th>${escape(tr('ui.category'))}</th><th>${escape(tr('ui.item'))}</th><th>${escape(tr('ui.quantity'))}</th><th></th><th>${escape(tr('ui.quote.known'))}</th></tr></thead><tbody>${rows}</tbody></table><h2 class="mt-6 text-xl font-semibold">${escape(tr('ui.quote.known'))}: ${currency(e.subtotal)}</h2><p>${escape(tr('ui.quote.unpriced'))}: ${e.coverage.unpricedLines}</p><p class="my-4 text-sm text-zinc-500">${escape(tr('ui.quote.exclusions'))}</p><button class="rounded-lg border border-zinc-200 px-4 py-2 print:hidden" onclick="print()">${escape(tr('ui.print.save.pdf'))}</button></body></html>`;

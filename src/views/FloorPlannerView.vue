@@ -719,9 +719,9 @@ import { hostActions } from '../stores/hostActions.ts';
 import { viewState } from '../stores/viewState.ts';
 import { dividerClass, floatingClass, labelClass } from '../components/ui.ts';
 
-const cluster = ref(null),
+const cluster = ref<HTMLElement | null>(null),
   clusterWidth = ref(0);
-let clusterObserver;
+let clusterObserver: ResizeObserver | undefined;
 onMounted(() => {
   clusterObserver = new ResizeObserver(
     () => (clusterWidth.value = cluster.value?.offsetWidth || 0),
@@ -733,7 +733,7 @@ const levelViews = [
   { value: 'active', icon: 'square', label: 'ui.levels.show.active' },
   { value: 'below', icon: 'level-below', label: 'ui.levels.show.below' },
   { value: 'all', icon: 'levels', label: 'ui.levels.show.all' },
-];
+] as const;
 const scaleClass =
   'btn inline-flex h-8 shrink-0 items-center rounded-lg px-2 font-mono text-[11.5px] text-mute tabular-nums transition-colors hover:bg-ink/[0.05] hover:text-ink [&.on]:bg-accent-50 [&.on]:text-accent-700';
 const arrange = [

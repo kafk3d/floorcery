@@ -206,15 +206,17 @@ import { getEditorHost } from '../services/editorHost.ts';
 import { sanitizeProjectStrings, validateProject } from '../services/projectValidation.ts';
 import { areaShort } from '../editor/planMetrics.ts';
 import { localeState, t } from '../i18n/index.ts';
+import type { Project } from '../types/project.ts';
+import type { PlanEntry } from '../services/planLibrary.ts';
 
-const trigger = ref(null),
-  panel = ref(null),
-  fileInput = ref(null),
-  renameInput = ref(null),
+const trigger = ref<HTMLElement | null>(null),
+  panel = ref<HTMLElement | null>(null),
+  fileInput = ref<HTMLInputElement | null>(null),
+  renameInput = ref<HTMLInputElement | null>(null),
   open = ref(false),
   creating = ref(false),
-  renaming = ref(null),
-  confirming = ref(null),
+  renaming = ref<string | null>(null),
+  confirming = ref<string | null>(null),
   draft = ref('');
 const panelId = useId();
 const current = computed(() => currentPlan());
@@ -234,7 +236,7 @@ const { floatingStyles } = useFloating(trigger, panel, {
   ],
   whileElementsMounted: autoUpdate,
 });
-function relative(stamp) {
+function relative(stamp: string): string {
   const seconds = (Date.parse(stamp) - Date.now()) / 1000;
   const format = new Intl.RelativeTimeFormat(localeState.locale, { numeric: 'auto' });
   for (const [unit, size] of [
@@ -244,7 +246,7 @@ function relative(stamp) {
     ['day', 86400],
     ['hour', 3600],
     ['minute', 60],
-  ])
+  ] as const)
     if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
   return format.format(0, 'minute');
 }
@@ -253,17 +255,19 @@ async function toggle() {
   if (!open.value) return;
   await nextTick();
   const target =
-    panel.value?.querySelector(`[data-plan-open="${planState.currentId}"]`) ||
-    panel.value?.querySelector('button:not([disabled])');
+    panel.value?.querySelector<HTMLElement>(`[data-plan-open="${planState.currentId}"]`) ||
+    panel.value?.querySelector<HTMLElement>('button:not([disabled])');
   target?.focus();
 }
-function report(error) {
+function report(error: unknown): void {
   console.error(error);
   window.dispatchEvent(
-    new CustomEvent('floorplan:toast', { detail: error?.message || t('ui.plans.unavailable') }),
+    new CustomEvent('floorplan:toast', {
+      detail: (error as Error | undefined)?.message || t('ui.plans.unavailable'),
+    }),
   );
 }
-async function attempt(task) {
+async function attempt<T>(task: () => T): Promise<Awaited<T> | null> {
   try {
     return await task();
   } catch (error) {
@@ -277,7 +281,7 @@ function close(focus = false) {
   confirming.value = null;
   if (focus) trigger.value?.focus();
 }
-async function choose(plan) {
+async function choose(plan: PlanEntry) {
   close(true);
   await attempt(() => openPlan(plan.id));
 }
@@ -285,7 +289,7 @@ function startNew() {
   close(true);
   creating.value = true;
 }
-async function startRename(plan) {
+async function startRename(plan: PlanEntry) {
   renaming.value = plan.id;
   draft.value = plan.name;
   await nextTick();
@@ -293,16 +297,16 @@ async function startRename(plan) {
   input?.focus();
   input?.select();
 }
-function commitRename(plan) {
+function commitRename(plan: PlanEntry) {
   if (renaming.value !== plan.id) return;
   renaming.value = null;
   if (draft.value.trim() && draft.value.trim() !== plan.name)
     attempt(() => renamePlan(plan.id, draft.value));
 }
-function duplicate(plan) {
+function duplicate(plan: PlanEntry) {
   return attempt(() => duplicatePlan(plan.id, t('ui.plans.copy', { name: plan.name })));
 }
-async function remove(plan) {
+async function remove(plan: PlanEntry) {
   confirming.value = null;
   const host = await getEditorHost();
   await attempt(() => deletePlan(plan.id, () => host.newProjectFromLayout('empty')));
@@ -310,16 +314,16 @@ async function remove(plan) {
 function importFile() {
   fileInput.value?.click();
 }
-async function imported(event) {
-  const file = event.target.files?.[0];
-  event.target.value = '';
+async function imported(event: Event) {
+  const file = (event.target as HTMLInputElement).files?.[0];
+  (event.target as HTMLInputElement).value = '';
   if (!file) return;
   if (/\.zip$/i.test(file.name)) {
     const { importHomeArchive } = await import('../homeRecord/homeArchive.ts');
     if (await importHomeArchive(file)) close(true);
     return;
   }
-  let project;
+  let project: Project;
   try {
     project = validateProject(sanitizeProjectStrings(JSON.parse(await file.text())));
   } catch {
@@ -337,9 +341,10 @@ async function imported(event) {
   );
   if (plan) close(true);
 }
-function outside(event) {
+function outside(event: PointerEvent): void {
   if (!open.value) return;
-  if (trigger.value?.contains(event.target) || panel.value?.contains(event.target)) return;
+  if (trigger.value?.contains(event.target as Node) || panel.value?.contains(event.target as Node))
+    return;
   close();
 }
 watch(

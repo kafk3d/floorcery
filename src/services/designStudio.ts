@@ -23,9 +23,9 @@ export type CsvRow = {
   name?: string;
   quantity?: number;
   unit?: string;
-  unitPrice?: string | number;
+  unitPrice?: string | number | null;
   unitPriceMinor?: number | null;
-  total?: string | number;
+  total?: string | number | null;
   amountMinor?: number | null;
   status?: string;
   source?: { label?: string; referenceUrl?: string; observedAt?: string };
