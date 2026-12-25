@@ -9,7 +9,7 @@ let previous = '';
 try {
   previous = await readFile(file, 'utf8');
 } catch (error) {
-  if (error.code !== 'ENOENT') throw error;
+  if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
 }
 if (/\[mcp_servers\.floorcery\]/.test(previous)) {
   console.log('Floorcery is already registered in this project’s Codex configuration.');

@@ -1,28 +1,45 @@
 import { chromium } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { auditLayout } from '../tests/browser/layoutChecks.ts';
 
-const args = Object.fromEntries(
+type Issue = { kind: string; target: string };
+type ReportEntry = { width: number; locale: string; scenario: string; issues: Issue[] };
+type Job = { width: number; height: number; locale: string };
+type EditorHostPick = {
+  getProject(): { furniture: { id: string; type: string }[] };
+  getRevision(): number;
+  focus(target: { furnitureIds: string[] }): Promise<void>;
+  applyBatch(batch: unknown): Promise<unknown>;
+};
+
+const args: Record<string, string> = Object.fromEntries(
   process.argv.slice(2).map((arg) => {
     const [key, ...value] = arg.replace(/^--/, '').split('=');
-    return [key, value.join('=') || 'true'];
+    return [key, value.join('=') || 'true'] as [string, string];
   }),
 );
 const base = args.url || 'http://localhost:5173/';
 const out = args.out || 'test-results/layout-audit';
-const locales = args.locales
+const locales: string[] = args.locales
   ? args.locales.split(',')
-  : JSON.parse(readFileSync(new URL('../src/i18n/locales.json', import.meta.url))).map(
-      (locale) => locale.code,
-    );
-const viewports = (args.viewports || '360x780,414x896,768x1024,1024x768,1280x800,1440x900')
+  : (
+      JSON.parse(
+        readFileSync(new URL('../src/i18n/locales.json', import.meta.url)) as unknown as string,
+      ) as { code: string }[]
+    ).map((locale) => locale.code);
+const viewports: number[][] = (
+  args.viewports || '360x780,414x896,768x1024,1024x768,1280x800,1440x900'
+)
   .split(',')
   .map((value) => value.split('x').map(Number));
-const scenarios = (args.scenarios || 'idle,insights,studio,sidebar,menu,selection').split(',');
+const scenarios: string[] = (args.scenarios || 'idle,insights,studio,sidebar,menu,selection').split(
+  ',',
+);
 const shots = args.shots !== 'false';
 
-async function prepare(page, scenario, width) {
+async function prepare(page: Page, scenario: string, width: number): Promise<number> {
   await page.keyboard.press('Escape');
   if (scenario === 'insights') {
     await page.locator('#insightsToggle').click();
@@ -38,16 +55,22 @@ async function prepare(page, scenario, width) {
     await page.waitForTimeout(300);
   } else if (scenario === 'selection') {
     await page.evaluate(async () => {
-      const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
+      const host = (await (
+        await import('/src/services/editorHost.ts')
+      ).getEditorHost()) as EditorHostPick;
       const item = host.getProject().furniture.find((entry) => !/^(door|window)/.test(entry.type));
       if (item) await host.focus({ furnitureIds: [item.id] });
     });
     await page.waitForTimeout(400);
   } else if (scenario === 'systems') {
     await page.evaluate(async () => {
-      const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
+      const host = (await (
+        await import('/src/services/editorHost.ts')
+      ).getEditorHost()) as EditorHostPick;
       const { catalog } = await import('/src/services/catalogIndex.ts');
-      const socket = catalog.find((item) => item.type === 'socket').id;
+      const socket = (catalog as { id: string; type: string }[]).find(
+        (item) => item.type === 'socket',
+      )!.id;
       await host.applyBatch({
         requestId: `audit-systems-${Date.now()}`,
         expectedRevision: host.getRevision(),
@@ -73,8 +96,10 @@ async function prepare(page, scenario, width) {
     await page.waitForTimeout(400);
   } else if (scenario === 'quotes' || scenario === 'compare') {
     await page.evaluate(async () => {
-      const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
-      const priced = (ref, amountMinor) => ({ ref, status: 'priced', amountMinor });
+      const host = (await (
+        await import('/src/services/editorHost.ts')
+      ).getEditorHost()) as EditorHostPick;
+      const priced = (ref: string, amountMinor: number) => ({ ref, status: 'priced', amountMinor });
       await host.applyBatch({
         requestId: `audit-bids-${Date.now()}`,
         expectedRevision: host.getRevision(),
@@ -117,25 +142,25 @@ async function prepare(page, scenario, width) {
 
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch();
-const report = [];
-const queue = [];
+const report: ReportEntry[] = [];
+const queue: Job[] = [];
 for (const [width, height] of viewports)
   for (const locale of locales) queue.push({ width, height, locale });
-async function worker() {
+async function worker(): Promise<void> {
   while (queue.length) {
-    const { width, height, locale } = queue.shift();
+    const { width, height, locale } = queue.shift()!;
     const context = await browser.newContext({
       viewport: { width, height },
       hasTouch: width < 1024,
       isMobile: width < 768,
     });
-    await context.addInitScript((code) => {
+    await context.addInitScript((code: string) => {
       localStorage.setItem('floorplan:guide-enabled:v1', '0');
       localStorage.setItem('floorplan:guide-seen:v1', '1');
       localStorage.setItem('floorplan:locale', code);
     }, locale);
     const page = await context.newPage();
-    const load = async () => {
+    const load = async (): Promise<boolean> => {
       for (let attempt = 0; attempt < 3; attempt++)
         try {
           await page.goto(base);
@@ -172,12 +197,12 @@ async function worker() {
           width,
           locale,
           scenario,
-          issues: [{ kind: 'error', target: error.message.split('\n')[0] }],
+          issues: [{ kind: 'error', target: (error as Error).message.split('\n')[0] }],
         });
         continue;
       }
       const result = await page.evaluate(auditLayout, scenario);
-      const issues = result.issues;
+      const issues: Issue[] = result.issues;
       if (issues.length && shots)
         await page.screenshot({ path: join(out, `${width}-${locale}-${scenario}.png`) });
       report.push({ width, locale, scenario, issues });
@@ -188,17 +213,20 @@ async function worker() {
 await Promise.all(Array.from({ length: Number(args.workers || 3) }, worker));
 await browser.close();
 writeFileSync(join(out, 'report.json'), JSON.stringify(report, null, 2));
-const counts = {};
+const counts: Record<string, number> = {};
 for (const entry of report)
   for (const issue of entry.issues) counts[issue.kind] = (counts[issue.kind] || 0) + 1;
-const unique = new Map();
+const unique = new Map<
+  string,
+  { count: number; widths: Set<number>; locales: Set<string>; sample: string }
+>();
 for (const entry of report)
   for (const issue of entry.issues) {
     const key = `${issue.kind} ${issue.target.replace(/"[^"]*"/g, '"…"')} [${entry.scenario}]`;
     const seen = unique.get(key) || {
       count: 0,
-      widths: new Set(),
-      locales: new Set(),
+      widths: new Set<number>(),
+      locales: new Set<string>(),
       sample: issue.target,
     };
     seen.count++;

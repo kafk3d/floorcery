@@ -90,7 +90,8 @@ export type Furniture = {
   color?: string;
   topColor?: string;
   el?: string;
-  groupId?: string;
+  groupId?: string | null;
+  smart?: { clearance?: number };
   wallId?: string;
   vertical?: boolean;
   catalogItemId?: string;
@@ -201,4 +202,5 @@ export type Project = Floor & {
   bids?: Bid[];
   levels?: Level[];
   activeLevelId?: string;
+  archVersion?: number;
 };

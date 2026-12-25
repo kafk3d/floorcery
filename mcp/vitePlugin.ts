@@ -1,8 +1,9 @@
+import type { Plugin, ViteDevServer } from 'vite';
 import { createBridge, isLocalHost, isLocalOrigin } from './bridge.ts';
-export function floorceryAgents() {
+export function floorceryAgents(): Plugin {
   return {
     name: 'floorcery-agents',
-    async configureServer(server) {
+    async configureServer(server: ViteDevServer): Promise<void> {
       const bridge = await createBridge({ port: Number(process.env.FLOORCERY_BRIDGE_PORT || 0) });
       server.httpServer?.once('close', () => {
         void bridge.close();

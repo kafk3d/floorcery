@@ -22,7 +22,9 @@ const langs = [
   'it',
   'el',
 ];
-const en = JSON.parse(fs.readFileSync(new URL('en.json', dir)));
+const en: Record<string, string> = JSON.parse(
+  fs.readFileSync(new URL('en.json', dir)) as unknown as string,
+);
 const report = [
   '# Translation coverage (string equality heuristic)',
   '',
@@ -32,7 +34,9 @@ const report = [
   '|---|---:|---:|---:|',
 ];
 for (const lang of langs) {
-  const locale = JSON.parse(fs.readFileSync(new URL(`${lang}.json`, dir)));
+  const locale: Record<string, string> = JSON.parse(
+    fs.readFileSync(new URL(`${lang}.json`, dir)) as unknown as string,
+  );
   const keys = Object.keys(en);
   const equal = keys.filter((k) => lang !== 'en' && en[k] === locale[k]).length;
   const guide = keys.filter((k) => /^ui\.guide\.(topic|tour)\./.test(k));

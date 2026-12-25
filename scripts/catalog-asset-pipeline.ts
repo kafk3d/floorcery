@@ -1,9 +1,34 @@
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const align = (data, value = 0) =>
+export type SourceInfo = {
+  url: string;
+  size: number;
+  md5: string;
+  sha256?: string;
+  include?: Record<string, SourceInfo>;
+};
+export type CatalogAsset = {
+  author: string;
+  sourceGltf: SourceInfo;
+  resources: Record<string, SourceInfo>;
+  imageProcessing?: string;
+  rootTranslation?: number[];
+  rootRotation?: number[];
+};
+type GltfDocument = {
+  asset: { copyright?: string };
+  buffers: { uri?: string; byteLength?: number }[];
+  bufferViews: { buffer: number; byteOffset: number; byteLength: number }[];
+  images: { uri?: string; mimeType?: string; bufferView?: number }[];
+  scene?: number;
+  scenes: { nodes: number[] }[];
+  nodes: unknown[];
+};
+
+const align = (data: Buffer, value: number = 0): Buffer =>
   Buffer.concat([data, Buffer.alloc((4 - (data.length % 4)) % 4, value)]);
-export function optimizeCatalogImage(bytes, processing) {
+export function optimizeCatalogImage(bytes: Buffer, processing?: string): Buffer {
   if (!processing) return bytes;
   if (processing !== 'jpeg82-444-pillow12') throw new Error('Unknown catalog image processing.');
   const result = spawnSync(
@@ -15,14 +40,17 @@ export function optimizeCatalogImage(bytes, processing) {
     throw new Error(`Catalog image processing failed: ${result.error || result.stderr}`);
   return result.stdout;
 }
-export async function buildCatalogModel(asset, fetchVerified) {
-  const document = JSON.parse((await fetchVerified(asset.sourceGltf)).toString());
+export async function buildCatalogModel(
+  asset: CatalogAsset,
+  fetchVerified: (info: SourceInfo) => Promise<Buffer>,
+): Promise<Buffer> {
+  const document = JSON.parse((await fetchVerified(asset.sourceGltf)).toString()) as GltfDocument;
   if (document.buffers.length !== 1) throw new Error('Expected one source buffer.');
-  let body = await fetchVerified(asset.resources[document.buffers[0].uri]);
+  let body = await fetchVerified(asset.resources[document.buffers[0].uri as string]);
   delete document.buffers[0].uri;
   for (const image of document.images) {
     const bytes = optimizeCatalogImage(
-      await fetchVerified(asset.resources[image.uri]),
+      await fetchVerified(asset.resources[image.uri as string]),
       asset.imageProcessing,
     );
     delete image.uri;
@@ -34,7 +62,7 @@ export async function buildCatalogModel(asset, fetchVerified) {
   }
   if (asset.rootTranslation) {
     const scene = document.scenes[document.scene || 0];
-    const root = {
+    const root: { name: string; children: number[]; translation: number[]; rotation?: number[] } = {
       name: 'Floor-centered asset',
       children: scene.nodes,
       translation: asset.rootTranslation,

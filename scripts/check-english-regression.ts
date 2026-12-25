@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 const root = new URL('../', import.meta.url);
-const load = (f) => fs.readFileSync(new URL(f, root), 'utf8');
-const en = JSON.parse(load('src/i18n/en.json'));
+const load = (f: string): string => fs.readFileSync(new URL(f, root), 'utf8');
+const en: Record<string, string> = JSON.parse(load('src/i18n/en.json'));
 const invalid = Object.entries(en).filter(([key, value]) => /[\u3400-\u9fff]/u.test(value));
 if (invalid.length) {
   console.error('English locale contains CJK characters:', invalid);

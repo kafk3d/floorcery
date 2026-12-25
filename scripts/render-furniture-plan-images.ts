@@ -46,7 +46,7 @@ try {
       fill.position.set(3, 2, 4);
       scene.add(fill);
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      const output = {};
+      const output: Record<string, { plan: string; previews: string }> = {};
       const previewCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 100);
       function image() {
         const url = renderer.domElement.toDataURL('image/webp', 0.88);
@@ -98,9 +98,9 @@ try {
     },
     Object.entries(assets)
       .filter(([, asset]) => asset.licenseId === 'CC0-1.0')
-      .map(([id, asset]) => [id, asset.file]),
+      .map(([id, asset]) => [id, asset.file] as [string, string]),
   );
-  for (const angle of ['plan', 'previews']) {
+  for (const angle of ['plan', 'previews'] as const) {
     const directory = new URL(`public/catalog/${angle}/`, root);
     await mkdir(directory, { recursive: true });
     for (const [id, views] of Object.entries(images))

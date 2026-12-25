@@ -22,11 +22,15 @@ const languages = [
   'it',
   'el',
 ];
-const base = JSON.parse(fs.readFileSync(new URL('en.json', dir)));
+const base: Record<string, string> = JSON.parse(
+  fs.readFileSync(new URL('en.json', dir)) as unknown as string,
+);
 const reference = Object.keys(base).sort();
 let issues = 0;
 for (const lang of languages) {
-  const dictionary = JSON.parse(fs.readFileSync(new URL(`${lang}.json`, dir)));
+  const dictionary: Record<string, string> = JSON.parse(
+    fs.readFileSync(new URL(`${lang}.json`, dir)) as unknown as string,
+  );
   const keys = Object.keys(dictionary).sort();
   const missing = reference.filter((x) => !(x in dictionary));
   const extra = keys.filter((x) => !(x in base));
