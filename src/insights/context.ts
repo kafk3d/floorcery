@@ -57,7 +57,7 @@ export type Finding = {
   summary: string;
   furnitureIds: string[];
   roomId: string | null;
-  at?: Pair | Point | null;
+  at?: Pair | null;
   fix?: Fix | false | null;
 };
 export type Shape = { polygon: Point[]; box: Rect };

@@ -92,11 +92,11 @@ export async function clearUnderlay(): Promise<void> {
   await underlayWrite;
   if (underlay.scope === scope) Object.assign(underlay, defaults);
 }
-export function calibrateUnderlay(a: Point, b: Point, millimetres: number): number {
+export function calibrateUnderlay(a: Point, b: Point, millimetres: number | null): number {
   const measured = Math.hypot(b.x - a.x, b.y - a.y);
-  if (!Number.isFinite(millimetres) || millimetres <= 0 || measured < 2)
+  if (!Number.isFinite(millimetres) || millimetres! <= 0 || measured < 2)
     throw new Error('Choose two distinct endpoints and enter a positive length');
-  const f = millimetres / measured;
+  const f = millimetres! / measured;
   underlay.x = a.x + (underlay.x - a.x) * f;
   underlay.y = a.y + (underlay.y - a.y) * f;
   underlay.width *= f;

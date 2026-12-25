@@ -50,8 +50,10 @@ import { sidebarState } from './stores/sidebarState.ts';
 import { initializeViewer, viewState } from './stores/viewState.ts';
 import { editorPreferences, applyRenderStyleToDOM } from './services/editorPreferences.ts';
 import { onMounted } from 'vue';
+import type { PropType } from 'vue';
+import type { Project } from './types/project.ts';
 
-const props = defineProps({ viewProject: Object });
+const props = defineProps({ viewProject: Object as PropType<Project> });
 if (props.viewProject) initializeViewer(props.viewProject);
 
 onMounted(async () => {

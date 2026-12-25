@@ -6,14 +6,21 @@ import type { Project, ServiceSystem } from '../types/project.ts';
 type Measurements = z.infer<typeof measurements>;
 type FitDimension = (typeof fitDimensions)[number]['id'];
 type FitRow =
-  | { id: FitDimension; status: 'check'; missing: string[] }
+  | { id: FitDimension; status: 'check'; missing: string[]; margin?: undefined }
   | { id: FitDimension; margin: number; status: 'short' | 'within' };
 type ServicePointView = ReturnType<typeof describeSystems>['systems'][number]['points'][number];
 export type FitDraft = {
   example: boolean;
   roomId: string;
   opening: { width?: number; height?: number; depth?: number; front?: number | string };
-  options: { width?: number; height?: number; depth?: number; front?: number }[];
+  options: {
+    name?: string;
+    manual?: string;
+    width?: number;
+    height?: number;
+    depth?: number;
+    front?: number;
+  }[];
 };
 
 const mm = z.number().int().min(1).max(30000);

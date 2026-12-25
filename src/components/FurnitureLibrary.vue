@@ -152,10 +152,12 @@ const query = ref(''),
   fitOpen = ref(false);
 const brands = [
   ...new Set(
-    LIB.flatMap((group) => group.items.map((item) => item[5]?.product?.brand).filter(Boolean)),
+    LIB.flatMap(
+      (group) => group.items.map((item) => item[5]?.product?.brand).filter(Boolean) as string[],
+    ),
   ),
 ];
-function filter() {
+function filter(): void {
   window.dispatchEvent(
     new CustomEvent('floorplan:library-search', {
       detail: {
@@ -170,7 +172,7 @@ function filter() {
     }),
   );
 }
-function searchResult(event) {
+function searchResult(event: CustomEvent<{ active: boolean; count: number }>): void {
   noResults.value = event.detail.active && event.detail.count === 0;
 }
 watch([query, maxWidth, maxDepth, source, room], filter);
@@ -187,10 +189,10 @@ watch(
 );
 onMounted(() => {
   window.addEventListener('floorplan:catalog-change', filter);
-  window.addEventListener('floorplan:library-search-result', searchResult);
+  window.addEventListener('floorplan:library-search-result', searchResult as EventListener);
 });
 onUnmounted(() => {
   window.removeEventListener('floorplan:catalog-change', filter);
-  window.removeEventListener('floorplan:library-search-result', searchResult);
+  window.removeEventListener('floorplan:library-search-result', searchResult as EventListener);
 });
 </script>

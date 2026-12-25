@@ -1,6 +1,6 @@
 import { nextTick, reactive } from 'vue';
 
-type PanelSide = 'left' | 'right';
+export type PanelSide = 'left' | 'right';
 type SidebarState = {
   hideLib: boolean;
   hidePanel: boolean;

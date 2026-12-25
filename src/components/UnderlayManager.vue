@@ -52,7 +52,7 @@
           type="button"
           :class="primary"
           :disabled="busy"
-          @click="fileInput.click()"
+          @click="fileInput!.click()"
         >
           {{ tr('ui.editor.underlay.file.jpg.png.webp.or.pdf') }}
         </button>
@@ -69,7 +69,7 @@
               type="button"
               :class="secondary"
               :disabled="busy"
-              @click="fileInput.click()"
+              @click="fileInput!.click()"
             >
               {{ tr('ui.trace.replace') }}
             </button>
@@ -368,6 +368,9 @@ import {
   underlay,
   underlayScope,
 } from '../services/underlayState.ts';
+import type { DetectedWall } from '../services/autoTraceEngine.ts';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
+import type { Point, Project } from '../types/project.ts';
 
 const secondary =
   'rounded-lg border border-line px-3 py-2 text-sm font-medium hover:bg-sheet disabled:cursor-not-allowed disabled:opacity-45';
@@ -378,56 +381,67 @@ const positions = [
   { key: 'x', label: 'ui.editor.x.mm' },
   { key: 'y', label: 'ui.editor.y.mm' },
   { key: 'width', label: 'ui.editor.underlay.width.mm' },
-];
-const dialog = ref(null);
-const preview = ref(null);
-const fileInput = ref(null);
+] as const;
+type TraceReview = {
+  walls: DetectedWall[];
+  project: Project;
+  revision: number;
+  levelId: string;
+};
+const dialog = ref<HTMLDialogElement | null>(null);
+const preview = ref<SVGGraphicsElement | null>(null);
+const fileInput = ref<HTMLInputElement | null>(null);
 const open = ref(false);
 const busy = ref(false);
 const error = ref('');
 const calibrating = ref(false);
-const points = ref([]);
-const realLength = ref(null);
+const points = ref<Point[]>([]);
+const realLength = ref<number | null>(null);
 const hasImage = computed(() => underlay.scope === underlayScope.value && !!underlay.image);
 const scaleReady = computed(() => underlay.calibrated && underlay.scaleSource !== 'area-estimate');
-const review = shallowRef(null);
-const selected = ref(new Set());
-const pdfDocument = shallowRef(null);
+const review = shallowRef<TraceReview | null>(null);
+const selected = ref(new Set<number>());
+const pdfDocument = shallowRef<PDFDocumentProxy | null>(null);
 const pdfPage = ref(1);
 const pdfPages = ref(0);
 
-const lineAttributes = ({ start, end }) => ({ x1: start.x, y1: start.y, x2: end.x, y2: end.y });
-function pointMark(x, y) {
+const lineAttributes = ({ start, end }: Pick<DetectedWall, 'start' | 'end'>) => ({
+  x1: start.x,
+  y1: start.y,
+  x2: end.x,
+  y2: end.y,
+});
+function pointMark(x: number, y: number): string {
   const size = underlay.width * 0.008;
   return `M${x - size},${y}h${size * 2}M${x},${y - size}v${size * 2}`;
 }
 
-function close() {
+function close(): void {
   open.value = false;
   calibrating.value = false;
   points.value = [];
   cancelReview();
   dialog.value?.close();
 }
-async function start() {
+async function start(): Promise<void> {
   const scope = underlayScope.value;
   await restoreUnderlay(scope);
   if (scope !== underlayScope.value) return;
   error.value = '';
   open.value = true;
-  if (!dialog.value.open) dialog.value.showModal();
+  if (!dialog.value!.open) dialog.value!.showModal();
 }
-async function openCanvas() {
+async function openCanvas(): Promise<void> {
   close();
   await (await getEditorHost()).setView('2d');
 }
-function beginCalibration() {
+function beginCalibration(): void {
   points.value = [];
   realLength.value = null;
   calibrating.value = true;
   error.value = '';
 }
-function pickPoint(event) {
+function pickPoint(event: MouseEvent): void {
   const matrix = preview.value?.getScreenCTM();
   if (!calibrating.value || !matrix) return;
   const { x, y } = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
@@ -441,24 +455,28 @@ function pickPoint(event) {
   points.value.push({ x, y });
   calibrating.value = points.value.length < 2;
 }
-function applyCalibration() {
+function applyCalibration(): void {
   try {
     calibrateUnderlay(points.value[0], points.value[1], realLength.value);
     points.value = [];
     error.value = '';
     saveUnderlay();
   } catch (e) {
-    error.value = e.message;
+    error.value = (e as Error).message;
   }
 }
-function setVisible(visible) {
+function setVisible(visible: boolean): void {
   underlay.visible = visible;
   saveUnderlay();
 }
-function setPosition(key, event) {
-  const value = Number(event.target.value);
-  if (!event.target.value || !Number.isFinite(value) || (key === 'width' && value <= 0)) {
-    event.target.value = underlay[key];
+function setPosition(key: 'x' | 'y' | 'width', event: Event): void {
+  const value = Number((event.target as HTMLInputElement).value);
+  if (
+    !(event.target as HTMLInputElement).value ||
+    !Number.isFinite(value) ||
+    (key === 'width' && value <= 0)
+  ) {
+    (event.target as HTMLInputElement).value = String(underlay[key]);
     return;
   }
   if (key === 'width') {
@@ -471,17 +489,17 @@ function setPosition(key, event) {
   underlay[key] = value;
   saveUnderlay();
 }
-function previewImage(canvas, name, scope) {
+function previewImage(canvas: HTMLCanvasElement, name: string, scope: string): void {
   if (scope !== underlayScope.value) return;
   const factor = Math.min(1, 1800 / Math.max(canvas.width, canvas.height));
   const output = document.createElement('canvas');
   output.width = Math.max(1, Math.round(canvas.width * factor));
   output.height = Math.max(1, Math.round(canvas.height * factor));
-  const context = output.getContext('2d', { alpha: false });
+  const context = output.getContext('2d', { alpha: false })!;
   context.fillStyle = '#fff';
   context.fillRect(0, 0, output.width, output.height);
   context.drawImage(canvas, 0, 0, output.width, output.height);
-  const vb = document.getElementById('plan')?.viewBox?.baseVal;
+  const vb = (document.getElementById('plan') as unknown as SVGSVGElement | null)?.viewBox?.baseVal;
   const width = vb?.width ? vb.width * 0.75 : 8000;
   const height = width * (output.height / output.width);
   Object.assign(underlay, {
@@ -500,26 +518,26 @@ function previewImage(canvas, name, scope) {
   calibrating.value = false;
   saveUnderlay();
 }
-async function renderPdfPage(pdf, number, scope) {
+async function renderPdfPage(pdf: PDFDocumentProxy, number: number, scope: string): Promise<void> {
   const { rasterizeUnderlayPage } = await import('../services/underlayPdf.ts');
   previewImage(await rasterizeUnderlayPage(pdf, number), `PDF · ${number}`, scope);
 }
-async function showPdfPage() {
+async function showPdfPage(): Promise<void> {
   const scope = underlayScope.value;
   pdfPage.value = Math.max(1, Math.min(pdfPages.value, Math.floor(Number(pdfPage.value) || 1)));
   busy.value = true;
   error.value = '';
   try {
-    await renderPdfPage(pdfDocument.value, pdfPage.value, scope);
+    await renderPdfPage(pdfDocument.value!, pdfPage.value, scope);
   } catch {
     error.value = tr('ui.trace.file.error');
   } finally {
     busy.value = false;
   }
 }
-async function onFile(event) {
-  const file = event.target.files?.[0];
-  event.target.value = '';
+async function onFile(event: Event): Promise<void> {
+  const file = (event.target as HTMLInputElement).files?.[0];
+  (event.target as HTMLInputElement).value = '';
   if (!file || busy.value) return;
   if (file.size > 25 * 1024 * 1024) {
     error.value = tr('ui.trace.file.error');
@@ -549,7 +567,7 @@ async function onFile(event) {
       const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
       canvas.width = Math.max(1, Math.round(bitmap.width * scale));
       canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      canvas.getContext('2d')!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
       bitmap.close();
       previewImage(canvas, file.name, scope);
       if (scope === underlayScope.value) releasePdf();
@@ -560,11 +578,11 @@ async function onFile(event) {
     busy.value = false;
   }
 }
-function releasePdf() {
+function releasePdf(): void {
   pdfDocument.value?.destroy().catch(() => {});
   pdfDocument.value = null;
 }
-async function detect() {
+async function detect(): Promise<void> {
   const scope = underlayScope.value;
   busy.value = true;
   error.value = '';
@@ -581,11 +599,11 @@ async function detect() {
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-    const context = canvas.getContext('2d', { willReadFrequently: true });
+    const context = canvas.getContext('2d', { willReadFrequently: true })!;
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
     const existing = projectWalls(project);
-    const samePoint = (a, b) => a.x === b.x && a.y === b.y;
+    const samePoint = (a: Point, b: Point): boolean => a.x === b.x && a.y === b.y;
     const walls = convertDetectedWalls(detectWallLines(pixels), source, canvas.width, canvas.height)
       .filter(
         ({ start, end }) =>
@@ -608,16 +626,16 @@ async function detect() {
     busy.value = false;
   }
 }
-function toggleWall(index) {
+function toggleWall(index: number): void {
   if (busy.value) return;
   if (selected.value.has(index)) selected.value.delete(index);
   else selected.value.add(index);
 }
-function cancelReview() {
+function cancelReview(): void {
   review.value = null;
   selected.value = new Set();
 }
-async function addWalls() {
+async function addWalls(): Promise<void> {
   if (busy.value || !review.value || !selected.value.size) return;
   const { project, revision, levelId, walls } = review.value;
   const scope = underlayScope.value;
@@ -655,7 +673,7 @@ async function addWalls() {
     busy.value = false;
   }
 }
-async function remove() {
+async function remove(): Promise<void> {
   const scope = underlayScope.value;
   busy.value = true;
   error.value = '';

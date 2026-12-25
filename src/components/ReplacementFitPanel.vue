@@ -139,7 +139,7 @@
           {{
             result.rows
               .filter((row) => row.status === result.status)
-              .map((row) => $t(fitDimensions.find((dimension) => dimension.id === row.id).label))
+              .map((row) => $t(fitDimensions.find((dimension) => dimension.id === row.id)!.label))
               .join(' · ')
           }}
         </span>
@@ -203,39 +203,52 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
+import type { ModelRef } from 'vue';
 import {
   checkReplacementFit,
   fitDimensions,
   newFitDraft,
   replacementServices,
 } from '../homeRecord/replacementFit.ts';
+import type { FitDraft } from '../homeRecord/replacementFit.ts';
+import type { EditorHost } from '../services/editorHost.ts';
+import type { Project } from '../types/project.ts';
 import { projectRooms } from '../insights/geometry.ts';
 import { localeState, t, translateName } from '../i18n/index.ts';
 import { getEditorHost } from '../services/editorHost.ts';
 import SelectMenu from './SelectMenu.vue';
 import ToolButton from './ToolButton.vue';
 
-const draft = defineModel({ required: true });
+type FitRowView = ReturnType<typeof checkReplacementFit>['rows'][number];
+const draft = defineModel({ required: true }) as ModelRef<FitDraft>;
 defineEmits(['download', 'show-service']);
-const project = shallowRef(null);
+const project = shallowRef<Project | null>(null);
 const saving = ref(false);
 const message = ref('');
-let host;
-const tones = { within: 'text-sage-700', short: 'text-red-700', check: 'text-mute' };
+let host: EditorHost | undefined;
+const tones: Record<'within' | 'short' | 'check', string> = {
+  within: 'text-sage-700',
+  short: 'text-red-700',
+  check: 'text-mute',
+};
 const number = computed(
   () => new Intl.NumberFormat(localeState.locale, { signDisplay: 'exceptZero' }),
 );
-const marginText = (row) =>
+const marginText = (row: FitRowView): string =>
   row.margin === undefined ? t('ui.fit.status.check') : `${number.value.format(row.margin)} mm`;
-const optionTitle = (index) => t('ui.fit.option', { letter: index === 0 ? 'A' : 'B' });
-const modelName = (index) => draft.value.options[index].name || optionTitle(index);
+const optionTitle = (index: number): string =>
+  t('ui.fit.option', { letter: index === 0 ? 'A' : 'B' });
+const modelName = (index: number): string => draft.value.options[index].name || optionTitle(index);
 const hasInput = computed(
   () =>
-    Object.keys(draft.value.opening).some((key) => draft.value.opening[key]) ||
-    draft.value.options.some((option) => Object.values(option).some(Boolean)),
+    Object.keys(draft.value.opening).some(
+      (key) => draft.value.opening[key as keyof FitDraft['opening']],
+    ) || draft.value.options.some((option) => Object.values(option).some(Boolean)),
 );
 const results = computed(() =>
-  draft.value.options.map((option) => checkReplacementFit(draft.value.opening, option)),
+  draft.value.options.map((option) =>
+    checkReplacementFit(draft.value.opening as Parameters<typeof checkReplacementFit>[0], option),
+  ),
 );
 const canReport = computed(() =>
   results.value.some((result) => result.rows.some((row) => row.margin !== undefined)),
@@ -296,11 +309,11 @@ const alreadySaved = computed(() =>
       note.status === 'proposed' &&
       note.text === saveableReport.value &&
       note.target.kind === target.value.kind &&
-      note.target.id === target.value.id,
+      (note.target as { id?: string }).id === target.value.id,
   ),
 );
 
-function refresh() {
+function refresh(): void {
   if (!host) return;
   project.value = host.getProject();
   if (draft.value.roomId && !room.value) draft.value.roomId = '';
@@ -312,7 +325,7 @@ onMounted(async () => {
 });
 onUnmounted(() => window.removeEventListener('floorplan:project-change', refresh));
 
-async function saveNote() {
+async function saveNote(): Promise<void> {
   if (!host || draft.value.example || !canReport.value || alreadySaved.value || saving.value)
     return;
   saving.value = true;
