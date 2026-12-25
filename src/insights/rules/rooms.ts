@@ -5,10 +5,11 @@ import {
   roomsFollowWalls,
 } from '../../architecture/core/roomDetection.ts';
 import { finding } from '../context.ts';
+import type { Finding, InsightContext } from '../context.ts';
 
-const squareMetres = (mm2) => (mm2 / 1e6).toFixed(2);
+const squareMetres = (mm2: number): string => (mm2 / 1e6).toFixed(2);
 
-export function roomWallRules(context) {
+export function roomWallRules(context: InsightContext): Finding[] {
   const project = context.project;
   const report = compareRoomsWithWalls(project);
   if (!report.detected.length) return [];

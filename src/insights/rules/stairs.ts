@@ -1,15 +1,16 @@
 import { conflicts, finding, footprint, label, movable, roomOf } from '../context.ts';
+import type { Finding, Fix, InsightContext } from '../context.ts';
 import { isStair, stairFix, stairSpec, steepRange } from '../../furniture/models/stairSpec.ts';
 
-export function stairsRules(context) {
-  const results = [];
+export function stairsRules(context: InsightContext): Finding[] {
+  const results: Finding[] = [];
   for (const item of context.furniture.filter(isStair)) {
     const spec = stairSpec(item),
       steep = spec.riser > steepRange.maxRiser || spec.sum < steepRange.min,
       awkward = !steep && spec.sum > steepRange.max;
     if (!steep && !awkward) continue;
     const next = stairFix(item);
-    let fix = null;
+    let fix: Fix | null = null;
     if (next && movable(item)) {
       const moved = { ...item, ...next };
       if (!conflicts(context, moved, footprint(moved, context.pack)).length)

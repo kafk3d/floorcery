@@ -10,11 +10,18 @@ import { projectOpenings } from '../../architecture/core/openings.ts';
 import { localFrame, pointInPolygon } from '../geometry.ts';
 import { furnitureInRoom } from '../roomUse.ts';
 import { finding, label, roomOf } from '../context.ts';
+import type { Finding, InsightContext, InsightOperation } from '../context.ts';
+import type { CatalogItem } from '../../types/catalog.ts';
+import type { Point } from '../../types/project.ts';
 
-export const catalogFor = (context, type) =>
+export const catalogFor = (context: InsightContext, type: string): CatalogItem | undefined =>
   context.catalog.find((item) => item.type === type && item.identity === 'generic');
 const counters = new Set(['counter', 'basecabinet']);
-function wallSocket(context, socket, place) {
+function wallSocket(
+  context: InsightContext,
+  socket: CatalogItem,
+  place: Point,
+): InsightOperation | null {
   const walls = activeWalls(projectWalls(context.project), context.project.demolished);
   const item = {
     type: 'socket',
@@ -31,7 +38,7 @@ function wallSocket(context, socket, place) {
   const wall = {
     id: metrics.wall.id,
     side: metrics.side,
-    from: 'start',
+    from: 'start' as const,
     distance: Math.round(metrics.fromStart),
   };
   try {
@@ -45,9 +52,9 @@ function wallSocket(context, socket, place) {
   }
   return { type: 'addFurniture', catalogId: socket.id, wall };
 }
-export function servicesRules(context) {
+export function servicesRules(context: InsightContext): Finding[] {
   if (!context.furniture.some(isServicePoint)) return [];
-  const results = [];
+  const results: Finding[] = [];
   const sockets = context.furniture.filter((item) => item.type === 'socket');
   const socket = catalogFor(context, 'socket');
   for (const bed of context.furniture.filter((item) => item.type === 'bed')) {

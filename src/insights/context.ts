@@ -5,6 +5,10 @@ import {
   overlapSAT,
   polygonForFurniture,
 } from '../furniture/core/collisionEngine.ts';
+import type { CollisionItem } from '../furniture/core/collisionEngine.ts';
+import type { WallPlacement } from '../furniture/models/serviceWalls.ts';
+import type { CatalogItem } from '../types/catalog.ts';
+import type { Furniture, FurniturePatch, Pair, Point, Project, Rect } from '../types/project.ts';
 import {
   activeWallPolygons,
   doorSwings,
@@ -13,17 +17,86 @@ import {
   roomAt,
   windowPolygons,
 } from './geometry.ts';
+import type { ActiveWall, DoorSwing, ProjectRoom } from './geometry.ts';
 import { inferRoomUse } from './roomUse.ts';
+import type { RoomUseSource } from './roomUse.ts';
+import type { RoomUse } from './roomUses.ts';
 import { areCompanions, defaultRulePack, fixedTypes } from './rulePack.ts';
+import type { RulePack } from './rulePack.ts';
+
+export type Severity = 'warning' | 'advice' | 'info';
+export type RuleId = `${string}.${string}`;
+export type InsightParams = Record<string, string | number | null | undefined>;
+export type InsightOperation =
+  | { type: 'updateFurniture'; id: string; patch: FurniturePatch; levelId?: string }
+  | {
+      type: 'addFurniture';
+      catalogId: string;
+      id?: string;
+      cx?: number;
+      cy?: number;
+      rot?: number;
+      wall?: WallPlacement;
+      levelId?: string;
+    }
+  | { type: 'syncRoomsWithWalls'; levelId?: string };
+export type Fix = {
+  label: string;
+  params: InsightParams;
+  summary: string;
+  operations: InsightOperation[];
+};
+export type Finding = {
+  id: string;
+  rule: RuleId;
+  category: string;
+  severity: Severity;
+  title: string;
+  detail: string;
+  params: InsightParams;
+  summary: string;
+  furnitureIds: string[];
+  roomId: string | null;
+  at?: Pair | Point | null;
+  fix?: Fix | false | null;
+};
+export type Shape = { polygon: Point[]; box: Rect };
+export type Solid = { item: Furniture; shape: Shape };
+export type WallShape = ActiveWall & { shape: Shape };
+export type DoorShape = DoorSwing & { shape: Shape };
+export type InsightRoom = ProjectRoom & {
+  use: RoomUse | null;
+  source: RoomUseSource | null;
+  shape: Shape;
+};
+export type InsightContext = {
+  project: Project;
+  pack: RulePack;
+  rooms: InsightRoom[];
+  furniture: Furniture[];
+  solids: Solid[];
+  walls: WallShape[];
+  doors: DoorShape[];
+  windows: Shape[];
+  catalog: CatalogItem[];
+};
+export type InsightOptions = {
+  rulePack?: Partial<RulePack>;
+  catalog?: CatalogItem[];
+  dismissed?: string[];
+};
+export type InsightRule = (context: InsightContext) => Finding[];
+export type Conflict = { kind: 'wall' | 'furniture' | 'door'; id: string };
+export type Nudge = { cx: number; cy: number; distance: number };
 
 const validId = /^[a-zA-Z0-9:_-]{1,120}$/;
-const valid = (item) =>
+const valid = (item: Furniture): boolean =>
   item &&
   Number.isFinite(item.cx) &&
   Number.isFinite(item.cy) &&
   Number(item.w) > 0 &&
   Number(item.d) > 0;
-function bounds(polygon) {
+function bounds(polygon: Point[]): Rect {
   let x0 = Infinity,
     y0 = Infinity,
     x1 = -Infinity,
@@ -36,26 +109,33 @@ function bounds(polygon) {
   }
   return [x0, y0, x1, y1];
 }
-const boxesMeet = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-export function shape(polygon) {
+const boxesMeet = (a: Rect, b: Rect): boolean =>
+  a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+export function shape(polygon: Point[]): Shape {
   return { polygon, box: bounds(polygon) };
 }
-export function hits(a, b) {
+export function hits(a: Shape, b: Shape): boolean {
   return boxesMeet(a.box, b.box) && overlapSAT(a.polygon, b.polygon);
 }
-export function footprint(item, pack) {
+export function footprint(
+  item: Pick<Furniture, 'cx' | 'cy' | 'w' | 'd' | 'rot'>,
+  pack: RulePack,
+): Shape {
   const inset = Math.min(pack.tolerance, item.w / 4, item.d / 4);
   return shape(polygonForFurniture(item, -inset));
 }
-export function createInsightContext(project, options = {}) {
+export function createInsightContext(
+  project: Project,
+  options: InsightOptions = {},
+): InsightContext {
   const pack = { ...defaultRulePack, ...options.rulePack };
   const furniture = (project.furniture || []).filter(valid);
-  const rooms = projectRooms(project).map((room) => ({
+  const rooms: InsightRoom[] = projectRooms(project).map((room) => ({
     ...room,
     ...inferRoomUse(room, furniture, room.settings),
     shape: shape(room.polygon),
   }));
-  const solids = furniture
+  const solids: Solid[] = furniture
     .filter((item) => !excludedFurniture(item))
     .map((item) => ({ item, shape: footprint(item, pack) }));
   return {
@@ -70,12 +150,23 @@ export function createInsightContext(project, options = {}) {
     catalog: options.catalog || [],
   };
 }
-export const floorLevel = (item, limit) => furnitureVerticalRange(item)[0] < limit;
-export const label = (item) => String(item.name || item.type || 'Object');
-export const roomOf = (context, item) => roomAt(context.rooms, { x: item.cx, y: item.cy });
-export const movable = (item) => !fixedTypes.has(item.type) && validId.test(String(item.id));
-export function conflicts(context, item, candidate, ignore = new Set()) {
-  const found = [];
+export const floorLevel = (item: CollisionItem, limit: number): boolean =>
+  furnitureVerticalRange(item)[0] < limit;
+export const label = (item: Pick<Furniture, 'name' | 'type'>): string =>
+  String(item.name || item.type || 'Object');
+export const roomOf = (
+  context: InsightContext,
+  item: Pick<Furniture, 'cx' | 'cy'>,
+): InsightRoom | null => roomAt(context.rooms, { x: item.cx, y: item.cy });
+export const movable = (item: Pick<Furniture, 'id' | 'type'>): boolean =>
+  !fixedTypes.has(item.type) && validId.test(String(item.id));
+export function conflicts(
+  context: InsightContext,
+  item: CollisionItem,
+  candidate: Shape,
+  ignore: Set<string> = new Set(),
+): Conflict[] {
+  const found: Conflict[] = [];
   for (const wall of context.walls)
     if (hits(candidate, wall.shape)) found.push({ kind: 'wall', id: wall.id });
   for (const other of context.solids) {
@@ -88,7 +179,7 @@ export function conflicts(context, item, candidate, ignore = new Set()) {
       if (hits(candidate, door.shape)) found.push({ kind: 'door', id: door.id });
   return found;
 }
-const directions = [
+const directions: Pair[] = [
   [1, 0],
   [-1, 0],
   [0, 1],
@@ -98,7 +189,14 @@ const directions = [
   [Math.SQRT1_2, -Math.SQRT1_2],
   [-Math.SQRT1_2, -Math.SQRT1_2],
 ];
-export function findNudge(context, item, { axes = directions, accept = () => true } = {}) {
+export function findNudge(
+  context: InsightContext,
+  item: Furniture,
+  {
+    axes = directions,
+    accept = () => true,
+  }: { axes?: Pair[]; accept?: (moved: Furniture) => boolean } = {},
+): Nudge | null {
   const room = roomOf(context, item);
   const { nudgeStep, nudgeLimit } = context.pack;
   for (let distance = nudgeStep; distance <= nudgeLimit; distance += nudgeStep)
@@ -119,7 +217,10 @@ export function findNudge(context, item, { axes = directions, accept = () => tru
     }
   return null;
 }
-export function moveFix(item, position) {
+export function moveFix(
+  item: Pick<Furniture, 'id' | 'name' | 'type'>,
+  position: Nudge | null,
+): Fix | null {
   if (!position) return null;
   return {
     label: 'ui.insights.fix.move',
@@ -130,12 +231,17 @@ export function moveFix(item, position) {
     ],
   };
 }
-function hash(text) {
+function hash(text: string): string {
   let value = 5381;
   for (let i = 0; i < text.length; i++) value = ((value * 33) ^ text.charCodeAt(i)) >>> 0;
   return value.toString(36);
 }
-export function finding(rule, severity, ids, data) {
+export function finding(
+  rule: RuleId,
+  severity: Severity,
+  ids: (string | number)[],
+  data: Omit<Finding, 'id' | 'rule' | 'category' | 'severity'>,
+): Finding {
   const key = `${rule}:${ids.map(String).join('+')}`;
   return {
     id: key.length <= 200 ? key : `${rule}:${hash(key)}`,

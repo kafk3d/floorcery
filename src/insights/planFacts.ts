@@ -1,10 +1,102 @@
 import { projectOpenings } from '../architecture/core/openings.ts';
+import type { ProjectOpening } from '../architecture/core/openings.ts';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.ts';
 import { levelProjects } from '../architecture/core/levels.ts';
+import type { LevelProjection } from '../architecture/core/levels.ts';
 import { flooringProduct } from '../catalog/flooring.ts';
 import { projectWalls } from '../editor/projectGeometry.ts';
+import type { FloorLayout, Point, Project, RoomSettings, Wall } from '../types/project.ts';
 import { edgeDistance, pointInPolygon, projectRooms, roomAt } from './geometry.ts';
+import type { ProjectRoom } from './geometry.ts';
 import { inferRoomUse } from './roomUse.ts';
+import type { RoomUse } from './roomUses.ts';
+
+export type SideOpening = {
+  id: string;
+  name?: string;
+  kind: 'door' | 'window';
+  widthMm: number;
+  heightMm: number;
+  sillMm: number;
+};
+export type RoomSide = {
+  ref: string;
+  from: [number, number];
+  to: [number, number];
+  lengthMm: number;
+  facing: string;
+  bearing: number;
+  planSide: string;
+  kind: 'shared' | 'exterior' | 'open';
+  neighbours?: string[];
+  wallIds: string[];
+  openings: SideOpening[];
+  grossMm2: number;
+  openingsMm2: number;
+  netMm2: number;
+};
+export type SideFact = Omit<RoomSide, 'grossMm2' | 'openingsMm2' | 'netMm2'> & {
+  grossM2: number;
+  openingsM2: number;
+  netM2: number;
+};
+export type FloorFinish = {
+  material: string;
+  product?: string;
+  plankMm?: number[];
+  layout?: FloorLayout;
+};
+export type ObjectFact = {
+  id: string;
+  type: string;
+  name?: string;
+  sizeMm: number[];
+};
+export type RoomFact = {
+  id: string;
+  name: string;
+  use: RoomUse | null;
+  level: string;
+  floorM2: number;
+  perimeterM: number;
+  ceilingMm: number;
+  sizeMm?: [number, number];
+  floor: FloorFinish | null;
+  windows: number;
+  doors: number;
+  wallGrossM2: number;
+  openingsM2: number;
+  wallNetM2: number;
+  ceilingM2: number;
+  skirtingM: number;
+  sides: SideFact[];
+  objects: ObjectFact[];
+};
+export type LevelFact = {
+  id: string;
+  name: string | null;
+  elevationMm: number;
+  ceilingMm: number;
+  rooms: number;
+  floorM2: number;
+  wallNetM2: number;
+};
+export type PlanFacts = {
+  north: number;
+  levels: LevelFact[];
+  rooms: RoomFact[];
+  note: string;
+};
+
+type Edge = { a: Point; b: Point };
+type SideContext = {
+  openings: ProjectOpening[];
+  rooms: ProjectRoom[];
+  walls: Wall[];
+  ceiling: number;
+  north?: number;
+  names?: Map<string, string | undefined>;
+};
 
 const compass = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const planSides = [
@@ -17,14 +109,14 @@ const planSides = [
   'left',
   'top-left',
 ];
-const m2 = (value) => Math.round(value / 1e4) / 100;
-const metres = (value) => Math.round(value / 10) / 100;
-const length = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
-const centre = (polygon) => ({
+const m2 = (value: number): number => Math.round(value / 1e4) / 100;
+const metres = (value: number): number => Math.round(value / 10) / 100;
+const length = (a: Point, b: Point): number => Math.hypot(b.x - a.x, b.y - a.y);
+const centre = (polygon: Point[]): Point => ({
   x: polygon.reduce((sum, point) => sum + point.x, 0) / polygon.length,
   y: polygon.reduce((sum, point) => sum + point.y, 0) / polygon.length,
 });
-const area = (polygon) =>
+const area = (polygon: Point[]): number =>
   Math.abs(
     polygon.reduce((sum, a, index) => {
       const b = polygon[(index + 1) % polygon.length];
@@ -32,7 +124,7 @@ const area = (polygon) =>
     }, 0),
   ) / 2;
 
-export function openingTouches(opening, polygon) {
+export function openingTouches(opening: ProjectOpening, polygon: Point[]): boolean {
   const depth = Math.min(
     ...opening.polygon.map((p, index) =>
       length(p, opening.polygon[(index + 1) % opening.polygon.length]),
@@ -40,16 +132,16 @@ export function openingTouches(opening, polygon) {
   );
   return edgeDistance([centre(opening.polygon)], polygon) <= depth / 2 + 30;
 }
-export const openingAreaBelow = (opening, limit) =>
+export const openingAreaBelow = (opening: ProjectOpening, limit: number): number =>
   opening.width * Math.max(0, Math.min(opening.sill + opening.height, limit) - opening.sill);
 
-export function bearing(vector, north = 0) {
+export function bearing(vector: Point, north: number = 0): number {
   const degrees = (Math.atan2(vector.x, -vector.y) * 180) / Math.PI - north;
   return ((degrees % 360) + 360) % 360;
 }
-const octant = (degrees) => Math.round(degrees / 45) % 8;
+const octant = (degrees: number): number => Math.round(degrees / 45) % 8;
 
-function segmentDistance(point, a, b) {
+function segmentDistance(point: Point, a: Point, b: Point): number {
   const dx = b.x - a.x,
     dy = b.y - a.y,
     span = dx * dx + dy * dy;
@@ -59,12 +151,12 @@ function segmentDistance(point, a, b) {
   return Math.hypot(point.x - a.x - t * dx, point.y - a.y - t * dy);
 }
 
-function mergedEdges(polygon) {
-  const edges = polygon.map((a, index) => ({
+function mergedEdges(polygon: Point[]): Edge[] {
+  const edges: Edge[] = polygon.map((a, index) => ({
     a,
     b: polygon[(index + 1) % polygon.length],
   }));
-  const straight = (first, second) => {
+  const straight = (first: Edge, second: Edge): boolean => {
     const ux = first.b.x - first.a.x,
       uy = first.b.y - first.a.y,
       vx = second.b.x - second.a.x,
@@ -76,10 +168,10 @@ function mergedEdges(polygon) {
   };
   const kept = edges.filter((edge) => length(edge.a, edge.b) > 1);
   if (kept.length < 3) return kept;
-  let start = kept.findIndex((edge, index) => !straight(kept.at(index - 1), edge));
+  let start = kept.findIndex((edge, index) => !straight(kept.at(index - 1)!, edge));
   if (start < 0) start = 0;
   const ordered = [...kept.slice(start), ...kept.slice(0, start)],
-    merged = [];
+    merged: Edge[] = [];
   for (const edge of ordered) {
     const last = merged.at(-1);
     if (last && straight(last, edge)) last.b = edge.b;
@@ -88,7 +180,7 @@ function mergedEdges(polygon) {
   return merged;
 }
 
-function outward(edge, polygon) {
+function outward(edge: Edge, polygon: Point[]): Point {
   const span = length(edge.a, edge.b),
     normal = {
       x: (edge.b.y - edge.a.y) / span,
@@ -100,7 +192,7 @@ function outward(edge, polygon) {
     : normal;
 }
 
-function wallsBehind(edge, normal, walls) {
+function wallsBehind(edge: Edge, normal: Point, walls: Wall[]): Wall[] {
   const span = length(edge.a, edge.b),
     along = {
       x: (edge.b.x - edge.a.x) / span,
@@ -112,17 +204,25 @@ function wallsBehind(edge, normal, walls) {
       wy = wall.end.y - wall.start.y,
       wl = Math.hypot(wx, wy);
     if (!wl || Math.abs(wx * along.y - wy * along.x) > 0.02 * wl) return false;
-    const offset = (point) => (point.x - edge.a.x) * normal.x + (point.y - edge.a.y) * normal.y;
+    const offset = (point: Point): number =>
+      (point.x - edge.a.x) * normal.x + (point.y - edge.a.y) * normal.y;
     if (Math.abs(offset(wall.start) - half) > half + 40) return false;
-    const project = (point) => (point.x - edge.a.x) * along.x + (point.y - edge.a.y) * along.y;
+    const project = (point: Point): number =>
+      (point.x - edge.a.x) * along.x + (point.y - edge.a.y) * along.y;
     const lo = Math.min(project(wall.start), project(wall.end)),
       hi = Math.max(project(wall.start), project(wall.end));
     return Math.min(hi, span) - Math.max(lo, 0) > Math.min(200, span / 2);
   });
 }
 
-function neighbours(edge, normal, depth, room, rooms) {
-  const found = new Set();
+function neighbours(
+  edge: Edge,
+  normal: Point,
+  depth: number,
+  room: ProjectRoom,
+  rooms: ProjectRoom[],
+): string[] {
+  const found = new Set<string>();
   for (const t of [0.2, 0.5, 0.8]) {
     const point = {
       x: edge.a.x + (edge.b.x - edge.a.x) * t + normal.x * (depth + 60),
@@ -137,16 +237,21 @@ function neighbours(edge, normal, depth, room, rooms) {
   return [...found];
 }
 
-export function roomSides(room, { openings, rooms, walls, ceiling, north = 0, names = new Map() }) {
+export function roomSides(
+  room: ProjectRoom,
+  { openings, rooms, walls, ceiling, north = 0, names = new Map() }: SideContext,
+): RoomSide[] {
   const edges = mergedEdges(room.polygon);
   const touching = openings.filter((opening) => openingTouches(opening, room.polygon));
-  const assigned = new Map(edges.map((edge) => [edge, []]));
+  const assigned = new Map<Edge, ProjectOpening[]>(
+    edges.map((edge): [Edge, ProjectOpening[]] => [edge, []]),
+  );
   for (const opening of touching) {
     const at = centre(opening.polygon);
     const nearest = edges.reduce((best, edge) =>
       segmentDistance(at, edge.a, edge.b) < segmentDistance(at, best.a, best.b) ? edge : best,
     );
-    assigned.get(nearest).push(opening);
+    assigned.get(nearest)!.push(opening);
   }
   return edges.map((edge, index) => {
     const normal = outward(edge, room.polygon),
@@ -156,7 +261,7 @@ export function roomSides(room, { openings, rooms, walls, ceiling, north = 0, na
       next = neighbours(edge, normal, depth, room, rooms),
       direction = bearing(normal, north),
       planDirection = bearing(normal, 0),
-      list = assigned.get(edge),
+      list = assigned.get(edge)!,
       openingArea = list.reduce((sum, opening) => sum + openingAreaBelow(opening, ceiling), 0),
       gross = span * ceiling;
     return {
@@ -185,7 +290,7 @@ export function roomSides(room, { openings, rooms, walls, ceiling, north = 0, na
   });
 }
 
-function rectangle(sides) {
+function rectangle(sides: RoomSide[]): [number, number] | null {
   if (sides.length !== 4) return null;
   const square = sides.every((side, index) => {
     const next = sides[(index + 1) % 4];
@@ -196,7 +301,7 @@ function rectangle(sides) {
   return square ? [sides[0].lengthMm, sides[1].lengthMm] : null;
 }
 
-function floorFinish(settings) {
+function floorFinish(settings: RoomSettings): FloorFinish | null {
   if (!settings.mat) return null;
   const product = flooringProduct(settings.mat);
   return {
@@ -211,7 +316,10 @@ function floorFinish(settings) {
   };
 }
 
-function floorFacts(floor, { north, roomId }) {
+function floorFacts(
+  floor: LevelProjection,
+  { north, roomId }: { north: number; roomId?: string },
+): RoomFact[] {
   const project = floor.project,
     ceiling = projectCeilingHeight(project.architecture, project.demolished),
     demolished = new Set(project.demolished || []),
@@ -223,7 +331,7 @@ function floorFacts(floor, { north, roomId }) {
     names = new Map(
       (project.furniture || [])
         .filter((item) => item.name)
-        .map((item) => [String(item.id), item.name]),
+        .map((item): [string, string | undefined] => [String(item.id), item.name]),
     );
   const placed = (project.furniture || []).filter(
     (item) => Number.isFinite(item.cx) && Number.isFinite(item.cy),
@@ -247,7 +355,8 @@ function floorFacts(floor, { north, roomId }) {
           .filter((opening) => opening.kind === 'door')
           .reduce((sum, opening) => sum + opening.widthMm, 0),
         size = rectangle(sides);
-      const sum = (key) => sides.reduce((total, side) => total + side[key], 0);
+      const sum = (key: 'grossMm2' | 'openingsMm2' | 'netMm2'): number =>
+        sides.reduce((total, side) => total + side[key], 0);
       return {
         id: room.id,
         name: room.name,
@@ -281,22 +390,30 @@ function floorFacts(floor, { north, roomId }) {
             id: String(item.id),
             type: item.type,
             ...(item.name ? { name: item.name } : {}),
-            sizeMm: [item.w, item.d, ...(Number.isFinite(item.h) ? [item.h] : [])].map(Math.round),
+            sizeMm: [item.w, item.d, ...(Number.isFinite(item.h) ? [item.h as number] : [])].map(
+              Math.round,
+            ),
           })),
       };
     });
 }
 
-export function roomFacts(project, { levelId, roomId } = {}) {
+export function roomFacts(
+  project: Project,
+  { levelId, roomId }: { levelId?: string; roomId?: string } = {},
+): RoomFact[] {
   const north = Number(project.site?.north) || 0;
   return levelProjects(project)
     .filter((floor) => !levelId || floor.id === levelId)
     .flatMap((floor) => floorFacts(floor, { north, roomId }));
 }
 
-export function planFacts(project, { levelId, roomId } = {}) {
+export function planFacts(
+  project: Project,
+  { levelId, roomId }: { levelId?: string; roomId?: string } = {},
+): PlanFacts {
   const rooms = roomFacts(project, { levelId, roomId });
-  const total = (list, key) =>
+  const total = (list: RoomFact[], key: 'floorM2' | 'wallNetM2'): number =>
     Math.round(list.reduce((sum, room) => sum + room[key], 0) * 100) / 100;
   return {
     north: Number(project.site?.north) || 0,

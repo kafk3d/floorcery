@@ -1,3 +1,5 @@
+import type { Furniture } from '../types/project.ts';
+
 export const defaultRulePack = Object.freeze({
   id: 'general',
   label: 'General residential planning guidance',
@@ -17,7 +19,8 @@ export const defaultRulePack = Object.freeze({
   nudgeStep: 25,
   nudgeLimit: 600,
 });
-export const companionTypes = [
+export type RulePack = typeof defaultRulePack;
+export const companionTypes: [string[], string[]][] = [
   [
     ['counter', 'basecabinet', 'island', 'cabinet', 'tallcabinet'],
     [
@@ -61,7 +64,7 @@ export const companionTypes = [
     ['sofa', 'cornersofa', 'ottoman'],
   ],
 ];
-export const fixedTypes = new Set([
+export const fixedTypes: ReadonlySet<string> = new Set([
   'counter',
   'basecabinet',
   'uppercabinet',
@@ -87,7 +90,7 @@ export const fixedTypes = new Set([
   'waterheater',
   'acwall',
 ]);
-export function areCompanions(a, b) {
+export function areCompanions(a: Pick<Furniture, 'type'>, b: Pick<Furniture, 'type'>): boolean {
   return companionTypes.some(
     ([hosts, guests]) =>
       (hosts.includes(a.type) && guests.includes(b.type)) ||

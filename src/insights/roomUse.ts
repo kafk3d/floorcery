@@ -1,9 +1,14 @@
+import type { Furniture, Polygon, RoomSettings } from '../types/project.ts';
 import { pointInPolygon, toPoints } from './geometry.ts';
 import { roomUses } from './roomUses.ts';
+import type { RoomUse } from './roomUses.ts';
 
 export { roomUses };
 
-const namePatterns = [
+export type RoomUseSource = 'explicit' | 'name' | 'fixtures';
+export type RoomUseResult = { use: RoomUse | null; source: RoomUseSource | null };
+
+const namePatterns: [RoomUse, RegExp][] = [
   ['bathroom', /\b(bath|bathroom|shower|ensuite|en-suite|washroom)\b/],
   ['toilet', /\b(toilet|wc|powder|restroom|lavatory)\b/],
   ['kitchen', /\b(kitchen|kitchenette)\b/],
@@ -19,7 +24,7 @@ const namePatterns = [
 ];
 const wetFixtures = new Set(['shower', 'bathtub', 'showertray', 'bathscreen']);
 const toilets = new Set(['toilet', 'bidettoilet']);
-const fixtureUses = [
+const fixtureUses: [RoomUse, Set<string>][] = [
   ['kitchen', new Set(['stove', 'cooktop', 'ksink', 'oven', 'ovencol', 'dishwasher'])],
   ['bedroom', new Set(['bed', 'bunkbed', 'toddlerbed', 'crib'])],
   ['laundry', new Set(['washer', 'dryer', 'laundrytower'])],
@@ -27,7 +32,10 @@ const fixtureUses = [
   ['dining', new Set(['table', 'roundtable'])],
   ['office', new Set(['desk', 'standingdesk', 'studiodesk'])],
 ];
-export function furnitureInRoom(room, furniture = []) {
+export function furnitureInRoom<T extends Pick<Furniture, 'cx' | 'cy'>>(
+  room: { poly: Polygon },
+  furniture: T[] = [],
+): T[] {
   const polygon = toPoints(room.poly || []);
   return furniture.filter(
     (item) =>
@@ -36,8 +44,13 @@ export function furnitureInRoom(room, furniture = []) {
       pointInPolygon({ x: item.cx, y: item.cy }, polygon),
   );
 }
-export function inferRoomUse(room, furniture = [], settings = {}) {
-  if (roomUses.includes(settings.use)) return { use: settings.use, source: 'explicit' };
+export function inferRoomUse(
+  room: { id: string; name: string; poly: Polygon },
+  furniture: Furniture[] = [],
+  settings: RoomSettings = {},
+): RoomUseResult {
+  if (roomUses.includes(settings.use as RoomUse))
+    return { use: settings.use as RoomUse, source: 'explicit' };
   const label = `${settings.name || room.name || ''} ${room.id || ''}`
     .toLowerCase()
     .replace(/[_-]+/g, ' ');

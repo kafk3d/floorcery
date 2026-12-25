@@ -1,12 +1,14 @@
 import { finding } from '../context.ts';
+import type { Finding, InsightContext, InsightRoom } from '../context.ts';
 import { pointInPolygon } from '../geometry.ts';
+import type { Point } from '../../types/project.ts';
 
 const STEP = 40,
   NORMAL = 15,
   DOOR_REACH = 200,
-  PASSABLE_USES = new Set(['balcony', 'terrace']);
+  PASSABLE_USES: ReadonlySet<string | null | undefined> = new Set(['balcony', 'terrace']);
 
-const distanceToSegment = (p, a, b) => {
+const distanceToSegment = (p: Point, a: Point, b: Point): number => {
   const dx = b.x - a.x,
     dy = b.y - a.y,
     l = dx * dx + dy * dy;
@@ -14,17 +16,17 @@ const distanceToSegment = (p, a, b) => {
   return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
 };
 
-function doorPoints(context) {
+function doorPoints(context: InsightContext): Point[] {
   const furniture = context.furniture
     .filter((item) => /^door/.test(item.type || ''))
     .map((item) => ({ x: item.cx, y: item.cy }));
   const swings = (context.project.architecture?.doors || [])
     .map((door) => (Array.isArray(door.h) ? { x: door.h[0], y: door.h[1] } : null))
-    .filter(Boolean);
+    .filter(Boolean) as Point[];
   return [...furniture, ...swings];
 }
 
-function sideOpen(context, room, a, b) {
+function sideOpen(context: InsightContext, room: InsightRoom, a: Point, b: Point): boolean {
   const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
   const nx = -(b.y - a.y) / length,
     ny = (b.x - a.x) / length;
@@ -41,11 +43,11 @@ function sideOpen(context, room, a, b) {
   return false;
 }
 
-export function enclosedRoomRules(context) {
+export function enclosedRoomRules(context: InsightContext): Finding[] {
   const doors = doorPoints(context);
   return context.rooms
     .filter((room) => room.polygon.length >= 3 && !PASSABLE_USES.has(room.use))
-    .flatMap((room) => {
+    .flatMap((room): Finding[] => {
       const edges = room.polygon.map((p, i) => [p, room.polygon[(i + 1) % room.polygon.length]]);
       if (edges.some(([a, b]) => sideOpen(context, room, a, b))) return [];
       const doorway = doors.some((door) =>

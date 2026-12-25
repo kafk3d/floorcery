@@ -10,8 +10,10 @@ import {
   roomOf,
   shape,
 } from '../context.ts';
+import type { Finding, InsightContext, Shape } from '../context.ts';
 import { hingedDoors, localRect } from '../geometry.ts';
 import { hasOpeningClearance } from '../../models/furnitureSpec.ts';
+import type { Furniture } from '../../types/project.ts';
 import { openingClearance } from '../openingClearance.ts';
 
 const bathroomFixtures = new Set([
@@ -27,9 +29,9 @@ const clearanceRules = {
   appliance: 'access.applianceClearance',
   drawer: 'access.drawerClearance',
   swing: 'access.windowSwing',
-};
+} as const;
 
-function blocksDoorway(context, door, other) {
+function blocksDoorway(context: InsightContext, door: Furniture, other: Shape): boolean {
   const { doorLanding, doorApproach, doorPassage, tolerance } = context.pack;
   const half = door.w / 2 - tolerance;
   const zones = [
@@ -45,8 +47,8 @@ function blocksDoorway(context, door, other) {
   return clear < Math.min(doorPassage, door.w - 2 * tolerance);
 }
 
-export function accessRules(context) {
-  const results = [];
+export function accessRules(context: InsightContext): Finding[] {
+  const results: Finding[] = [];
   for (const item of context.furniture) {
     if (!hasOpeningClearance(item) || (!item.frontClearance && !item.sashWidth)) continue;
     const clearance = openingClearance(context.project, item);

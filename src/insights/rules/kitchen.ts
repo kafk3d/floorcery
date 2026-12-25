@@ -1,18 +1,22 @@
 import { polygonDistance } from '../../furniture/core/collisionEngine.ts';
+import type { Furniture, Point } from '../../types/project.ts';
 import { furnitureInRoom } from '../roomUse.ts';
 import { finding, label } from '../context.ts';
+import type { Finding, InsightContext } from '../context.ts';
 
 const sinks = new Set(['ksink']),
   cooktops = new Set(['stove', 'cooktop']),
   fridges = new Set(['fridge']);
-const gap = (context, a, b) => {
-  const shapes = new Map(context.solids.map((solid) => [solid.item.id, solid.shape.polygon]));
+const gap = (context: InsightContext, a: Furniture, b: Furniture): number => {
+  const shapes = new Map<string, Point[]>(
+    context.solids.map((solid): [string, Point[]] => [solid.item.id, solid.shape.polygon]),
+  );
   return shapes.has(a.id) && shapes.has(b.id)
-    ? polygonDistance(shapes.get(a.id), shapes.get(b.id))
+    ? polygonDistance(shapes.get(a.id)!, shapes.get(b.id)!)
     : Infinity;
 };
-export function kitchenRules(context) {
-  const results = [];
+export function kitchenRules(context: InsightContext): Finding[] {
+  const results: Finding[] = [];
   for (const room of context.rooms.filter((value) => value.use === 'kitchen')) {
     const items = furnitureInRoom(room, context.furniture);
     const sink = items.find((item) => sinks.has(item.type)),

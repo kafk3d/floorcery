@@ -1,4 +1,7 @@
 import { createInsightContext, finding } from './context.ts';
+import type { Finding, InsightOptions, InsightRule, Severity } from './context.ts';
+import type { RoomUseSource } from './roomUse.ts';
+import type { RoomUse } from './roomUses.ts';
 import { pointInPolygon } from './geometry.ts';
 import { layoutRules } from './rules/layout.ts';
 import { accessRules } from './rules/access.ts';
@@ -11,8 +14,31 @@ import { stairsRules } from './rules/stairs.ts';
 import { roomWallRules } from './rules/rooms.ts';
 import { enclosedRoomRules } from './rules/enclosure.ts';
 import { levelProjects, levelScoped, levelVoids } from '../architecture/core/levels.ts';
+import type { LevelProjection } from '../architecture/core/levels.ts';
+import type { Project } from '../types/project.ts';
 
-export const insightRules = [
+export type Insight = Finding & { levelId?: string; dismissed?: boolean };
+export type RoomSummary = {
+  id: string;
+  name: string;
+  use: RoomUse | null;
+  source: RoomUseSource | null;
+  levelId?: string;
+};
+export type InsightsResult = {
+  rulePack: { id: string; label: string };
+  advisory: string;
+  rooms: RoomSummary[];
+  insights: Insight[];
+};
+export type InsightSummary = {
+  warning: number;
+  advice: number;
+  info: number;
+  dismissed: number;
+};
+
+export const insightRules: InsightRule[] = [
   layoutRules,
   accessRules,
   kitchenRules,
@@ -25,10 +51,10 @@ export const insightRules = [
   enclosedRoomRules,
   estimateRules,
 ];
-const severityOrder = { warning: 0, advice: 1, info: 2 };
+const severityOrder: Record<Severity, number> = { warning: 0, advice: 1, info: 2 };
 export const insightAdvisory =
   'Suggestions are general planning guidance. They do not certify building-code, accessibility or safety compliance.';
-const onLevel = (insight, levelId) => ({
+const onLevel = (insight: Finding, levelId: string): Insight => ({
   ...insight,
   levelId,
   ...(insight.fix
@@ -43,13 +69,13 @@ const onLevel = (insight, levelId) => ({
     : {}),
 });
 const overVoid = /^(door|window|rug|roomzone|stair)/;
-function voidInsights(project, floors) {
-  return floors.flatMap((floor) => {
+function voidInsights(project: Project, floors: LevelProjection[]): Insight[] {
+  return floors.flatMap((floor): Insight[] => {
     const voids = levelVoids(project, floor.id);
     if (!voids.length) return [];
     return floor.project.furniture
       .filter((item) => !overVoid.test(item.type || ''))
-      .flatMap((item) => {
+      .flatMap((item): Insight[] => {
         const opening = voids.find((value) =>
           pointInPolygon(
             { x: item.cx, y: item.cy },
@@ -75,7 +101,7 @@ function voidInsights(project, floors) {
       });
   });
 }
-export function collectInsights(project, options = {}) {
+export function collectInsights(project: Project, options: InsightOptions = {}): InsightsResult {
   const floors = levelProjects(project);
   const contexts = floors.map((floor) => ({
     floor,
@@ -83,8 +109,8 @@ export function collectInsights(project, options = {}) {
   }));
   const context = contexts[0].context;
   const dismissed = new Set(options.dismissed || project.insights?.dismissed || []);
-  const seen = new Set();
-  const found =
+  const seen = new Set<string>();
+  const found: Finding[] =
     floors.length > 1
       ? [
           ...contexts.flatMap(({ floor, context }) =>
@@ -121,7 +147,7 @@ export function collectInsights(project, options = {}) {
     insights,
   };
 }
-export function summarizeInsights(insights) {
+export function summarizeInsights(insights: Insight[]): InsightSummary {
   const active = insights.filter((insight) => !insight.dismissed);
   return {
     warning: active.filter((insight) => insight.severity === 'warning').length,

@@ -1,17 +1,19 @@
 import { furnitureSharesHeight } from '../../furniture/core/collisionEngine.ts';
 import { areCompanions } from '../rulePack.ts';
+import type { Furniture } from '../../types/project.ts';
 import { finding, findNudge, hits, label, movable, moveFix, roomOf } from '../context.ts';
+import type { Fix, Finding, InsightContext } from '../context.ts';
 
-const area = (item) => item.w * item.d;
-function fixFor(context, items) {
+const area = (item: Pick<Furniture, 'w' | 'd'>): number => item.w * item.d;
+function fixFor(context: InsightContext, items: Furniture[]): Fix | null {
   for (const item of items.filter(movable).sort((a, b) => area(a) - area(b))) {
     const fix = moveFix(item, findNudge(context, item));
     if (fix) return fix;
   }
   return null;
 }
-export function layoutRules(context) {
-  const results = [];
+export function layoutRules(context: InsightContext): Finding[] {
+  const results: Finding[] = [];
   const { solids } = context;
   for (let i = 0; i < solids.length; i++)
     for (let j = i + 1; j < solids.length; j++) {

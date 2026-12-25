@@ -1,4 +1,5 @@
 import { localRect } from '../geometry.ts';
+import type { Furniture, Pair } from '../../types/project.ts';
 import {
   finding,
   findNudge,
@@ -10,8 +11,9 @@ import {
   roomOf,
   shape,
 } from '../context.ts';
+import type { Finding, InsightContext } from '../context.ts';
 
-function sideFree(context, bed, side) {
+function sideFree(context: InsightContext, bed: Furniture, side: number): boolean {
   const { bedSideAccess, bedHeadZone } = context.pack;
   const head = -bed.d / 2 + Math.min(bedHeadZone, bed.d * 0.3);
   const strip = shape(
@@ -24,18 +26,18 @@ function sideFree(context, bed, side) {
     ({ item, shape: other }) => item.id !== bed.id && floorLevel(item, 1200) && hits(strip, other),
   );
 }
-function accessible(context, bed, double) {
+function accessible(context: InsightContext, bed: Furniture, double: boolean): boolean {
   const left = sideFree(context, bed, -1),
     right = sideFree(context, bed, 1);
   return double ? left && right : left || right;
 }
-export function bedroomRules(context) {
-  const results = [];
+export function bedroomRules(context: InsightContext): Finding[] {
+  const results: Finding[] = [];
   for (const bed of context.furniture.filter((item) => item.type === 'bed')) {
     const double = bed.w >= context.pack.doubleBedWidth;
     if (accessible(context, bed, double)) continue;
     const angle = ((Number(bed.rot) || 0) * Math.PI) / 180;
-    const axis = [Math.cos(angle), Math.sin(angle)];
+    const axis: Pair = [Math.cos(angle), Math.sin(angle)];
     const position = movable(bed)
       ? findNudge(context, bed, {
           axes: [axis, [-axis[0], -axis[1]]],

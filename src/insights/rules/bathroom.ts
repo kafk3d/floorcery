@@ -1,16 +1,21 @@
 import { edgeDistance, localRect, pointInPolygon } from '../geometry.ts';
 import { furnitureInRoom } from '../roomUse.ts';
+import type { RoomUse } from '../roomUses.ts';
 import { finding, floorLevel, hits, label, roomOf, shape } from '../context.ts';
+import type { Finding, InsightContext } from '../context.ts';
+import type { Furniture, Point } from '../../types/project.ts';
 import { catalogFor } from './services.ts';
 
-const centre = (polygon) => ({
+const centre = (polygon: Point[]): Point => ({
   x: polygon.reduce((sum, p) => sum + p.x, 0) / polygon.length,
   y: polygon.reduce((sum, p) => sum + p.y, 0) / polygon.length,
 });
-export function bathroomRules(context) {
-  const results = [],
+export function bathroomRules(context: InsightContext): Finding[] {
+  const results: Finding[] = [],
     fan = catalogFor(context, 'extractorfan');
-  for (const room of context.rooms.filter((value) => ['bathroom', 'toilet'].includes(value.use))) {
+  for (const room of context.rooms.filter((value) =>
+    (['bathroom', 'toilet'] as (RoomUse | null)[]).includes(value.use),
+  )) {
     const daylight = context.windows.some(
       (window) =>
         pointInPolygon(centre(window.polygon), room.polygon) ||
@@ -60,7 +65,7 @@ export function bathroomRules(context) {
   return results;
 }
 
-function toiletBlocked(context, toilet) {
+function toiletBlocked(context: InsightContext, toilet: Furniture): boolean {
   const { toiletSideClear: side, toiletFrontClear: front, tolerance } = context.pack;
   const back = -toilet.d / 2 + tolerance,
     face = toilet.d / 2;
@@ -78,7 +83,7 @@ function toiletBlocked(context, toilet) {
       ),
   );
 }
-export function toiletClearanceRules(context) {
+export function toiletClearanceRules(context: InsightContext): Finding[] {
   const { toiletSideClear, toiletFrontClear } = context.pack;
   return context.furniture
     .filter((item) => ['toilet', 'bidettoilet'].includes(item.type))

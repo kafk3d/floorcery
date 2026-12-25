@@ -1,7 +1,8 @@
 import { createProjectQuote } from '../../estimates/quoteEngine.ts';
 import { finding } from '../context.ts';
+import type { Finding, InsightContext } from '../context.ts';
 
-export function estimateRules(context) {
+export function estimateRules(context: InsightContext): Finding[] {
   if (!context.project.estimateSettings?.rates?.length) return [];
   let quote;
   try {

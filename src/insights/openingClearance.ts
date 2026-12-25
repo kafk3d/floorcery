@@ -16,6 +16,8 @@ import {
   hasOpeningClearance,
   maxFrontClearance,
 } from '../models/furnitureSpec.ts';
+import type { Furniture, Pair, Point, Project } from '../types/project.ts';
+import type { ActiveWall } from './geometry.ts';
 import {
   activeWallPolygons,
   edgeDistance,
@@ -26,11 +28,55 @@ import {
   swingSector,
 } from './geometry.ts';
 
-const pairs = (polygon) => polygon.map(({ x, y }) => [x, y]);
-const points = (polygon) => polygon.map(([x, y]) => ({ x, y }));
-const depthKnown = (value) => Number.isInteger(value) && value > 0 && value <= maxFrontClearance;
+export type ClearanceMode = 'swing' | 'appliance' | 'drawer';
+export type OpeningBlocker = {
+  kind: 'furniture' | 'wall';
+  id: string;
+  name?: string;
+  part?: string;
+  distanceMm: number;
+  polygon: Pair[];
+};
+export type OpeningClearance = {
+  object: { id: string; name: string; type: string };
+  mode: ClearanceMode;
+  status: 'unknown' | 'blocked' | 'clear';
+  missing?: string;
+  frontMm?: number | null;
+  sashWidthMm?: number;
+  openingDegrees?: number;
+  side?: 'front' | 'back';
+  zone: Pair[];
+  blockers: OpeningBlocker[];
+};
+export type CheckedClearance = OpeningClearance & {
+  levelId: string;
+  source: 'provided' | 'saved' | null;
+  advisory: string;
+};
 
-function windowEnvelope(project, item, walls) {
+type OpeningDetails = {
+  frontMm?: number;
+  sashWidthMm?: number;
+  openingDegrees?: number;
+  side?: 'front' | 'back';
+};
+type Envelope = {
+  zone: Pair[];
+  distance: (polygon: Pair[]) => number;
+  low: number;
+  high: number;
+  details: OpeningDetails;
+};
+type EnvelopeResult = { missing: string } | (Envelope & { missing?: undefined });
+type Obstacle = { part?: string; polygon: Pair[]; low: number; high: number };
+
+const pairs = (polygon: Point[]): Pair[] => polygon.map(({ x, y }) => [x, y]);
+const points = (polygon: Pair[]): Point[] => polygon.map(([x, y]) => ({ x, y }));
+const depthKnown = (value: number | undefined): value is number =>
+  Number.isInteger(value) && value! > 0 && value! <= maxFrontClearance;
+
+function windowEnvelope(project: Project, item: Furniture, walls: ActiveWall[]): EnvelopeResult {
   const { sashHinge, sashWidth } = item;
   if (sashHinge !== 'left' && sashHinge !== 'right') return { missing: 'hinge' };
   if (!depthKnown(sashWidth) || sashWidth > item.w) return { missing: 'width' };
@@ -38,14 +84,14 @@ function windowEnvelope(project, item, walls) {
   const localNormal = at(0, 1);
   const nx = localNormal.x - item.cx;
   const ny = localNormal.y - item.cy;
-  const normalDistance = ({ x, y }) => (x - item.cx) * nx + (y - item.cy) * ny;
+  const normalDistance = ({ x, y }: Point): number => (x - item.cx) * nx + (y - item.cy) * ny;
   const attached = walls.find((wall) => wall.id === item.wallId);
   const bearing = (attached ? [attached] : walls).find((wall) => {
     const line = { p: wall.start, q: wall.end, thickness: wall.thickness };
     const hit = projectToWall(item.cx, item.cy, line);
     return hit && hit.distance <= wall.thickness / 2 + 20 && openingInterval(item, line, 0);
   });
-  const face = (sign) =>
+  const face = (sign: number): number =>
     sign * Math.max(item.d / 2, ...(bearing?.polygon || []).map((p) => sign * normalDistance(p)));
   const rooms = projectRooms(project);
   const plus = !!roomAt(rooms, at(0, face(1) + 150));
@@ -59,7 +105,7 @@ function windowEnvelope(project, item, walls) {
   const hinge = at(x, y);
   const tangent = at(x + across, y);
   const inward = at(x, y + side);
-  const direction = (point) => ({ x: point.x - hinge.x, y: point.y - hinge.y });
+  const direction = (point: Point): Point => ({ x: point.x - hinge.x, y: point.y - hinge.y });
   const spec = windowSpec(item);
   return {
     zone: pairs(swingSector(hinge, direction(tangent), direction(inward), sashWidth, 24)),
@@ -70,7 +116,7 @@ function windowEnvelope(project, item, walls) {
   };
 }
 
-function frontEnvelope(item, front) {
+function frontEnvelope(item: Furniture, front: number): Envelope {
   const depth = item.d / 2;
   const at = localFrame(item);
   const face = at(0, depth);
@@ -90,14 +136,18 @@ function frontEnvelope(item, front) {
   };
 }
 
-function obstacleParts(item, project, mode) {
-  const elevation = furniturePropertyFields(item).find((field) => field.key === 'elev')?.value;
+function obstacleParts(item: Furniture, project: Project, mode: ClearanceMode): Obstacle[] {
+  const elevation = furniturePropertyFields(item).find((field) => field.key === 'elev')?.value as
+    | number
+    | undefined;
   const [bottom, top] = furnitureVerticalRange({ ...item, elev: item.elev ?? elevation });
-  const base = { polygon: pairs(polygonForFurniture(item)), low: bottom, high: top };
+  const base: Obstacle = { polygon: pairs(polygonForFurniture(item)), low: bottom, high: top };
   if (mode !== 'swing') return [base];
   if (item.type !== 'ksink' && item.type !== 'counter') return [base];
   const counterTop = item.type === 'counter' ? furnitureHeight(item) - 40 : undefined;
-  const parts = [item.type === 'ksink' ? { ...base, low: bottom + 820, high: bottom + 875 } : base];
+  const parts: Obstacle[] = [
+    item.type === 'ksink' ? { ...base, low: bottom + 820, high: bottom + 875 } : base,
+  ];
   if (counterTop !== undefined && item.uppers !== false) {
     const upper = Math.max(1480, counterTop + 660);
     parts.push({
@@ -129,9 +179,13 @@ function obstacleParts(item, project, mode) {
   return parts;
 }
 
-export function openingClearance(project, item, front = item.frontClearance) {
+export function openingClearance(
+  project: Project,
+  item: Furniture,
+  front: number | undefined = item.frontClearance,
+): OpeningClearance {
   const object = { id: item.id, name: item.name || item.type, type: item.type };
-  const mode = supportsSashSwing(item)
+  const mode: ClearanceMode = supportsSashSwing(item)
     ? 'swing'
     : hasApplianceClearance(item)
       ? 'appliance'
@@ -147,13 +201,19 @@ export function openingClearance(project, item, front = item.frontClearance) {
       blockers: [],
     };
   const walls = activeWallPolygons(project);
-  const envelope =
-    mode === 'swing' ? windowEnvelope(project, item, walls) : frontEnvelope(item, front);
+  const envelope: EnvelopeResult =
+    mode === 'swing' ? windowEnvelope(project, item, walls) : frontEnvelope(item, front!);
   if (envelope.missing)
     return { object, mode, status: 'unknown', missing: envelope.missing, zone: [], blockers: [] };
-  const { zone, low, high, distance, details } = envelope;
-  const blockers = [];
-  function add(kind, id, polygon, name, part) {
+  const { zone, low, high, distance, details } = envelope as Envelope;
+  const blockers: OpeningBlocker[] = [];
+  function add(
+    kind: 'furniture' | 'wall',
+    id: string,
+    polygon: Pair[],
+    name?: string,
+    part?: string,
+  ): void {
     blockers.push({
       kind,
       id,
@@ -210,7 +270,7 @@ export function openingClearance(project, item, front = item.frontClearance) {
   };
 }
 
-const advisory = {
+const advisory: Record<ClearanceMode, string> = {
   appliance:
     'Checks the rectangular area directly in front of this appliance. Verify the actual door geometry and side clearance separately.',
   drawer:
@@ -219,7 +279,12 @@ const advisory = {
     'Checks a side-hung sash opening 90 degrees at the drawn sill and head heights. Verify the installed hinge, frame and tilt motion separately.',
 };
 
-export function checkOpeningClearance(project, objectId, frontClearance, level) {
+export function checkOpeningClearance(
+  project: Project,
+  objectId: string,
+  frontClearance: number | undefined,
+  level?: string,
+): CheckedClearance {
   for (const floor of levelProjects(project)) {
     if (level && floor.id !== level) continue;
     const item = floor.project.furniture.find((object) => object.id === objectId);
@@ -244,7 +309,12 @@ export function checkOpeningClearance(project, objectId, frontClearance, level) 
   throw new Error('The object was not found on the requested plan or level.');
 }
 
-export function checkApplianceClearance(project, applianceId, frontClearance, level) {
+export function checkApplianceClearance(
+  project: Project,
+  applianceId: string,
+  frontClearance: number | undefined,
+  level?: string,
+): Omit<CheckedClearance, 'object' | 'mode'> & { appliance: OpeningClearance['object'] } {
   const { object, mode, ...result } = checkOpeningClearance(
     project,
     applianceId,
