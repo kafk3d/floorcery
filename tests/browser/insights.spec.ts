@@ -1,9 +1,11 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { choose } from './selectMenu.ts';
 import { newPlan } from './plans.ts';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { resolve } from 'node:path';
+
+type ToolReply = { isError?: boolean; content: { text: string }[] };
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -15,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 test('suggestions apply undoable fixes, keep dismissals and let the user review agent proposals', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('#gFurn .furn').first()).toBeVisible();
@@ -57,23 +59,30 @@ test('suggestions apply undoable fixes, keep dismissals and let the user review 
       env: { FLOORCERY_BRIDGE_CONFIG: resolve('.floorcery/test-bridge.json') },
     }),
   );
-  const call = async (name, args = {}) => {
-    const response = await client.callTool({ name, arguments: args });
+  const call = async <T = unknown>(
+    name: string,
+    args: Record<string, unknown> = {},
+  ): Promise<T> => {
+    const response = (await client.callTool({ name, arguments: args })) as ToolReply;
     if (response.isError) throw Error(JSON.stringify(response));
-    return JSON.parse(response.content[0].text);
+    return JSON.parse(response.content[0].text) as T;
   };
   try {
     const prompt = await client.getPrompt({
       name: 'review_my_plan',
       arguments: { focus: 'kitchen' },
     });
-    expect(prompt.messages[0].content.text).toContain('propose_batch');
-    const { sessions } = await call('list_sessions');
-    const sessionId = sessions.at(-1).id;
-    const insights = await call('get_insights', { sessionId });
-    expect(insights.rooms.find((room) => room.id === 'kitchen').use).toBe('kitchen');
+    expect((prompt.messages[0].content as { text: string }).text).toContain('propose_batch');
+    const { sessions } = await call<{ sessions: { id: string }[] }>('list_sessions');
+    const sessionId = sessions.at(-1)!.id;
+    const insights = await call<{
+      revision: unknown;
+      rooms: { id: string; use: string }[];
+      insights: { rule: string }[];
+    }>('get_insights', { sessionId });
+    expect(insights.rooms.find((room) => room.id === 'kitchen')!.use).toBe('kitchen');
     expect(insights.insights.some((insight) => insight.rule === 'access.doorSwing')).toBe(true);
-    const proposal = await call('propose_batch', {
+    const proposal = await call<{ id: string; status: string }>('propose_batch', {
       sessionId,
       requestId: 'rename-living-room',
       expectedRevision: insights.revision,
@@ -88,8 +97,10 @@ test('suggestions apply undoable fixes, keep dismissals and let the user review 
     await card.getByRole('button', { name: 'Approve' }).click();
     await expect(card).toHaveCount(0);
     await expect(page.locator('#plan')).toContainText('Family room');
-    const after = await call('get_insights', { sessionId });
-    expect(after.proposals.find((value) => value.id === proposal.id).status).toBe('approved');
+    const after = await call<{ proposals: { id: string; status: string }[] }>('get_insights', {
+      sessionId,
+    });
+    expect(after.proposals.find((value) => value.id === proposal.id)!.status).toBe('approved');
     expect(errors).toEqual([]);
   } finally {
     await client.close();
@@ -138,7 +149,7 @@ test('the suggestions panel never scrolls sideways, even with long words and lab
 test('showing a suggestion swaps the panel for a focus bar that walks through findings', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('#gFurn .furn').first()).toBeVisible();
@@ -150,14 +161,14 @@ test('showing a suggestion swaps the panel for a focus bar that walks through fi
   const position = bar.getByTestId('insights-focus-position');
   await expect(panel.getByTestId('insights-summary')).toContainText('Warnings');
   const first = panel.getByTestId('insight').first();
-  const title = (await first.locator('button').first().textContent()).trim();
+  const title = (await first.locator('button').first().textContent())!.trim();
   await first.getByRole('button', { name: 'Show' }).click();
   await expect(panel).toBeHidden();
   await expect(bar).toBeVisible();
   await expect(bar).toBeFocused();
   await expect(bar.getByTestId('insights-focus-title')).toHaveText(title);
   await expect(page.locator('#fab')).toHaveClass(/show/);
-  const total = Number((await position.textContent()).split('/')[1]);
+  const total = Number((await position.textContent())!.split('/')[1]);
   expect(total).toBeGreaterThan(1);
   await expect(position).toHaveText(`1 / ${total}`);
   const revision = () =>
@@ -183,7 +194,7 @@ test('showing a suggestion swaps the panel for a focus bar that walks through fi
   await expect(bar).toBeVisible();
   const before = await position.textContent();
   await bar.getByRole('button', { name: /^Move Dining Chair/ }).click();
-  await expect(position).toHaveText(`${before.split('/')[0].trim()} / ${total - 1}`);
+  await expect(position).toHaveText(`${before!.split('/')[0].trim()} / ${total - 1}`);
   await expect(bar.getByTestId('insights-focus-title')).not.toHaveText('');
   await bar.getByRole('button', { name: 'All suggestions' }).click();
   await expect(panel).toBeVisible();

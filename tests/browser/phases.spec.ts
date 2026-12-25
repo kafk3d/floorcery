@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 test('an existing condition drives the change overlay, estimate and phase drawings', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
@@ -52,7 +52,7 @@ test('an existing condition drives the change overlay, estimate and phase drawin
       .getEstimate({ renovation: true })
       .rows.find((row) => row.id === 'renovation:partitions');
   });
-  expect(estimate.netQuantity).toBeCloseTo(4.68, 3);
+  expect(estimate!.netQuantity).toBeCloseTo(4.68, 3);
   await page.keyboard.press('Escape');
   await page.keyboard.press('ControlOrMeta+p');
   const dialog = page.getByRole('dialog', { name: 'Print plan' });

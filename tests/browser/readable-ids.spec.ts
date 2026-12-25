@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+import type { EditorHost } from '../../src/services/editorHost.ts';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
@@ -9,7 +10,11 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const host = (page, run, arg) =>
+const host = <R, A = undefined>(
+  page: Page,
+  run: (editor: EditorHost, arg: A) => R,
+  arg?: A,
+): Promise<R> =>
   page.evaluate(
     async ([source, value]) => {
       const editor = await (await import('/src/services/editorHost.ts')).getEditorHost();
@@ -17,13 +22,14 @@ const host = (page, run, arg) =>
     },
     [run.toString(), arg],
   );
-const opaque = (id) => /^f[0-9a-z]{9,}$/.test(id) || /^(f|wall)-[0-9a-f-]{36}$/.test(id);
+const opaque = (id: string): boolean =>
+  /^f[0-9a-z]{9,}$/.test(id) || /^(f|wall)-[0-9a-f-]{36}$/.test(id);
 const readable = /^[a-z0-9-]+-[a-z]+(-\d+)?$/;
 
 test('placed furniture gets a readable id the user can copy for the assistant', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
@@ -53,7 +59,7 @@ test('the room panel lists each wall face with its facing, length and net area',
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
   const id = await page.locator('#gRooms .room').first().getAttribute('data-room');
-  await host(page, (editor, roomId) => editor.focus({ roomId }), id);
+  await host(page, (editor, roomId) => editor.focus({ roomId }), id!);
   expect(await host(page, (editor) => editor.getSelection())).toEqual([id]);
   await expect(page.locator('#panel [data-copy-id]')).toHaveText(`@${id}`);
   const walls = page.locator('#panel [data-room-walls]');
@@ -67,7 +73,7 @@ test('the room panel lists each wall face with its facing, length and net area',
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`@${id}/s1`);
   await page.mouse.move(5, 5);
   await expect(page.locator('#gSel line[stroke-width="7"]')).toHaveCount(0);
-  await host(page, (editor, roomId) => editor.focus({ roomId }), id);
+  await host(page, (editor, roomId) => editor.focus({ roomId }), id!);
   await expect(page.locator('#panel [data-room-walls]')).toHaveAttribute('open', '');
 });
 

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const room = (page, id) =>
+const room = (page: Page, id: string) =>
   page.evaluate(async (id) => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     return host.getProject().rooms[id];
@@ -16,11 +16,11 @@ const room = (page, id) =>
 test('a real flooring product is laid in a room with a pattern and counted in packs', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
-  const id = await page.locator('#gRooms .room').first().getAttribute('data-room');
+  const id = (await page.locator('#gRooms .room').first().getAttribute('data-room'))!;
   await page.evaluate(async (id) => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     await host.focus({ roomId: id });
@@ -53,8 +53,8 @@ test('a real flooring product is laid in a room with a pattern and counted in pa
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     return host.getEstimate({}).rows.find((row) => row.productId);
   });
-  expect(estimate.packs).toBeGreaterThan(0);
-  expect(estimate.wasteRate).toBe(0.13);
+  expect(estimate!.packs).toBeGreaterThan(0);
+  expect(estimate!.wasteRate).toBe(0.13);
   await page.evaluate(async () => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     await host.setView('3d');

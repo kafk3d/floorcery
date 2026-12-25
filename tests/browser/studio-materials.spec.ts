@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { choose } from './selectMenu.ts';
 
-async function openStudio(page) {
+async function openStudio(page: Page): Promise<Locator> {
   await page.addInitScript(() => {
     localStorage.setItem('floorplan:guide-enabled:v1', '0');
     localStorage.setItem('floorplan:guide-seen:v1', '1');
@@ -50,7 +50,7 @@ test('scene presets and paint controls work from the keyboard with a single undo
   await expect(wall).toContainText('#4a729b');
   await expect(wall).toBeFocused();
   await page.locator('#undo').click();
-  await expect(wall).toHaveText(original);
+  await expect(wall).toHaveText(original!);
 });
 
 test('floor and furniture controls apply to the selected plan items', async ({ page }) => {
@@ -87,7 +87,7 @@ test('floor and furniture controls apply to the selected plan items', async ({ p
   await expect(furniture).toContainText('#c45f39');
   const color = await page.evaluate(async (id) => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
-    return host.getProject().furniture.find((item) => item.id === id).color;
+    return host.getProject().furniture.find((item) => item.id === id)!.color;
   }, furnitureId);
   expect(color).toBe('#c45f39');
 });
@@ -109,8 +109,8 @@ test('colour pickers close on an outside click and furniture colours use the sam
   const furnitureId = await page.evaluate(async () => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     const item = host.getProject().furniture.find((value) => value.type === 'sofa');
-    await host.focus({ furnitureIds: [item.id] });
-    return item.id;
+    await host.focus({ furnitureIds: [item!.id] });
+    return item!.id;
   });
   await expect(page.locator('#panel input[type="color"]').first()).toBeHidden();
   const field = page.locator('#panel').getByRole('button', { name: /^Furniture Color: #/ });
@@ -121,7 +121,7 @@ test('colour pickers close on an outside click and furniture colours use the sam
   await expect(furniturePicker).toBeHidden();
   const color = await page.evaluate(async (id) => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
-    return host.getProject().furniture.find((value) => value.id === id).color;
+    return host.getProject().furniture.find((value) => value.id === id)!.color;
   }, furnitureId);
   expect(color).toBe('#4a729b');
 });

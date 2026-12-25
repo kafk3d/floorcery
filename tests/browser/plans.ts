@@ -1,4 +1,6 @@
-export async function newPlan(page, templateId, name) {
+import type { Page } from '@playwright/test';
+
+export async function newPlan(page: Page, templateId: string, name?: string): Promise<void> {
   await page.locator('#planSwitcher').click();
   await page.getByTestId('new-plan').click();
   const dialog = page.getByRole('dialog', { name: 'New plan' });

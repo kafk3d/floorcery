@@ -1,5 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { newPlan } from './plans.ts';
+import type { Pair, Polygon, Project, Wall } from '../../src/types/project.ts';
+
+type SampleRoom = { id: string; name: string; mat: string; poly: Polygon; at: Pair };
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -10,24 +13,24 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
 });
 
-async function project(page) {
+async function project(page: Page): Promise<Project> {
   return page.evaluate(async () => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     return host.getProject();
   });
 }
 
-async function screenPoint(page, [x, y]) {
-  return page.locator('#plan').evaluate(
-    (svg, point) => {
-      const p = new DOMPoint(...point).matrixTransform(svg.getScreenCTM());
+async function screenPoint(page: Page, [x, y]: Pair): Promise<Pair> {
+  return page.locator('#plan').evaluate<Pair, Pair, SVGSVGElement>(
+    (svg, point: Pair) => {
+      const p = new DOMPoint(...point).matrixTransform(svg.getScreenCTM()!);
       return [p.x, p.y];
     },
     [x, y],
   );
 }
 
-const roomRows = (page) => page.locator('tr[data-room]');
+const roomRows = (page: Page) => page.locator('tr[data-room]');
 
 test('a partition drawn in a blank plan splits the room into two measured rooms and one undo restores it', async ({
   page,
@@ -36,7 +39,7 @@ test('a partition drawn in a blank plan splits the room into two measured rooms 
   await expect(roomRows(page)).toHaveCount(1);
   await expect(roomRows(page)).toContainText('48.00 m²');
   const before = await project(page);
-  expect(before.architecture.rooms.map((room) => room.id)).toEqual(['space']);
+  expect(before.architecture!.rooms!.map((room) => room.id)).toEqual(['space']);
   expect(before.furniture).toEqual([]);
 
   await page.locator('#tools [data-tool="wallDraw"]').click();
@@ -48,9 +51,9 @@ test('a partition drawn in a blank plan splits the room into two measured rooms 
   await expect(roomRows(page).filter({ hasText: '29.46 m²' })).toHaveCount(1);
   await expect(roomRows(page).filter({ hasText: '17.46 m²' })).toHaveCount(1);
   const split = await project(page);
-  expect(split.architecture.rooms).toHaveLength(2);
-  expect(split.architecture.rooms.find((room) => room.id === 'space').name).toBe('Open Space');
-  expect(split.rooms[split.architecture.rooms.find((room) => room.id !== 'space').id]).toEqual({
+  expect(split.architecture!.rooms!).toHaveLength(2);
+  expect(split.architecture!.rooms!.find((room) => room.id === 'space')!.name).toBe('Open Space');
+  expect(split.rooms![split.architecture!.rooms!.find((room) => room.id !== 'space')!.id]).toEqual({
     name: 'Room 2',
     mat: 'tile800',
   });
@@ -64,7 +67,7 @@ test('a partition drawn in a blank plan splits the room into two measured rooms 
 test('a stale blank room is rebuilt from its walls by one undoable suggestion', async ({
   page,
 }) => {
-  const sample = (rooms) =>
+  const sample = (rooms: SampleRoom[]) =>
     page.evaluate(async (roomList) => {
       const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
       const walls = [
@@ -82,7 +85,7 @@ test('a stale blank room is rebuilt from its walls by one undoable suggestion', 
         type: 'partition',
         loadBearing: false,
         materialId: null,
-      }));
+      })) as Wall[];
       host.replace(
         {
           layoutType: 'empty',
@@ -106,7 +109,7 @@ test('a stale blank room is rebuilt from its walls by one undoable suggestion', 
       );
       await host.flush();
     }, rooms);
-  const defaultRoom = {
+  const defaultRoom: SampleRoom = {
     id: 'space',
     name: 'Open Space',
     mat: 'tile800',
@@ -138,8 +141,8 @@ test('rooms follow each wall edit in turn, keep names, and each step undoes in o
 }) => {
   const undo = () => page.locator('#undo').click();
   const redo = () => page.locator('#redo').click();
-  const clickAt = async (point) => page.mouse.click(...(await screenPoint(page, point)));
-  const applyBatch = (operations) =>
+  const clickAt = async (point: Pair) => page.mouse.click(...(await screenPoint(page, point)));
+  const applyBatch = (operations: unknown[]) =>
     page.evaluate(async (ops) => {
       const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
       return host.applyBatch(
@@ -152,8 +155,8 @@ test('rooms follow each wall edit in turn, keep names, and each step undoes in o
         { origin: 'user' },
       );
     }, operations);
-  const interiorWall = async (vertical) => {
-    const walls = (await project(page)).architecture.wallSegments;
+  const interiorWall = async (vertical: boolean) => {
+    const walls = (await project(page)).architecture!.wallSegments!;
     const wall = walls.find((item) =>
       vertical
         ? item.start.x === item.end.x && item.start.x > 0 && item.start.x < 8000
@@ -161,16 +164,16 @@ test('rooms follow each wall edit in turn, keep names, and each step undoes in o
     );
     return wall;
   };
-  const m2 = (mm2) => (mm2 / 1e6).toFixed(2);
-  const sides = (ax) => ({
+  const m2 = (mm2: number): string => (mm2 / 1e6).toFixed(2);
+  const sides = (ax: number) => ({
     left: m2((ax - 90) * 6000),
     right: m2((8000 - ax - 90) * 6000),
   });
-  const halves = (ax, by) => ({
+  const halves = (ax: number, by: number) => ({
     top: m2((8000 - ax - 90) * (by - 90)),
     bottom: m2((8000 - ax - 90) * (5910 - by)),
   });
-  const expectRooms = async (rows) => {
+  const expectRooms = async (rows: [string, string][]) => {
     await page.locator('#tools [data-tool="select"]').click();
     await page.keyboard.press('Escape');
     await expect(roomRows(page)).toHaveCount(rows.length);
@@ -189,7 +192,7 @@ test('rooms follow each wall edit in turn, keep names, and each step undoes in o
   await clickAt([3000, -90]);
   await clickAt([3000, 6090]);
   await page.keyboard.press('Escape');
-  const ax = (await interiorWall(true)).start.x;
+  const ax = (await interiorWall(true))!.start.x;
   const first = sides(ax);
   await expectRooms([
     ['Room 2', first.left],
@@ -221,7 +224,7 @@ test('rooms follow each wall edit in turn, keep names, and each step undoes in o
   await clickAt([ax, 2000]);
   await clickAt([8090, 2000]);
   await page.keyboard.press('Escape');
-  const partition = await interiorWall(false);
+  const partition = (await interiorWall(false))!;
   const by = partition.start.y;
   const parts = halves(ax, by);
   await expectRooms([

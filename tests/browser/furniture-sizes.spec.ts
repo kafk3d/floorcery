@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import type { Box3, Mesh } from 'three';
 import { choose } from './selectMenu.ts';
 
 test('size presets filter by footprint, place at their listed size, and fit in 3D', async ({
@@ -30,21 +31,21 @@ test('size presets filter by footprint, place at their listed size, and fit in 3
     const host = await getEditorHost();
     const placed = host
       .getProject()
-      .furniture.find((item) => item.catalogItemId?.startsWith('floorcery:size:shoe-cabinet:'));
-    const table = LIB.find((group) => group.cat === 'Size presets').items.find((item) =>
-      item[5].id.endsWith('dining-table:1000x700x750'),
+      .furniture.find((item) => item.catalogItemId?.startsWith('floorcery:size:shoe-cabinet:'))!;
+    const table = LIB.find((group) => group.cat === 'Size presets')!.items.find((item) =>
+      item[5]!.id!.endsWith('dining-table:1000x700x750'),
     );
-    const model = createFurniturePreviewModel(table);
+    const model = createFurniturePreviewModel(table!);
     model.updateMatrixWorld(true);
-    let bounds;
+    let bounds: Box3 | undefined;
     model.traverse((node) => {
-      if (!node.isMesh) return;
-      node.geometry.computeBoundingBox();
-      const box = node.geometry.boundingBox.clone().applyMatrix4(node.matrixWorld);
+      if (!(node as Mesh).isMesh) return;
+      (node as Mesh).geometry.computeBoundingBox();
+      const box = (node as Mesh).geometry.boundingBox!.clone().applyMatrix4(node.matrixWorld);
       if (bounds) bounds.union(box);
       else bounds = box;
     });
-    const scale = bounds.getSize(bounds.min.clone());
+    const scale = bounds!.getSize(bounds!.min.clone());
     await host.flush();
     return {
       id: placed.id,

@@ -4,6 +4,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { resolve } from 'node:path';
 
+type ToolReply = { isError?: boolean; content: { text: string }[] };
+type Plan = { id: string; name: string };
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('floorplan:guide-enabled:v1', '0');
@@ -32,7 +35,7 @@ test('the furnished flats open as separate editable plans with their original ro
 });
 
 test('plans are kept separately, switch cleanly and survive reload', async ({ page }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
@@ -54,7 +57,7 @@ test('plans are kept separately, switch cleanly and survive reload', async ({ pa
       operations: [
         {
           type: 'addFurniture',
-          catalogId: catalog.find((i) => i.type === 'armchair').id,
+          catalogId: catalog.find((i) => i.type === 'armchair')!.id,
           cx: 3000,
           cy: 2000,
         },
@@ -106,7 +109,7 @@ test('plans are kept separately, switch cleanly and survive reload', async ({ pa
 });
 
 test('agents list, create, open, rename, duplicate and delete plans over MCP', async ({ page }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
@@ -121,29 +124,44 @@ test('agents list, create, open, rename, duplicate and delete plans over MCP', a
       env: { FLOORCERY_BRIDGE_CONFIG: resolve('.floorcery/test-bridge.json') },
     }),
   );
-  const raw = (name, args = {}) => client.callTool({ name, arguments: args });
-  const call = async (name, args = {}) => {
+  const raw = (name: string, args: Record<string, unknown> = {}) =>
+    client.callTool({ name, arguments: args }) as Promise<ToolReply>;
+  const call = async <T = unknown>(
+    name: string,
+    args: Record<string, unknown> = {},
+  ): Promise<T> => {
     const response = await raw(name, args);
     if (response.isError) throw Error(JSON.stringify(response));
-    return JSON.parse(response.content[0].text);
+    return JSON.parse(response.content[0].text) as T;
   };
   try {
-    const { sessions } = await call('list_sessions');
-    const sessionId = sessions.at(-1).id;
-    const listed = await call('list_plans', { sessionId });
+    const { sessions } = await call<{ sessions: { id: string }[] }>('list_sessions');
+    const sessionId = sessions.at(-1)!.id;
+    const listed = await call<{
+      available: boolean;
+      plans: Plan[];
+      templates: { id: string }[];
+      currentPlanId: string;
+    }>('list_plans', { sessionId });
     expect(listed.available).toBe(true);
     expect(listed.plans).toHaveLength(1);
     expect(listed.templates.map((template) => template.id)).toContain('layout:2');
     const original = listed.currentPlanId;
 
-    const created = await call('create_plan', {
-      sessionId,
-      name: 'Agent flat',
-      template: 'layout:2',
-    });
+    const created = await call<{ currentPlanId: string; plan: Plan; revision: unknown }>(
+      'create_plan',
+      {
+        sessionId,
+        name: 'Agent flat',
+        template: 'layout:2',
+      },
+    );
     expect(created.currentPlanId).toBe(created.plan.id);
     await expect(page.locator('#planSwitcher')).toContainText('Agent flat');
-    const project = await call('get_project', { sessionId });
+    const project = await call<{
+      revision: unknown;
+      project: { rooms: Record<string, { name: string }> };
+    }>('get_project', { sessionId });
     expect(project.revision).toBe(created.revision);
     await call('apply_batch', {
       sessionId,
@@ -159,15 +177,22 @@ test('agents list, create, open, rename, duplicate and delete plans over MCP', a
     });
 
     await call('rename_plan', { sessionId, planId: created.plan.id, name: 'Agent flat v2' });
-    const copy = await call('duplicate_plan', { sessionId, planId: created.plan.id });
+    const copy = await call<{ plan: Plan }>('duplicate_plan', {
+      sessionId,
+      planId: created.plan.id,
+    });
     expect(copy.plan.name).toBe('Agent flat v2 (copy)');
     await call('open_plan', { sessionId, planId: original });
     await expect(page.locator('#planSwitcher')).toContainText('3 Bedrooms');
     await call('open_plan', { sessionId, planId: copy.plan.id });
     expect(
-      Object.values((await call('get_project', { sessionId })).project.rooms).map(
-        (room) => room.name,
-      ),
+      Object.values(
+        (
+          await call<{ project: { rooms: Record<string, { name: string }> } }>('get_project', {
+            sessionId,
+          })
+        ).project.rooms,
+      ).map((room) => room.name),
     ).toContain('Agent room');
 
     const mismatch = await raw('delete_plan', {
@@ -177,13 +202,13 @@ test('agents list, create, open, rename, duplicate and delete plans over MCP', a
     });
     expect(mismatch.isError).toBe(true);
     expect(mismatch.content[0].text).toContain('CONFIRMATION_MISMATCH');
-    const deleted = await call('delete_plan', {
+    const deleted = await call<{ currentPlanId: string }>('delete_plan', {
       sessionId,
       planId: copy.plan.id,
       confirmName: 'Agent flat v2 (copy)',
     });
     expect(deleted.currentPlanId).not.toBe(copy.plan.id);
-    const after = await call('list_plans', { sessionId });
+    const after = await call<{ plans: Plan[] }>('list_plans', { sessionId });
     expect(after.plans.map((plan) => plan.name).sort()).toEqual(['3 Bedrooms', 'Agent flat v2']);
     await expect(page.locator('#planSwitcher')).not.toContainText('(copy)');
   } finally {

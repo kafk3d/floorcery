@@ -1,8 +1,11 @@
 import { resolve } from 'node:path';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { choose } from './selectMenu.ts';
+import type { Furniture } from '../../src/types/project.ts';
+
+type ToolReply = { isError?: boolean; content: { text: string }[] };
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -11,16 +14,16 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const stair = (page) =>
+const stair = (page: Page): Promise<Furniture> =>
   page.evaluate(async () => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
-    return host.getProject().furniture.find((item) => item.type === 'stair-straight');
+    return host.getProject().furniture.find((item) => item.type === 'stair-straight')!;
   });
 
 test('a staircase comes from the library, is edited in properties and drawn in 2D, 3D and print', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
@@ -71,7 +74,7 @@ test('a staircase comes from the library, is edited in properties and drawn in 2
   const stairModels = () =>
     page.evaluate(async () => {
       const { sceneController } = await import('/src/services/sceneController.ts');
-      return sceneController.stairModels();
+      return sceneController!.stairModels();
     });
   await expect
     .poll(async () => (await stairModels())[0]?.max[1], { timeout: 15000 })
@@ -133,14 +136,14 @@ test('resizing a staircase changes width and steps instead of stretching it', as
   await page.locator('#lib .item:visible').first().click();
   const before = await stair(page);
   const handle = page.locator('#gSel [data-handle="size"]').last();
-  const box = await handle.boundingBox();
+  const box = (await handle.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2 + 120, { steps: 6 });
   await page.mouse.up();
   const after = await stair(page);
   expect(after.width).toBe(after.w);
-  expect(after.d % after.going).toBe(0);
+  expect(after.d % after.going!).toBe(0);
   expect(after.rise).toBe(before.rise);
   expect(after.w > before.w || after.d > before.d).toBe(true);
 });
@@ -148,7 +151,7 @@ test('resizing a staircase changes width and steps instead of stretching it', as
 test('agents place and tune staircases over MCP and read their estimate and suggestions', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
@@ -163,20 +166,27 @@ test('agents place and tune staircases over MCP and read their estimate and sugg
       env: { FLOORCERY_BRIDGE_CONFIG: resolve('.floorcery/test-bridge.json') },
     }),
   );
-  const raw = (name, args = {}) => client.callTool({ name, arguments: args });
-  const call = async (name, args = {}) => {
+  const raw = (name: string, args: Record<string, unknown> = {}) =>
+    client.callTool({ name, arguments: args }) as Promise<ToolReply>;
+  const call = async <T = unknown>(
+    name: string,
+    args: Record<string, unknown> = {},
+  ): Promise<T> => {
     const response = await raw(name, args);
     if (response.isError) throw Error(JSON.stringify(response));
-    return JSON.parse(response.content[0].text);
+    return JSON.parse(response.content[0].text) as T;
   };
   try {
-    const { sessions } = await call('list_sessions');
-    const sessionId = sessions.at(-1).id;
-    const found = await call('search_catalog', {
-      sessionId,
-      query: 'staircase',
-      section: 'stairs',
-    });
+    const { sessions } = await call<{ sessions: { id: string }[] }>('list_sessions');
+    const sessionId = sessions.at(-1)!.id;
+    const found = await call<{ type: string; id: string; properties: { key: string }[] }[]>(
+      'search_catalog',
+      {
+        sessionId,
+        query: 'staircase',
+        section: 'stairs',
+      },
+    );
     expect(found.map((item) => item.type)).toEqual([
       'stair-straight',
       'stair-l',
@@ -185,9 +195,14 @@ test('agents place and tune staircases over MCP and read their estimate and sugg
     ]);
     const keys = found[1].properties.map((property) => property.key);
     expect(keys).toEqual(expect.arrayContaining(['rise', 'steps', 'width', 'turn', 'landing']));
-    const project = await call('get_project', { sessionId });
-    const batch = (requestId, operations, revision) =>
-      call('apply_batch', { sessionId, requestId, expectedRevision: revision, operations });
+    const project = await call<{ revision: unknown }>('get_project', { sessionId });
+    const batch = (requestId: string, operations: unknown[], revision: unknown) =>
+      call<{ created: string[] }>('apply_batch', {
+        sessionId,
+        requestId,
+        expectedRevision: revision,
+        operations,
+      });
     const added = await batch(
       'stair-l',
       [
@@ -204,8 +219,11 @@ test('agents place and tune staircases over MCP and read their estimate and sugg
       project.revision,
     );
     expect(added.created).toContain('agent-stair');
-    const after = await call('get_project', { sessionId });
-    const placed = after.project.furniture.find((item) => item.id === 'agent-stair');
+    const after = await call<{ project: { furniture: Furniture[] }; revision: unknown }>(
+      'get_project',
+      { sessionId },
+    );
+    const placed = after.project.furniture.find((item) => item.id === 'agent-stair')!;
     expect([placed.rise, placed.width, placed.turn, placed.rot, placed.cx, placed.cy]).toEqual([
       2700,
       1000,
@@ -238,12 +256,18 @@ test('agents place and tune staircases over MCP and read their estimate and sugg
       [{ type: 'updateFurniture', id: 'agent-stair', patch: { going: 200, steps: 12 } }],
       after.revision,
     );
-    const insights = await call('get_insights', { sessionId });
-    const steep = insights.insights.find((item) => item.rule === 'stairs.steep');
+    const insights = await call<{
+      insights: { rule: string; summary: string; furnitureIds: string[] }[];
+    }>('get_insights', { sessionId });
+    const steep = insights.insights.find((item) => item.rule === 'stairs.steep')!;
     expect(steep.summary).toMatch(/^Steep stairs/);
     expect(steep.furnitureIds).toEqual(['agent-stair']);
-    const estimate = await call('get_estimate', { sessionId });
-    expect(estimate.rows.find((row) => row.id === 'furniture:agent-stair').category).toBe('Stairs');
+    const estimate = await call<{ rows: { id: string; category: string }[] }>('get_estimate', {
+      sessionId,
+    });
+    expect(estimate.rows.find((row) => row.id === 'furniture:agent-stair')!.category).toBe(
+      'Stairs',
+    );
   } finally {
     await client.close();
   }

@@ -1,8 +1,18 @@
-export function auditLayout(scenario) {
-  const issues = [];
+export type LayoutIssue =
+  | { kind: 'wrap'; target: string; lines: number }
+  | { kind: 'offscreen'; target: string; rect: number[] }
+  | { kind: 'sideways'; target: string; by: number }
+  | { kind: 'overlap'; target: string; by: number }
+  | { kind: 'covered'; target: string; points: number }
+  | { kind: 'select-arrow'; target: string }
+  | { kind: 'spill'; target: string };
+export type LayoutAudit = { scenario: string; issues: LayoutIssue[] };
+
+export function auditLayout(scenario: string): LayoutAudit {
+  const issues: LayoutIssue[] = [];
   const vw = innerWidth,
     vh = innerHeight;
-  const visible = (element) => {
+  const visible = (element: Element): boolean => {
     if (!element.isConnected || element.closest('[hidden],[inert]')) return false;
     const style = getComputedStyle(element);
     if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0)
@@ -10,20 +20,22 @@ export function auditLayout(scenario) {
     const rect = element.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0;
   };
-  const describe = (element) => {
+  const describe = (element: Element): string => {
     const text = (element.getAttribute('aria-label') || element.textContent || '')
       .replace(/\s+/g, ' ')
       .trim()
       .slice(0, 40);
     const id = element.id ? `#${element.id}` : '';
-    const testId = element.dataset.testid ? `[${element.dataset.testid}]` : '';
+    const testId = (element as HTMLElement).dataset.testid
+      ? `[${(element as HTMLElement).dataset.testid}]`
+      : '';
     return `${element.tagName.toLowerCase()}${id}${testId}${text ? ` "${text}"` : ''}`;
   };
-  const lines = (element) => {
-    const rects = [];
+  const lines = (element: Element): number => {
+    const rects: DOMRect[] = [];
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
-      const node = walker.currentNode;
+      const node = walker.currentNode as Text;
       if (!node.textContent.trim()) continue;
       const parent = node.parentElement;
       if (!parent || parent.closest('.sr-only') || !visible(parent)) continue;
@@ -101,7 +113,7 @@ export function auditLayout(scenario) {
           by: Math.round(Math.min(x, y)),
         });
     }
-  const ranks = {
+  const ranks: Record<string, number> = {
     canvas: 1,
     canvasRaised: 1,
     panel: 2,
@@ -115,8 +127,8 @@ export function auditLayout(scenario) {
   };
   const surfaceSelector =
     'header, #tools, #stage > div > div, #scalebar, #fab, [data-layer], aside, footer';
-  const rank = (element) => {
-    const declared = element.closest('[data-layer]')?.dataset.layer;
+  const rank = (element: Element): number => {
+    const declared = element.closest<HTMLElement>('[data-layer]')?.dataset.layer;
     if (declared) return ranks[declared] ?? 1;
     if (element.closest('footer')) return ranks.header;
     return ranks.canvas;
@@ -126,7 +138,7 @@ export function auditLayout(scenario) {
   );
   for (const surface of surfaces) {
     const rect = surface.getBoundingClientRect();
-    const covered = new Map();
+    const covered = new Map<Element, number>();
     for (let gx = 1; gx < 8; gx++)
       for (let gy = 1; gy < 8; gy++) {
         const x = rect.left + (rect.width * gx) / 8,

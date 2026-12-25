@@ -1,4 +1,7 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+import type { EditorHost } from '../../src/services/editorHost.ts';
+import type { SceneController } from '../../src/services/sceneController.ts';
+import type { Project } from '../../src/types/project.ts';
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -7,7 +10,11 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const host = (page, run, arg) =>
+const host = <R, A = undefined>(
+  page: Page,
+  run: (editor: EditorHost, scene: SceneController, arg: A) => R,
+  arg?: A,
+): Promise<R> =>
   page.evaluate(
     async ({ source, arg }) => {
       const editor = await (await import('/src/services/editorHost.ts')).getEditorHost();
@@ -24,14 +31,14 @@ const host = (page, run, arg) =>
 test('spiral and winder stairs are drawn in 2D and 3D, openings get railings and walking climbs between levels', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
   await page.evaluate(async () => {
     const editor = await (await import('/src/services/editorHost.ts')).getEditorHost();
     const template = (await import('/src/templates/two-storey-townhouse.json')).default;
-    editor.openProject(template.project);
+    editor.openProject(template.project as unknown as Project);
   });
   await page.getByRole('searchbox', { name: 'Search furniture', exact: true }).fill('spiral');
   await page.locator('#lib .item:visible').first().click();
@@ -43,7 +50,7 @@ test('spiral and winder stairs are drawn in 2D and 3D, openings get railings and
   await panel.locator('[data-furniture-property="diameter"]').fill('2000');
   await panel.locator('[data-furniture-property="diameter"]').press('Enter');
   const placed = await host(page, (editor) =>
-    editor.getProject().furniture.find((item) => item.type === 'stair-spiral'),
+    editor.getProject().furniture.find((item) => item.type === 'stair-spiral')!,
   );
   expect([placed.w, placed.d, placed.toLevel]).toEqual([2000, 2000, 'level-2']);
 
@@ -82,8 +89,8 @@ test('spiral and winder stairs are drawn in 2D and 3D, openings get railings and
     .toBeGreaterThan(3);
   await host(page, (editor) => editor.setActiveLevel('level-1'));
   const climbed = await host(page, async (editor, scene) => {
-    const stair = editor.getProject().furniture.find((item) => item.type === 'stair-spiral');
-    const steps = [];
+    const stair = editor.getProject().furniture.find((item) => item.type === 'stair-spiral')!;
+    const steps: ReturnType<SceneController['walkTo']>[] = [];
     for (let i = 0; i < 80 && editor.getProject().activeLevelId !== 'level-2'; i++) {
       const angle = Math.PI / 2 + (i / 80) * Math.PI * 2;
       steps.push(scene.walkTo(stair.cx + Math.cos(angle) * 550, stair.cy + Math.sin(angle) * 550));

@@ -4,6 +4,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { choose } from './selectMenu.ts';
 
+type ToolReply = { isError?: boolean; content: { text: string }[] };
+type Insights = { applianceClearance: unknown; insights: { rule: string }[]; revision: unknown };
+
 test('a saved appliance clearance shows the same obstruction in the inspector and MCP', async ({
   page,
 }) => {
@@ -73,16 +76,19 @@ test('a saved appliance clearance shows the same obstruction in the inspector an
       env: { FLOORCERY_BRIDGE_CONFIG: resolve('.floorcery/test-bridge.json') },
     }),
   );
-  const call = async (name, args = {}) => {
-    const response = await client.callTool({ name, arguments: args });
+  const call = async <T = unknown>(
+    name: string,
+    args: Record<string, unknown> = {},
+  ): Promise<T> => {
+    const response = (await client.callTool({ name, arguments: args })) as ToolReply;
     expect(response.isError, response.content[0].text).toBeFalsy();
-    return JSON.parse(response.content[0].text);
+    return JSON.parse(response.content[0].text) as T;
   };
   try {
-    const { sessions } = await call('list_sessions');
-    const sessionId = sessions.at(-1).id;
+    const { sessions } = await call<{ sessions: { id: string }[] }>('list_sessions');
+    const sessionId = sessions.at(-1)!.id;
     const input = { sessionId, applianceId: 'dishwasher-fern' };
-    const saved = await call('get_insights', input);
+    const saved = await call<Insights>('get_insights', input);
     expect(saved.applianceClearance).toMatchObject({
       status: 'blocked',
       source: 'saved',
@@ -90,7 +96,7 @@ test('a saved appliance clearance shows the same obstruction in the inspector an
       blockers: [{ id: 'island-pine', distanceMm: 400 }],
     });
     expect(saved.insights.some(({ rule }) => rule === 'access.applianceClearance')).toBe(true);
-    const shorter = await call('get_insights', { ...input, frontClearance: 400 });
+    const shorter = await call<Insights>('get_insights', { ...input, frontClearance: 400 });
     expect(shorter.applianceClearance).toMatchObject({ status: 'clear', source: 'provided' });
     expect(shorter.revision).toBe(saved.revision);
     await call('apply_batch', {
@@ -105,7 +111,10 @@ test('a saved appliance clearance shows the same obstruction in the inspector an
     await required.fill('');
     await required.press('Tab');
     await expect(zone).toHaveCount(0);
-    expect((await call('get_insights', input)).applianceClearance.status).toBe('unknown');
+    expect(
+      (await call<{ applianceClearance: { status: string } }>('get_insights', input))
+        .applianceClearance.status,
+    ).toBe('unknown');
   } finally {
     await client.close();
   }

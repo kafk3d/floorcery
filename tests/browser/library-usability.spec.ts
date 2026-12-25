@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { choose } from './selectMenu.ts';
 import { LIB } from '../../src/data/catalog.ts';
 import { catalog } from '../../src/services/catalogIndex.ts';
@@ -6,7 +6,8 @@ import { catalog } from '../../src/services/catalogIndex.ts';
 const favoritesKey = 'floorplan:library-favorites:v1',
   recentKey = 'floorplan:library-recent:v1';
 const firstItems = LIB[0].items.slice(0, 3);
-const openGroup = (page, group) => page.locator(`#lib [data-group="${group}"] > summary`).click();
+const openGroup = (page: Page, group: number) =>
+  page.locator(`#lib [data-group="${group}"] > summary`).click();
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -29,9 +30,9 @@ test('favorites toggle by keyboard without placing and persist by stable ID acro
   await page.keyboard.press('Space');
   await expect(star).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#gFurn .furn')).toHaveCount(count);
-  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), favoritesKey)).toEqual(
-    [firstItems[0][5].id],
-  );
+  expect(
+    await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), favoritesKey),
+  ).toEqual([firstItems[0][5]!.id!]);
   const favorites = page.locator('#lib [data-group="-1"]');
   await expect(favorites.locator('.lib-accordion-count')).toHaveText('1');
   await expect(favorites).not.toHaveAttribute('open');
@@ -93,16 +94,16 @@ test('recent placements include click, keyboard and drag with unique newest IDs 
   await expect(page.locator('#lib [data-group="-2"] .lib-accordion-count')).toHaveText('2');
   const card = bedroom.locator('.item').nth(2);
   await card.scrollIntoViewIfNeeded();
-  const box = await card.boundingBox(),
-    stage = await page.locator('#stage').boundingBox();
+  const box = (await card.boundingBox())!,
+    stage = (await page.locator('#stage').boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
   await page.mouse.move(stage.x + stage.width * 0.6, stage.y + stage.height * 0.6, { steps: 10 });
   await page.mouse.up();
   await expect(page.locator('#lib [data-group="-2"] .lib-accordion-count')).toHaveText('3');
   await bedroom.locator('.item').nth(0).click();
-  const expected = [firstItems[0][5].id, firstItems[2][5].id, firstItems[1][5].id];
-  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), recentKey)).toEqual(
+  const expected = [firstItems[0][5]!.id!, firstItems[2][5]!.id!, firstItems[1][5]!.id!];
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), recentKey)).toEqual(
     expected,
   );
   await page.reload();
@@ -113,7 +114,7 @@ test('recent placements include click, keyboard and drag with unique newest IDs 
 test('fit limits allow rotation and combine with brand and article search, counts and empty status', async ({
   page,
 }) => {
-  const product = catalog.find((item) => item.product?.brand === 'IKEA' && item.w > item.d);
+  const product = catalog.find((item) => item.product?.brand === 'IKEA' && item.w > item.d)!;
   await page.goto('/');
   await page.getByRole('button', { name: 'Fits within', exact: true }).click();
   await page
@@ -125,7 +126,7 @@ test('fit limits allow rotation and combine with brand and article search, count
   await choose(page.getByRole('combobox', { name: 'Brand / source', exact: true }), 'IKEA');
   await page
     .getByRole('searchbox', { name: 'Search furniture', exact: true })
-    .fill(product.product.articleNumber.replaceAll('.', '-'));
+    .fill(product.product!.articleNumber!.replaceAll('.', '-'));
   await expect(page.locator('#lib > .lib-accordion[open]')).toHaveCount(0);
   await page.locator('#lib > .lib-accordion:not([hidden]) > summary').click();
   await expect(page.locator('#lib .item:visible')).toHaveCount(1);
@@ -207,11 +208,11 @@ test('unknown stored IDs are skipped and recent IDs remain capped at twelve', as
   await expect(page.locator('#lib [data-group="-2"] .lib-accordion-count')).toHaveText('11');
   await page.locator('#lib [data-group="0"] > summary').click();
   const picked = page.locator('#lib [data-group="0"] .item').nth(13);
-  const [ci, ii] = (await picked.getAttribute('data-key')).split(':').map(Number);
+  const [ci, ii] = (await picked.getAttribute('data-key'))!.split(':').map(Number);
   await picked.click();
-  const recent = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), recentKey);
+  const recent = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!), recentKey);
   expect(recent).toHaveLength(12);
-  expect(recent[0]).toBe(LIB[ci].items[ii][5].id);
+  expect(recent[0]).toBe(LIB[ci].items[ii][5]!.id!);
   expect(new Set(recent).size).toBe(12);
 });
 
