@@ -19,8 +19,8 @@ export const bbox = (poly: Polygon): Rect => {
     ys = poly.map((p) => p[1]);
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
 };
-export function aabb(f: Pick<Furniture, 'w' | 'd'> & { rot: number }): { hw: number; hh: number } {
-  const a = (f.rot * Math.PI) / 180,
+export function aabb(f: Pick<Furniture, 'w' | 'd' | 'rot'>): { hw: number; hh: number } {
+  const a = (f.rot! * Math.PI) / 180,
     c = Math.abs(Math.cos(a)),
     s = Math.abs(Math.sin(a));
   return { hw: (f.w / 2) * c + (f.d / 2) * s, hh: (f.w / 2) * s + (f.d / 2) * c };

@@ -1,3 +1,4 @@
+import type { Floor, Level, Project, Wall } from '../types/project.ts';
 import { isStair, syncStair } from '../furniture/models/stairSpec.ts';
 import { baselineSchema } from '../architecture/core/phases.ts';
 import { workPlanSettingsSchema } from '../estimates/workPlan.ts';
@@ -82,27 +83,32 @@ export const safeColorPattern =
   /^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\(\s*[\d.]+%?\s*,\s*[\d.]+%?\s*,\s*[\d.]+%?\s*(,\s*[\d.]+\s*)?\))$/i;
 const materialPattern = /^[a-zA-Z0-9:_-]{1,120}$/;
 const levelIdPattern = /^[a-zA-Z0-9:_-]{1,60}$/;
-const isColorKey = (key) => key === 'color' || key.endsWith('Color');
+export type UnvalidatedFloor = Partial<Floor>;
+export type UnvalidatedProject = Partial<Project>;
+
+const isColorKey = (key: string): boolean => key === 'color' || key.endsWith('Color');
 const safeId = z
   .string()
   .min(1)
   .max(120)
   .regex(safeIdPattern, 'IDs cannot contain markup characters.');
 const numericFields = ['cx', 'cy', 'w', 'd', 'rot', 'h', 'elev'];
-function sanitizeFloor(floor, used) {
+function sanitizeFloor(floor: UnvalidatedFloor, used: Set<string>): void {
   if (Array.isArray(floor.furniture))
     floor.furniture = floor.furniture.filter(
       (item) =>
         item &&
         typeof item === 'object' &&
-        ['cx', 'cy', 'w', 'd'].every((key) => Number.isFinite(Number(item[key]))),
+        ['cx', 'cy', 'w', 'd'].every((key) =>
+          Number.isFinite(Number((item as Record<string, unknown>)[key])),
+        ),
     );
   for (const item of floor.furniture || []) {
     for (const key of numericFields)
       if (key in item) {
-        const value = Number(item[key]);
-        if (Number.isFinite(value)) item[key] = value;
-        else delete item[key];
+        const value = Number((item as Record<string, unknown>)[key]);
+        if (Number.isFinite(value)) (item as Record<string, unknown>)[key] = value;
+        else delete (item as Record<string, unknown>)[key];
       }
     if (isStair(item)) syncStair(item);
     let next = String(item.id ?? '');
@@ -111,9 +117,9 @@ function sanitizeFloor(floor, used) {
     for (let index = 2; used.has(unique); index++) unique = `${next.slice(0, 110)}-${index}`;
     used.add(unique);
     item.id = unique;
-    for (const [key, value] of Object.entries(item))
+    for (const [key, value] of Object.entries(item as Record<string, unknown>))
       if (isColorKey(key) && (typeof value !== 'string' || !safeColorPattern.test(value)))
-        delete item[key];
+        delete (item as Record<string, unknown>)[key];
   }
   for (const room of Object.values(floor.rooms || {}))
     if (room && typeof room.mat === 'string' && !materialPattern.test(room.mat)) room.mat = 'wood';
@@ -125,13 +131,13 @@ function sanitizeFloor(floor, used) {
       .filter(validPlanPolygon);
   } else delete floor.areaMeasurements;
 }
-function sanitizeLevels(project) {
+function sanitizeLevels(project: UnvalidatedProject): void {
   if (!Array.isArray(project.levels) || !project.levels.length) {
     delete project.levels;
     delete project.activeLevelId;
     return;
   }
-  const seen = new Set();
+  const seen = new Set<string>();
   project.levels = project.levels
     .filter(
       (level) =>
@@ -147,7 +153,7 @@ function sanitizeLevels(project) {
     delete project.activeLevelId;
     return;
   }
-  project.activeLevelId = activeLevelId(project);
+  project.activeLevelId = activeLevelId(project as Project);
   for (const level of project.levels) {
     if (level.id === project.activeLevelId) delete level.content;
     else if (!level.content || typeof level.content !== 'object')
@@ -160,9 +166,9 @@ function sanitizeLevels(project) {
   if (project.levels.filter((level) => 'elevation' in level).length > 1)
     for (const level of project.levels.slice(1)) delete level.elevation;
 }
-export function sanitizeProjectStrings(project) {
+export function sanitizeProjectStrings(project: UnvalidatedProject): UnvalidatedProject {
   sanitizeLevels(project);
-  const used = new Set();
+  const used = new Set<string>();
   sanitizeFloor(project, used);
   for (const level of project.levels || []) if (level.content) sanitizeFloor(level.content, used);
   sanitizeNotes(project);
@@ -289,19 +295,19 @@ export const projectSchema = z
     activeLevelId: z.string().regex(levelIdPattern).optional(),
   })
   .passthrough();
-function checkLevels(value) {
+function checkLevels(value: Project): void {
   if (!hasLevels(value)) return;
-  const ids = value.levels.map((level) => level.id);
+  const ids: (string | undefined)[] = value.levels.map((level) => level.id);
   if (new Set(ids).size !== ids.length) throw new Error('Level IDs must be unique.');
   if (!ids.includes(value.activeLevelId))
     throw new Error('activeLevelId must name one of the levels.');
-  if (value.levels.find((level) => level.id === value.activeLevelId).content)
+  if (value.levels.find((level) => level.id === value.activeLevelId)!.content)
     throw new Error('The active level keeps its content at the top level of the project.');
   if (value.levels.filter((level) => level.elevation !== undefined).length > 1)
     throw new Error('Only one level can set an elevation.');
 }
-const unique = (entries, label) => {
-  const seen = new Map();
+const unique = (entries: [string, string][], label: string): void => {
+  const seen = new Map<string, string>();
   for (const [id, level] of entries) {
     if (seen.has(id))
       throw new Error(
@@ -312,12 +318,12 @@ const unique = (entries, label) => {
     seen.set(id, level);
   }
 };
-export function validateProject(input) {
+export function validateProject(input: unknown): Project {
   const serialized = JSON.stringify(input);
   if (new TextEncoder().encode(serialized).length > 5_000_000)
     throw new Error('Project exceeds the 5 MB limit.');
   const parsed = JSON.parse(serialized);
-  function checkKeys(value) {
+  function checkKeys(value: unknown): void {
     if (!value || typeof value !== 'object') return;
     for (const [key, child] of Object.entries(value)) {
       if (['__proto__', 'constructor', 'prototype'].includes(key))
@@ -330,21 +336,26 @@ export function validateProject(input) {
   checkLevels(value);
   const floors = levelProjects(value);
   unique(
-    floors.flatMap((floor) => floor.project.furniture.map((item) => [item.id, floor.id])),
+    floors.flatMap((floor) =>
+      floor.project.furniture.map((item): [string, string] => [item.id, floor.id]),
+    ),
     'Furniture',
   );
   const walls = floors.flatMap((floor) =>
-    projectWalls(floor.project).map((wall) => [wall, floor.id]),
+    projectWalls(floor.project).map((wall): [Wall, string] => [wall, floor.id]),
   );
   unique(
-    walls.map(([wall, level]) => [wall.id, level]),
+    walls.map(([wall, level]): [string, string] => [wall.id, level]),
     'Wall',
   );
   if (walls.some(([w]) => Math.hypot(w.end.x - w.start.x, w.end.y - w.start.y) < 10))
     throw new Error('Walls must be at least 10 mm long.');
   unique(
     floors.flatMap((floor) =>
-      (floor.project.architecture?.rooms || []).map((room) => [room.id, floor.id]),
+      (floor.project.architecture?.rooms || []).map((room): [string, string] => [
+        room.id,
+        floor.id,
+      ]),
     ),
     'Room',
   );

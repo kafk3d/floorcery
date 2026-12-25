@@ -1,15 +1,50 @@
 import { activeLevelId, levelProject } from '../architecture/core/levels.ts';
 import { EditorApiError } from '../editor/editorApi.ts';
 import { projectRooms } from '../insights/geometry.ts';
+import type { Floor, Project } from '../types/project.ts';
+import type { CatalogItem, Materials } from '../types/catalog.ts';
 import { buildRenderBrief, pickRenderRoom } from '../render/renderBrief.ts';
 import { normalizeYaw, pickView, roomInView } from '../render/renderCamera.ts';
+import type { RoomShape } from '../render/renderCamera.ts';
 import {
   renderPreviewSize,
   renderReferenceSize,
   renderRequestSchema,
 } from '../render/renderRequest.ts';
+import type { RenderRequest } from '../render/renderRequest.ts';
 import { chooseRoomViews, proposeViews } from '../render/renderViews.ts';
+import type { RoomView } from '../render/renderViews.ts';
 import { ensureScene } from './sceneController.ts';
+import type { CameraView, RenderShotResult, SceneController } from './sceneController.ts';
+
+export type RenderCaptureOptions = {
+  getProject: () => Project;
+  getSelectedRoomId?: () => string | null;
+  isBusy?: () => boolean;
+  materials?: Materials;
+  catalog?: CatalogItem[];
+  scene?: () => Promise<SceneController | null>;
+  settleMs?: number;
+  pause?: (ms: number) => Promise<void>;
+};
+
+export type RenderCaptureView = {
+  x: number;
+  y: number;
+  yawDeg: number;
+  pitchDeg: number;
+  eyeMm: number;
+  hfovDeg: number;
+};
+
+export type RenderCaptureResult = {
+  request: RenderRequest;
+  angles: number;
+  view: RenderCaptureView;
+  reference: { width: number; height: number; dataUrl: string };
+  preview: { width: number; height: number; dataUrl: string };
+  brief: ReturnType<typeof buildRenderBrief>;
+};
 
 export function createRenderCapture({
   getProject,
@@ -19,15 +54,20 @@ export function createRenderCapture({
   catalog = [],
   scene = ensureScene,
   settleMs = 4000,
-  pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-}) {
-  let queue = Promise.resolve();
-  let ranked = null;
-  async function rankRoom(controller, room, levelData, aspect) {
+  pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+}: RenderCaptureOptions): (input?: unknown) => Promise<RenderCaptureResult> {
+  let queue: Promise<unknown> = Promise.resolve();
+  let ranked: { key: string; views: RoomView[] } | null = null;
+  async function rankRoom(
+    controller: SceneController,
+    room: RoomShape & { id: string },
+    levelData: Floor,
+    aspect: number,
+  ): Promise<RoomView[]> {
     const key = JSON.stringify([room.id, aspect, levelData]);
     if (ranked?.key === key) return ranked.views;
     const proposal = proposeViews(room, levelData.furniture || [], { aspect });
-    let measured = [];
+    let measured: Awaited<ReturnType<SceneController['measureViews']>> = [];
     if (proposal.candidates.length) {
       try {
         measured = await controller.measureViews(
@@ -41,7 +81,7 @@ export function createRenderCapture({
           { aspect },
         );
       } catch (error) {
-        if (error?.message === 'BUSY')
+        if ((error as Error | null)?.message === 'BUSY')
           throw new EditorApiError('BUSY', 'Wait for the 3D view to finish moving.');
         throw error;
       }
@@ -50,12 +90,12 @@ export function createRenderCapture({
     ranked = { key, views };
     return views;
   }
-  async function settle(controller) {
+  async function settle(controller?: SceneController | null): Promise<void> {
     const busy = () => isBusy() || !!controller?.animating?.();
     for (let waited = 0; busy() && waited < settleMs; waited += 100) await pause(100);
     if (busy()) throw new EditorApiError('BUSY', 'Finish the current interaction first.');
   }
-  async function capture(input) {
+  async function capture(input: unknown): Promise<RenderCaptureResult> {
     const request = renderRequestSchema.parse(input);
     await settle();
     const project = getProject(),
@@ -80,11 +120,11 @@ export function createRenderCapture({
         });
     if (!custom && request.roomId && room?.id !== request.roomId)
       throw new EditorApiError('NOT_FOUND', `Unknown room: ${request.roomId}`);
-    let views = [],
-      picked = null,
-      shotView = null;
+    let views: RoomView[] = [],
+      picked: RoomView | null = null,
+      shotView: CameraView | null = null;
     if (custom) {
-      const pose = request.view;
+      const pose = request.view!;
       shotView = {
         position: [pose.x, pose.y],
         yawDeg: pose.yawDeg,
@@ -121,7 +161,7 @@ export function createRenderCapture({
         hfovDeg: picked.hfovDeg,
       };
     }
-    let shot;
+    let shot: RenderShotResult;
     try {
       shot = await controller.renderShot({
         view: shotView,
@@ -129,7 +169,7 @@ export function createRenderCapture({
         reference: renderReferenceSize,
       });
     } catch (error) {
-      if (error?.message === 'BUSY')
+      if ((error as Error | null)?.message === 'BUSY')
         throw new EditorApiError('BUSY', 'Wait for the 3D view to finish moving.');
       throw error;
     }
@@ -177,7 +217,7 @@ export function createRenderCapture({
       brief,
     };
   }
-  return function prepareRender(input = {}) {
+  return function prepareRender(input: unknown = {}): Promise<RenderCaptureResult> {
     const next = queue.then(() => capture(input));
     queue = next.catch(() => {});
     return next;

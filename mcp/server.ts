@@ -21,8 +21,10 @@ import {
 import { renderRequestSchema } from '../src/render/renderRequest.ts';
 import { configPath } from './bridge.ts';
 
-async function bridgeRequest(path, body) {
-  let config;
+type BridgeResponse = { error?: unknown; result?: unknown };
+type ImageResult = { mimeType: string; data: string };
+async function bridgeRequest(path: string, body?: unknown): Promise<BridgeResponse> {
+  let config: { port: number; token: string };
   try {
     config = JSON.parse(await readFile(configPath, 'utf8'));
   } catch {
@@ -34,7 +36,7 @@ async function bridgeRequest(path, body) {
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(35000),
   });
-  const result = await response.json();
+  const result: BridgeResponse = await response.json();
   if (!response.ok)
     throw Error(typeof result.error === 'string' ? result.error : JSON.stringify(result.error));
   return result;
@@ -52,14 +54,16 @@ const levelId = z
   .regex(/^[a-zA-Z0-9:_-]{1,60}$/)
   .optional()
   .describe('Level ID from get_project levels. Defaults to every level, or the active level.');
-const textResult = (value) => ({ content: [{ type: 'text', text: JSON.stringify(value) }] });
+const textResult = (value: unknown) => ({
+  content: [{ type: 'text' as const, text: JSON.stringify(value) }],
+});
 const readOnly = {
   readOnlyHint: true,
   destructiveHint: false,
   idempotentHint: true,
   openWorldHint: false,
 };
-const edit = (destructive) => ({
+const edit = (destructive: boolean) => ({
   readOnlyHint: false,
   destructiveHint: destructive,
   idempotentHint: true,
@@ -78,36 +82,52 @@ server.registerTool(
     try {
       return textResult(await bridgeRequest('/sessions'));
     } catch (error) {
-      return { ...textResult({ error: error.message }), isError: true };
+      return { ...textResult({ error: (error as Error).message }), isError: true };
     }
   },
 );
-function register(name, title, description, schema, annotations) {
+function register(
+  name: string,
+  title: string,
+  description: string,
+  schema: z.ZodRawShape,
+  annotations: {
+    readOnlyHint: boolean;
+    destructiveHint: boolean;
+    idempotentHint: boolean;
+    openWorldHint: boolean;
+  },
+) {
   server.registerTool(
     name,
     { title, description, inputSchema: { sessionId, ...schema }, annotations },
-    async ({ sessionId, ...args }) => {
+    async ({ sessionId, ...args }: { sessionId: string; [key: string]: unknown }) => {
       try {
         const response = await bridgeRequest('/rpc', { sessionId, method: name, args });
         if (response.error) return { ...textResult(response.error), isError: true };
         if (name === 'capture_view')
           return {
             content: [
-              { type: 'image', mimeType: response.result.mimeType, data: response.result.data },
+              {
+                type: 'image' as const,
+                mimeType: (response.result as ImageResult).mimeType,
+                data: (response.result as ImageResult).data,
+              },
             ],
           };
         if (name === 'prepare_render') {
-          const { mimeType, data, ...details } = response.result;
+          const { mimeType, data, ...details } = response.result as ImageResult &
+            Record<string, unknown>;
           return {
             content: [
-              { type: 'image', mimeType, data },
-              { type: 'text', text: JSON.stringify(details) },
+              { type: 'image' as const, mimeType, data },
+              { type: 'text' as const, text: JSON.stringify(details) },
             ],
           };
         }
         return textResult(response.result);
       } catch (error) {
-        return { ...textResult({ error: error.message }), isError: true };
+        return { ...textResult({ error: (error as Error).message }), isError: true };
       }
     },
   );

@@ -126,7 +126,7 @@ export function connectHint(item: Partial<Pick<Furniture, 'type'>>): string {
     ? `A ${item.type} connects to: ${kinds.join(', ')}.`
     : `A ${item.type} has no service connections.`;
 }
-export function sanitizeSystems(project: Project): Project {
+export function sanitizeSystems<T extends Partial<Project>>(project: T): T {
   if (project.systems !== undefined) {
     const parsed = Array.isArray(project.systems)
       ? project.systems.filter((system) => systemSchema.safeParse(system).success)
@@ -136,7 +136,7 @@ export function sanitizeSystems(project: Project): Project {
     if (!project.systems.length) delete project.systems;
   }
   const byId = new Map((project.systems || []).map((system) => [system.id, system] as const));
-  for (const item of allFurniture(project) as Furniture[])
+  for (const item of allFurniture(project as Project) as Furniture[])
     if ('system' in item && !canConnect(item, byId.get(item.system as string))) delete item.system;
   return project;
 }

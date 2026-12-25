@@ -250,7 +250,7 @@ export function applyBidOperation(project: Project, operation: BidOperation): st
   project.bids[index] = normalize(next);
   return null;
 }
-export function sanitizeBids(project: Project): Project {
+export function sanitizeBids<T extends Partial<Project>>(project: T): T {
   if (project.bids !== undefined && !Array.isArray(project.bids)) delete project.bids;
   if (Array.isArray(project.bids))
     project.bids = project.bids.filter((bid) => bidSchema.safeParse(bid).success);

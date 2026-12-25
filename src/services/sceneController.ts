@@ -45,7 +45,7 @@ export type RenderShotResult = {
 export type MeasuredObject = {
   id: string;
   share: number;
-  bbox: number[];
+  bbox: [number, number, number, number];
   partial: boolean;
   facing: number | null;
   distance: number | null;

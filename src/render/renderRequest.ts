@@ -30,6 +30,8 @@ export const renderViewSchema = z
   })
   .strict();
 
+export type RenderRequest = z.infer<typeof renderRequestSchema>;
+
 export const renderRequestSchema = z
   .object({
     levelId: z

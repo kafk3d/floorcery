@@ -1,4 +1,11 @@
 import { z } from 'zod';
+import type { Furniture, Point, Project } from '../types/project.ts';
+import type { CatalogItem, Materials } from '../types/catalog.ts';
+import type { Translate, ViewMode } from '../types/editor.ts';
+import type { StairFurniture } from '../furniture/models/stairSpec.ts';
+import type { RenderRequest } from '../render/renderRequest.ts';
+import type { RenderCaptureResult } from '../services/renderCapture.ts';
+import type { WallPlacement } from '../furniture/models/serviceWalls.ts';
 import { estimateSettingsWriteSchema, quoteReadSchema } from '../catalog/contracts.ts';
 import { rightsRecords } from '../catalog/rights.ts';
 import { createProjectQuote } from '../estimates/quoteEngine.ts';
@@ -432,7 +439,7 @@ const levelOperations = [
     .strict(),
 ];
 const levelOperationTypes = new Set(levelOperations.map((schema) => schema.shape.type.value));
-const targeted = (schema) => {
+const targeted = <T extends z.ZodObject<{ type: z.ZodLiteral<string> }>>(schema: T): T => {
   if (!levelScoped.has(schema.shape.type.value)) return schema;
   const extended = schema.extend({
     levelId: levelId
@@ -441,7 +448,7 @@ const targeted = (schema) => {
         'Level this operation edits. Defaults to the batch levelId, then the active level.',
       ),
   });
-  return schema.description ? extended.describe(schema.description) : extended;
+  return (schema.description ? extended.describe(schema.description) : extended) as unknown as T;
 };
 const operationSchemas = [
   ...levelOperations,
@@ -541,7 +548,8 @@ const operationSchemas = [
   ...noteOperations,
   ...bidOperations,
 ].map(targeted);
-const batchOf = (operations) =>
+type OperationSchema = (typeof operationSchemas)[number];
+const batchOf = (operations: (OperationSchema | typeof attachmentOperation)[]) =>
   z
     .object({
       requestId: id.describe(
@@ -566,7 +574,7 @@ const batchOf = (operations) =>
           'Level that walls, rooms, openings, objects and measurements in this batch edit, unless an operation names its own levelId. Defaults to the active level.',
         ),
       operations: z
-        .array(z.discriminatedUnion('type', operations))
+        .array(z.discriminatedUnion('type', operations as [OperationSchema, ...OperationSchema[]]))
         .min(1)
         .max(100)
         .describe(
@@ -576,9 +584,120 @@ const batchOf = (operations) =>
     .strict();
 export const batchSchema = batchOf(operationSchemas);
 export const editorBatchSchema = batchOf([...operationSchemas, attachmentOperation]);
-export function batchOperations(batch) {
+export type BatchOperation = z.infer<(typeof operationSchemas)[number]> & { levelId?: string };
+export type BatchCommand = z.infer<typeof batchSchema>;
+export type BatchInput = z.input<typeof batchSchema>;
+export type ReplaceCommand = z.infer<typeof replaceProjectSchema>;
+export type MoveReport = { moved: string[]; stretched: string[] };
+export type OperationOf<T extends BatchOperation['type']> = Extract<BatchOperation, { type: T }>;
+type FurnitureOp = OperationOf<'updateFurniture' | 'removeFurniture'>;
+type UpdateFurnitureOp = OperationOf<'updateFurniture'>;
+type WallDraft = NonNullable<UpdateFurnitureOp['wall']> & { near?: number };
+type FieldView = {
+  key: string;
+  type: string;
+  min?: number;
+  max?: number;
+  options?: { value: string }[];
+};
+export type BatchResult = {
+  changed: boolean;
+  revision: number;
+  created: string[];
+  persistence: 'saved' | 'unchanged' | 'failed';
+  message?: string;
+  movedWalls?: string[];
+  stretchedWalls?: string[];
+  warnings?: ReturnType<typeof batchWarnings>;
+};
+export type ProposalStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn' | 'stale';
+export type ProposalReview = (
+  decision: 'approve' | 'reject',
+) => Promise<{ revision?: number } | undefined>;
+export type ProposalMeta = { author?: unknown; review?: ProposalReview };
+export type Proposal = {
+  id: string;
+  requestId: string;
+  label: string;
+  rationale: string;
+  author: string | null;
+  review?: ProposalReview;
+  operations: BatchOperation[];
+  baseRevision: number;
+  footprint: string;
+  status: ProposalStatus;
+  createdAt: string;
+  signature: string;
+  reviewing?: boolean;
+  resultRevision?: number | null;
+};
+export type ProposalView = Omit<Proposal, 'footprint' | 'signature' | 'review' | 'reviewing'>;
+export type PreparedBatch = {
+  batch: BatchCommand;
+  next: Project;
+  created: string[];
+  moves: MoveReport;
+};
+export type EditorApiOptions = {
+  getState: () => Project;
+  getRevision: () => number;
+  getCatalog: () => CatalogItem[];
+  materials: Materials;
+  transact: (next: Project, label: string) => boolean;
+  undo: () => void;
+  isBusy?: () => boolean;
+  flush?: () => Promise<void>;
+  capture: () => Promise<string>;
+  prepareRender?: (request: RenderRequest) => Promise<RenderCaptureResult>;
+  setView: (mode: ViewMode | undefined, options: { levelId?: string }) => Promise<void>;
+  onProposalsChange?: (proposals: ProposalView[]) => void;
+  label?: (value: string) => string;
+  translate?: Translate;
+};
+export type EditorApi = {
+  get_project(input?: unknown): Record<string, unknown>;
+  search_catalog(input?: unknown): Record<string, unknown>[];
+  search_flooring(input?: unknown): Record<string, unknown>;
+  get_catalog_item(input: { id: string }): Record<string, unknown>;
+  get_estimate(input?: Record<string, unknown>): ReturnType<typeof createProjectQuote>;
+  get_work_plan(): Record<string, unknown>;
+  get_room_facts(input?: { levelId?: string; roomId?: string }): Record<string, unknown>;
+  get_project_schema(): ReturnType<typeof getProjectSchema>;
+  get_systems(): Record<string, unknown>;
+  check_replacement_fit(input: unknown): Record<string, unknown>;
+  apply_batch(input: unknown, meta?: { origin?: string }): Promise<BatchResult>;
+  find_notes(input?: Record<string, unknown>): Record<string, unknown>;
+  compare_bids(input?: Record<string, unknown>): Record<string, unknown>;
+  set_floor_plan(input: unknown): Promise<BatchResult>;
+  replace_project(input: unknown): Promise<BatchResult>;
+  get_insights(input?: unknown): Record<string, unknown>;
+  propose_batch(input: unknown, meta?: ProposalMeta): ProposalView;
+  close_proposals(): number;
+  withdraw_proposal(input: unknown): ProposalView | null;
+  review_proposal(input: unknown): Promise<ProposalView & Partial<BatchResult>>;
+  diagnostics(input?: unknown): Record<string, unknown>;
+  undo_agent_batch(input: { expectedRevision: number }): Promise<{
+    revision: number;
+    persistence: 'saved' | 'failed';
+  }>;
+  capture_view(input?: unknown): Promise<{ mimeType: string; data: string }>;
+  set_view(input: { mode?: ViewMode; levelId?: string }): Promise<{
+    mode?: ViewMode;
+    activeLevelId: string;
+    revision: number;
+  }>;
+  prepare_render(input?: unknown): Promise<{
+    mimeType: string;
+    data: string;
+    revision: number;
+    request: RenderRequest;
+    angles: number;
+    brief: RenderCaptureResult['brief'];
+  }>;
+};
+export function batchOperations(batch: BatchCommand): BatchOperation[] {
   return batch.levelId
-    ? batch.operations.map((operation) =>
+    ? batch.operations.map((operation: BatchOperation) =>
         levelScoped.has(operation.type) && !operation.levelId
           ? { ...operation, levelId: batch.levelId }
           : operation,
@@ -647,7 +766,10 @@ export const setFloorPlanSchema = z
       .describe('Keep existing furniture. Set false to start the design from an empty plan.'),
   })
   .strict();
-export function prepareProjectReplacement(input, materials) {
+export function prepareProjectReplacement(
+  input: unknown,
+  materials: Materials,
+): { command: ReplaceCommand; next: Project; created: string[] } {
   const command = replaceProjectSchema.parse(input);
   const next = validateProject(command.project);
   for (const level of levelStack(next))
@@ -722,29 +844,38 @@ export function getProjectSchema() {
 }
 
 export class EditorApiError extends Error {
-  constructor(code, message, details) {
+  declare code: string;
+  declare details: unknown;
+  constructor(code: string, message: string, details?: unknown) {
     super(message);
     this.code = code;
     this.details = details;
   }
 }
-const plain = (value) => JSON.parse(JSON.stringify(value));
-function footprintOf(project, operation) {
-  const furniture = (id) => project.furniture?.find((item) => item.id === id) ?? null;
-  const room = (id) => [
+const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+function footprintOf(project: Project, operation: BatchOperation): unknown {
+  const furniture = (id: string | undefined) =>
+    project.furniture?.find((item) => item.id === id) ?? null;
+  const room = (id: string) => [
     project.rooms?.[id] ?? null,
     project.architecture?.rooms?.find((value) => value.id === id) ?? null,
   ];
-  const wall = (id) => projectWalls(project).find((value) => value.id === id) ?? null;
+  const wall = (id: string) => projectWalls(project).find((value) => value.id === id) ?? null;
   if (['addFurniture', 'updateFurniture', 'removeFurniture'].includes(operation.type))
-    return furniture(operation.id);
-  if (['updateOpening', 'removeOpening'].includes(operation.type)) return furniture(operation.id);
+    return furniture((operation as { id?: string }).id);
+  if (['updateOpening', 'removeOpening'].includes(operation.type))
+    return furniture((operation as { id: string }).id);
   if (operation.type === 'addOpening') return furniture(operation.opening.id);
-  if (systemOperationTypes.includes(operation.type)) return systemFootprint(project, operation);
-  if (['updateRoom', 'removeRoom'].includes(operation.type)) return room(operation.id);
+  if ((systemOperationTypes as string[]).includes(operation.type))
+    return systemFootprint(project, operation as Parameters<typeof systemFootprint>[1]);
+  if (['updateRoom', 'removeRoom'].includes(operation.type))
+    return room((operation as { id: string }).id);
   if (operation.type === 'addRoom') return room(operation.room.id);
   if (['updateWall', 'moveWall', 'removeWall'].includes(operation.type))
-    return [wall(operation.id), project.furniture?.filter((item) => item.wallId === operation.id)];
+    return [
+      wall((operation as { id: string }).id),
+      project.furniture?.filter((item) => item.wallId === (operation as { id: string }).id),
+    ];
   if (operation.type === 'addWall') return wall(operation.wall.id);
   const openings = project.furniture?.filter((item) => /^(door|window)/.test(item.type || ''));
   if (operation.type === 'setFloorPlan')
@@ -773,12 +904,12 @@ function footprintOf(project, operation) {
   if (operation.type === 'clearBaseline') return project.baseline ?? null;
   if (operation.type === 'updateWorkPlan') return project.workPlan ?? null;
   if (bidOperationTypes.has(operation.type))
-    return project.bids?.find((bid) => bid.id === operation.id) ?? null;
+    return project.bids?.find((bid) => bid.id === (operation as { id: string }).id) ?? null;
   if (['addNote', 'updateNote', 'removeNote'].includes(operation.type))
-    return project.notes?.find((note) => note.id === operation.id) ?? null;
+    return project.notes?.find((note) => note.id === (operation as { id: string }).id) ?? null;
   return null;
 }
-export function proposalFootprint(project, operations) {
+export function proposalFootprint(project: Project, operations: BatchOperation[]): string {
   const stack = levelStack(project).map(({ id, name, slab, height, elevation }) => ({
     id,
     name,
@@ -788,7 +919,7 @@ export function proposalFootprint(project, operations) {
   }));
   return JSON.stringify(
     operations.map((operation) => {
-      if (levelOperationTypes.has(operation.type))
+      if ((levelOperationTypes as Set<string>).has(operation.type))
         return [
           stack,
           operation.type === 'removeLevel' ? levelSummary(project, operation.id) : null,
@@ -800,22 +931,22 @@ export function proposalFootprint(project, operations) {
     }),
   );
 }
-function levelSummary(project, id) {
+function levelSummary(project: Project, id: string) {
   try {
     return levelContent(project, id);
   } catch {
     return null;
   }
 }
-const placementWalls = (project) => activeWalls(projectWalls(project), project.demolished);
-function setProperties(item, patch, ceilingHeight) {
+const placementWalls = (project: Project) => activeWalls(projectWalls(project), project.demolished);
+function setProperties(item: Furniture, patch: Partial<Furniture>, ceilingHeight: number): void {
   try {
     applyFurnitureProperties(item, patch, { ceilingHeight });
   } catch (error) {
-    throw new EditorApiError('INVALID_PROPERTY', error.message);
+    throw new EditorApiError('INVALID_PROPERTY', (error as Error).message);
   }
 }
-function systemStep(run) {
+function systemStep<T>(run: () => T): T {
   try {
     return run();
   } catch (error) {
@@ -823,7 +954,12 @@ function systemStep(run) {
     throw error;
   }
 }
-function placeOnWall(project, item, placement, patch = {}) {
+function placeOnWall(
+  project: Project,
+  item: Furniture,
+  placement: NonNullable<OperationOf<'addFurniture' | 'updateFurniture'>['wall']>,
+  patch: Partial<Furniture> = {},
+): void {
   if (Number.isFinite(placement.height) && ('elev' in patch || 'mountingHeight' in patch))
     throw new EditorApiError(
       'INVALID_PLACEMENT',
@@ -833,7 +969,7 @@ function placeOnWall(project, item, placement, patch = {}) {
     resolveWallPlacement(
       item,
       {
-        ...placement,
+        ...(placement as WallPlacement),
         ceilingHeight: projectCeilingHeight(project.architecture, project.demolished),
       },
       {
@@ -848,13 +984,18 @@ function placeOnWall(project, item, placement, patch = {}) {
     throw error;
   }
 }
-function linkStair(project, item, toLevel, placed = true) {
+function linkStair(
+  project: Project,
+  item: StairFurniture,
+  toLevel: string | null | undefined,
+  placed: boolean = true,
+): void {
   if (!toLevel) {
     delete item.toLevel;
     return;
   }
   const stack = levelStack(project),
-    own = stack.find((level) => level.id === activeLevelId(project)),
+    own = stack.find((level) => level.id === activeLevelId(project))!,
     target = stack.find((level) => level.id === toLevel);
   if (!target) throw new EditorApiError('NOT_FOUND', `Unknown level: ${toLevel}`);
   if (target.elevation <= own.elevation)
@@ -867,7 +1008,7 @@ function linkStair(project, item, toLevel, placed = true) {
   if (placed) applyStairProperties(item, { rise }, { ceilingHeight: own.height });
   else syncStair(Object.assign(item, { rise }), { ceilingHeight: own.height });
 }
-function geometryStep(run) {
+function geometryStep<T>(run: () => T): T {
   try {
     return run();
   } catch (error) {
@@ -875,19 +1016,24 @@ function geometryStep(run) {
     throw error;
   }
 }
-function reportMovedWalls(previous, next, moves) {
+function reportMovedWalls(previous: Project, next: Project, moves: MoveReport): void {
   const before = new Map(projectWalls(previous).map((wall) => [wall.id, wall]));
   for (const wall of projectWalls(next)) {
     const old = before.get(wall.id);
     if (!old) continue;
-    const moved = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) > 0.5;
+    const moved = (a: Point, b: Point): boolean => Math.hypot(a.x - b.x, a.y - b.y) > 0.5;
     const start = moved(old.start, wall.start),
       end = moved(old.end, wall.end);
     if (start && end) moves.moved.push(wall.id);
     else if (start || end) moves.stretched.push(wall.id);
   }
 }
-function applyMoveWall(next, operation, materials, moves = { moved: [], stretched: [] }) {
+function applyMoveWall(
+  next: Project,
+  operation: OperationOf<'moveWall'>,
+  materials: Materials,
+  moves: MoveReport = { moved: [], stretched: [] },
+): void {
   const wall = projectWalls(next).find((value) => value.id === operation.id);
   if (!wall)
     throw new EditorApiError(
@@ -908,14 +1054,18 @@ function applyMoveWall(next, operation, materials, moves = { moved: [], stretche
   }
   refuseRoomLoss(previous, next, operation);
 }
-function refuseRoomLoss(previous, next, operation) {
+function refuseRoomLoss(
+  previous: Project,
+  next: Project,
+  operation: OperationOf<'moveWall'>,
+): void {
   const distance = Math.round(
     wallMoveDistance(
-      projectWalls(previous).find((w) => w.id === operation.id),
+      projectWalls(previous).find((w) => w.id === operation.id)!,
       operation,
     ),
   );
-  const label = (project, id) =>
+  const label = (project: Project, id: string): string =>
     project.rooms?.[id]?.name ?? project.architecture?.rooms?.find((r) => r.id === id)?.name ?? id;
   const nextIds = new Set((next.architecture?.rooms || []).map((room) => room.id));
   const lost = (previous.architecture?.rooms || []).find(
@@ -934,10 +1084,26 @@ function refuseRoomLoss(previous, next, operation) {
       `Moving ${operation.id} by ${distance} mm would leave room ${label(next, stale.id)} (${stale.id}) out of step with its walls. Move ${operation.id} less, or move the room's other walls with updateWall in the same batch.`,
     );
 }
-function applyOperation(next, operation, { catalog, materials, created, now, moves }) {
+function applyOperation(
+  next: Project,
+  operation: BatchOperation,
+  {
+    catalog,
+    materials,
+    created,
+    now,
+    moves,
+  }: {
+    catalog: CatalogItem[];
+    materials: Materials;
+    created: string[];
+    now: string;
+    moves: MoveReport;
+  },
+): void {
   if (bidOperationTypes.has(operation.type)) {
     try {
-      const bidId = applyBidOperation(next, operation);
+      const bidId = applyBidOperation(next, operation as Parameters<typeof applyBidOperation>[1]);
       if (bidId) created.push(bidId);
     } catch (error) {
       if (error instanceof BidError) throw new EditorApiError(error.code, error.message);
@@ -947,7 +1113,13 @@ function applyOperation(next, operation, { catalog, materials, created, now, mov
   }
   if (noteOperationTypes.has(operation.type)) {
     try {
-      const noteId = applyNoteOperation(next, operation, { now });
+      const noteId = applyNoteOperation(
+        next,
+        operation as Parameters<typeof applyNoteOperation>[1],
+        {
+          now,
+        },
+      );
       if (noteId) created.push(noteId);
     } catch (error) {
       if (error instanceof NoteError) throw new EditorApiError(error.code, error.message);
@@ -1007,8 +1179,23 @@ function applyOperation(next, operation, { catalog, materials, created, now, mov
     return;
   }
   if (operation.type === 'moveWall') return applyMoveWall(next, operation, materials, moves);
-  if (geometryStep(() => applyGeometryOperation(next, operation, materials, created))) return;
-  if (systemStep(() => applySystemOperation(next, operation, created))) return;
+  if (
+    geometryStep(() =>
+      applyGeometryOperation(
+        next,
+        operation as Parameters<typeof applyGeometryOperation>[1],
+        materials,
+        created,
+      ),
+    )
+  )
+    return;
+  if (
+    systemStep(() =>
+      applySystemOperation(next, operation as Parameters<typeof applySystemOperation>[1], created),
+    )
+  )
+    return;
   if (operation.type === 'addFurniture') {
     const item = resolveCatalogItem(catalog, operation.catalogId);
     if (!item)
@@ -1073,14 +1260,17 @@ function applyOperation(next, operation, { catalog, materials, created, now, mov
     else if (layout === null) delete next.rooms[operation.id].layout;
     updateRoomGeometry(next, operation.id, patch, materials);
   } else {
-    const index = next.furniture.findIndex((item) => item.id === operation.id);
-    if (index < 0) throw new EditorApiError('NOT_FOUND', `Unknown object: ${operation.id}`);
+    const index = next.furniture.findIndex((item) => item.id === (operation as FurnitureOp).id);
+    if (index < 0)
+      throw new EditorApiError('NOT_FOUND', `Unknown object: ${(operation as FurnitureOp).id}`);
     if (operation.type === 'removeFurniture') next.furniture.splice(index, 1);
     else {
       const ceilingHeight = projectCeilingHeight(next.architecture, next.demolished);
       const target = next.furniture[index];
-      const before = operation.wall ? wallMetrics(target, placementWalls(next)) : null;
-      const { system, toLevel, ...patch } = operation.patch;
+      const before = (operation as UpdateFurnitureOp).wall
+        ? wallMetrics(target, placementWalls(next))
+        : null;
+      const { system, toLevel, ...patch } = (operation as UpdateFurnitureOp).patch;
       if (toLevel !== undefined) {
         if (!isStair(target))
           throw new EditorApiError('INVALID_PROPERTY', 'Only staircases link levels.');
@@ -1088,8 +1278,8 @@ function applyOperation(next, operation, { catalog, materials, created, now, mov
       }
       setProperties(target, patch, ceilingHeight);
       if (system !== undefined) systemStep(() => connectToSystem(next, target, system));
-      if (operation.wall) {
-        const wall = { ...operation.wall };
+      if ((operation as UpdateFurnitureOp).wall) {
+        const wall = { ...(operation as UpdateFurnitureOp).wall } as WallDraft;
         wall.id ??= before?.wall.id;
         if (!wall.id)
           throw new EditorApiError(
@@ -1097,22 +1287,22 @@ function applyOperation(next, operation, { catalog, materials, created, now, mov
             `Object ${target.id} is not on a wall. Pass wall.id and wall.distance.`,
           );
         const same = before?.wall.id === wall.id;
-        if (same && !wall.side && !wall.room) wall.side = before.side;
-        if (same && wall.side === before.side && !wall.room) wall.near = before.s;
+        if (same && !wall.side && !wall.room) wall.side = before!.side;
+        if (same && wall.side === before!.side && !wall.room) wall.near = before!.s;
         if (wall.distance === undefined) {
           if (!same)
             throw new EditorApiError(
               'INVALID_PLACEMENT',
               'Pass wall.distance when moving a point to another wall.',
             );
-          wall.distance = wall.from === 'end' ? before.fromEnd : before.fromStart;
+          wall.distance = wall.from === 'end' ? before!.fromEnd : before!.fromStart;
         }
         placeOnWall(next, target, wall, patch);
       }
     }
   }
 }
-function levelStep(run) {
+function levelStep<T>(run: () => T): T {
   try {
     return run();
   } catch (error) {
@@ -1120,28 +1310,34 @@ function levelStep(run) {
     throw error;
   }
 }
-function applyLevelOperation(next, operation, created) {
+function applyLevelOperation(next: Project, operation: BatchOperation, created: string[]): void {
   levelStep(() => {
     if (operation.type === 'addLevel') created.push(addLevel(next, operation));
     else if (operation.type === 'updateLevel') updateLevel(next, operation);
-    else removeLevel(next, operation);
+    else removeLevel(next, operation as OperationOf<'removeLevel'>);
   });
 }
-export function prepareBatch(input, project, catalog, materials, options = {}) {
+export function prepareBatch(
+  input: BatchInput,
+  project: Project,
+  catalog: CatalogItem[],
+  materials: Materials,
+  options: { editor?: boolean; now?: string } = {},
+): PreparedBatch {
   const batch = (options.editor ? editorBatchSchema : batchSchema).parse(input);
   const next = plain(project),
-    created = [],
-    moves = { moved: [], stretched: [] },
+    created: string[] = [],
+    moves: MoveReport = { moved: [], stretched: [] },
     now = options.now || new Date().toISOString(),
     context = { catalog, materials, created, now, moves };
   for (const operation of batchOperations(batch)) {
-    if (levelOperationTypes.has(operation.type)) {
+    if ((levelOperationTypes as Set<string>).has(operation.type)) {
       applyLevelOperation(next, operation, created);
       continue;
     }
     const run = () => applyOperation(next, operation, context);
     if (!levelScoped.has(operation.type)) run();
-    else if (operation.levelId) levelStep(() => withLevel(next, operation.levelId, run));
+    else if (operation.levelId) levelStep(() => withLevel(next, operation.levelId!, run));
     else if (['captureBaseline', 'clearBaseline'].includes(operation.type))
       for (const level of levelStack(next)) withLevel(next, level.id, run);
     else run();
@@ -1151,7 +1347,7 @@ export function prepareBatch(input, project, catalog, materials, options = {}) {
   if (saves.length > 1)
     throw new EditorApiError('INVALID_QUOTE', 'Save at most one quote per batch.');
   if (saves.length) {
-    const save = saves[0];
+    const save = saves[0] as OperationOf<'saveQuote'>;
     if (next.quoteSnapshots?.some((snapshot) => snapshot.id === save.id))
       throw new EditorApiError('DUPLICATE_ID', 'Quote ID already exists.');
     const quote = createProjectQuote(next, { catalog, revision: null });
@@ -1186,27 +1382,27 @@ export function createEditorApi({
   onProposalsChange = () => {},
   label = (value) => value,
   translate = (key) => key,
-}) {
-  const fieldsFor = (f) =>
-    furniturePropertyFields(f, {
+}: EditorApiOptions): EditorApi {
+  const fieldsFor = (f: Partial<Furniture>) =>
+    furniturePropertyFields(f as Furniture, {
       ceilingHeight: projectCeilingHeight(getState().architecture, getState().demolished),
     });
-  const requests = new Map();
-  const proposals = [];
-  const proposalRequests = new Set();
-  let lastAgentRevision = null;
-  const proposalStatus = (proposal) =>
+  const requests = new Map<string, { signature: string; result: Promise<BatchResult> }>();
+  const proposals: Proposal[] = [];
+  const proposalRequests = new Set<string>();
+  let lastAgentRevision: number | null = null;
+  const proposalStatus = (proposal: Proposal): ProposalStatus =>
     proposal.status === 'pending' &&
     proposal.baseRevision !== getRevision() &&
     proposalFootprint(getState(), proposal.operations) !== proposal.footprint
       ? 'stale'
       : proposal.status;
-  const viewProposal = (proposal) => {
+  const viewProposal = (proposal: Proposal): ProposalView => {
     const { signature, footprint, review, reviewing, ...value } = proposal;
     return { ...plain(value), status: proposalStatus(proposal) };
   };
   const publishProposals = () => onProposalsChange(proposals.map(viewProposal));
-  function ready(expectedRevision) {
+  function ready(expectedRevision: number) {
     if (isBusy())
       throw new EditorApiError('BUSY', 'Finish the current interaction before editing.');
     if (expectedRevision !== getRevision())
@@ -1216,7 +1412,12 @@ export function createEditorApi({
         { revision: getRevision() },
       );
   }
-  function commitAgent(command, kind, prepare, { agent = true, proposal = false } = {}) {
+  function commitAgent(
+    command: { requestId: string; expectedRevision: number; label: string },
+    kind: string,
+    prepare: () => { next: Project; created: string[]; moves?: MoveReport },
+    { agent = true, proposal = false }: { agent?: boolean; proposal?: boolean } = {},
+  ): Promise<BatchResult> {
     const signature = JSON.stringify({ kind, ...command });
     if (!proposal && proposalRequests.has(command.requestId))
       throw new EditorApiError(
@@ -1249,7 +1450,7 @@ export function createEditorApi({
     const result = Promise.resolve()
       .then(() => (changed ? flush() : undefined))
       .then(
-        () => ({
+        (): BatchResult => ({
           changed,
           revision,
           created,
@@ -1257,7 +1458,7 @@ export function createEditorApi({
           ...movement,
           ...(warnings ? { warnings } : {}),
         }),
-        () => ({
+        (): BatchResult => ({
           changed,
           revision,
           created,
@@ -1271,7 +1472,7 @@ export function createEditorApi({
 
     return result;
   }
-  async function showView({ mode, levelId: level } = {}) {
+  async function showView({ mode, levelId: level }: { mode?: ViewMode; levelId?: string } = {}) {
     if (mode !== undefined && !['2d', 'split', '3d'].includes(mode))
       throw new EditorApiError('INVALID_VIEW', 'Choose 2d, split or 3d.');
     if (level !== undefined && !levelStack(getState()).some((value) => value.id === level))
@@ -1327,7 +1528,7 @@ export function createEditorApi({
           [...new Set(allFurniture(state).map((item) => item.type))]
             .map((type) => [
               type,
-              fieldsFor({ type }).map(({ key, type, min, max, options }) => ({
+              (fieldsFor({ type }) as FieldView[]).map(({ key, type, min, max, options }) => ({
                 key,
                 type,
                 min,
@@ -1375,7 +1576,7 @@ export function createEditorApi({
       if (!item) throw new EditorApiError('NOT_FOUND', `Unknown catalog item: ${id}`);
       return plain({
         ...item,
-        rights: rightsRecords[item.rightsId] || null,
+        rights: rightsRecords[item.rightsId as keyof typeof rightsRecords] || null,
         properties: fieldsFor({ ...item, ...item.defaults }),
       });
     },
@@ -1461,7 +1662,7 @@ export function createEditorApi({
       const { floorPlan, preserveFurniture, ...batch } = setFloorPlanSchema.parse(input);
       const command = {
         ...batch,
-        operations: [{ type: 'setFloorPlan', floorPlan, preserveFurniture }],
+        operations: [{ type: 'setFloorPlan' as const, floorPlan, preserveFurniture }],
       };
       return commitAgent(command, 'batch', () =>
         prepareBatch(command, getState(), getCatalog(), materials),
@@ -1543,7 +1744,7 @@ export function createEditorApi({
           'Five proposals are already waiting for the user. Wait for a decision before proposing more.',
         );
       prepareBatch(batch, getState(), getCatalog(), materials);
-      const proposal = {
+      const proposal: Proposal = {
         id: `proposal-${globalThis.crypto.randomUUID()}`,
         requestId: batch.requestId,
         label: batch.label,
