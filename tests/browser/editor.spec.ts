@@ -6,6 +6,15 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { normalizeArchitecture } from '../../src/architecture/adapters/legacyLayoutAdapter.ts';
+import type { Mesh } from 'three';
+import type { LibraryItem } from '../../src/types/catalog.ts';
+import type { FurniturePatch } from '../../src/types/project.ts';
+
+type ToolContent = { type: string; text?: string; data?: string };
+type ToolResult = { isError?: boolean; content: ToolContent[] };
+type ProductReference = { brand: string; articleNumber: string };
+type ExpandedMaterial = { name: string; assetKey?: string };
+type ExpandedCatalogEntry = { type: string; metadata: { id: string } };
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -16,7 +25,7 @@ test.beforeEach(async ({ page }) => {
 test('editor boots, filters furniture, resizes panels and switches locales without loading 3D', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('#gFurn .furn').first()).toBeVisible();
@@ -46,7 +55,7 @@ test('library renders sections in pages and searches unrendered product articles
   page,
 }) => {
   const product = JSON.parse(readFileSync('src/data/productReferences.json', 'utf8'))
-    .filter((item) => item.brand === 'IKEA')
+    .filter((item: ProductReference) => item.brand === 'IKEA')
     .at(-1);
   await page.goto('/');
   await expect(page.locator('#lib .lib-accordion').first()).toBeVisible();
@@ -89,7 +98,7 @@ test('library renders sections in pages and searches unrendered product articles
 
 test('library rebuilds preserve search results and the preceding open groups', async ({ page }) => {
   const product = JSON.parse(readFileSync('src/data/productReferences.json', 'utf8'))
-    .filter((item) => item.brand === 'IKEA')
+    .filter((item: ProductReference) => item.brand === 'IKEA')
     .at(-1);
   await page.goto('/');
   await expect(page.locator('#lib .lib-accordion').first()).toBeVisible();
@@ -120,7 +129,7 @@ test('library rebuilds preserve search results and the preceding open groups', a
 test('MCP edits the live editor atomically, captures both views, and persists across reload', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('#gFurn .furn').first()).toBeVisible();
@@ -138,10 +147,10 @@ test('MCP edits the live editor atomically, captures both views, and persists ac
       env: { FLOORCERY_BRIDGE_CONFIG: resolve('.floorcery/test-bridge.json') },
     }),
   );
-  const call = async (name, args = {}) => {
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
     const response = await client.callTool({ name, arguments: args });
     if (response.isError) throw Error(JSON.stringify(response));
-    return JSON.parse(response.content[0].text);
+    return JSON.parse((response.content as { text: string }[])[0].text);
   };
   try {
     const { sessions } = await call('list_sessions');
@@ -171,7 +180,8 @@ test('MCP edits the live editor atomically, captures both views, and persists ac
     });
     const snapshot = (await call('get_project', { sessionId })).project;
     snapshot.rooms.bedroom.name = 'Imported bedroom';
-    snapshot.architecture.rooms.find((r) => r.id === 'bedroom').name = 'Imported bedroom';
+    snapshot.architecture.rooms.find((r: { id: string }) => r.id === 'bedroom').name =
+      'Imported bedroom';
     await call('replace_project', {
       sessionId,
       requestId: 'import-native-project',
@@ -200,16 +210,22 @@ test('MCP edits the live editor atomically, captures both views, and persists ac
     expect(added.persistence).toBe('saved');
     await expect(page.locator('[data-fid="agent-sofa"]')).toBeVisible();
     expect(await call('apply_batch', input)).toEqual(added);
-    const capture = await client.callTool({ name: 'capture_view', arguments: { sessionId } });
+    const capture = (await client.callTool({
+      name: 'capture_view',
+      arguments: { sessionId },
+    })) as ToolResult;
     expect(
       capture.isError,
       capture.content[0].type === 'text' ? capture.content[0].text : '',
     ).not.toBe(true);
     expect(capture.content[0].type).toBe('image');
-    expect(capture.content[0].data.length).toBeGreaterThan(1000);
+    expect(capture.content[0].data!.length).toBeGreaterThan(1000);
     await call('set_view', { sessionId, mode: '3d' });
     await expect(page.locator('#view3d canvas')).toBeVisible();
-    const shot = await client.callTool({ name: 'capture_view', arguments: { sessionId } });
+    const shot = (await client.callTool({
+      name: 'capture_view',
+      arguments: { sessionId },
+    })) as ToolResult;
     expect(shot.content[0].type).toBe('image');
     await page.screenshot({ path: 'test-results/floorcery-3d.png' });
     await call('undo_agent_batch', { sessionId, expectedRevision: added.revision });
@@ -248,7 +264,7 @@ test('icon tooltips support hover, keyboard focus, translated labels and viewpor
   const settings = page.locator('.ribbon-help-button[data-icon="settings"]');
   await settings.hover();
   await expect(page.getByRole('tooltip')).toHaveText('Settings');
-  const bounds = await page.getByRole('tooltip').boundingBox();
+  const bounds = (await page.getByRole('tooltip').boundingBox())!;
   expect(bounds.x).toBeGreaterThanOrEqual(0);
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(1440);
   await page.keyboard.press('Escape');
@@ -261,14 +277,14 @@ test('icon tooltips support hover, keyboard focus, translated labels and viewpor
   await expect(page.getByRole('tooltip')).toHaveText(polish['ui.tutorial.settings.2']);
   await expect(settings).toHaveAttribute(
     'aria-describedby',
-    await page.getByRole('tooltip').getAttribute('id'),
+    (await page.getByRole('tooltip').getAttribute('id'))!,
   );
 });
 
 test('compact side rails keep category placement, live property edits and undo working', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('#gFurn .furn').first()).toBeVisible();
@@ -278,8 +294,8 @@ test('compact side rails keep category placement, live property edits and undo w
   await page.getByRole('searchbox', { name: 'Search furniture', exact: true }).fill('sofa');
   await library.locator('.panel-heading button').click();
   await inspector.locator('.panel-heading button').click();
-  expect((await library.boundingBox()).width).toBe(52);
-  expect((await inspector.boundingBox()).width).toBe(52);
+  expect((await library.boundingBox())!.width).toBe(52);
+  expect((await inspector.boundingBox())!.width).toBe(52);
   await library.getByRole('button', { name: 'Beds', exact: true }).hover();
   const bedroom = page.getByRole('region', { name: 'Beds', exact: true });
   await expect(bedroom).toBeVisible();
@@ -336,11 +352,11 @@ test('touch users can open category flyouts and expand panels within the mobile 
     await page.goto('/');
     await expect(page.locator('#gFurn .furn').first()).toBeVisible();
     const library = page.locator('aside.lib');
-    expect((await library.boundingBox()).width).toBe(44);
+    expect((await library.boundingBox())!.width).toBe(44);
     await library.getByRole('button', { name: 'Kitchen', exact: true }).tap();
     const kitchen = page.getByRole('region', { name: 'Kitchen', exact: true });
     await expect(kitchen.locator('.item:visible').first()).toBeVisible();
-    const bounds = await kitchen.boundingBox();
+    const bounds = (await kitchen.boundingBox())!;
     expect(bounds.x).toBeGreaterThanOrEqual(0);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
     await kitchen.getByRole('button', { name: /^Show library/ }).tap();
@@ -352,7 +368,7 @@ test('touch users can open category flyouts and expand panels within the mobile 
     await inspector.getByRole('button', { name: 'Room Areas', exact: true }).tap();
     const areas = page.getByRole('region', { name: 'Room Areas', exact: true });
     await expect(areas.locator('table:visible')).toHaveCount(1);
-    expect((await areas.boundingBox()).x).toBeGreaterThanOrEqual(0);
+    expect((await areas.boundingBox())!.x).toBeGreaterThanOrEqual(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       390,
     );
@@ -364,7 +380,7 @@ test('touch users can open category flyouts and expand panels within the mobile 
 test('window dimensions and detailed furniture properties work through the editor, MCP and 3D', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('#gFurn .furn').first()).toBeVisible();
@@ -377,7 +393,7 @@ test('window dimensions and detailed furniture properties work through the edito
     [0, 6000, 8000, 6200, 'e'],
   ];
   project.architecture = normalizeArchitecture(project.architecture);
-  project.architecture.wallSegments.forEach((wall) => (wall.height = 2500));
+  project.architecture.wallSegments.forEach((wall: { height: number }) => (wall.height = 2500));
   project.furniture = [
     {
       id: 'review-window',
@@ -408,18 +424,20 @@ test('window dimensions and detailed furniture properties work through the edito
       env: { FLOORCERY_BRIDGE_CONFIG: resolve('.floorcery/test-bridge.json') },
     }),
   );
-  const call = async (name, args = {}) => {
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
     const result = await client.callTool({ name, arguments: args });
     if (result.isError) throw Error(JSON.stringify(result));
-    return JSON.parse(result.content[0].text);
+    return JSON.parse((result.content as { text: string }[])[0].text);
   };
   try {
     const { sessions } = await call('list_sessions');
     const sessionId = sessions.at(-1).id;
     const before = await call('get_project', { sessionId });
-    expect(before.project.architecture.wallSegments.every((wall) => wall.height === 2500)).toBe(
-      true,
-    );
+    expect(
+      before.project.architecture.wallSegments.every(
+        (wall: { height: number }) => wall.height === 2500,
+      ),
+    ).toBe(true);
     const [counter] = await call('search_catalog', { sessionId, query: 'Kitchen Counter' });
     const [radiator] = await call('search_catalog', { sessionId, query: 'radiator' });
     const [pipes] = await call('search_catalog', { sessionId, query: 'pipes' });
@@ -475,21 +493,26 @@ test('window dimensions and detailed furniture properties work through the edito
     await expect(page.locator('[data-furniture-property="h"]')).toHaveValue('2500');
     await expect(page.locator('[data-furniture-property="elev"]')).toHaveCount(0);
     await call('set_view', { sessionId, mode: '3d' });
-    const screenshot = await client.callTool({ name: 'capture_view', arguments: { sessionId } });
+    const screenshot = (await client.callTool({
+      name: 'capture_view',
+      arguments: { sessionId },
+    })) as ToolResult;
     const models = await page.evaluate(async () => {
       const { createFurniturePreviewModel } = await import('/src/scenes/threeScene.ts');
-      function inspect(item, properties) {
+      function inspect(item: LibraryItem, properties: FurniturePatch) {
         const model = createFurniturePreviewModel(item, properties);
         model.updateMatrixWorld(true);
         let min = Infinity,
           max = -Infinity,
           valid = true;
         model.traverse((object) => {
-          if (!object.geometry) return;
-          const positions = object.geometry.getAttribute('position');
+          if (!(object as Mesh).geometry) return;
+          const positions = (object as Mesh).geometry.getAttribute('position');
           valid &&= Array.from(positions.array).every(Number.isFinite);
-          object.geometry.computeBoundingBox();
-          const bounds = object.geometry.boundingBox.clone().applyMatrix4(object.matrixWorld);
+          (object as Mesh).geometry.computeBoundingBox();
+          const bounds = (object as Mesh).geometry
+            .boundingBox!.clone()
+            .applyMatrix4(object.matrixWorld);
           min = Math.min(min, bounds.min.y);
           max = Math.max(max, bounds.max.y);
         });
@@ -510,7 +533,9 @@ test('window dimensions and detailed furniture properties work through the edito
     expect(screenshot.content[0].type).toBe('image');
     await page.screenshot({ path: 'test-results/floorcery-window-review.png' });
     const after = await call('get_project', { sessionId });
-    expect(after.project.furniture.find((item) => item.id === 'review-window').sections).toBe(3);
+    expect(
+      after.project.furniture.find((item: { id: string }) => item.id === 'review-window').sections,
+    ).toBe(3);
     expect(errors).toEqual([]);
   } finally {
     await client.close();
@@ -534,7 +559,7 @@ test('agent documentation is available as a readable page and plain text resourc
 test('quote controls persist pack prices and frozen snapshots with editor and MCP parity', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('#gFurn .furn').first()).toBeVisible();
@@ -587,7 +612,7 @@ test('quote controls persist pack prices and frozen snapshots with editor and MC
   const saved = await page.evaluate(async () => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     const q = host.getEstimate();
-    return { q, snapshot: host.getProject().quoteSnapshots[0] };
+    return { q, snapshot: host.getProject().quoteSnapshots![0] };
   });
   expect(saved.q.totals.totalMinor).toBe(39990);
   expect(saved.q.rows[0].purchaseQuantity).toBe(10);
@@ -599,7 +624,7 @@ test('quote controls persist pack prices and frozen snapshots with editor and MC
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
   const persisted = await page.evaluate(async () => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
-    return { q: host.getEstimate(), snapshot: host.getProject().quoteSnapshots[0] };
+    return { q: host.getEstimate(), snapshot: host.getProject().quoteSnapshots![0] };
   });
   expect(persisted.q.totals.totalMinor).toBe(10000);
   expect(persisted.q.market).toBe('DE');
@@ -621,7 +646,7 @@ test('quote controls persist pack prices and frozen snapshots with editor and MC
 test('print preview builds a scaled black-and-white sheet from the file menu and shortcut', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
@@ -648,9 +673,9 @@ test('print preview builds a scaled black-and-white sheet from the file menu and
 test('expanded furniture, textured models, materials and paint work through live MCP and survive reload', async ({
   page,
 }) => {
-  const errors = [],
-    assetRequests = [],
-    assetResponses = [];
+  const errors: string[] = [],
+    assetRequests: string[] = [],
+    assetResponses: { url: string; status: number }[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('request', (request) => {
     if (new URL(request.url()).pathname.startsWith('/catalog/')) assetRequests.push(request.url());
@@ -675,17 +700,20 @@ test('expanded furniture, textured models, materials and paint work through live
       env: { FLOORCERY_BRIDGE_CONFIG: resolve('.floorcery/test-bridge.json') },
     }),
   );
-  const call = async (name, args) => {
+  const call = async (name: string, args: Record<string, unknown>) => {
     const response = await client.callTool({ name, arguments: args });
     if (response.isError) throw Error(JSON.stringify(response));
-    return JSON.parse(response.content[0].text);
+    return JSON.parse((response.content as { text: string }[])[0].text);
   };
   try {
     const { sessions } = await call('list_sessions', {}),
       sessionId = sessions.at(-1).id;
     const before = await call('get_project', { sessionId });
     const packSurfaces = Object.entries(
-      JSON.parse(readFileSync('src/data/expandedMaterials.json', 'utf8')),
+      JSON.parse(readFileSync('src/data/expandedMaterials.json', 'utf8')) as Record<
+        string,
+        ExpandedMaterial
+      >,
     ).filter(([key, material]) => material.assetKey && !['phwood', 'phconcrete'].includes(key));
     const floorPlan = {
       ceilingHeight: 2500,
@@ -773,7 +801,7 @@ test('expanded furniture, textured models, materials and paint work through live
       [5000, 3000],
       [5000, 1000],
     ];
-    const operations = meshItems.map((item, index) => ({
+    const operations = meshItems.map((item: { id: string }, index: number) => ({
       type: 'addFurniture',
       catalogId: item.id,
       id: `textured-${index}`,
@@ -795,7 +823,11 @@ test('expanded furniture, textured models, materials and paint work through live
       operations,
     });
     const stored = await call('get_project', { sessionId });
-    expect(stored.project.furniture.find((item) => item.id === 'expanded-upper').elev).toBe(1400);
+    expect(
+      stored.project.furniture.find(
+        (item: { id: string; elev: number }) => item.id === 'expanded-upper',
+      ).elev,
+    ).toBe(1400);
     expect(
       (await call('get_catalog_item', { sessionId, id: meshItems[0].id })).rights.licenseId,
     ).toBe('CC0-1.0');
@@ -821,7 +853,10 @@ test('expanded furniture, textured models, materials and paint work through live
     expect(assetResponses.every((item) => item.status === 200)).toBe(true);
     expect(assetRequests.filter((url) => url.includes('/materials/')).length).toBe(45);
     await page.screenshot({ path: 'test-results/floorcery-expanded-library.png' });
-    const capture = await client.callTool({ name: 'capture_view', arguments: { sessionId } });
+    const capture = (await client.callTool({
+      name: 'capture_view',
+      arguments: { sessionId },
+    })) as ToolResult;
     expect(
       capture.isError,
       capture.content[0].type === 'text' ? capture.content[0].text : '',
@@ -847,7 +882,7 @@ test('expanded furniture, textured models, materials and paint work through live
       .poll(async () =>
         page.evaluate(async () => {
           const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
-          return host.getProject().finishes.wallColor;
+          return host.getProject().finishes!.wallColor;
         }),
       )
       .toBe('#d4b8af');
@@ -888,7 +923,7 @@ test('expanded furniture, textured models, materials and paint work through live
 test('leisure symbols render and brand marks identify sources and product cards', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   const leisure = page
@@ -919,7 +954,7 @@ test('everyday groups expose dedicated rail icons, keyboard flyouts and localize
   page,
 }) => {
   test.setTimeout(90000);
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('#lib .lib-accordion').first()).toBeVisible();
@@ -930,7 +965,7 @@ test('everyday groups expose dedicated rail icons, keyboard flyouts and localize
     ['Music, games & fitness', 'dumbbell', 23],
     ['Pets', 'paw-print', 4],
     ['Beds', 'bed-double', null],
-  ]) {
+  ] as [string, string, number | null][]) {
     const button = library.getByRole('button', { name, exact: true });
     await expect(button.locator('svg')).toHaveClass(new RegExp(`lucide-${icon}`));
     await button.focus();
@@ -950,7 +985,7 @@ test('everyday groups expose dedicated rail icons, keyboard flyouts and localize
   await page.getByRole('button', { name: '2D plan', exact: true }).click();
   await expect(page.locator('body')).not.toHaveClass(/m3d|busy/);
   for (const entry of JSON.parse(readFileSync('src/data/expandedCatalog.json', 'utf8')).filter(
-    (item) =>
+    (item: ExpandedCatalogEntry) =>
       item.metadata.id >= 'floorcery:variant:00220' &&
       item.metadata.id <= 'floorcery:variant:00248',
   )) {
@@ -962,7 +997,7 @@ test('everyday groups expose dedicated rail icons, keyboard flyouts and localize
   expect(
     await page
       .locator('#view3d canvas')
-      .evaluate((canvas) => canvas.getContext('webgl2').isContextLost()),
+      .evaluate((canvas) => (canvas as HTMLCanvasElement).getContext('webgl2')!.isContextLost()),
   ).toBe(false);
   await search.fill('Bunk Bed');
   await expect(page.locator('#lib .item:visible')).toHaveCount(1);
