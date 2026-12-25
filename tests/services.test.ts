@@ -299,10 +299,7 @@ test('overlapping wall service points group by physical face and sort by height'
 
 test('wall placement follows rotated walls and moved walls', () => {
   const angled = point(plan([box(), mount({ id: 'diag', side: 'left', distance: 1000 })]));
-  assert.ok(
-    Math.abs(angled.cx - (6000 + 707.1 + 0.70711 * 140)) < 0.2,
-    String(angled.cx),
-  );
+  assert.ok(Math.abs(angled.cx - (6000 + 707.1 + 0.70711 * 140)) < 0.2, String(angled.cx));
   assert.ok(Math.abs(angled.cy - (707.1 - 0.70711 * 140)) < 0.2, String(angled.cy));
   assert.equal(angled.rot, 225);
   const moved = plan([

@@ -387,8 +387,7 @@ test('long schedules continue on extra sheets instead of being cut off', () => {
   assert.ok(sheet.pages.length > 1);
   assert.equal(sheet.svg, sheet.pages[0]);
   const all = sheet.pages.join('');
-  for (const index of [1, 70, 140])
-    assert.ok(all.includes(`>Point ${index}<`), String(index));
+  for (const index of [1, 70, 140]) assert.ok(all.includes(`>Point ${index}<`), String(index));
   assert.ok(sheet.pages.at(-1)!.includes('>140<'));
   assert.ok(sheet.pages[1]!.includes('continued'));
   const html = printDocument(sheet, 'Flat');
