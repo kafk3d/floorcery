@@ -1,6 +1,11 @@
+import type { Furniture } from '../types/project.ts';
+
 const separateFixtures = new Set(['stove', 'cooktop', 'ksink']);
 
-export function hasSeparateFixtures(counter, furniture = []) {
+export function hasSeparateFixtures(
+  counter: Pick<Furniture, 'cx' | 'cy' | 'rot' | 'w' | 'd'>,
+  furniture: Pick<Furniture, 'type' | 'cx' | 'cy'>[] = [],
+): boolean {
   if (!Number.isFinite(counter?.cx) || !Number.isFinite(counter?.cy)) return false;
   const angle = ((counter.rot || 0) * Math.PI) / 180,
     cos = Math.cos(angle),
@@ -16,11 +21,18 @@ export function hasSeparateFixtures(counter, furniture = []) {
   });
 }
 
-export function showsCounterFixtures(counter, furniture) {
+export function showsCounterFixtures(
+  counter: Pick<Furniture, 'cx' | 'cy' | 'rot' | 'w' | 'd' | 'fixtures'>,
+  furniture: Pick<Furniture, 'type' | 'cx' | 'cy'>[],
+): boolean {
   return counter?.fixtures !== false && !hasSeparateFixtures(counter, furniture);
 }
 
-export function sinkTapPath(width, depth, counterTop) {
+export function sinkTapPath(
+  width: number,
+  depth: number,
+  counterTop?: number,
+): [number, number, number][] {
   const back = -depth / 2;
   if (counterTop !== undefined) {
     const x = -width / 2 + 450;

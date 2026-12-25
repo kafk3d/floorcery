@@ -1,4 +1,14 @@
-export const brandLogos = Object.freeze({
+export type BrandLogo = {
+  viewBox: string;
+  color?: string;
+  background?: string;
+  path?: string;
+  transform?: string;
+  image?: string;
+  needsLabel?: boolean;
+};
+
+export const brandLogos: Record<string, BrandLogo> = Object.freeze({
   IKEA: {
     viewBox: '0 7.2 24 9.6',
     color: '#0058a3',
@@ -29,7 +39,11 @@ export const brandLogos = Object.freeze({
   },
 });
 
-export function brandLogoMarkup(brand, className, align = 'xMinYMid') {
+export function brandLogoMarkup(
+  brand: string,
+  className: string,
+  align: string = 'xMinYMid',
+): string {
   const logo = brandLogos[brand];
   if (!logo) return '';
   const [x, y, width, height] = logo.viewBox.split(' ');

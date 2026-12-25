@@ -64,7 +64,7 @@ export const rateSchema = z
   })
   .strict()
   .refine(
-    (value) => value.unit !== 'pack' || value.coveragePerPack > 0,
+    (value) => value.unit !== 'pack' || (value.coveragePerPack as number) > 0,
     'Pack prices require coverage per pack.',
   );
 export const estimateSettingsSchema = z
@@ -141,10 +141,13 @@ export const quoteReadSchema = z
   })
   .strict();
 export function canUseAsset(
-  record,
-  permission,
-  { market = null, asOf = new Date().toISOString() } = {},
-) {
+  record: unknown,
+  permission: string,
+  {
+    market = null,
+    asOf = new Date().toISOString(),
+  }: { market?: string | null; asOf?: string } = {},
+): boolean {
   const parsed = assetRightsSchema.safeParse(record);
   if (
     !Number.isFinite(Date.parse(asOf)) ||
@@ -158,10 +161,10 @@ export function canUseAsset(
     (market !== null && parsed.data.territories.includes(market))
   );
 }
-export function currencyDigits(currency) {
-  return currencyExponents[currencySchema.parse(currency)];
+export function currencyDigits(currency: string): number {
+  return (currencyExponents as Record<string, number>)[currencySchema.parse(currency)];
 }
-export function majorToMinor(value, currency) {
+export function majorToMinor(value: unknown, currency: string): number {
   const text = String(value).trim();
   const digits = currencyDigits(currency);
   if (!/^\d+(\.\d+)?$/.test(text)) throw new Error('Enter a nonnegative decimal price.');
@@ -174,10 +177,14 @@ export function majorToMinor(value, currency) {
   if (minor > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error('Price is too large.');
   return Number(minor);
 }
-export function minorToMajor(amountMinor, currency) {
+export function minorToMajor(amountMinor: number, currency: string): number {
   return amountMinor / 10 ** currencyDigits(currency);
 }
-export function formatMoney(amountMinor, currency, locale = 'en') {
+export function formatMoney(
+  amountMinor: number | null | undefined,
+  currency: string,
+  locale: string = 'en',
+): string {
   if (amountMinor === null || amountMinor === undefined) return '—';
   return new Intl.NumberFormat(locale, {
     style: 'currency',
@@ -278,7 +285,7 @@ export const savedQuoteSchema = z
   })
   .strict();
 
-export function minorToDecimal(amountMinor, currency) {
+export function minorToDecimal(amountMinor: number, currency: string): string {
   moneySchema.parse({ amountMinor, currency });
   const digits = currencyDigits(currency),
     divisor = 10n ** BigInt(digits),
@@ -287,7 +294,11 @@ export function minorToDecimal(amountMinor, currency) {
     String(amount / divisor) + (digits ? '.' + String(amount % divisor).padStart(digits, '0') : '')
   );
 }
-export function localizedPriceToMinor(value, currency, locale = 'en') {
+export function localizedPriceToMinor(
+  value: unknown,
+  currency: string,
+  locale: string = 'en',
+): number {
   const separator =
     new Intl.NumberFormat(locale).formatToParts(1.1).find((part) => part.type === 'decimal')
       ?.value || '.';

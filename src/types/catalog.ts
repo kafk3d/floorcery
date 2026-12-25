@@ -27,7 +27,7 @@ export type LibraryMetadata = {
   tags?: string[];
   clearances?: Clearances;
   defaults?: FurniturePatch;
-  product?: Partial<ProductReference>;
+  product?: Partial<ProductReference> & { sourceUrl?: string };
 };
 export type LibraryItem = [
   type: string,
@@ -45,7 +45,12 @@ export type ModelLibraryItem = [
   color: string,
   modelId: string,
 ];
-export type LibraryCategory = { cat: string; items: LibraryItem[] };
+export type LibraryCategory = {
+  cat: string;
+  items: LibraryItem[];
+  labelKey?: string;
+  brand?: string;
+};
 export type Library = LibraryCategory[];
 export type CatalogItem = {
   id: string;
@@ -72,10 +77,22 @@ export type CatalogItem = {
   tags: string[];
   clearances: Clearances;
   dimensionSource: string;
-  product?: Partial<ProductReference>;
+  product?: Partial<ProductReference> & { sourceUrl?: string };
   modelKey?: string;
   sourceUrl?: string;
   labelKey?: string;
 };
-export type Material = { name: string; sw: string };
+export type Material = {
+  name: string;
+  sw: string;
+  pattern?: string;
+  sx?: number;
+  sy?: number;
+  rough?: number;
+  product?: string;
+  id?: string;
+  version?: number;
+  rightsId?: string;
+};
+export type PatternMaterial = Material & Required<Pick<Material, 'pattern' | 'sx' | 'sy'>>;
 export type Materials = Record<string, Material>;

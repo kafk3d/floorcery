@@ -7,7 +7,14 @@ import bundledAssets from '../catalog/bundledAssets.json' with { type: 'json' };
 import openPackModels from './openPackModels.json' with { type: 'json' };
 import { serviceMounting } from '../furniture/models/serviceTypes.ts';
 import { stairCatalogItem } from '../furniture/models/stairSpec.ts';
-export const MATS = {
+import type {
+  Clearances,
+  Library,
+  LibraryItem,
+  LibraryMetadata,
+  Materials,
+} from '../types/catalog.ts';
+export const MATS: Materials = {
   wood: { name: 'Oak Flooring', sw: '#eedecb' },
   walnut: { name: 'Walnut Flooring', sw: '#bda188' },
   tile800: { name: '800 Tile', sw: '#f6f3ed' },
@@ -17,7 +24,7 @@ export const MATS = {
   terrazzo: { name: 'Terrazzo', sw: '#ece5da' },
   carpet: { name: 'Wall-to-wall Carpet', sw: '#d9d4cc' },
 };
-export const LIB = [
+export const LIB: Library = [
   {
     cat: 'Bedroom',
     items: [
@@ -1518,40 +1525,42 @@ LIB.push(
     ],
   },
 );
-const stairEntries = [
+const stairEntries = (
   [
-    'stair-straight',
-    'Straight Staircase',
-    'ui.catalog.stairs.straight',
-    'floorcery:variant:00335',
-    'straight',
-    ['straight', 'flight'],
-  ],
-  [
-    'stair-l',
-    'L-shaped Staircase',
-    'ui.catalog.stairs.l',
-    'floorcery:variant:00336',
-    'l-shaped',
-    ['quarter', 'turn', 'landing', 'corner'],
-  ],
-  [
-    'stair-u',
-    'U-shaped Staircase',
-    'ui.catalog.stairs.u',
-    'floorcery:variant:00337',
-    'u-shaped',
-    ['half', 'turn', 'landing', 'switchback'],
-  ],
-  [
-    'stair-spiral',
-    'Spiral Staircase',
-    'ui.catalog.stairs.spiral',
-    'floorcery:variant:00338',
-    'spiral',
-    ['spiral', 'helical', 'circular', 'compact'],
-  ],
-].map(([type, name, labelKey, id, slug, tags]) => {
+    [
+      'stair-straight',
+      'Straight Staircase',
+      'ui.catalog.stairs.straight',
+      'floorcery:variant:00335',
+      'straight',
+      ['straight', 'flight'],
+    ],
+    [
+      'stair-l',
+      'L-shaped Staircase',
+      'ui.catalog.stairs.l',
+      'floorcery:variant:00336',
+      'l-shaped',
+      ['quarter', 'turn', 'landing', 'corner'],
+    ],
+    [
+      'stair-u',
+      'U-shaped Staircase',
+      'ui.catalog.stairs.u',
+      'floorcery:variant:00337',
+      'u-shaped',
+      ['half', 'turn', 'landing', 'switchback'],
+    ],
+    [
+      'stair-spiral',
+      'Spiral Staircase',
+      'ui.catalog.stairs.spiral',
+      'floorcery:variant:00338',
+      'spiral',
+      ['spiral', 'helical', 'circular', 'compact'],
+    ],
+  ] as const
+).map(([type, name, labelKey, id, slug, tags]): LibraryItem => {
   const { w, d, defaults } = stairCatalogItem(type);
   return [
     type,
@@ -1590,8 +1599,8 @@ const collectionDefinitions = [
 LIB.push({
   cat: 'Studio collection',
   labelKey: 'ui.catalog.collection',
-  items: collectionDefinitions.map(([key, type, slug, name], index) => {
-    const asset = bundledAssets[key],
+  items: collectionDefinitions.map(([key, type, slug, name], index): LibraryItem => {
+    const asset = bundledAssets[key as keyof typeof bundledAssets],
       [w, d, h] = asset.dimensionsMm;
     return [
       type,
@@ -1614,9 +1623,9 @@ LIB.push({
   }),
 });
 for (const entry of openPackModels) {
-  const asset = bundledAssets[entry.modelKey],
+  const asset = bundledAssets[entry.modelKey as keyof typeof bundledAssets],
     [w, d, h] = asset.dimensionsMm;
-  LIB.find((group) => group.cat === 'Studio collection').items.push([
+  LIB.find((group) => group.cat === 'Studio collection')!.items.push([
     entry.type,
     entry.name,
     w,
@@ -1625,7 +1634,7 @@ for (const entry of openPackModels) {
     {
       id: entry.id,
       assetId: `floorcery:polyhaven:${entry.modelKey}`,
-      rightsId: asset.rightsId,
+      rightsId: (asset as { rightsId?: string }).rightsId,
       modelKey: entry.modelKey,
       sourceUrl: asset.sourceUrl,
       labelKey: entry.labelKey,
@@ -1635,8 +1644,8 @@ for (const entry of openPackModels) {
     },
   ]);
 }
-const baseFurniture = new Map();
-const baseClearances = new Map();
+const baseFurniture = new Map<string, string>();
+const baseClearances = new Map<string, Clearances>();
 for (const { items } of LIB) {
   for (const [type, , , , color, metadata] of items) {
     if (!baseFurniture.has(type)) baseFurniture.set(type, color);
@@ -1644,7 +1653,7 @@ for (const { items } of LIB) {
       baseClearances.set(type, metadata.clearances);
   }
 }
-const clearancesFor = (type) =>
+const clearancesFor = (type: string): Clearances =>
   baseClearances.get(type) || { front: 600, back: 0, left: 0, right: 0 };
 for (const brand of [...new Set(productReferences.map((product) => product.brand))])
   LIB.push({
@@ -1652,7 +1661,7 @@ for (const brand of [...new Set(productReferences.map((product) => product.brand
     brand,
     items: productReferences
       .filter((product) => product.brand === brand)
-      .map((product) => {
+      .map((product): LibraryItem => {
         const digits = product.articleNumber.toLowerCase().replace(/[^a-z0-9]/g, '');
         const key = brand.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + digits;
         return [
@@ -1687,7 +1696,7 @@ LIB.push(
     clearances: clearancesFor(type),
   })),
 );
-export const typeColor = (t) => {
+export const typeColor = (t: string): string => {
   for (const c of LIB) for (const i of c.items) if (i[0] === t) return i[4];
   return '#eee';
 };

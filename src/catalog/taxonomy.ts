@@ -33,7 +33,7 @@ export const catalogRooms = Object.freeze([
   'outdoor',
 ]);
 
-const sections = {
+const sections: Record<string, string[]> = {
   beds: ['bed', 'crib', 'bunkbed', 'toddlerbed'],
   sofas: ['sofa', 'cornersofa', 'armchair', 'beanbag', 'ottoman', 'baycushion'],
   chairs: ['chair', 'barstool', 'officechair', 'highchair', 'bench'],
@@ -136,7 +136,7 @@ const sections = {
   services: ['accesspanel', 'pipe'],
   stairs: [...stairTypes],
 };
-const rooms = {
+const rooms: Record<string, string[]> = {
   bed: ['bedroom'],
   crib: ['kids', 'bedroom'],
   bunkbed: ['kids'],
@@ -200,7 +200,7 @@ const rooms = {
   cattree: ['living'],
   aquarium: ['living'],
 };
-const groupRooms = {
+const groupRooms: Record<string, string[]> = {
   Bedroom: ['bedroom'],
   'Living Room': ['living'],
   'Dining & Kitchen': ['kitchen', 'dining'],
@@ -210,16 +210,18 @@ const groupRooms = {
   'Outdoor & Balcony': ['outdoor'],
   'Balcony Styles': ['outdoor'],
 };
-const sectionRooms = {
+const sectionRooms: Record<string, string[]> = {
   kitchen: ['kitchen'],
   bathroom: ['bathroom'],
   outdoor: ['outdoor'],
   leisure: ['living', 'office'],
 };
-const sectionByType = new Map(
-  Object.entries(sections).flatMap(([section, types]) => types.map((type) => [type, section])),
+const sectionByType = new Map<string, string>(
+  Object.entries(sections).flatMap(([section, types]) =>
+    types.map((type): [string, string] => [type, section]),
+  ),
 );
-const groupSections = {
+const groupSections: Record<string, string> = {
   Bedroom: 'storage',
   'Living Room': 'decor',
   'Dining & Kitchen': 'kitchen',
@@ -234,22 +236,29 @@ const groupSections = {
   Services: 'services',
   Stairs: 'stairs',
 };
-const universal = new Set(['openings', 'structure', 'services', 'stairs']);
+const universal = new Set<string>(['openings', 'structure', 'services', 'stairs']);
 
-export function catalogSectionOf(type, group = '') {
-  if (sectionByType.has(type)) return sectionByType.get(type);
+export function catalogSectionOf(type: string, group: string = ''): string {
+  if (sectionByType.has(type)) return sectionByType.get(type) as string;
   if (isServicePoint({ type })) return 'services';
   if (/^(door|window)/.test(type)) return 'openings';
   if (/^(wall|roomzone|column|pillar)/.test(type)) return 'structure';
   return groupSections[group] || 'decor';
 }
-export function catalogRoomsOf(type, group = '', section = catalogSectionOf(type, group)) {
+export function catalogRoomsOf(
+  type: string,
+  group: string = '',
+  section: string = catalogSectionOf(type, group),
+): string[] {
   if (universal.has(section)) return ['any'];
   return [
     ...new Set([...(rooms[type] || sectionRooms[section] || []), ...(groupRooms[group] || [])]),
   ];
 }
-export function classifyCatalogItem(type, group = '') {
+export function classifyCatalogItem(
+  type: string,
+  group: string = '',
+): { section: string; rooms: string[] } {
   const section = catalogSectionOf(type, group);
   return { section, rooms: catalogRoomsOf(type, group, section) };
 }

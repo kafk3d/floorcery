@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { searchLibrary } from './librarySearch.ts';
 import { LIB, MATS } from '../data/catalog.ts';
 import { catalogRooms, catalogSectionIds, classifyCatalogItem } from '../catalog/taxonomy.ts';
+import type { CatalogItem, Library, LibraryItem, LibraryMetadata } from '../types/catalog.ts';
+import type { FurniturePatch } from '../types/project.ts';
 export { MATS };
 export const catalogSearchSchema = z
   .object({
@@ -66,12 +68,12 @@ export const catalogSearchSchema = z
     limit: z.number().int().min(1).max(100).default(30).describe('Results to return, up to 100.'),
   })
   .strict();
-export function describeCatalogItem(item, category) {
-  const metadata = item[5],
+export function describeCatalogItem(item: LibraryItem, category: string): CatalogItem {
+  const metadata = item[5] as LibraryMetadata,
     product = metadata.product;
   return {
-    id: metadata.id,
-    aliases: [metadata.legacyId, metadata.assetId].filter(Boolean),
+    id: metadata.id as string,
+    aliases: [metadata.legacyId, metadata.assetId].filter(Boolean) as string[],
     assetId: metadata.assetId,
     representationId: metadata.modelKey ? `${metadata.id}:mesh-v1` : `${metadata.id}:procedural-v1`,
     representation: metadata.modelKey ? 'mesh' : 'procedural',
@@ -102,7 +104,7 @@ export function describeCatalogItem(item, category) {
     labelKey: metadata.labelKey,
   };
 }
-export function buildCatalog(library) {
+export function buildCatalog(library: Library): CatalogItem[] {
   return library
     .flatMap((category) =>
       category.items
@@ -112,10 +114,12 @@ export function buildCatalog(library) {
     .filter((item) => !/^(wall|window|door|balcony|roomzone|customglb)/.test(item.type));
 }
 export const catalog = buildCatalog(LIB);
-export function resolveCatalogItem(items, id) {
+export function resolveCatalogItem(items: CatalogItem[], id: string): CatalogItem | undefined {
   return items.find((item) => item.id === id || item.aliases?.includes(id));
 }
-export function placementProperties(item) {
+export function placementProperties(
+  item: CatalogItem,
+): FurniturePatch & { catalogItemId: string; catalogVersion: number; representationId: string } {
   return {
     ...item.defaults,
     ...(item.h ? { h: item.h } : {}),
@@ -124,10 +128,10 @@ export function placementProperties(item) {
     representationId: item.representationId,
   };
 }
-export function searchCatalog(items, input = {}) {
+export function searchCatalog(items: CatalogItem[], input: unknown = {}): CatalogItem[] {
   const options = catalogSearchSchema.parse(input);
   return searchLibrary(items, options).slice(options.offset, options.offset + options.limit);
 }
-export function catalogLabelKey(item, ci, ii) {
+export function catalogLabelKey(item: LibraryItem, ci: number, ii: number): string {
   return item[5]?.labelKey || `ui.catalog.item.${ci}.${ii}`;
 }

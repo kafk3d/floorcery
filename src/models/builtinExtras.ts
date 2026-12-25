@@ -1,8 +1,13 @@
+import type { Furniture } from '../types/project.ts';
+
+type Footprint = Pick<Furniture, 'cx' | 'cy' | 'rot' | 'w' | 'd'>;
+type Typed = Footprint & Pick<Furniture, 'type'>;
+
 const seatTypes = new Set(['chair', 'officechair', 'bench', 'stool']);
 const SEAT_REACH = 700;
 const SCREEN_REACH = 900;
 
-export function edgeDistance(host, other) {
+export function edgeDistance(host: Footprint, other: Footprint): number {
   const angle = ((host.rot || 0) * Math.PI) / 180,
     cos = Math.cos(angle),
     sin = Math.sin(angle),
@@ -18,7 +23,12 @@ export function edgeDistance(host, other) {
   return Math.hypot(ox, oy);
 }
 
-export function hasNearbyItem(host, furniture, types, reach) {
+export function hasNearbyItem(
+  host: Footprint,
+  furniture: Typed[],
+  types: Set<string>,
+  reach: number,
+): boolean {
   return furniture.some(
     (item) =>
       item !== host &&
@@ -29,22 +39,22 @@ export function hasNearbyItem(host, furniture, types, reach) {
   );
 }
 
-const hostRules = {
+const hostRules: Record<string, [string, Set<string>, number][]> = {
   table: [['seats', seatTypes, SEAT_REACH]],
   tvstand: [['screen', new Set(['tv']), SCREEN_REACH]],
   dresser: [['seat', seatTypes, SEAT_REACH]],
 };
 
-export function builtinExtras(item, furniture = []) {
+export function builtinExtras(item: Typed, furniture: Typed[] = []): Record<string, boolean> {
   const rules = hostRules[item?.type];
   if (!rules) return {};
-  const extras = {};
+  const extras: Record<string, boolean> = {};
   for (const [name, types, reach] of rules)
     extras[name] = !hasNearbyItem(item, furniture, types, reach);
   return extras;
 }
 
-export function builtinExtrasKey(furniture = []) {
+export function builtinExtrasKey(furniture: (Typed & Pick<Furniture, 'id'>)[] = []): string {
   return furniture
     .map((item) => {
       const extras = builtinExtras(item, furniture);

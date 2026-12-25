@@ -1,7 +1,12 @@
-export const sizePresetCategory = 'Size presets';
-export const isSizePreset = (id) => typeof id === 'string' && id.startsWith('floorcery:size:');
+import type { Clearances, LibraryCategory, LibraryItem } from '../types/catalog.ts';
 
-const families = [
+type SizeFamily = [string, string, string, string, [number, number, number][]];
+
+export const sizePresetCategory = 'Size presets';
+export const isSizePreset = (id: unknown): boolean =>
+  typeof id === 'string' && id.startsWith('floorcery:size:');
+
+const families: SizeFamily[] = [
   [
     'single-bed',
     'bed',
@@ -484,12 +489,14 @@ const families = [
   ],
 ];
 
-export function furnitureSizePresets(defaultsFor) {
+export function furnitureSizePresets(
+  defaultsFor: (type: string) => { color: string; clearances: Clearances },
+): LibraryCategory {
   return {
     cat: sizePresetCategory,
     items: families.flatMap(([family, type, name, labelKey, sizes]) => {
       const { color, clearances } = defaultsFor(type);
-      return sizes.map(([w, d, h]) => {
+      return sizes.map(([w, d, h]): LibraryItem => {
         const dimensions = `${w}x${d}x${h}`;
         return [
           type,

@@ -1,6 +1,28 @@
-const searchEntries = new WeakMap();
+import type { CatalogItem } from '../types/catalog.ts';
 
-export function indexLibraryItem(item, labels = []) {
+export type IndexedLibraryItem = CatalogItem & {
+  searchText: string;
+  articleDigits: string;
+  brandKey: string;
+  categoryKey: string;
+};
+type SearchableItem = CatalogItem & Partial<IndexedLibraryItem>;
+export type LibrarySearchOptions = {
+  query?: string;
+  brand?: string;
+  category?: string;
+  identity?: CatalogItem['identity'];
+  section?: string;
+  room?: string;
+  representation?: CatalogItem['representation'];
+  maxWidth?: number;
+  maxDepth?: number;
+  maxHeight?: number;
+};
+
+const searchEntries = new WeakMap<CatalogItem, IndexedLibraryItem>();
+
+export function indexLibraryItem(item: CatalogItem, labels: string[] = []): IndexedLibraryItem {
   return {
     ...item,
     searchText: [
@@ -23,7 +45,10 @@ export function indexLibraryItem(item, labels = []) {
   };
 }
 
-export function searchLibrary(items, options = {}) {
+export function searchLibrary<T extends SearchableItem>(
+  items: readonly T[],
+  options: LibrarySearchOptions = {},
+): T[] {
   const query = String(options.query || '')
       .trim()
       .toLowerCase(),
@@ -33,7 +58,7 @@ export function searchLibrary(items, options = {}) {
     width = options.maxWidth || Infinity,
     depth = options.maxDepth || Infinity;
   return items.filter((item) => {
-    let entry = item;
+    let entry: IndexedLibraryItem | undefined = item as IndexedLibraryItem;
     if (typeof item.searchText !== 'string') {
       entry = searchEntries.get(item);
       if (!entry) {
@@ -50,7 +75,7 @@ export function searchLibrary(items, options = {}) {
       (!options.room || item.rooms?.includes(options.room) || item.rooms?.includes('any')) &&
       (!options.representation || item.representation === options.representation) &&
       ((item.w <= width && item.d <= depth) || (item.d <= width && item.w <= depth)) &&
-      (!options.maxHeight || (Number.isFinite(item.h) && item.h <= options.maxHeight))
+      (!options.maxHeight || (Number.isFinite(item.h) && (item.h as number) <= options.maxHeight))
     );
   });
 }

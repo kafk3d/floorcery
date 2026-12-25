@@ -1,8 +1,10 @@
+import type { PatternMaterial } from '../types/catalog.ts';
 import { MATS } from '../data/catalog.ts';
 import { plankPatternMarkup } from './plankLayout.ts';
-export function expandedFloorPatterns() {
-  return Object.entries(MATS)
-    .filter(([, material]) => material.pattern)
+export function expandedFloorPatterns(): string {
+  return (
+    Object.entries(MATS).filter(([, material]) => material.pattern) as [string, PatternMaterial][]
+  )
     .map(([id, m]) => {
       if (m.pattern === 'plank') return plankPatternMarkup(id, m, null, `m-${id}`);
       const width = Math.round(m.sx * 1000),

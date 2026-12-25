@@ -1,4 +1,5 @@
 import { levelObjectIds, projectWide } from '../architecture/core/levels.ts';
+import type { Project } from '../types/project.ts';
 
 export const idWords = Object.freeze([
   'otter',
@@ -237,20 +238,20 @@ export const idWords = Object.freeze([
   'nugget',
 ]);
 
-const families = [
+const families: [RegExp, string][] = [
   [/^door/, 'door'],
   [/^window/, 'window'],
   [/^stair/, 'stair'],
 ];
 const stamped = /^f([0-9a-z]{8})\d+$/;
-const opaque = [
+const opaque: RegExp[] = [
   /^f-[a-z0-9]{3}-[a-z][a-z0-9-]*$/i,
   /^(?:f|wall|room)-[a-f0-9]{16,}$/i,
   /^(?:[a-z][a-z0-9_-]*-)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
 ];
 const idLike = /^[a-z][a-z0-9-]{2,80}$/;
 
-export function idPrefix(kind) {
+export function idPrefix(kind: string): string {
   const value = String(kind || '').toLowerCase();
   for (const [pattern, prefix] of families) if (pattern.test(value)) return prefix;
   return (
@@ -261,7 +262,11 @@ export function idPrefix(kind) {
   );
 }
 
-export function readableId(kind, used = new Set(), random = Math.random) {
+export function readableId(
+  kind: string,
+  used: Set<string> = new Set<string>(),
+  random: () => number = Math.random,
+): string {
   const prefix = idPrefix(kind);
   for (let attempt = 0; attempt < 40; attempt++) {
     const id = `${prefix}-${idWords[Math.floor(random() * idWords.length)]}`;
@@ -274,7 +279,7 @@ export function readableId(kind, used = new Set(), random = Math.random) {
     }
 }
 
-export function isOpaqueId(id) {
+export function isOpaqueId(id: unknown): boolean {
   const value = String(id),
     time = stamped.exec(value);
   if (time) {
@@ -284,9 +289,9 @@ export function isOpaqueId(id) {
   return opaque.some((pattern) => pattern.test(value));
 }
 
-export function usedIds(project) {
+export function usedIds(project: Project): Set<string> {
   const used = new Set(levelObjectIds(project).keys());
-  const collect = (value) => {
+  const collect = (value: unknown): void => {
     if (typeof value === 'string') {
       if (idLike.test(value)) used.add(value);
     } else if (Array.isArray(value)) value.forEach(collect);

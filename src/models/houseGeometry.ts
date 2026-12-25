@@ -1,4 +1,15 @@
-export function houseBounds(rooms) {
+import type {
+  FullArchitecture,
+  Furniture,
+  LegacyWall,
+  Measure,
+  Pair,
+  Polygon,
+  Rect,
+  Room,
+} from '../types/project.ts';
+
+export function houseBounds(rooms: Pick<Room, 'poly'>[]): [number, number, number, number] {
   const points = rooms.flatMap((r) => r.poly);
   if (!points.length) return [0, 0, 8000, 6000];
   return [
@@ -8,12 +19,24 @@ export function houseBounds(rooms) {
     Math.max(...points.map((p) => p[1])),
   ];
 }
-export function resizeArchitecture(architecture, furniture, measures, width, depth, areas = []) {
+export function resizeArchitecture(
+  architecture: FullArchitecture,
+  furniture: Furniture[],
+  measures: Measure[],
+  width: number,
+  depth: number,
+  areas: Polygon[] = [],
+): FullArchitecture {
   const [x, y, x1, y1] = houseBounds(architecture.rooms),
     sx = width / (x1 - x),
     sy = depth / (y1 - y);
-  const point = (p) => [x + (p[0] - x) * sx, y + (p[1] - y) * sy];
-  const rect = (r) => [...point(r.slice(0, 2)), ...point(r.slice(2, 4)), ...r.slice(4)];
+  const point = (p: readonly number[]): Pair => [x + (p[0] - x) * sx, y + (p[1] - y) * sy];
+  const rect = <T extends Rect | LegacyWall>(r: T): T =>
+    [
+      ...point(r.slice(0, 2) as number[]),
+      ...point(r.slice(2, 4) as number[]),
+      ...r.slice(4),
+    ] as unknown as T;
   architecture.walls = architecture.walls.map(rect);
   architecture.windows = architecture.windows.map(rect);
   architecture.slides.forEach((s) => (s.rect = rect(s.rect)));
@@ -30,7 +53,7 @@ export function resizeArchitecture(architecture, furniture, measures, width, dep
   furniture.forEach((f) => {
     [f.cx, f.cy] = point([f.cx, f.cy]);
     if (/^(door|window|wall)/.test(f.type)) {
-      const a = (f.rot * Math.PI) / 180;
+      const a = ((f.rot as number) * Math.PI) / 180;
       f.w *= Math.hypot(Math.cos(a) * sx, Math.sin(a) * sy);
       f.d *= Math.hypot(Math.sin(a) * sx, Math.cos(a) * sy);
     }
