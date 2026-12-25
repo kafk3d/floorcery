@@ -79,7 +79,9 @@
             :value="Math.round(spectrum[axis.key] * 100)"
             :aria-label="t(axis.label)"
             class="sr-only"
-            @input="changeChannel(axis.key, Number($event.target.value) / 100)"
+            @input="
+              changeChannel(axis.key, Number(($event.target as HTMLInputElement).value) / 100)
+            "
           />
           <span
             aria-hidden="true"
@@ -98,7 +100,7 @@
         :value="Math.floor(spectrum.hue)"
         :aria-label="t('ui.color.hue')"
         class="h-3 w-full cursor-pointer appearance-none rounded-full bg-[linear-gradient(to_right,red,yellow,lime,cyan,blue,magenta,red)] outline-none focus-visible:ring-2 focus-visible:ring-accent-600 focus-visible:ring-offset-2 [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-transparent [&::-moz-range-thumb]:shadow-[0_0_0_1px_#24201b] [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-transparent [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_#24201b]"
-        @input="changeChannel('hue', Number($event.target.value))"
+        @input="changeChannel('hue', Number(($event.target as HTMLInputElement).value))"
       />
       <PaintPalette
         v-if="palette"
@@ -128,7 +130,7 @@
             :value="hex"
             :aria-invalid="!validHex"
             class="w-0 min-w-0 flex-1 border-0 bg-transparent font-mono text-xs text-ink uppercase shadow-none outline-none pointer-coarse:text-base"
-            @input="setHex($event.target.value)"
+            @input="setHex(($event.target as HTMLInputElement).value)"
           />
         </label>
         <ToolButton
@@ -153,28 +155,34 @@
   </Teleport>
 </template>
 
-<script setup>
-import { t } from '../i18n/index.js';
+<script setup lang="ts">
+import { t } from '../i18n/index.ts';
 import { computed, nextTick, onUnmounted, ref, useId, watch } from 'vue';
+import type { PropType } from 'vue';
 import { autoUpdate, flip, offset, shift, useFloating } from '@floating-ui/vue';
-import { hexToSpectrum, normalizeHex, spectrumToHex } from '../materials/colorSpectrum.js';
+import { hexToSpectrum, normalizeHex, spectrumToHex } from '../materials/colorSpectrum.ts';
+import type { Spectrum } from '../materials/colorSpectrum.ts';
 import PaintPalette from './PaintPalette.vue';
 import ToolButton from './ToolButton.vue';
-import { btnClass, layer } from './ui.js';
+import { btnClass, layer } from './ui.ts';
+
+type EyeDropperWindow = Window &
+  typeof globalThis & { EyeDropper: new () => { open(): Promise<{ sRGBHex: string }> } };
+type Pointer = { id: number; bounds: DOMRect };
 
 const props = defineProps({
-  anchor: { type: Object, default: null },
+  anchor: { type: Object as PropType<HTMLElement | null>, default: null },
   label: { type: String, required: true },
   color: { type: String, required: true },
   palette: { type: Boolean, default: true },
 });
 const emit = defineEmits(['save']);
 const open = defineModel('open', { type: Boolean, default: false });
-const panel = ref(null),
-  hexInput = ref(null),
+const panel = ref<HTMLElement | null>(null),
+  hexInput = ref<HTMLInputElement | null>(null),
   hex = ref(''),
   sheet = ref(false),
-  spectrum = ref(hexToSpectrum('#ffffff'));
+  spectrum = ref<Spectrum>(hexToSpectrum('#ffffff'));
 const validHex = computed(() => normalizeHex(hex.value));
 const titleId = useId();
 const eyedropper = typeof window !== 'undefined' && 'EyeDropper' in window;
@@ -183,27 +191,28 @@ const layerClass = computed(() =>
     ? layer.dialogPopover
     : layer.popover,
 );
-const planeAxes = [
+const planeAxes: { key: keyof Spectrum; label: string }[] = [
   { key: 'saturation', label: 'ui.color.saturation' },
   { key: 'value', label: 'ui.color.brightness' },
 ];
-const reference = computed(() => props.anchor);
+const reference = computed<HTMLElement | null>(() => props.anchor);
 const { floatingStyles } = useFloating(reference, panel, {
   placement: 'bottom-start',
   strategy: 'fixed',
   middleware: [offset(6), flip({ padding: 8 }), shift({ padding: 8 })],
   whileElementsMounted: autoUpdate,
 });
-let pointer = null;
+let pointer: Pointer | null = null;
 
-function close(focus = false) {
+function close(focus = false): void {
   open.value = false;
   if (focus) props.anchor?.focus?.();
 }
-function outside(event) {
+function outside(event: PointerEvent): void {
   if (sheet.value) return;
-  if (panel.value?.contains(event.target) || props.anchor?.contains?.(event.target)) return;
-  if (event.target.closest?.('[role="listbox"]')) return;
+  if (panel.value?.contains(event.target as Node) || props.anchor?.contains?.(event.target as Node))
+    return;
+  if ((event.target as Element).closest?.('[role="listbox"]')) return;
   close();
 }
 watch(open, async (value) => {
@@ -218,24 +227,27 @@ watch(open, async (value) => {
   hexInput.value?.select();
 });
 onUnmounted(() => document.removeEventListener('pointerdown', outside, true));
-function setHex(value) {
+function setHex(value: string): void {
   hex.value = value;
   if (validHex.value) spectrum.value = hexToSpectrum(validHex.value, spectrum.value.hue);
 }
-function changeChannel(key, value) {
+function changeChannel(key: keyof Spectrum, value: number): void {
   spectrum.value = { ...spectrum.value, [key]: value };
   hex.value = spectrumToHex(spectrum.value);
 }
-function start(event) {
+function start(event: PointerEvent): void {
   if (!event.isPrimary || event.button !== 0) return;
-  pointer = { id: event.pointerId, bounds: event.currentTarget.getBoundingClientRect() };
-  event.currentTarget.setPointerCapture(event.pointerId);
+  pointer = {
+    id: event.pointerId,
+    bounds: (event.currentTarget as HTMLElement).getBoundingClientRect(),
+  };
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   move(event);
 }
-function move(event) {
+function move(event: PointerEvent): void {
   if (pointer?.id !== event.pointerId) return;
   const { left, top, width, height } = pointer.bounds;
-  const fraction = (value) => Math.min(1, Math.max(0, value));
+  const fraction = (value: number): number => Math.min(1, Math.max(0, value));
   spectrum.value = {
     hue: spectrum.value.hue,
     saturation: fraction((event.clientX - left) / width),
@@ -243,17 +255,17 @@ function move(event) {
   };
   hex.value = spectrumToHex(spectrum.value);
 }
-function finish(event) {
+function finish(event: PointerEvent): void {
   move(event);
   pointer = null;
 }
-async function pick() {
+async function pick(): Promise<void> {
   try {
-    const { sRGBHex } = await new window.EyeDropper().open();
+    const { sRGBHex } = await new (window as EyeDropperWindow).EyeDropper().open();
     setHex(sRGBHex);
   } catch {}
 }
-function save() {
+function save(): void {
   if (!validHex.value) return;
   if (validHex.value !== String(props.color).toLowerCase()) emit('save', validHex.value);
   close(true);

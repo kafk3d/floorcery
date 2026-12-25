@@ -53,14 +53,14 @@
           <p class="m-0 text-[13px] leading-relaxed text-graphite">
             {{
               $t('ui.bids.match.intro', {
-                matched: imported.counts.matched,
-                rows: imported.unmatched.length,
+                matched: (imported as ImportedQuote).counts.matched,
+                rows: (imported as ImportedQuote).unmatched.length,
               })
             }}
           </p>
           <ul class="m-0 grid list-none grid-cols-[minmax(0,1fr)] gap-2 p-0">
             <li
-              v-for="row in imported.unmatched"
+              v-for="row in imported?.unmatched"
               :key="row.index"
               class="grid grid-cols-[minmax(0,1fr)_minmax(0,240px)] items-center gap-3 rounded-lg border border-line bg-paper p-2.5 max-sm:grid-cols-[minmax(0,1fr)]"
               :data-unmatched="row.index"
@@ -79,7 +79,7 @@
                   {{ $t('ui.bids.match.line', { line: row.line }) }} ·
                   {{
                     row.amountMinor !== null
-                      ? money(row.amountMinor, imported.currency)
+                      ? money(row.amountMinor, (imported as ImportedQuote).currency)
                       : statusLabel(row.status || 'question')
                   }}
                   <template v-if="row.note && row.item">· {{ row.note }}</template>
@@ -450,26 +450,68 @@
     </div>
   </Teleport>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, reactive, ref, useId, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import SelectMenu from './SelectMenu.vue';
-import { btnClass, inputClass, layer } from './ui.js';
-import { trapFocus } from './dialogSupport.js';
-import { currencies, formatMoney, minorToDecimal } from '../catalog/contracts.js';
-import { billCategoryOrder } from '../estimates/contractorBill.js';
-import { defaultMapping, draftFromImport, parseMoney } from '../estimates/bidImport.js';
-import { statusText } from '../estimates/bidComparison.js';
-import { localeState, t } from '../i18n/index.js';
+import { btnClass, inputClass, layer } from './ui.ts';
+import { trapFocus } from './dialogSupport.ts';
+import { currencies, formatMoney, minorToDecimal } from '../catalog/contracts.ts';
+import { billCategoryOrder } from '../estimates/contractorBill.ts';
+import { defaultMapping, draftFromImport, parseMoney } from '../estimates/bidImport.ts';
+import { statusText } from '../estimates/bidComparison.ts';
+import { localeState, t } from '../i18n/index.ts';
+import type { PropType } from 'vue';
+import type { Bid, BidExtra, BidLine, BidLumpSum } from '../estimates/bids.ts';
+import type { BillLine } from '../estimates/contractorBill.ts';
+import type { Decimal, QuoteImport, UnmatchedRow } from '../estimates/bidImport.ts';
+
+type ImportedQuote = QuoteImport & { fileName: string };
+
+type BidDraftLine = {
+  key: string;
+  ref: string;
+  item: string;
+  category: string;
+  quantity: number | null | undefined;
+  unitLabel: string;
+  status: string;
+  amount: string;
+  note: string;
+  priced: BidLine | null;
+};
+type BidDraftAmount = { key: number; label: string; amount: string };
+type BidDraftLump = BidDraftAmount & { covers: string[] };
+type BidDraft = {
+  name: string;
+  company: string;
+  contact: string;
+  receivedAt: string;
+  validUntil: string;
+  currency: string;
+  notes: string;
+  mode: 'lines' | 'total';
+  oneLabel: string;
+  oneAmount: string;
+  lines: BidDraftLine[];
+  lumpSums: BidDraftLump[];
+  extras: BidDraftAmount[];
+  total: string;
+  carry: Partial<Pick<Bid, 'packageId' | 'packageRevision' | 'packageGeneratedAt'>>;
+};
+type DraftGroup = { id: string; label: string | undefined; lines: BidDraftLine[] };
 
 const open = defineModel('open', { type: Boolean, default: false });
 const props = defineProps({
-  bid: { type: Object, default: null },
-  imported: { type: Object, default: null },
-  bill: { type: Array, default: () => [] },
-  bids: { type: Array, default: () => [] },
-  projectCurrency: { type: String, default: null },
+  bid: { type: Object as PropType<Bid | null>, default: null },
+  imported: {
+    type: Object as PropType<ImportedQuote | null>,
+    default: null,
+  },
+  bill: { type: Array as PropType<BillLine[]>, default: () => [] },
+  bids: { type: Array as PropType<Bid[]>, default: () => [] },
+  projectCurrency: { type: String as PropType<string | null>, default: null },
 });
 const emit = defineEmits(['save']);
 const titleId = useId();
@@ -479,21 +521,21 @@ const fieldClass = 'grid min-w-0 gap-1 text-[12px] text-mute';
 const modes = [
   { id: 'lines', label: 'ui.bids.mode.lines' },
   { id: 'total', label: 'ui.bids.mode.total' },
-];
-const dialog = ref(null),
-  nameInput = ref(null),
-  step = ref('edit'),
+] as const;
+const dialog = ref<HTMLElement | null>(null),
+  nameInput = ref<HTMLInputElement | null>(null),
+  step = ref<string>('edit'),
   saving = ref(false),
   message = ref(''),
   attempted = ref(false),
-  mapping = reactive({});
+  mapping = reactive<Record<string, string>>({});
 const draft = reactive(blank());
-let returnFocus = null,
+let returnFocus: HTMLElement | null = null,
   sequence = 0;
 const localeDecimal = computed(
   () =>
-    new Intl.NumberFormat(localeState.locale).formatToParts(1.1).find((p) => p.type === 'decimal')
-      ?.value || '.',
+    (new Intl.NumberFormat(localeState.locale).formatToParts(1.1).find((p) => p.type === 'decimal')
+      ?.value || '.') as Decimal,
 );
 const heading = computed(() =>
   props.imported
@@ -516,13 +558,13 @@ const subtitle = computed(() => {
       .join(' · ');
   return t('ui.bids.editor.help');
 });
-const money = (value, currency) =>
+const money = (value: number | null | undefined, currency: string) =>
   value === null || value === undefined ? '—' : formatMoney(value, currency, localeState.locale);
-const decimal = (value) => {
-  const text = minorToDecimal(value, draft.currency);
+const decimal = (value: number | null | undefined) => {
+  const text = minorToDecimal(value as number, draft.currency);
   return localeDecimal.value === '.' ? text : text.replace('.', localeDecimal.value);
 };
-function parse(text) {
+function parse(text: string | null | undefined) {
   const value = String(text ?? '').trim();
   if (!value) return null;
   const guess = /\d,\d{1,2}$/.test(value)
@@ -533,8 +575,8 @@ function parse(text) {
   const minor = parseMoney(value, draft.currency, guess);
   return minor === null ? undefined : minor;
 }
-const hasAmount = (status) => status === 'priced' || status === 'allowance';
-const statusLabel = (status) => statusText({ status }, t);
+const hasAmount = (status: string) => status === 'priced' || status === 'allowance';
+const statusLabel = (status: string) => statusText({ status }, t);
 const statusOptions = computed(() => [
   { value: 'priced', label: t('ui.bids.status.priced') },
   { value: 'allowance', label: t('ui.bids.status.allowance') },
@@ -549,7 +591,7 @@ const statusOptions = computed(() => [
   { value: 'question', label: t('ui.bids.status.question') },
   { value: 'missing', label: t('ui.bids.status.missing') },
 ]);
-function matchOptions(row) {
+function matchOptions(row: UnmatchedRow) {
   return [
     { value: 'ignore', label: t('ui.bids.match.ignore') },
     ...(row.amountMinor !== null
@@ -563,7 +605,7 @@ function matchOptions(row) {
   ];
 }
 const groups = computed(() => {
-  const result = billCategoryOrder
+  const result: DraftGroup[] = billCategoryOrder
     .map((category) => ({
       id: category,
       label: props.bill.find((line) => line.category === category)?.categoryLabel,
@@ -577,12 +619,14 @@ const groups = computed(() => {
 });
 const currencyNote = computed(() => {
   const others = props.bids.filter((bid) => bid.id !== props.bid?.id).map((bid) => bid.currency);
-  const reference = others.includes(props.projectCurrency) ? props.projectCurrency : others[0];
+  const reference = others.includes(props.projectCurrency as string)
+    ? props.projectCurrency
+    : others[0];
   return reference && reference !== draft.currency
     ? t('ui.bids.currency.differs', { currency: reference })
     : '';
 });
-function blank() {
+function blank(): BidDraft {
   return {
     name: '',
     company: '',
@@ -601,9 +645,11 @@ function blank() {
     carry: {},
   };
 }
-function lineRows(source = []) {
-  const byRef = new Map(source.map((line) => [line.ref.toUpperCase(), line]));
-  const rows = props.bill.map((line) => ({
+function lineRows(source: BidLine[] = []): BidDraftLine[] {
+  const byRef = new Map<string, BidLine>(
+    source.map((line): [string, BidLine] => [line.ref.toUpperCase(), line]),
+  );
+  const rows: BidDraftLine[] = props.bill.map((line): BidDraftLine => ({
     key: line.ref.toUpperCase(),
     ref: line.ref,
     item: line.item,
@@ -639,7 +685,7 @@ function lineRows(source = []) {
   }
   return rows;
 }
-function load(bid) {
+function load(bid: Partial<Bid> | null): void {
   Object.assign(draft, blank());
   draft.currency = props.bids[0]?.currency || props.projectCurrency || 'USD';
   if (!bid) {
@@ -655,9 +701,9 @@ function load(bid) {
   draft.notes = bid.notes || '';
   draft.carry = Object.fromEntries(
     ['packageId', 'packageRevision', 'packageGeneratedAt']
-      .filter((key) => bid[key] !== undefined && bid[key] !== null)
-      .map((key) => [key, bid[key]]),
-  );
+      .filter((key) => bid[key as keyof Bid] !== undefined && bid[key as keyof Bid] !== null)
+      .map((key) => [key, bid[key as keyof Bid]]),
+  ) as BidDraft['carry'];
   const lumps = (bid.lumpSums || []).map((lump) => ({
     key: ++sequence,
     label: lump.label,
@@ -685,9 +731,10 @@ function load(bid) {
   if (Number.isInteger(bid.totalMinor) && bid.totalMinor !== sumOf(bid))
     draft.total = decimal(bid.totalMinor);
 }
-const sumOf = (bid) =>
+const sumOf = (bid: Partial<Bid>): number =>
   [...(bid.lines || []), ...(bid.lumpSums || []), ...(bid.extras || [])].reduce(
-    (total, item) => total + (Number.isInteger(item.amountMinor) ? item.amountMinor : 0),
+    (total, item) =>
+      total + (Number.isInteger(item.amountMinor) ? (item.amountMinor as number) : 0),
     0,
   );
 const sum = computed(() => {
@@ -699,10 +746,17 @@ const sum = computed(() => {
 });
 const difference = computed(() => {
   const total = parse(draft.total);
-  return Number.isInteger(total) && sum.value !== null ? total - sum.value : 0;
+  return Number.isInteger(total) && sum.value !== null ? (total as number) - sum.value : 0;
 });
 const problems = computed(() => {
-  const result = {
+  const result: {
+    name: boolean;
+    one: boolean;
+    total: boolean;
+    lines: Set<string>;
+    lumps: Set<number>;
+    extras: Set<number>;
+  } = {
     name: false,
     one: false,
     total: false,
@@ -727,27 +781,27 @@ const problems = computed(() => {
   result.total = parse(draft.total) === undefined;
   return result;
 });
-function typed(line) {
+function typed(line: BidDraftLine): void {
   if (line.amount.trim() && !hasAmount(line.status)) line.status = 'priced';
 }
-function amountPlaceholder(line) {
+function amountPlaceholder(line: BidDraftLine): string {
   if (line.status.startsWith('lump:') || line.status === 'included-elsewhere')
     return t('ui.bids.status.included.short');
   if (line.status === 'excluded') return t('ui.bids.status.excluded');
   return '';
 }
-function addRow(list) {
+function addRow(list: 'lumpSums' | 'extras'): void {
   draft[list].push({ key: ++sequence, label: '', amount: '', covers: [] });
 }
-function removeLump(index) {
+function removeLump(index: number): void {
   const [lump] = draft.lumpSums.splice(index, 1);
   for (const line of draft.lines)
     if (line.status === `lump:${lump.key}`) line.status = 'included-elsewhere';
 }
 function build() {
-  const lines = [],
-    lumpSums = [],
-    extras = [];
+  const lines: BidLine[] = [],
+    lumpSums: { label: string; amountMinor: number; covers?: string[] }[] = [],
+    extras: BidExtra[] = [];
   if (draft.mode === 'total') {
     for (const line of props.bill)
       lines.push({
@@ -758,7 +812,7 @@ function build() {
       });
     lumpSums.push({
       label: draft.oneLabel.trim() || t('ui.bids.total.only.default'),
-      amountMinor: parse(draft.oneAmount),
+      amountMinor: parse(draft.oneAmount) as number,
       covers: props.bill.map((line) => line.ref),
     });
   } else {
@@ -766,33 +820,40 @@ function build() {
     draft.lumpSums.forEach((lump, index) =>
       lumpSums.push({
         label: lump.label.trim() || t('ui.bids.lump.unnamed', { number: index + 1 }),
-        amountMinor: parse(lump.amount),
+        amountMinor: parse(lump.amount) as number,
         covers: [],
       }),
     );
     for (const line of draft.lines) {
       if (line.status === 'missing') continue;
       const lump = lumpIndex.get(line.status);
-      const value = {
+      const value: BidLine = {
         ref: line.ref,
-        status: lump === undefined ? line.status : 'included-elsewhere',
+        status: (lump === undefined ? line.status : 'included-elsewhere') as BidLine['status'],
         item: String(line.item).slice(0, 240),
       };
-      if (lump !== undefined) lumpSums[lump].covers.push(line.ref);
+      if (lump !== undefined) lumpSums[lump]!.covers!.push(line.ref);
       if (hasAmount(value.status)) value.amountMinor = parse(line.amount);
       if (line.note) value.note = line.note.slice(0, 500);
       const quantity = line.priced?.quantity ?? line.quantity;
-      if (Number.isFinite(quantity)) value.quantity = quantity;
+      if (Number.isFinite(quantity)) value.quantity = quantity as number;
       lines.push(value);
     }
-    for (const lump of lumpSums) if (!lump.covers.length) delete lump.covers;
+    for (const lump of lumpSums) if (!lump.covers!.length) delete lump.covers;
     for (const extra of draft.extras)
-      extras.push({ label: extra.label.trim(), amountMinor: parse(extra.amount) });
+      extras.push({ label: extra.label.trim(), amountMinor: parse(extra.amount) as number });
   }
-  const contractor = { name: draft.name.trim() };
+  const contractor: { name: string; company?: string; contact?: string } = {
+    name: draft.name.trim(),
+  };
   if (draft.company.trim()) contractor.company = draft.company.trim();
   if (draft.contact.trim()) contractor.contact = draft.contact.trim();
-  const bid = {
+  const bid: Pick<Bid, 'contractor' | 'receivedAt' | 'currency' | 'lines' | 'lumpSums' | 'extras'> &
+    Partial<Pick<Bid, 'packageId' | 'packageRevision' | 'packageGeneratedAt'>> & {
+      validUntil?: string | null;
+      notes?: string | null;
+      totalMinor?: number | null;
+    } = {
     contractor,
     receivedAt: draft.receivedAt,
     currency: draft.currency,
@@ -828,18 +889,18 @@ async function submit() {
   if (!valid()) {
     message.value = t('ui.bids.invalid');
     await nextTick();
-    dialog.value?.querySelector('[aria-invalid="true"]')?.focus();
+    dialog.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
     return;
   }
   saving.value = true;
-  emit('save', build(), (ok, error) => {
+  emit('save', build(), (ok: boolean, error?: string) => {
     saving.value = false;
     if (ok) close();
     else message.value = t('ui.bids.save.error', { message: error || '' });
   });
 }
 function continueImport() {
-  const result = draftFromImport(props.imported, mapping, {
+  const result = draftFromImport(props.imported!, mapping, {
     bill: props.bill,
     totalLabel: t('ui.bids.total.only.default'),
   });
@@ -847,7 +908,7 @@ function continueImport() {
   step.value = 'edit';
   nextTick(() => nameInput.value?.focus());
 }
-function trap(event) {
+function trap(event: KeyboardEvent) {
   trapFocus(event, dialog.value);
 }
 function close() {
@@ -858,7 +919,7 @@ watch(open, async (value) => {
     returnFocus?.focus?.();
     return;
   }
-  returnFocus = document.activeElement;
+  returnFocus = document.activeElement as HTMLElement | null;
   attempted.value = false;
   saving.value = false;
   message.value = '';
@@ -870,7 +931,7 @@ watch(open, async (value) => {
     if (props.imported.unmatched.length) {
       step.value = 'match';
       await nextTick();
-      dialog.value?.querySelector('[data-unmatched] [role="combobox"]')?.focus();
+      dialog.value?.querySelector<HTMLElement>('[data-unmatched] [role="combobox"]')?.focus();
       return;
     }
     continueImport();

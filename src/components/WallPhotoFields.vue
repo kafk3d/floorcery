@@ -79,19 +79,29 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue';
+import type { PropType } from 'vue';
 import SelectMenu from './SelectMenu.vue';
-import { inputClass } from './ui.js';
-import { recordProject } from '../homeRecord/recordStore.js';
-import { wallPhotoLength, wallPhotoRooms, wallPhotoSides } from '../homeRecord/wallPhotos.js';
-import { t, translateName } from '../i18n/index.js';
+import { inputClass } from './ui.ts';
+import { recordProject } from '../homeRecord/recordStore.ts';
+import {
+  wallPhotoLength,
+  wallPhotoRooms,
+  wallPhotoSides,
+  type WallPhotoGeometry,
+} from '../homeRecord/wallPhotos.ts';
+import { t, translateName } from '../i18n/index.ts';
 
-const props = defineProps({ geometry: { type: Object, default: null } });
-const reference = defineModel({ type: Object, required: true });
+type WallPhotoDraft = { face: string; offset: string; height: string };
+
+const props = defineProps({
+  geometry: { type: Object as PropType<WallPhotoGeometry | null>, default: null },
+});
+const reference = defineModel({ type: Object as PropType<WallPhotoDraft>, required: true });
 const length = computed(() => (props.geometry ? wallPhotoLength(props.geometry) : 0));
 const angle = computed(() => {
-  const { start, end } = props.geometry;
+  const { start, end } = props.geometry as WallPhotoGeometry;
   return Math.atan2(end.y - start.y, end.x - start.x) * (180 / Math.PI);
 });
 const showOffset = computed(
@@ -101,7 +111,7 @@ const showOffset = computed(
     Number(reference.value.offset) >= 0 &&
     Number(reference.value.offset) <= length.value,
 );
-const rooms = computed(() =>
+const rooms = computed<ReturnType<typeof wallPhotoRooms>>(() =>
   props.geometry && recordProject.value
     ? wallPhotoRooms(
         recordProject.value,

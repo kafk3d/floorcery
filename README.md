@@ -79,7 +79,7 @@ Comparing tools? See [six floor planners compared](https://floorcery.app/compare
 
 ## Quick start
 
-Requires Node 22.12 or newer. `.nvmrc` selects Node 24.
+Requires Node 22.18 or newer, which runs TypeScript files directly. `.nvmrc` selects Node 24.
 
 ```sh
 git clone https://github.com/kafk3d/floorcery.git
@@ -113,13 +113,13 @@ The open-source editor contains no model code or API keys. See [MCP setup and to
 
 ```sh
 npm run format        # format with Oxfmt, including Tailwind class order
-npm test              # source checks, unit tests and translation checks
+npm test              # source and type checks, unit tests and translation checks
 npm run build
 npx playwright install chromium
 npm run test:e2e      # browser and MCP tests, for UI, persistence or MCP changes
 ```
 
-CI runs `npm run format:check`, `npm test`, `npm run build` and `npm run test:e2e`. With a dev server on port 5276, `node scripts/refresh-previews.mjs` regenerates the screenshots in this README.
+CI runs `npm run format:check`, `npm test`, `npm run build` and `npm run test:e2e`. With a dev server on port 5276, `node scripts/refresh-previews.ts` regenerates the screenshots in this README.
 
 ## Documentation
 

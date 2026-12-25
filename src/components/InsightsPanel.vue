@@ -305,7 +305,7 @@
     :title="focused ? $t(focused.title) : ''"
     :meta="focusResolved ? $t('ui.insights.resolved') : focused ? roomName(focused) : ''"
     :position="focusPosition"
-    :tone="tones[focused?.severity] || tones.info"
+    :tone="tones[focused?.severity as Severity] || tones.info"
     :resolved="focusResolved"
     :fix-label="
       !focusResolved && focused?.fix ? $t(focused.fix.label, localParams(focused.fix.params)) : ''
@@ -319,26 +319,36 @@
     @close="close"
   />
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import InsightsAssistant from './InsightsAssistant.vue';
 import InsightsFocusBar from './InsightsFocusBar.vue';
-import { layer } from './ui.js';
-import { summarizeOperations } from '../insights/proposalSummary.js';
-import { getEditorHost } from '../services/editorHost.js';
-import { insightsState } from '../stores/insightsState.js';
-import { claimSurface, releaseSurface, sidebarState } from '../stores/sidebarState.js';
-import { t, translateName } from '../i18n/index.js';
+import { layer } from './ui.ts';
+import { summarizeOperations } from '../insights/proposalSummary.ts';
+import { getEditorHost } from '../services/editorHost.ts';
+import { insightsState } from '../stores/insightsState.ts';
+import { claimSurface, releaseSurface, sidebarState } from '../stores/sidebarState.ts';
+import { t, translateName } from '../i18n/index.ts';
+import type { Insight, InsightSummary, InsightsResult } from '../insights/insightEngine.ts';
+import type { Fix, InsightOperation, InsightParams, Severity } from '../insights/context.ts';
+import type { BatchOperation, ProposalView } from '../editor/editorApi.ts';
+import type { EditorHost } from '../services/editorHost.ts';
+import type { TranslateParams, ViewInset } from '../types/editor.ts';
 
-const localParams = (params = {}) =>
+type InsightsData = InsightsResult & {
+  revision: number;
+  summary: InsightSummary;
+  proposals: ProposalView[];
+};
+const localParams = (params: InsightParams = {}) =>
   Object.fromEntries(
     Object.entries(params).map(([key, value]) => [
       key,
       typeof value === 'string' ? translateName(value) : value,
     ]),
-  );
+  ) as TranslateParams;
 const tones = {
   warning: { icon: 'warning', tile: 'bg-amber-50 text-amber-600 ring-1 ring-amber-100 ring-inset' },
   advice: {
@@ -347,21 +357,21 @@ const tones = {
   },
   info: { icon: 'info', tile: 'bg-sheet text-mute ring-1 ring-line ring-inset' },
 };
-const severities = ['warning', 'advice', 'info'];
+const severities: Severity[] = ['warning', 'advice', 'info'];
 const sectionClass =
   'm-0 flex min-w-0 items-center gap-1.5 px-0.5 text-[11px] leading-none font-medium tracking-wide text-mute uppercase';
 const sectionCountClass = 'font-mono text-[10.5px] text-faint tabular-nums';
-let host;
+let host: EditorHost | undefined;
 let mounted = false;
-let timer;
+let timer: ReturnType<typeof setTimeout> | undefined;
 let scrollTop = 0;
-const panel = ref(null),
-  scroller = ref(null),
-  bar = ref(null),
-  data = ref(null),
+const panel = ref<HTMLElement | null>(null),
+  scroller = ref<HTMLElement | null>(null),
+  bar = ref<InstanceType<typeof InsightsFocusBar> | null>(null),
+  data = ref<InsightsData | null>(null),
   pending = ref(false),
   error = ref(''),
-  snapshot = ref(null),
+  snapshot = ref<Insight | null>(null),
   focusIndex = ref(0);
 const insights = computed(() => data.value?.insights || []);
 const proposals = computed(() =>
@@ -400,9 +410,9 @@ const summaryText = computed(
     t('ui.insights.all.clear'),
 );
 const roomNames = computed(
-  () => new Map((data.value?.rooms || []).map((room) => [room.id, room.name])),
+  () => new Map((data.value?.rooms || []).map((room): [string, string] => [room.id, room.name])),
 );
-const focusable = (insight) => !!(insight.furnitureIds?.length || insight.roomId);
+const focusable = (insight: Insight): boolean => !!(insight.furnitureIds?.length || insight.roomId);
 const targets = computed(() => insights.value.filter(focusable));
 const live = computed(() => targets.value.find((insight) => insight.id === insightsState.focusId));
 const focused = computed(() => live.value || snapshot.value);
@@ -418,23 +428,23 @@ watch(live, (insight) => {
   snapshot.value = insight;
   focusIndex.value = targets.value.indexOf(insight);
 });
-function roomName(insight) {
+function roomName(insight: Insight): string {
   const name = insight.roomId && roomNames.value.get(insight.roomId);
   return name ? translateName(name) : '';
 }
-function refresh() {
+function refresh(): void {
   if (!host) return;
   try {
-    data.value = host.getInsights();
+    data.value = host.getInsights() as InsightsData;
   } catch {
     data.value = null;
   }
 }
-function schedule() {
+function schedule(): void {
   clearTimeout(timer);
   timer = setTimeout(refresh, 200);
 }
-async function run(task) {
+async function run(task: () => Promise<unknown>): Promise<boolean> {
   if (pending.value || !host) return false;
   pending.value = true;
   error.value = '';
@@ -449,27 +459,33 @@ async function run(task) {
     refresh();
   }
 }
-const batch = (label, operations, expectedRevision = host.getRevision()) =>
-  host.applyBatch({
+const batch = (
+  label: string,
+  operations: BatchOperation[] | InsightOperation[],
+  expectedRevision: number = host!.getRevision(),
+) =>
+  host!.applyBatch({
     requestId: crypto.randomUUID(),
     expectedRevision,
     label,
     operations,
   });
-function applyFix(insight) {
-  return run(() => batch('Apply suggestion', insight.fix.operations, data.value.revision));
+function applyFix(insight: Insight): Promise<boolean> {
+  return run(() =>
+    batch('Apply suggestion', (insight.fix as Fix).operations, data.value!.revision),
+  );
 }
-function setDismissed(ids) {
+function setDismissed(ids: string[]): Promise<boolean> {
   return run(() => batch('Update dismissed suggestions', [{ type: 'setDismissedInsights', ids }]));
 }
-function dismiss(insight) {
+function dismiss(insight: Insight): Promise<boolean> {
   const current = host?.getProject().insights?.dismissed || [];
   return setDismissed([...current, insight.id].slice(-500));
 }
-function review(proposal, decision) {
-  return run(() => host.reviewProposal({ id: proposal.id, decision }));
+function review(proposal: ProposalView, decision: 'approve' | 'reject'): Promise<boolean> {
+  return run(() => host!.reviewProposal({ id: proposal.id, decision }));
 }
-function coveredInset() {
+function coveredInset(): ViewInset | undefined {
   const stage = document.getElementById('stage');
   const node = bar.value?.root;
   if (!stage || !node) return undefined;
@@ -479,7 +495,7 @@ function coveredInset() {
     ? { top: Math.max(0, rect.bottom - area.top + 8), right: 0, bottom: 0, left: 0 }
     : { top: 0, right: 0, bottom: Math.max(0, area.bottom - rect.top + 8), left: 0 };
 }
-async function show(insight) {
+async function show(insight: Insight): Promise<void> {
   insightsState.focusId = insight.id;
   snapshot.value = insight;
   focusIndex.value = Math.max(0, targets.value.indexOf(insight));
@@ -495,11 +511,11 @@ async function show(insight) {
   const root = bar.value?.root;
   if (root && !root.contains(document.activeElement)) root.focus({ preventScroll: true });
 }
-function enterFocus(insight) {
+function enterFocus(insight: Insight): Promise<void> {
   scrollTop = scroller.value?.scrollTop || 0;
   return show(insight);
 }
-function step(direction) {
+function step(direction: number): void {
   const list = targets.value;
   if (!list.length) return;
   const index = live.value
@@ -507,7 +523,7 @@ function step(direction) {
     : (focusIndex.value + (direction > 0 ? 0 : -1) + list.length) % list.length;
   show(list[index]);
 }
-async function fixFocused() {
+async function fixFocused(): Promise<void> {
   const insight = live.value;
   if (!insight?.fix) return;
   const index = focusIndex.value;
@@ -521,18 +537,19 @@ async function fixFocused() {
   if (list.length) show(list[index % list.length]);
   else leaveFocus();
 }
-async function leaveFocus() {
+async function leaveFocus(): Promise<void> {
   const id = insightsState.focusId;
   insightsState.focusId = null;
   snapshot.value = null;
   if (!insightsState.open) return;
   await nextTick();
   if (scroller.value) scroller.value.scrollTop = scrollTop;
-  const card = id && panel.value?.querySelector(`[data-insight-id="${CSS.escape(id)}"]`);
+  const card = (id &&
+    panel.value?.querySelector(`[data-insight-id="${CSS.escape(id)}"]`)) as HTMLElement | null;
   card?.scrollIntoView({ block: 'nearest' });
-  (card?.querySelector('button') || panel.value)?.focus({ preventScroll: true });
+  (card?.querySelector<HTMLElement>('button') || panel.value)?.focus({ preventScroll: true });
 }
-function close() {
+function close(): void {
   const inside =
     panel.value?.contains(document.activeElement) ||
     bar.value?.root?.contains(document.activeElement);

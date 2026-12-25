@@ -365,14 +365,14 @@
     </div>
   </Teleport>
 </template>
-<script setup>
+<script setup lang="ts">
 import SelectMenu from './SelectMenu.vue';
 import AppIcon from './AppIcon.vue';
 import SwitchControl from './SwitchControl.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, useId } from 'vue';
-import { t, localeState, locales, setLocale } from '../i18n/index.js';
-import { btnClass, btnIconClass, btnOutlineClass, inputClass } from './ui.js';
-import { editorPreferences, setAreaUnits, setRenderStyle } from '../services/editorPreferences.js';
+import { t, localeState, locales, setLocale } from '../i18n/index.ts';
+import { btnClass, btnIconClass, btnOutlineClass, inputClass } from './ui.ts';
+import { editorPreferences, setAreaUnits, setRenderStyle } from '../services/editorPreferences.ts';
 const areaOptions = [
   { value: 'auto', label: '' },
   { value: 'metric', label: 'm²' },
@@ -399,7 +399,7 @@ const styles = [
     description: 'ui.style.handdrawn.desc',
   },
 ];
-function changeRenderStyle(style) {
+function changeRenderStyle(style: string) {
   setRenderStyle(style);
 }
 const preferenceKey = 'floorplan:guide-enabled:v1';
@@ -409,7 +409,14 @@ const tourOpen = ref(false),
   settingsOpen = ref(false),
   autoGuide = ref(true),
   stepIndex = ref(0),
-  currentRect = ref(null),
+  currentRect = ref<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    vw: number;
+    vh: number;
+  } | null>(null),
   maskId = `fc-tour-${useId()}`,
   search = ref('');
 const steps = [
@@ -503,7 +510,7 @@ const filteredHelp = computed(() => {
   void localeState.locale;
   const localized = topics.map((item) => ({
     title: t(item.titleKey),
-    lines: item.lineKeys.map(t),
+    lines: item.lineKeys.map(t as (key: string) => string),
   }));
   return localized.filter((item) =>
     (item.title + ' ' + item.lines.join(' '))
@@ -511,7 +518,7 @@ const filteredHelp = computed(() => {
       .includes(search.value.trim().toLowerCase()),
   );
 });
-let resizeObserver;
+let resizeObserver: ResizeObserver | undefined;
 function savePreferences() {
   try {
     localStorage.setItem(preferenceKey, autoGuide.value ? '1' : '0');
@@ -531,8 +538,8 @@ function openHelp() {
   search.value = '';
   helpOpen.value = true;
 }
-let targetObserver, observedTarget;
-function observeTarget(target) {
+let targetObserver: ResizeObserver | undefined, observedTarget: Element | null | undefined;
+function observeTarget(target: Element) {
   if (observedTarget === target) return;
   targetObserver?.disconnect();
   observedTarget = target;
@@ -541,7 +548,7 @@ function observeTarget(target) {
 }
 function syncHighlight() {
   if (!tourOpen.value) return;
-  const target = document.querySelector(step.value.selector);
+  const target = document.querySelector(step.value.selector as string);
   if (!target) {
     currentRect.value = null;
     return;
@@ -556,7 +563,7 @@ function syncHighlight() {
       top: Math.max(r.top, box.top),
       right: Math.min(r.right, box.right),
       bottom: Math.min(r.bottom, box.bottom),
-    };
+    } as DOMRect;
     r.width = r.right - r.left;
     r.height = r.bottom - r.top;
   }
@@ -595,7 +602,7 @@ function closeTour() {
     localStorage.setItem(completedKey, '1');
   } catch {}
 }
-function changeStep(delta) {
+function changeStep(delta: number) {
   if (delta > 0 && stepIndex.value === steps.length - 1) {
     closeTour();
     return;
@@ -603,7 +610,7 @@ function changeStep(delta) {
   stepIndex.value = Math.max(0, Math.min(steps.length - 1, stepIndex.value + delta));
   jumpToStep();
 }
-function keydown(e) {
+function keydown(e: KeyboardEvent) {
   if (e.key === 'Escape' && !document.querySelector('[role="listbox"]')) {
     if (helpOpen.value || settingsOpen.value) closeDialogs();
     else if (tourOpen.value) closeTour();

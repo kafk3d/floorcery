@@ -32,7 +32,7 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import EditorToolbar from './components/EditorToolbar.vue';
 import FurnitureLibrary from './components/FurnitureLibrary.vue';
 import PropertiesPanel from './components/PropertiesPanel.vue';
@@ -46,16 +46,18 @@ import EditorTooltips from './components/EditorTooltips.vue';
 import PrintPreview from './components/PrintPreview.vue';
 import InsightsPanel from './components/InsightsPanel.vue';
 import HomeRecordPanel from './components/HomeRecordPanel.vue';
-import { sidebarState } from './stores/sidebarState.js';
-import { initializeViewer, viewState } from './stores/viewState.js';
-import { editorPreferences, applyRenderStyleToDOM } from './services/editorPreferences.js';
+import { sidebarState } from './stores/sidebarState.ts';
+import { initializeViewer, viewState } from './stores/viewState.ts';
+import { editorPreferences, applyRenderStyleToDOM } from './services/editorPreferences.ts';
 import { onMounted } from 'vue';
+import type { PropType } from 'vue';
+import type { Project } from './types/project.ts';
 
-const props = defineProps({ viewProject: Object });
+const props = defineProps({ viewProject: Object as PropType<Project> });
 if (props.viewProject) initializeViewer(props.viewProject);
 
 onMounted(async () => {
   applyRenderStyleToDOM(editorPreferences.renderStyle);
-  await import('./editor/planEditor.js');
+  await import('./editor/planEditor.ts');
 });
 </script>

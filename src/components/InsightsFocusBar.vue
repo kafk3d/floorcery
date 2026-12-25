@@ -109,11 +109,12 @@
     </div>
   </Teleport>
 </template>
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
+import type { PropType } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
-import { layer } from './ui.js';
+import { layer } from './ui.ts';
 
 const dividerClass = 'mx-0.5 h-5 w-px shrink-0 bg-line @max-xl/stage:hidden';
 
@@ -122,16 +123,16 @@ defineProps({
   title: { type: String, default: '' },
   meta: { type: String, default: '' },
   position: { type: String, default: '' },
-  tone: { type: Object, required: true },
+  tone: { type: Object as PropType<{ icon: string; tile: string }>, required: true },
   resolved: { type: Boolean, default: false },
   fixLabel: { type: String, default: '' },
   canNavigate: { type: Boolean, default: false },
   pending: { type: Boolean, default: false },
 });
 const emit = defineEmits(['prev', 'next', 'fix', 'list', 'close']);
-const root = ref(null);
+const root = ref<HTMLElement | null>(null);
 const rtl = () => document.documentElement.dir === 'rtl';
-function keydown(event) {
+function keydown(event: KeyboardEvent): void {
   if (event.key === 'Escape') {
     event.preventDefault();
     event.stopPropagation();

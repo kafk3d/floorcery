@@ -125,36 +125,44 @@
     </div>
   </Teleport>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import PlanThumb from './PlanThumb.vue';
-import { btnClass, btnOutlineClass, inputClass, layer } from './ui.js';
-import { planTemplates } from '../templates/index.js';
-import { createPlan, planState, projectArea } from '../services/planSession.js';
-import { getEditorHost } from '../services/editorHost.js';
-import { areaShort } from '../editor/planMetrics.js';
-import { t } from '../i18n/index.js';
+import { btnClass, btnOutlineClass, inputClass, layer } from './ui.ts';
+import { planTemplates } from '../templates/index.ts';
+import { createPlan, planState, projectArea } from '../services/planSession.ts';
+import { getEditorHost } from '../services/editorHost.ts';
+import { areaShort } from '../editor/planMetrics.ts';
+import { t } from '../i18n/index.ts';
+import type { PropType } from 'vue';
+import type { Project } from '../types/project.ts';
+import type { PlanTemplate } from '../templates/index.ts';
+
+type PlanCard = PlanTemplate & { project: Project | null; area: number; trace?: boolean };
+type PlanSubmit = (plan: { name: string; project: Project; template: string }) => Promise<unknown>;
 
 const open = defineModel('open', { type: Boolean, default: false });
-const props = defineProps({ submit: { type: Function, default: null } });
-const dialog = ref(null),
-  nameInput = ref(null),
+const props = defineProps({
+  submit: { type: Function as PropType<PlanSubmit | null>, default: null },
+});
+const dialog = ref<HTMLElement | null>(null),
+  nameInput = ref<HTMLInputElement | null>(null),
   name = ref(''),
   edited = ref(false),
   selected = ref('layout:empty'),
-  projects = shallowRef({}),
+  projects = shallowRef<Record<string, Project>>({}),
   creating = ref(false);
-let returnFocus = null;
+let returnFocus: HTMLElement | null = null;
 const cards = computed(() => {
-  const templates = planTemplates.map((template) => {
+  const templates: PlanCard[] = planTemplates.map((template) => {
     const project = template.project || projects.value[template.id] || null;
     return { ...template, project, area: project ? projectArea(project) : 0 };
   });
   const blank = templates.find((template) => template.id === 'layout:empty');
   templates.splice(1, 0, {
-    ...blank,
+    ...(blank as PlanCard),
     id: 'trace',
     trace: true,
     nameKey: 'ui.trace.title',
@@ -164,35 +172,39 @@ const cards = computed(() => {
 });
 async function prepare() {
   const host = await getEditorHost();
-  const built = {};
+  const built: Record<string, Project> = {};
   for (const template of planTemplates)
-    if (!template.project) built[template.id] = host.newProjectFromLayout(template.layoutType);
+    if (!template.project) built[template.id] = host.newProjectFromLayout(template.layoutType!);
   projects.value = built;
 }
-function choose(template) {
+function choose(template: PlanCard) {
   selected.value = template.id;
   if (!edited.value) name.value = t(template.nameKey);
 }
 function close() {
   open.value = false;
 }
-function move(event, index) {
-  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+function move(event: KeyboardEvent, index: number) {
+  const step = (
+    { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number>
+  )[event.key];
   if (!step) return;
   event.preventDefault();
-  const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+  const rtl = getComputedStyle(event.currentTarget as Element).direction === 'rtl';
   const delta = rtl && /Left|Right/.test(event.key) ? -step : step;
   const next = cards.value[(index + delta + cards.value.length) % cards.value.length];
   choose(next);
-  dialog.value?.querySelector(`[data-template="${CSS.escape(next.id)}"]`)?.focus();
+  dialog.value?.querySelector<HTMLElement>(`[data-template="${CSS.escape(next.id)}"]`)?.focus();
 }
-function trap(event) {
+function trap(event: KeyboardEvent) {
   const items = [
-    ...dialog.value.querySelectorAll('button:not([disabled]),input:not([disabled]),[tabindex="0"]'),
+    ...dialog.value!.querySelectorAll<HTMLElement>(
+      'button:not([disabled]),input:not([disabled]),[tabindex="0"]',
+    ),
   ].filter((item) => item.tabIndex >= 0 && item.offsetParent !== null);
   if (!items.length) return;
   const first = items[0],
-    last = items.at(-1);
+    last = items.at(-1)!;
   if (event.shiftKey && document.activeElement === first) {
     event.preventDefault();
     last.focus();
@@ -207,7 +219,7 @@ async function create() {
   try {
     const plan = {
       name: name.value || t(template.nameKey),
-      project: JSON.parse(JSON.stringify(template.project)),
+      project: JSON.parse(JSON.stringify(template.project)) as Project,
       template: template.trace ? 'layout:empty' : template.id,
     };
     if (props.submit) {
@@ -223,13 +235,15 @@ async function create() {
   } catch (error) {
     console.error(error);
     window.dispatchEvent(
-      new CustomEvent('floorplan:toast', { detail: error?.message || t('ui.plans.unavailable') }),
+      new CustomEvent('floorplan:toast', {
+        detail: (error as Error | undefined)?.message || t('ui.plans.unavailable'),
+      }),
     );
   }
 }
 watch(open, async (value) => {
   if (value) {
-    returnFocus = document.activeElement;
+    returnFocus = document.activeElement as HTMLElement | null;
     edited.value = false;
     selected.value = 'layout:empty';
     name.value = t('ui.layout.name.empty');

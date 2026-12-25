@@ -11,7 +11,7 @@
         :value="plan.settings.startDate || ''"
         :disabled="pending"
         data-testid="work-start"
-        @change="update({ startDate: $event.target.value || null })"
+        @change="update({ startDate: ($event.target as HTMLInputElement).value || null })"
       />
     </label>
     <div
@@ -141,45 +141,49 @@
     <p class="m-0 text-[11px] leading-relaxed text-mute">{{ $t('ui.work.note') }}</p>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import SelectMenu from './SelectMenu.vue';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { getEditorHost } from '../services/editorHost.js';
-import { createWorkPlan } from '../estimates/workPlan.js';
-import { formatMoney } from '../catalog/contracts.js';
-import { localeState, t } from '../i18n/index.js';
+import { getEditorHost } from '../services/editorHost.ts';
+import { createWorkPlan } from '../estimates/workPlan.ts';
+import { formatMoney } from '../catalog/contracts.ts';
+import { localeState, t } from '../i18n/index.ts';
 import CheckControl from './CheckControl.vue';
+import type { EditorHost } from '../services/editorHost.ts';
+import type { WorkPackage, WorkPackageId } from '../estimates/workPlan.ts';
+import type { Project, WorkPlanSettings } from '../types/project.ts';
 
-let host;
+let host: EditorHost | undefined;
 let mounted = false;
-const project = ref({ furniture: [], rooms: {} }),
+const project = ref({ furniture: [], rooms: {} } as Project),
   pending = ref(false);
 const plan = computed(() => createWorkPlan(project.value));
 const usable = computed(() =>
   plan.value.rooms.filter((room) => !room.fromDay).map((room) => room.name),
 );
-const money = (minor) => formatMoney(minor, plan.value.cost.currency, localeState.locale);
-const day = (date) =>
+const money = (minor: number) => formatMoney(minor, plan.value.cost.currency, localeState.locale);
+const day = (date: string | undefined) =>
   new Date(`${date}T00:00:00`).toLocaleDateString(localeState.locale, {
     day: 'numeric',
     month: 'short',
   });
-function quantity({ value, unit }) {
+function quantity({ value, unit }: WorkPackage['quantity']): string {
   if (unit === 'rooms') return t('ui.work.unit.rooms', { value });
   if (unit === 'items') return t('ui.work.unit.items', { value });
   if (unit === 'points') return t('ui.work.unit.points', { value });
   return `${Number(value.toFixed(1)).toLocaleString(localeState.locale)} ${unit === 'm2' ? 'm²' : unit}`;
 }
-function roomNames(ids) {
-  return ids
-    .map((id) => plan.value.rooms.find((room) => room.id === id)?.name)
-    .filter(Boolean)
-    .join(', ');
+function roomNames(ids: string[]): string {
+  return (
+    ids
+      .map((id) => plan.value.rooms.find((room) => room.id === id)?.name)
+      .filter(Boolean) as string[]
+  ).join(', ');
 }
 function refresh() {
   if (host) project.value = host.getProject();
 }
-async function update(patch) {
+async function update(patch: Partial<WorkPlanSettings>): Promise<void> {
   if (!host || pending.value) return;
   pending.value = true;
   try {
@@ -194,7 +198,7 @@ async function update(patch) {
     refresh();
   }
 }
-function toggle(id, included) {
+function toggle(id: WorkPackageId, included: boolean): Promise<void> {
   const excluded = new Set(plan.value.settings.excluded || []);
   if (included) excluded.delete(id);
   else excluded.add(id);

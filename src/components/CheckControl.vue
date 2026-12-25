@@ -18,9 +18,9 @@
   </span>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import AppIcon from './AppIcon.vue';
-import { checkInputClass, checkMarkClass, checkWrapperClass } from './ui.js';
+import { checkInputClass, checkMarkClass, checkWrapperClass } from './ui.ts';
 
 defineOptions({ inheritAttrs: false });
 const checked = defineModel({ type: Boolean, required: true });

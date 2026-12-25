@@ -103,7 +103,7 @@
         class="inline-flex items-center justify-center gap-2"
         data-testid="import-quote"
         :disabled="bids.length >= bidLimits.bids"
-        @click="fileInput.click()"
+        @click="(fileInput as HTMLInputElement).click()"
       >
         <AppIcon
           name="upload"
@@ -175,31 +175,36 @@
     />
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import AppIcon from './AppIcon.vue';
 import BidEditor from './BidEditor.vue';
 import QuoteComparison from './QuoteComparison.vue';
-import { getEditorHost } from '../services/editorHost.js';
-import { catalog } from '../services/catalogIndex.js';
-import { contractorBill } from '../estimates/contractorBill.js';
-import { compareBids } from '../estimates/bidComparison.js';
-import { importQuoteCsv } from '../estimates/bidImport.js';
-import { bidLimits } from '../estimates/bids.js';
-import { formatMoney } from '../catalog/contracts.js';
-import { localeState, t } from '../i18n/index.js';
+import { getEditorHost } from '../services/editorHost.ts';
+import { catalog } from '../services/catalogIndex.ts';
+import { contractorBill } from '../estimates/contractorBill.ts';
+import { compareBids } from '../estimates/bidComparison.ts';
+import { importQuoteCsv } from '../estimates/bidImport.ts';
+import { bidLimits } from '../estimates/bids.ts';
+import { formatMoney } from '../catalog/contracts.ts';
+import { localeState, t } from '../i18n/index.ts';
+import type { EditorHost } from '../services/editorHost.ts';
+import type { Bid } from '../estimates/bids.ts';
+import type { BidSummary } from '../estimates/bidComparison.ts';
+import type { QuoteImport } from '../estimates/bidImport.ts';
+import type { Project } from '../types/project.ts';
 
-let host,
+let host: EditorHost | undefined,
   mounted = false;
-const project = shallowRef({ furniture: [], rooms: {} }),
-  roomLabel = shallowRef((name) => name),
-  title = ref(''),
-  fileInput = ref(null),
+const project = shallowRef({ furniture: [], rooms: {} } as Project),
+  roomLabel = shallowRef<(id: string) => string>((name) => name),
+  title = ref<string>(''),
+  fileInput = ref<HTMLInputElement | null>(null),
   editing = ref(false),
   comparing = ref(false),
-  currentId = ref(null),
-  imported = shallowRef(null),
-  error = ref('');
+  currentId = ref<string | null>(null),
+  imported = shallowRef<(QuoteImport & { fileName: string }) | null>(null),
+  error = ref<string>('');
 const bids = computed(() => project.value.bids || []);
 const projectCurrency = computed(() => project.value.estimateSettings?.currency || null);
 const bill = computed(() => {
@@ -211,10 +216,12 @@ const comparison = computed(() =>
 );
 const summaries = computed(() => comparison.value.bids);
 const current = computed(() => bids.value.find((bid) => bid.id === currentId.value) || null);
-const money = (value, currency) => formatMoney(value, currency, localeState.locale);
-const day = (value) =>
+const money = (value: number | null | undefined, currency: string) =>
+  formatMoney(value, currency, localeState.locale);
+const day = (value: string | null | undefined) =>
   value ? new Date(`${value}T12:00:00Z`).toLocaleDateString(localeState.locale) : '';
-function chips(bid) {
+type BidChip = { id: string; text: string; warn?: boolean };
+function chips(bid: BidSummary): BidChip[] {
   const gaps = bid.counts.excluded + bid.counts.question + bid.counts.missing;
   return [
     gaps && { id: 'gaps', text: t('ui.bids.chip.gaps', { count: gaps }), warn: true },
@@ -227,7 +234,7 @@ function chips(bid) {
         id: 'valid',
         text: t('ui.bids.chip.valid', { date: day(bid.validUntil) }),
       },
-  ].filter(Boolean);
+  ].filter(Boolean) as BidChip[];
 }
 function refresh() {
   if (!host) return;
@@ -237,7 +244,7 @@ onMounted(async () => {
   mounted = true;
   host = await getEditorHost();
   if (!mounted) return;
-  const editor = await import('../editor/planEditor.js');
+  const editor = await import('../editor/planEditor.ts');
   roomLabel.value = editor.roomLabel;
   title.value = editor.printSource?.().title || '';
   refresh();
@@ -252,14 +259,14 @@ function create() {
   imported.value = null;
   editing.value = true;
 }
-function edit(id) {
+function edit(id: string) {
   currentId.value = id;
   imported.value = null;
   editing.value = true;
 }
-async function importFile(event) {
-  const file = event.target.files?.[0];
-  event.target.value = '';
+async function importFile(event: Event) {
+  const file = (event.target as HTMLInputElement).files?.[0];
+  (event.target as HTMLInputElement).value = '';
   if (!file) return;
   error.value = '';
   if (file.size > 2 * 1024 * 1024) {
@@ -278,24 +285,32 @@ async function importFile(event) {
   imported.value = { ...result, fileName: file.name };
   editing.value = true;
 }
-async function run(label, operations) {
+async function run(label: string, operations: unknown[]) {
   error.value = '';
   try {
-    const result = await host.applyBatch({
+    const result = await host!.applyBatch({
       requestId: crypto.randomUUID(),
-      expectedRevision: host.getRevision(),
+      expectedRevision: host!.getRevision(),
       label,
       operations,
     });
     if (result.persistence === 'failed') error.value = t('ui.quote.error');
     return result;
   } catch (failure) {
-    error.value = t('ui.bids.save.error', { message: failure.message });
+    error.value = t('ui.bids.save.error', { message: (failure as Error).message });
     refresh();
     throw failure;
   }
 }
-async function save(bid, done) {
+async function save(
+  bid: Pick<Bid, 'contractor' | 'receivedAt' | 'currency' | 'lines' | 'lumpSums' | 'extras'> &
+    Partial<Pick<Bid, 'packageId' | 'packageRevision' | 'packageGeneratedAt'>> & {
+      validUntil?: string | null;
+      notes?: string | null;
+      totalMinor?: number | null;
+    },
+  done: (ok: boolean, message?: string) => void,
+) {
   try {
     if (currentId.value)
       await run('Update contractor quote', [
@@ -304,10 +319,10 @@ async function save(bid, done) {
     else await run('Add contractor quote', [{ type: 'addBid', bid }]);
     done(true);
   } catch (failure) {
-    done(false, failure.message);
+    done(false, (failure as Error).message);
   }
 }
-function remove(id) {
+function remove(id: string) {
   run('Remove contractor quote', [{ type: 'removeBid', id }]).catch(() => {});
 }
 function openPackage() {

@@ -20,6 +20,6 @@
     </span>
   </p>
 </template>
-<script setup>
+<script setup lang="ts">
 import AppIcon from './AppIcon.vue';
 </script>

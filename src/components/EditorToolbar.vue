@@ -339,32 +339,38 @@
     />
   </header>
 </template>
-<script setup>
+<script setup lang="ts">
 import logo from '../assets/floorcery-mark.svg';
 import ToolButton from './ToolButton.vue';
 import MenuPopover from './MenuPopover.vue';
 import AgentConnection from './AgentConnection.vue';
 import RoomLayoutPicker from './RoomLayoutPicker.vue';
-import { viewState } from '../stores/viewState.js';
-import { hostActions } from '../stores/hostActions.js';
+import { viewState } from '../stores/viewState.ts';
+import { hostActions } from '../stores/hostActions.ts';
 import PlanSwitcher from './PlanSwitcher.vue';
 import HouseSettings from './HouseSettings.vue';
 import AppIcon from './AppIcon.vue';
 import SelectMenu from './SelectMenu.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
-import { locales, localeState, setLocale } from '../i18n/index.js';
-import { collapse, dividerClass, layer } from './ui.js';
-import { agentConnection } from '../services/agentConnection.js';
-import { insightsState } from '../stores/insightsState.js';
-import { homeRecordState } from '../stores/homeRecordState.js';
+import { locales, localeState, setLocale } from '../i18n/index.ts';
+import { collapse, dividerClass, layer } from './ui.ts';
+import { agentConnection } from '../services/agentConnection.ts';
+import { insightsState } from '../stores/insightsState.ts';
+import { homeRecordState } from '../stores/homeRecordState.ts';
 
-const homeUrl = import.meta.env.VITE_FLOORCERY_HOME || 'https://floorcery.app/';
+const homeUrl: string = import.meta.env.VITE_FLOORCERY_HOME || 'https://floorcery.app/';
 
-const header = ref(null),
-  start = ref(null),
-  end = ref(null),
-  archiveInput = ref(null),
-  collapsed = ref([]);
+type OverflowItem = {
+  icon: string;
+  label: string;
+  run: (event?: MouseEvent) => void;
+  only?: string;
+};
+const header = ref<HTMLElement | null>(null),
+  start = ref<HTMLElement | null>(null),
+  end = ref<HTMLElement | null>(null),
+  archiveInput = ref<HTMLInputElement | null>(null),
+  collapsed = ref<string[]>([]);
 const languageOptions = locales.map((item) => ({ value: item.code, label: item.name }));
 const steps = [
   'subtitle',
@@ -378,33 +384,37 @@ const steps = [
   'agentsMenu',
   'logo',
 ];
-const press = (id) => () => document.getElementById(id)?.click();
-const overflow = computed(() =>
-  [
-    { icon: 'compass', label: 'ui.house.dimensions.blank.layout', run: press('houseSettings') },
-    { icon: 'notebook', label: 'ui.notes.title', run: toggleRecord },
-    collapsed.value.includes('redo') && { icon: 'redo', label: 'ui.redo', run: press('redo') },
-    collapsed.value.includes('agentsMenu') && {
-      icon: 'plug',
-      label:
-        agentConnection.status === 'connected'
-          ? 'ui.editor.agents.connected'
-          : 'ui.editor.connect.agents',
-      run: () => document.querySelector('.agent-control button, [data-agent-button]')?.click(),
-    },
-    { icon: 'book', label: 'ui.user.guide', run: openHelp },
-    { icon: 'settings', label: 'ui.tutorial.settings.2', run: openGuideSettings },
-    { icon: 'maximize', label: 'ui.view.fullscreen', run: press('fullscreen') },
-  ].filter(Boolean),
+const press = (id: string) => () => document.getElementById(id)?.click();
+const overflow = computed(
+  () =>
+    [
+      { icon: 'compass', label: 'ui.house.dimensions.blank.layout', run: press('houseSettings') },
+      { icon: 'notebook', label: 'ui.notes.title', run: toggleRecord },
+      collapsed.value.includes('redo') && { icon: 'redo', label: 'ui.redo', run: press('redo') },
+      collapsed.value.includes('agentsMenu') && {
+        icon: 'plug',
+        label:
+          agentConnection.status === 'connected'
+            ? 'ui.editor.agents.connected'
+            : 'ui.editor.connect.agents',
+        run: () =>
+          document
+            .querySelector<HTMLElement>('.agent-control button, [data-agent-button]')
+            ?.click(),
+      },
+      { icon: 'book', label: 'ui.user.guide', run: openHelp },
+      { icon: 'settings', label: 'ui.tutorial.settings.2', run: openGuideSettings },
+      { icon: 'maximize', label: 'ui.view.fullscreen', run: press('fullscreen') },
+    ].filter(Boolean) as OverflowItem[],
 );
-function overflowing() {
+function overflowing(): boolean {
   return (
-    header.value.scrollWidth > header.value.clientWidth + 1 ||
-    start.value.scrollWidth > start.value.clientWidth + 1
+    header.value!.scrollWidth > header.value!.clientWidth + 1 ||
+    start.value!.scrollWidth > start.value!.clientWidth + 1
   );
 }
 let measured = '';
-function fit(force = false) {
+function fit(force: boolean = false): void {
   const element = header.value;
   if (!element?.isConnected) return;
   const key = `${element.clientWidth}:${localeState.locale}`;
@@ -417,8 +427,8 @@ function fit(force = false) {
   const next = steps.slice(0, level);
   if (next.join() !== collapsed.value.join()) collapsed.value = next;
 }
-let observer;
-function toggleInsights(event) {
+let observer: ResizeObserver | undefined;
+function toggleInsights(event?: MouseEvent): void {
   if (insightsState.focusId) {
     insightsState.focusId = null;
     insightsState.open = true;
@@ -426,21 +436,21 @@ function toggleInsights(event) {
   if (insightsState.open && event?.detail === 0)
     setTimeout(() => document.getElementById('insightsPanel')?.focus(), 50);
 }
-function toggleRecord(event) {
+function toggleRecord(event?: MouseEvent): void {
   homeRecordState.open = !homeRecordState.open;
   if (homeRecordState.open) homeRecordState.filter = '';
   if (homeRecordState.open && event?.detail === 0)
     setTimeout(() => document.getElementById('homeRecordPanel')?.focus(), 50);
 }
 async function exportArchive() {
-  const { exportHomeArchive } = await import('../homeRecord/homeArchive.js');
+  const { exportHomeArchive } = await import('../homeRecord/homeArchive.ts');
   await exportHomeArchive();
 }
-async function importArchive(event) {
-  const file = event.target.files?.[0];
-  event.target.value = '';
+async function importArchive(event: Event): Promise<void> {
+  const file = (event.target as HTMLInputElement).files?.[0];
+  (event.target as HTMLInputElement).value = '';
   if (!file) return;
-  const { importHomeArchive } = await import('../homeRecord/homeArchive.js');
+  const { importHomeArchive } = await import('../homeRecord/homeArchive.ts');
   await importHomeArchive(file);
 }
 function contractorPackage() {
@@ -462,7 +472,7 @@ function syncTooltipLabels() {
   document
     .querySelectorAll('.office-ribbon button[data-icon], #stage button[data-icon]')
     .forEach((button) => {
-      const label = button.textContent.replace(/\s+/g, ' ').trim();
+      const label = button.textContent!.replace(/\s+/g, ' ').trim();
       if (label) button.setAttribute('aria-label', label);
     });
 }
@@ -486,7 +496,7 @@ onMounted(() => {
   syncTooltipLabels();
   fit(true);
   observer = new ResizeObserver(() => fit());
-  observer.observe(header.value);
+  observer.observe(header.value!);
   document.fonts?.ready.then(() => fit(true));
 });
 onUnmounted(() => observer?.disconnect());

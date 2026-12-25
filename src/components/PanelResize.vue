@@ -20,13 +20,15 @@
     @keydown="keydown"
   ></div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { ref, onMounted } from 'vue';
-const props = defineProps({ side: { type: String, required: true } });
+import type { PropType } from 'vue';
+import type { PanelSide } from '../stores/sidebarState.ts';
+const props = defineProps({ side: { type: String as PropType<PanelSide>, required: true } });
 const width = ref(props.side === 'left' ? 260 : 300);
-let drag = null;
+let drag: { x: number; width: number } | null = null;
 const variable = props.side === 'left' ? '--library-width' : '--inspector-width';
-function apply(value) {
+function apply(value: number) {
   width.value = Math.max(220, Math.min(440, Math.round(value)));
   document.documentElement.style.setProperty(variable, `${width.value}px`);
 }
@@ -35,13 +37,13 @@ function persist() {
     localStorage.setItem(`floorcery:${props.side}-width`, String(width.value));
   } catch {}
 }
-function start(event) {
+function start(event: PointerEvent) {
   if (event.button || innerWidth <= 1100) return;
   drag = { x: event.clientX, width: width.value };
-  event.currentTarget.setPointerCapture(event.pointerId);
+  (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   event.preventDefault();
 }
-function move(event) {
+function move(event: PointerEvent) {
   if (drag) apply(drag.width + (event.clientX - drag.x) * (props.side === 'left' ? 1 : -1));
 }
 function finish() {
@@ -51,7 +53,7 @@ function finish() {
     window.dispatchEvent(new Event('resize'));
   }
 }
-function keydown(event) {
+function keydown(event: KeyboardEvent) {
   if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
   event.preventDefault();
   apply(width.value + (event.key === 'ArrowRight' ? 16 : -16) * (props.side === 'left' ? 1 : -1));

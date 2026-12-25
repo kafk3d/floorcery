@@ -13,7 +13,7 @@
     <NotesSection />
   </CollapsiblePanel>
 </template>
-<script setup>
+<script setup lang="ts">
 import CollapsiblePanel from './CollapsiblePanel.vue';
 import NotesSection from './NotesSection.vue';
 </script>

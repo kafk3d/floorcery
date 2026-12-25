@@ -8,7 +8,7 @@
     class="app-icon pointer-events-none inline-block shrink-0 align-middle"
   />
 </template>
-<script setup>
+<script setup lang="ts">
 import {
   Layers2,
   Columns2,
@@ -158,8 +158,9 @@ import {
   ArrowUp,
   ArrowDown,
 } from '@lucide/vue';
+import type { LucideIcon } from '@lucide/vue';
 defineProps({ name: { type: String, required: true }, size: { type: Number, default: 18 } });
-const icons = {
+const icons: Record<string, LucideIcon> = {
   baby: Baby,
   dumbbell: Dumbbell,
   paw: PawPrint,

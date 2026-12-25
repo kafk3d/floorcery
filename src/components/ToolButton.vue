@@ -26,7 +26,7 @@
     </span>
   </button>
 </template>
-<script setup>
+<script setup lang="ts">
 import AppIcon from './AppIcon.vue';
 import {
   btnClass,
@@ -36,14 +36,14 @@ import {
   btnRowClass,
   btnToggleClass,
   collapse as collapseClasses,
-} from './ui.js';
+} from './ui.ts';
 defineProps({
   icon: { type: String, required: true },
   variant: { type: String, default: 'label' },
   tooltip: { type: String, default: undefined },
   collapse: { type: String, default: undefined },
 });
-const classes = {
+const classes: Record<string, string> = {
   label: btnClass,
   outline: btnOutlineClass,
   ghost: btnGhostClass,
@@ -51,7 +51,7 @@ const classes = {
   row: btnRowClass,
   toggle: btnToggleClass,
 };
-const labelClasses = {
+const labelClasses: Record<string, string> = {
   label: 'min-w-0 truncate text-[13px]',
   outline: 'min-w-0 truncate text-[13px]',
   ghost: 'min-w-0 truncate',

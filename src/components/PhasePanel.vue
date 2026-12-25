@@ -50,15 +50,18 @@
     </template>
   </section>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { getEditorHost } from '../services/editorHost.js';
-import { phaseChanges } from '../architecture/core/phases.js';
-import { localeState } from '../i18n/index.js';
+import { getEditorHost } from '../services/editorHost.ts';
+import type { EditorHost } from '../services/editorHost.ts';
+import type { BatchOperation } from '../editor/editorApi.ts';
+import { phaseChanges } from '../architecture/core/phases.ts';
+import { localeState } from '../i18n/index.ts';
+import type { Project } from '../types/project.ts';
 
-let host;
+let host: EditorHost | undefined;
 let mounted = false;
-const project = ref(null),
+const project = ref<Project | null>(null),
   pending = ref(false);
 const changes = computed(() => (project.value?.baseline ? phaseChanges(project.value) : null));
 const savedAt = computed(() =>
@@ -66,10 +69,10 @@ const savedAt = computed(() =>
     ? new Date(changes.value.baseline.capturedAt).toLocaleDateString(localeState.locale)
     : '',
 );
-function refresh() {
+function refresh(): void {
   if (host) project.value = host.getProject();
 }
-async function apply(operations) {
+async function apply(operations: BatchOperation[]): Promise<void> {
   if (!host || pending.value) return;
   pending.value = true;
   try {

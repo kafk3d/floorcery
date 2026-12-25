@@ -36,7 +36,7 @@
     @save="$emit('save', $event)"
   />
 </template>
-<script setup>
+<script setup lang="ts">
 import { ref } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ColorPicker from './ColorPicker.vue';
@@ -48,6 +48,6 @@ defineProps({
   disabled: Boolean,
 });
 defineEmits(['save']);
-const trigger = ref(null),
+const trigger = ref<HTMLButtonElement | null>(null),
   picking = ref(false);
 </script>

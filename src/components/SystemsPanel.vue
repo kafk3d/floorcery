@@ -318,37 +318,56 @@
     <p class="m-0 text-[11px] leading-relaxed text-mute">{{ $t('ui.systems.note') }}</p>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import SelectMenu from './SelectMenu.vue';
 import ToolButton from './ToolButton.vue';
-import { getEditorHost } from '../services/editorHost.js';
-import { describeSystems } from '../editor/systemOperations.js';
+import { getEditorHost } from '../services/editorHost.ts';
+import { describeSystems } from '../editor/systemOperations.ts';
 import {
   nextSystemLabel,
   systemIcons,
   systemKinds,
   systemNote,
   systemTitle,
-} from '../furniture/models/serviceSystems.js';
-import { t, translateName } from '../i18n/index.js';
+} from '../furniture/models/serviceSystems.ts';
+import { t, translateName } from '../i18n/index.ts';
+import type { PropType } from 'vue';
+import type { BatchOperation, OperationOf } from '../editor/editorApi.ts';
+import type { EditorHost } from '../services/editorHost.ts';
+import type { ViewInset } from '../types/editor.ts';
+import type { Project, ServiceSystem } from '../types/project.ts';
+import type { SystemKind } from '../furniture/models/serviceSystems.ts';
 
-const props = defineProps({ focusId: { type: String, default: null } });
+type SystemView = ReturnType<typeof describeSystems>['systems'][number];
+const props = defineProps({ focusId: { type: String as PropType<string | null>, default: null } });
 const iconButton = 'size-7! border-transparent! bg-transparent! px-0! hover:bg-ink/[0.05]!';
-let host;
+let host: EditorHost | undefined;
 let mounted = false;
-const root = ref(null),
-  nameInput = ref(null),
-  project = ref({ furniture: [], rooms: {} }),
+const root = ref<HTMLElement | null>(null),
+  nameInput = ref<HTMLInputElement | null>(null),
+  project = ref<Project>({ furniture: [], rooms: {} }),
   pending = ref(false),
   adding = ref(false),
-  editing = ref(null),
-  confirming = ref(null),
-  highlighted = ref(null),
+  editing = ref<string | null>(null),
+  confirming = ref<string | null>(null),
+  highlighted = ref<string | null>(null),
   message = ref('');
-const draft = reactive({ kind: 'circuit', label: '', name: '', location: '' });
-const edit = reactive({
+const draft = reactive<{ kind: SystemKind; label: string; name: string; location: string }>({
+  kind: 'circuit',
+  label: '',
+  name: '',
+  location: '',
+});
+const edit = reactive<{
+  label: string;
+  name: string;
+  location: string;
+  rating: number | string;
+  protection: string;
+  notes: string;
+}>({
   label: '',
   name: '',
   location: '',
@@ -365,18 +384,18 @@ const groups = computed(() =>
 const kindOptions = computed(() =>
   systemKinds.map((kind) => ({ value: kind, label: t(`ui.systems.kind.${kind}`) })),
 );
-const title = (system) => systemTitle(system);
-const nextLabel = (kind) => nextSystemLabel(project.value.systems, kind);
-function details(system) {
+const title = (system: Pick<ServiceSystem, 'label' | 'name'>): string => systemTitle(system);
+const nextLabel = (kind: SystemKind): string => nextSystemLabel(project.value.systems, kind);
+function details(system: SystemView): string {
   const rooms = [...new Set(system.points.map((point) => point.room?.name).filter(Boolean))].map(
     (name) => translateName(name),
   );
   return [systemNote(system), rooms.join(', ')].filter(Boolean).join(' · ');
 }
-function refresh() {
+function refresh(): void {
   if (host) project.value = host.getProject();
 }
-async function apply(label, operations) {
+async function apply(label: string, operations: BatchOperation[]): Promise<boolean> {
   if (!host || pending.value) return false;
   pending.value = true;
   message.value = '';
@@ -396,17 +415,17 @@ async function apply(label, operations) {
     refresh();
   }
 }
-const optional = (value) =>
+const optional = (value: unknown): string | undefined =>
   String(value ?? '')
     .replace(/[<>`\\]/g, '')
     .trim() || undefined;
-async function startAdd(kind = 'circuit') {
+async function startAdd(kind: SystemKind = 'circuit'): Promise<void> {
   Object.assign(draft, { kind, label: nextLabel(kind), name: '', location: '' });
   adding.value = true;
   await nextTick();
   nameInput.value?.focus();
 }
-async function create() {
+async function create(): Promise<void> {
   const name =
     optional(draft.name) ||
     [t(`ui.systems.kind.${draft.kind}`), optional(draft.label)].filter(Boolean).join(' ');
@@ -423,7 +442,7 @@ async function create() {
   ]);
   if (done) adding.value = false;
 }
-function startEdit(system) {
+function startEdit(system: ServiceSystem): void {
   Object.assign(edit, {
     label: system.label || '',
     name: system.name,
@@ -435,26 +454,26 @@ function startEdit(system) {
   confirming.value = null;
   editing.value = system.id;
 }
-async function save(system) {
-  const clear = (value) => optional(value) ?? null;
-  const patch = {
+async function save(system: ServiceSystem): Promise<void> {
+  const clear = (value: unknown): string | null => optional(value) ?? null;
+  const patch: OperationOf<'updateSystem'>['patch'] = {
     name: optional(edit.name) || system.name,
     label: clear(edit.label),
     location: clear(edit.location),
     notes: clear(edit.notes),
   };
   if (system.kind === 'circuit') {
-    patch.rating = Number.isInteger(edit.rating) ? edit.rating : null;
+    patch.rating = Number.isInteger(edit.rating) ? (edit.rating as number) : null;
     patch.protection = clear(edit.protection);
   }
   if (await apply('Edit system', [{ type: 'updateSystem', id: system.id, patch }]))
     editing.value = null;
 }
-async function remove(system) {
+async function remove(system: ServiceSystem): Promise<void> {
   confirming.value = null;
   await apply('Delete system', [{ type: 'removeSystem', id: system.id }]);
 }
-function coveredInset() {
+function coveredInset(): ViewInset | undefined {
   const stage = document.getElementById('stage'),
     panel = root.value?.closest('.studio-panel');
   if (!stage || !panel) return undefined;
@@ -464,7 +483,7 @@ function coveredInset() {
     ? { top: 0, right: Math.max(0, area.right - rect.left + 8), bottom: 0, left: 0 }
     : { top: 0, right: 0, bottom: Math.max(0, area.bottom - rect.top + 8), left: 0 };
 }
-async function focusPoints(ids) {
+async function focusPoints(ids: string[]): Promise<void> {
   if (!host || !ids.length) return;
   await host.focus({
     furnitureIds: ids,
@@ -474,11 +493,11 @@ async function focusPoints(ids) {
     inset: coveredInset(),
   });
 }
-function highlight(system) {
+function highlight(system: SystemView): void {
   highlighted.value = system.id;
   focusPoints(system.points.map((point) => point.id));
 }
-function highlightUnconnected() {
+function highlightUnconnected(): void {
   highlighted.value = null;
   focusPoints(
     Object.values(summary.value.unconnected)

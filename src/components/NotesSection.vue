@@ -115,29 +115,30 @@
     </div>
   </section>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import ToolButton from './ToolButton.vue';
 import NoteCard from './NoteCard.vue';
 import NoteEditor from './NoteEditor.vue';
-import { homeRecordState } from '../stores/homeRecordState.js';
+import { homeRecordState } from '../stores/homeRecordState.ts';
 import {
   recordProject,
   recordResolver,
   runNoteBatch,
   startRecord,
-} from '../homeRecord/recordStore.js';
-import { noteSummary, sameTarget, targetKey as keyOf } from '../homeRecord/notes.js';
+} from '../homeRecord/recordStore.ts';
+import { noteSummary, sameTarget, targetKey as keyOf } from '../homeRecord/notes.ts';
+import type { HomeNote, NoteTarget } from '../types/project.ts';
 
 const headingClass =
   'mb-3 flex flex-wrap items-baseline gap-x-2 font-mono text-[10.5px] font-normal tracking-wide text-faint uppercase';
 const countClass = 'font-sans text-[11px] tracking-normal text-faint normal-case';
-const editing = ref(null),
-  newKind = ref('note');
+const editing = ref<string | null>(null),
+  newKind = ref<string>('note');
 const projectMode = computed(() => !homeRecordState.target);
-const target = computed(() => homeRecordState.target || { kind: 'project' });
+const target = computed<NoteTarget>(() => homeRecordState.target || { kind: 'project' });
 const targetKey = computed(() => keyOf(target.value));
-const notes = computed(() =>
+const notes = computed<HomeNote[]>(() =>
   (recordProject.value?.notes || [])
     .filter((note) => sameTarget(note.target, target.value))
     .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))),
@@ -145,11 +146,11 @@ const notes = computed(() =>
 const summary = computed(() =>
   recordProject.value ? noteSummary(recordProject.value) : { notes: 0, files: 0, detached: 0 },
 );
-function start(kind) {
+function start(kind: string): void {
   newKind.value = kind;
   editing.value = 'new';
 }
-function remove(note) {
+function remove(note: HomeNote): void {
   runNoteBatch('Delete note', [{ type: 'removeNote', id: note.id }]).catch((error) =>
     console.warn('Could not delete note', error),
   );

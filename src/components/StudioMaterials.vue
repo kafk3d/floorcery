@@ -70,7 +70,7 @@
             v-if="room"
             class="truncate text-[11px] text-mute"
           >
-            {{ translateName(room.name || target.id) }}
+            {{ translateName(room.name || target!.id) }}
           </span>
         </div>
         <div
@@ -154,23 +154,27 @@
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ChoiceTiles from './ChoiceTiles.vue';
 import SelectMenu from './SelectMenu.vue';
 import StudioColorField from './StudioColorField.vue';
 import ToolButton from './ToolButton.vue';
-import { t, translateName } from '../i18n/index.js';
-import { typeColor } from '../data/catalog.js';
-import { normalizeHex } from '../materials/colorSpectrum.js';
-import { defaultFinishes } from '../materials/projectFinishes.js';
-import { FINISHES } from '../services/designStudio.js';
-import { getEditorHost } from '../services/editorHost.js';
-import { homeRecordState } from '../stores/homeRecordState.js';
-import { viewState } from '../stores/viewState.js';
+import { t, translateName } from '../i18n/index.ts';
+import { typeColor } from '../data/catalog.ts';
+import { normalizeHex } from '../materials/colorSpectrum.ts';
+import { defaultFinishes } from '../materials/projectFinishes.ts';
+import { FINISHES } from '../services/designStudio.ts';
+import { getEditorHost } from '../services/editorHost.ts';
+import { homeRecordState } from '../stores/homeRecordState.ts';
+import { viewState } from '../stores/viewState.ts';
+import type { PropType } from 'vue';
+import type { NoteTarget, Project } from '../types/project.ts';
 
-const props = defineProps({ project: { type: Object, required: true } });
+const props = defineProps({
+  project: { type: Object as PropType<Partial<Project>>, required: true },
+});
 const tool = defineModel('tool', { type: String, required: true });
 const lighting = defineModel('lighting', { type: String, required: true });
 const quality = defineModel('quality', { type: String, required: true });
@@ -193,8 +197,10 @@ const qualityOptions = computed(() => [
 const paintSurfaces = [
   { key: 'wallColor', label: 'ui.studio.wall.color' },
   { key: 'ceilingColor', label: 'ui.studio.ceiling.color' },
-];
-const target = computed(() => homeRecordState.target);
+] as const;
+const target = computed(
+  () => homeRecordState.target as Exclude<NoteTarget, { kind: 'project' }> | null,
+);
 const room = computed(() => {
   const item = target.value?.kind === 'room' && props.project.rooms?.[target.value.id];
   return item ? { ...item } : null;
@@ -202,7 +208,7 @@ const room = computed(() => {
 const furniture = computed(() => {
   const item =
     target.value?.kind === 'furniture'
-      ? props.project.furniture?.find((item) => item.id === target.value.id)
+      ? props.project.furniture?.find((item) => item.id === target.value!.id)
       : null;
   return item ? { ...item } : null;
 });
@@ -210,13 +216,13 @@ const paints = computed(() => ({ ...defaultFinishes, ...props.project.finishes }
 const finishOptions = computed(() =>
   Object.entries(FINISHES).map(([value, material]) => ({ value, label: t(material.i18nKey) })),
 );
-const finish = ref('wood');
+const finish = ref<string | undefined>('wood');
 const error = ref(false);
 const pending = ref(false);
 watch(
   () => [target.value?.id, room.value?.mat],
   ([, material]) => {
-    finish.value = FINISHES[material] ? material : 'wood';
+    finish.value = FINISHES[material as string] ? material : 'wood';
   },
   { immediate: true },
 );
@@ -225,7 +231,7 @@ async function openScene() {
   const host = await getEditorHost();
   await host.setView('3d');
 }
-async function apply(label, operation) {
+async function apply(label: string, operation: (project: Project) => unknown) {
   if (pending.value) return;
   pending.value = true;
   error.value = false;
@@ -244,7 +250,7 @@ async function apply(label, operation) {
     pending.value = false;
   }
 }
-function paint(property, value) {
+function paint(property: string, value: string) {
   return apply('Update paint finishes', (project) => ({
     type: 'setProjectFinishes',
     finishes: { ...defaultFinishes, ...project.finishes, [property]: value },
@@ -256,7 +262,7 @@ function setFloor() {
   if (room.value)
     return apply('Update room finish', () => ({ type: 'updateRoom', id, patch: { mat } }));
 }
-function setFurniture(property, value) {
+function setFurniture(property: string, value: string) {
   const id = furniture.value?.id;
   if (id)
     return apply('Update furniture finish', () => ({

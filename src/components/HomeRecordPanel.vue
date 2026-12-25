@@ -185,38 +185,40 @@
     </aside>
   </Teleport>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import SelectMenu from './SelectMenu.vue';
 import NoteCard from './NoteCard.vue';
 import NoteEditor from './NoteEditor.vue';
-import { inputClass, layer } from './ui.js';
-import { homeRecordState } from '../stores/homeRecordState.js';
-import { claimSurface, releaseSurface, sidebarState } from '../stores/sidebarState.js';
-import { focusNote, recordProject, runNoteBatch, startRecord } from '../homeRecord/recordStore.js';
-import { findNotes, noteKinds, noteSummary } from '../homeRecord/notes.js';
-import { noteGroups } from '../homeRecord/archive.js';
-import { t, translateName } from '../i18n/index.js';
+import { inputClass, layer } from './ui.ts';
+import { homeRecordState } from '../stores/homeRecordState.ts';
+import { claimSurface, releaseSurface, sidebarState } from '../stores/sidebarState.ts';
+import { focusNote, recordProject, runNoteBatch, startRecord } from '../homeRecord/recordStore.ts';
+import { findNotes, noteKinds, noteSummary } from '../homeRecord/notes.ts';
+import { noteGroups } from '../homeRecord/archive.ts';
+import { t, translateName } from '../i18n/index.ts';
+import type { HomeNote } from '../types/project.ts';
+import type { ViewInset } from '../types/editor.ts';
 
 const sectionClass =
   'm-0 flex min-w-0 items-center gap-1.5 px-0.5 text-[11px] leading-none font-medium tracking-wide text-mute uppercase';
 const sectionCountClass = 'font-mono text-[10.5px] text-faint tabular-nums';
-const panel = ref(null),
-  scroller = ref(null),
-  searchInput = ref(null),
+const panel = ref<HTMLElement | null>(null),
+  scroller = ref<HTMLElement | null>(null),
+  searchInput = ref<HTMLInputElement | null>(null),
   query = ref(''),
-  editing = ref(null);
-const filter = computed({
+  editing = ref<string | null>(null);
+const filter = computed<string>({
   get: () => homeRecordState.filter || '',
-  set: (value) => (homeRecordState.filter = value),
+  set: (value: string) => (homeRecordState.filter = value),
 });
 const summary = computed(() =>
   recordProject.value ? noteSummary(recordProject.value) : { notes: 0, files: 0, detached: 0 },
 );
 const counts = computed(() => {
-  const map = new Map();
+  const map = new Map<string, number>();
   for (const note of recordProject.value?.notes || [])
     map.set(note.kind, (map.get(note.kind) || 0) + 1);
   return map;
@@ -272,7 +274,7 @@ const groups = computed(() => {
     ),
   }));
 });
-function coveredInset() {
+function coveredInset(): ViewInset | undefined {
   const stage = document.getElementById('stage');
   if (!stage || !panel.value) return undefined;
   const area = stage.getBoundingClientRect(),
@@ -280,25 +282,25 @@ function coveredInset() {
   if (rect.width >= area.width - 40) return undefined;
   return { top: 0, right: Math.max(0, area.right - rect.left + 8), bottom: 0, left: 0 };
 }
-async function show(note) {
+async function show(note: HomeNote): Promise<void> {
   const inset = coveredInset();
   if (!inset) homeRecordState.open = false;
   await focusNote(note, inset);
 }
-function remove(note) {
+function remove(note: HomeNote): void {
   runNoteBatch('Delete note', [{ type: 'removeNote', id: note.id }]).catch((error) =>
     console.warn('Could not delete note', error),
   );
 }
-async function exportArchive() {
-  const { exportHomeArchive } = await import('../homeRecord/homeArchive.js');
+async function exportArchive(): Promise<void> {
+  const { exportHomeArchive } = await import('../homeRecord/homeArchive.ts');
   await exportHomeArchive();
 }
-function clearQuery() {
+function clearQuery(): void {
   query.value = '';
   searchInput.value?.focus();
 }
-function close() {
+function close(): void {
   const inside = panel.value?.contains(document.activeElement);
   homeRecordState.open = false;
   if (inside) document.getElementById('homeRecordToggle')?.focus();

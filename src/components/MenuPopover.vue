@@ -60,27 +60,29 @@
     </Teleport>
   </div>
 </template>
-<script setup>
+<script setup lang="ts">
+import type { Placement } from '@floating-ui/vue';
 import { nextTick, onMounted, onUnmounted, ref, useId } from 'vue';
+import type { PropType } from 'vue';
 import { autoUpdate, flip, offset, shift, size, useFloating } from '@floating-ui/vue';
 import AppIcon from './AppIcon.vue';
-import { btnClass, btnIconClass, collapse as collapseClasses, floatingClass, layer } from './ui.js';
+import { btnClass, btnIconClass, collapse as collapseClasses, floatingClass, layer } from './ui.ts';
 
 const props = defineProps({
   name: { type: String, required: true },
   icon: { type: String, required: true },
   label: { type: String, required: true },
   showLabel: { type: Boolean, default: false },
-  placement: { type: String, default: 'bottom-end' },
+  placement: { type: String as PropType<Placement>, default: 'bottom-end' },
   closeOnSelect: { type: Boolean, default: false },
   triggerClass: { type: String, default: '' },
   panelClass: { type: String, default: 'w-60' },
   collapse: { type: String, default: undefined },
   labelClass: { type: String, default: 'max-lg:hidden' },
 });
-const root = ref(null),
-  trigger = ref(null),
-  panel = ref(null),
+const root = ref<HTMLElement | null>(null),
+  trigger = ref<HTMLElement | null>(null),
+  panel = ref<HTMLElement | null>(null),
   open = ref(false);
 const panelId = useId();
 const { floatingStyles } = useFloating(trigger, panel, {
@@ -102,18 +104,20 @@ const { floatingStyles } = useFloating(trigger, panel, {
 });
 const focusable = () =>
   [
-    ...(panel.value?.querySelectorAll('button:not(:disabled), select, input, a[href]') || []),
+    ...(panel.value?.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), select, input, a[href]',
+    ) || []),
   ].filter((element) => element.getClientRects().length);
-function toggle(event) {
+function toggle(event: MouseEvent): void {
   open.value = !open.value;
   if (open.value && event?.detail === 0) nextTick(() => focusable()[0]?.focus());
 }
-function selected(event) {
-  if (!props.closeOnSelect || !event.target.closest('.btn:not(:disabled)')) return;
+function selected(event: MouseEvent): void {
+  if (!props.closeOnSelect || !(event.target as Element).closest('.btn:not(:disabled)')) return;
   open.value = false;
   if (event.detail === 0) trigger.value?.focus();
 }
-function panelKeydown(event) {
+function panelKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Tab') return;
   const items = focusable();
   const edge = event.shiftKey ? items[0] : items.at(-1);
@@ -122,19 +126,23 @@ function panelKeydown(event) {
   open.value = false;
   trigger.value?.focus();
 }
-let hiddenObserver;
-function outside(event) {
-  if (event.target.closest?.('[role="listbox"]')) return;
-  if (open.value && !root.value?.contains(event.target) && !panel.value?.contains(event.target))
+let hiddenObserver: ResizeObserver | undefined;
+function outside(event: PointerEvent): void {
+  if ((event.target as Element).closest?.('[role="listbox"]')) return;
+  if (
+    open.value &&
+    !root.value?.contains(event.target as Node) &&
+    !panel.value?.contains(event.target as Node)
+  )
     open.value = false;
 }
-function keydown(event) {
+function keydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape' || !open.value || document.querySelector('[role="listbox"]')) return;
   open.value = false;
   trigger.value?.focus();
 }
-function tour(event) {
-  open.value = event.detail === props.name;
+function tour(event: Event): void {
+  open.value = (event as CustomEvent).detail === props.name;
 }
 onMounted(() => {
   document.addEventListener('pointerdown', outside, true);
@@ -143,7 +151,7 @@ onMounted(() => {
   hiddenObserver = new ResizeObserver(() => {
     if (open.value && !trigger.value?.getClientRects().length) open.value = false;
   });
-  hiddenObserver.observe(trigger.value);
+  hiddenObserver.observe(trigger.value as HTMLElement);
 });
 onUnmounted(() => {
   document.removeEventListener('pointerdown', outside, true);

@@ -14,8 +14,8 @@
     ></button>
   </div>
 </template>
-<script setup>
-import { t } from '../i18n/index.js';
+<script setup lang="ts">
+import { t } from '../i18n/index.ts';
 import paintPresets from '../data/paintPresets.json';
 defineProps({ modelValue: { type: String, required: true } });
 defineEmits(['update:modelValue']);

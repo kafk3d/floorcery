@@ -20,7 +20,12 @@
           :value="quote.market || ''"
           maxlength="2"
           placeholder="US, DE, JP…"
-          @change="setSetting('market', $event.target.value.trim().toUpperCase() || null)"
+          @change="
+            setSetting(
+              'market',
+              ($event.target as HTMLInputElement).value.trim().toUpperCase() || null,
+            )
+          "
         />
       </label>
       <label>
@@ -30,7 +35,9 @@
           min="0"
           max="100"
           :value="Number((quote.settings.floorWasteRate * 100).toFixed(4))"
-          @change="setSetting('floorWasteRate', Number($event.target.value) / 100)"
+          @change="
+            setSetting('floorWasteRate', Number(($event.target as HTMLInputElement).value) / 100)
+          "
         />
       </label>
       <label>
@@ -40,7 +47,9 @@
           min="0"
           max="100"
           :value="Number((quote.settings.contingencyRate * 100).toFixed(4))"
-          @change="setSetting('contingencyRate', Number($event.target.value) / 100)"
+          @change="
+            setSetting('contingencyRate', Number(($event.target as HTMLInputElement).value) / 100)
+          "
         />
       </label>
       <label class="col-span-2 flex-row! items-center gap-2 text-ink!">
@@ -76,7 +85,7 @@
         :options="
           quote.rows.map((row) => ({
             value: row.id,
-            label: `${rowName(row)} · ${row.quantity.toFixed(2)} ${row.unit} · ${money(row.amountMinor)}`,
+            label: `${rowName(row)} · ${row.quantity!.toFixed(2)} ${row.unit} · ${money(row.amountMinor)}`,
           }))
         "
         @change="loadRate"
@@ -89,7 +98,7 @@
       {{
         $t('ui.quote.paint.liters', {
           value1: Math.ceil(row.paintLiters),
-          value2: quote.renovation.paint.coats,
+          value2: quote.renovation!.paint.coats,
         })
       }}
     </p>
@@ -188,36 +197,40 @@
     </p>
   </fieldset>
 </template>
-<script setup>
+<script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { getEditorHost } from '../services/editorHost.js';
-import { createProjectQuote } from '../estimates/quoteEngine.js';
+import { getEditorHost } from '../services/editorHost.ts';
+import { createProjectQuote } from '../estimates/quoteEngine.ts';
 import {
   formatMoney,
   localizedPriceToMinor,
   minorToDecimal,
   currencies,
-} from '../catalog/contracts.js';
-import { quoteRowName } from '../services/quoteLabels.js';
+} from '../catalog/contracts.ts';
+import { quoteRowName } from '../services/quoteLabels.ts';
 import ToolButton from './ToolButton.vue';
 import SelectMenu from './SelectMenu.vue';
-import { localeState, t } from '../i18n/index.js';
+import { localeState, t } from '../i18n/index.ts';
 import CheckControl from './CheckControl.vue';
-let host;
+import type { EditorHost } from '../services/editorHost.ts';
+import type { ProjectQuoteRow } from '../estimates/quoteEngine.ts';
+import type { EstimateSettings, Project } from '../types/project.ts';
+let host: EditorHost | undefined;
 let mounted = false;
-const project = ref({ furniture: [], rooms: {} }),
+const project = ref({ furniture: [], rooms: {} } as Project),
   revision = ref(0),
   selected = ref(''),
   price = ref(''),
-  unit = ref('item'),
-  coverage = ref(''),
+  unit = ref<'item' | 'm2' | 'm' | 'pack'>('item'),
+  coverage = ref<string | number>(''),
   error = ref('');
 const pending = ref(false);
 const quote = computed(() => createProjectQuote(project.value, { revision: revision.value }));
 const snapshots = computed(() => project.value.quoteSnapshots || []);
 const row = computed(() => quote.value.rows.find((value) => value.id === selected.value));
-const money = (value) => formatMoney(value, quote.value.currency, localeState.locale);
-const rowName = (value) => quoteRowName(value, t);
+const money = (value: number | null | undefined) =>
+  formatMoney(value, quote.value.currency, localeState.locale);
+const rowName = (value: ProjectQuoteRow) => quoteRowName(value, t);
 function refresh() {
   if (!host) return;
   project.value = host.getProject();
@@ -255,7 +268,7 @@ onUnmounted(() => {
   mounted = false;
   window.removeEventListener('floorplan:project-change', refresh);
 });
-async function apply(operations) {
+async function apply(operations: unknown[]) {
   if (pending.value) return;
   pending.value = true;
   error.value = '';
@@ -275,7 +288,7 @@ async function apply(operations) {
     pending.value = false;
   }
 }
-async function setSetting(key, value) {
+async function setSetting(key: keyof EstimateSettings, value: unknown) {
   await apply([
     { type: 'setEstimateSettings', settings: { ...quote.value.settings, [key]: value } },
   ]);
