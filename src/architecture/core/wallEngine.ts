@@ -1,5 +1,6 @@
 import { length, boundsOfSegment, segmentFootprint } from './geometry.ts';
 import { synchronizeWallSegments, normalizeArchitecture } from '../adapters/legacyLayoutAdapter.ts';
+import type { Wall } from '../../types/project.ts';
 
 export {
   synchronizeWallSegments,
@@ -8,9 +9,11 @@ export {
   boundsOfSegment,
   segmentFootprint,
 };
-export function validateWallSegments(segments) {
-  const ids = new Set(),
-    errors = [];
+export function validateWallSegments(
+  segments: Pick<Wall, 'id' | 'start' | 'end' | 'thickness' | 'height'>[],
+): string[] {
+  const ids = new Set<string>(),
+    errors: string[] = [];
   for (const s of segments) {
     if (!s.id || ids.has(s.id)) errors.push(`Duplicate or missing wall ID: ${s.id}`);
     ids.add(s.id);

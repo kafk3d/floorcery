@@ -13,6 +13,21 @@ import {
   followWall,
 } from '../furniture/models/serviceWalls.ts';
 import { areaMeasurementLimit, polygonPointLimit, validPlanPolygon } from './planPolygons.ts';
+import type {
+  Architecture,
+  Floor,
+  Furniture,
+  LegacyWall,
+  Opening,
+  Pair,
+  Point,
+  Polygon,
+  Project,
+  Room,
+  RoomSettings,
+  Wall,
+} from '../types/project.ts';
+import type { Materials } from '../types/catalog.ts';
 
 export const entityId = z
   .string()
@@ -63,7 +78,7 @@ export const roomSchema = z
     use: z.enum(roomUses).optional(),
   })
   .strict();
-export const roomSettings = (room) => ({
+export const roomSettings = (room: Pick<Room, 'name' | 'mat' | 'use'>): RoomSettings => ({
   name: room.name,
   mat: room.mat,
   ...(room.use ? { use: room.use } : {}),
@@ -187,19 +202,27 @@ export const geometryOperations = [
     .strict(),
   z.object({ type: z.literal('setAreaMeasurements'), areas: areaMeasurementsSchema }).strict(),
 ];
-export function projectWalls(project) {
-  const a = project.architecture || {};
+export type GeometryOperation = z.infer<(typeof geometryOperations)[number]>;
+type MoveWallOperation = Extract<GeometryOperation, { type: 'moveWall' }>;
+type GeometryProject = Project & { archVersion?: number };
+type GeometryErrorCode = 'INVALID_PROPERTY' | 'INVALID_WALL' | 'INVALID_OPENING' | 'NOT_FOUND';
+type WallSpan = Pick<Wall, 'start' | 'end'>;
+type Unit = Point & { length: number };
+type CentrelineMove = { walls: Wall[]; changed: string[] };
+export function projectWalls(project: Pick<Floor, 'architecture'>): Wall[] {
+  const a: Architecture = project.architecture || {};
   const angled = a.angledWalls || (a.wallSegments || []).filter((w) => !w.legacyRect);
   const straight = synchronizeWallSegments(
-    a.walls || (a.wallSegments || []).filter((w) => w.legacyRect).map((w) => w.legacyRect),
-    a.wallSegments || [],
+    (a.walls ||
+      (a.wallSegments || []).filter((w) => w.legacyRect).map((w) => w.legacyRect)) as LegacyWall[],
+    (a.wallSegments || []) as Wall[],
     () => angled.map((w) => w.id),
   );
   return [...straight, ...angled];
 }
-export function saveWalls(project, walls) {
-  const straight = [],
-    angled = [];
+export function saveWalls(project: Floor, walls: Wall[]): void {
+  const straight: Wall[] = [],
+    angled: Wall[] = [];
   for (const wall of walls) {
     const { legacyRect, legacyKind, ...value } = wall;
     if (Math.hypot(value.end.x - value.start.x, value.end.y - value.start.y) < 10)
@@ -210,10 +233,10 @@ export function saveWalls(project, walls) {
       value.end.x >= value.start.x &&
       value.end.y >= value.start.y
     )
-      straight.push(legacyWallToSegment(segmentToLegacyWall(value), value));
+      straight.push(legacyWallToSegment(segmentToLegacyWall(value), value) as Wall);
     else angled.push(value);
   }
-  Object.assign(project.architecture, {
+  Object.assign(project.architecture!, {
     walls: straight.map((w) => w.legacyRect),
     wallSegments: [...straight, ...angled],
     angledWalls: angled,
@@ -221,27 +244,28 @@ export function saveWalls(project, walls) {
   });
 }
 export class GeometryError extends Error {
-  constructor(code, message) {
+  declare code: GeometryErrorCode;
+  constructor(code: GeometryErrorCode, message: string) {
     super(message);
     this.code = code;
   }
 }
 const JOINT_TOLERANCE = 1;
-const direction = (wall) => {
+const direction = (wall: WallSpan): Unit => {
   const dx = wall.end.x - wall.start.x,
     dy = wall.end.y - wall.start.y,
     length = Math.hypot(dx, dy);
   return { x: dx / length, y: dy / length, length };
 };
-const leftNormal = (unit) => ({ x: unit.y, y: -unit.x });
-const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) <= JOINT_TOLERANCE;
-function crossPoint(p, u, q, v) {
+const leftNormal = (unit: Point): Point => ({ x: unit.y, y: -unit.x });
+const near = (a: Point, b: Point): boolean => Math.hypot(a.x - b.x, a.y - b.y) <= JOINT_TOLERANCE;
+function crossPoint(p: Point, u: Point, q: Point, v: Point): Point | null {
   const denom = u.x * v.y - u.y * v.x;
   if (Math.abs(denom) < 1e-9) return null;
   const s = ((q.x - p.x) * v.y - (q.y - p.y) * v.x) / denom;
   return { x: p.x + s * u.x, y: p.y + s * u.y };
 }
-function onSpan(wall, point) {
+function onSpan(wall: WallSpan, point: Point): boolean {
   const unit = direction(wall),
     normal = leftNormal(unit);
   const along = (point.x - wall.start.x) * unit.x + (point.y - wall.start.y) * unit.y;
@@ -252,21 +276,24 @@ function onSpan(wall, point) {
     along < unit.length - JOINT_TOLERANCE
   );
 }
-export function wallMoveDistance(wall, move) {
+export function wallMoveDistance(
+  wall: WallSpan,
+  move: Pick<MoveWallOperation, 'distance' | 'to'>,
+): number {
   if ((move.distance === undefined) === (move.to === undefined))
     throw new GeometryError('INVALID_PROPERTY', 'Give exactly one of distance or to.');
   if (move.distance !== undefined) return move.distance;
   const normal = leftNormal(direction(wall));
-  return (move.to.x - wall.start.x) * normal.x + (move.to.y - wall.start.y) * normal.y;
+  return (move.to!.x - wall.start.x) * normal.x + (move.to!.y - wall.start.y) * normal.y;
 }
-function straightRun(walls, active, id) {
-  const first = walls.find((w) => w.id === id);
+function straightRun(walls: Wall[], active: Set<string>, id: string): string[] {
+  const first = walls.find((w) => w.id === id)!;
   const unit = direction(first);
   const ids = [id],
     queue = [first];
   while (queue.length) {
-    const wall = queue.shift();
-    const live = (o) => o.id === wall.id || active.has(o.id);
+    const wall = queue.shift()!;
+    const live = (o: Wall) => o.id === wall.id || active.has(o.id);
     for (const point of [wall.start, wall.end]) {
       const touching = walls.filter((o) => live(o) && (near(o.start, point) || near(o.end, point)));
       const other = touching.length === 2 ? touching.find((o) => o.id !== wall.id) : null;
@@ -279,7 +306,7 @@ function straightRun(walls, active, id) {
   }
   return ids;
 }
-function faceOfRun(runWalls, wall, point, shift) {
+function faceOfRun(runWalls: Wall[], wall: WallSpan, point: Point, shift: Point): Point | null {
   const unit = direction(wall),
     normal = leftNormal(unit);
   const across = (point.x - wall.start.x) * normal.x + (point.y - wall.start.y) * normal.y;
@@ -302,16 +329,21 @@ function faceOfRun(runWalls, wall, point, shift) {
   }
   return null;
 }
-function moveCentreline(walls, active, id, distance) {
+function moveCentreline(
+  walls: Wall[],
+  active: Set<string>,
+  id: string,
+  distance: number,
+): CentrelineMove {
   const run = straightRun(walls, active, id);
-  const wall = walls.find((w) => w.id === id);
+  const wall = walls.find((w) => w.id === id)!;
   const unit = direction(wall),
     normal = leftNormal(unit);
   const shift = { x: normal.x * distance, y: normal.y * distance };
   const line = { x: wall.start.x + shift.x, y: wall.start.y + shift.y };
   const runWalls = walls.filter((w) => run.includes(w.id));
   const others = walls.filter((w) => active.has(w.id) && !run.includes(w.id));
-  const moveEnd = (point) => {
+  const moveEnd = (point: Point): Point => {
     const joined = others.some((o) => near(o.start, point) || near(o.end, point));
     const span = joined ? null : others.find((o) => onSpan(o, point));
     const hit = span && crossPoint(line, unit, span.start, direction(span));
@@ -325,10 +357,10 @@ function moveCentreline(walls, active, id, distance) {
     if (run.includes(other.id) || !active.has(other.id)) return;
     const stretched = { ...other };
     let touched = false;
-    for (const key of ['start', 'end']) {
+    for (const key of ['start', 'end'] as const) {
       const point = other[key];
       const joint = runWalls.flatMap((w) => [w.start, w.end]).find((p) => near(p, point));
-      let target = null;
+      let target: Point | null = null;
       if (joint) target = moveEnd(joint);
       else if (runWalls.some((w) => onSpan(w, point)))
         target = crossPoint(line, unit, point, direction(other));
@@ -348,7 +380,7 @@ function moveCentreline(walls, active, id, distance) {
   });
   return { walls: result, changed };
 }
-function saveWallsKeepingDemolished(project, walls) {
+function saveWallsKeepingDemolished(project: Floor, walls: Wall[]): void {
   const demolished = new Set(project.demolished || []);
   const demolishedIds = projectWalls(project)
     .filter((w, i) => demolished.has(w.id) || demolished.has(`w${i}`))
@@ -358,13 +390,13 @@ function saveWallsKeepingDemolished(project, walls) {
     demolishedIds.includes(w.id) ? [w.legacyRect ? `w${i}` : w.id] : [],
   );
 }
-function moveWallInProject(project, op, walls) {
-  const wall = walls.find((w) => w.id === op.id);
+function moveWallInProject(project: GeometryProject, op: MoveWallOperation, walls: Wall[]): void {
+  const wall = walls.find((w) => w.id === op.id)!;
   const distance = wallMoveDistance(wall, op);
-  const active = new Set(activeWalls(walls, project.demolished).map((w) => w.id));
+  const active = new Set(activeWalls(walls, project.demolished as string[]).map((w: Wall) => w.id));
   const moved = moveCentreline(walls, active, op.id, distance);
-  const before = (id) => walls.find((w) => w.id === id);
-  const after = (id) => moved.walls.find((w) => w.id === id);
+  const before = (id: string): Wall => walls.find((w) => w.id === id)!;
+  const after = (id: string): Wall => moved.walls.find((w) => w.id === id)!;
   for (const id of moved.changed) {
     const length = direction(after(id)).length;
     if (length < 10)
@@ -381,10 +413,12 @@ function moveWallInProject(project, op, walls) {
       );
   }
   const openings = project.furniture.filter(
-    (f) => /^(door|window)/.test(f.type || '') && moved.changed.includes(f.wallId),
+    (f) =>
+      /^(door|window)/.test(f.type || '') &&
+      (moved.changed as (string | undefined)[]).includes(f.wallId),
   );
   for (const f of openings) {
-    const target = after(f.wallId),
+    const target = after(f.wallId!),
       descriptor = readOpening(f, walls),
       unit = direction(target);
     const offset = (f.cx - target.start.x) * unit.x + (f.cy - target.start.y) * unit.y;
@@ -401,9 +435,11 @@ function moveWallInProject(project, op, walls) {
   const services = moved.changed.map((id) => ({
     previous: before(id),
     next: after(id),
-    points: attachedToWall(project.furniture, id, activeWalls(walls, project.demolished)).filter(
-      ({ item }) => !/^(door|window)/.test(item.type || ''),
-    ),
+    points: attachedToWall(
+      project.furniture,
+      id,
+      activeWalls(walls, project.demolished as string[]),
+    ).filter(({ item }: { item: Furniture }) => !/^(door|window)/.test(item.type || '')),
   }));
   for (const { previous, next, points } of services) {
     const fixedEnd =
@@ -412,7 +448,7 @@ function moveWallInProject(project, op, walls) {
   }
   saveWallsKeepingDemolished(project, moved.walls);
 }
-function roomValue(room, materials) {
+function roomValue(room: Room, materials: Materials): Room {
   if (!Object.hasOwn(materials, room.mat)) throw new Error(`Unknown material: ${room.mat}`);
   const poly = room.poly;
   const area =
@@ -423,7 +459,8 @@ function roomValue(room, materials) {
       }, 0),
     ) / 2;
   if (area < 100) throw new Error(`Room ${room.id} needs a nonzero polygon.`);
-  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const cross = (a: Pair, b: Pair, c: Pair): number =>
+    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i],
       b = poly[(i + 1) % poly.length];
@@ -441,17 +478,19 @@ function roomValue(room, materials) {
   }
   return {
     ...room,
-    at: room.at || [
-      poly.reduce((n, p) => n + p[0], 0) / poly.length,
-      poly.reduce((n, p) => n + p[1], 0) / poly.length,
-    ],
+    at:
+      room.at ||
+      ([
+        poly.reduce((n, p) => n + p[0], 0) / poly.length,
+        poly.reduce((n, p) => n + p[1], 0) / poly.length,
+      ] as Pair),
   };
 }
-function unique(items, label) {
+function unique(items: { id: string }[], label: string): void {
   if (new Set(items.map((item) => item.id)).size !== items.length)
     throw new Error(`${label} IDs must be unique.`);
 }
-function positionOpening(opening, walls) {
+function positionOpening(opening: Opening, walls: Wall[]): Furniture {
   const wall = walls.find((w) => w.id === opening.wallId);
   if (!wall) throw new Error(`Unknown opening wall: ${opening.wallId}`);
   const dx = wall.end.x - wall.start.x,
@@ -473,7 +512,7 @@ function positionOpening(opening, walls) {
     color: opening.color || (opening.type.startsWith('window') ? '#bae6fd' : '#c8ab8d'),
   };
 }
-function readOpening(f, walls) {
+function readOpening(f: Furniture, walls: Wall[]): Opening {
   const wall = walls.find((w) => w.id === f.wallId);
   if (!wall) throw new Error(`Opening ${f.id} needs a valid wallId.`);
   const dx = wall.end.x - wall.start.x,
@@ -483,7 +522,7 @@ function readOpening(f, walls) {
     ...Object.fromEntries(
       Object.keys(openingSchema.shape)
         .filter((k) => k in f)
-        .map((k) => [k, f[k]]),
+        .map((k) => [k, (f as Record<string, unknown>)[k]]),
     ),
     id: f.id,
     wallId: wall.id,
@@ -491,7 +530,12 @@ function readOpening(f, walls) {
     offset: ((f.cx - wall.start.x) * dx + (f.cy - wall.start.y) * dy) / length,
   });
 }
-export function applyGeometryOperation(project, op, materials, created) {
+export function applyGeometryOperation(
+  project: GeometryProject,
+  op: GeometryOperation,
+  materials: Materials,
+  created: string[],
+): boolean {
   if (!geometryOperations.some((schema) => schema.shape.type.value === op.type)) return false;
   project.architecture ||= {};
   const a = project.architecture;
@@ -555,7 +599,7 @@ export function applyGeometryOperation(project, op, materials, created) {
     const services = attachedToWall(
       project.furniture,
       op.id,
-      activeWalls(walls, project.demolished),
+      activeWalls(walls, project.demolished as string[]),
     );
     if (op.type === 'removeWall') {
       if (openings.length && !op.removeOpenings)
@@ -568,7 +612,7 @@ export function applyGeometryOperation(project, op, materials, created) {
       walls[index] = { ...walls[index], ...op.patch };
       for (const opening of descriptors)
         Object.assign(
-          openings.find((f) => f.id === opening.id),
+          openings.find((f) => f.id === opening.id)!,
           positionOpening(opening, walls),
         );
       followWall(services, walls[index]);
@@ -616,7 +660,12 @@ export function applyGeometryOperation(project, op, materials, created) {
   project.archVersion = (project.archVersion || 0) + 1;
   return true;
 }
-export function updateRoomGeometry(project, id, patch, materials) {
+export function updateRoomGeometry(
+  project: GeometryProject,
+  id: string,
+  patch: Partial<Room>,
+  materials: Materials,
+): void {
   const room = project.architecture?.rooms?.find((r) => r.id === id);
   if (!room) {
     if (patch.poly || patch.at) throw new Error(`Room ${id} has no polygon. Use addRoom first.`);
@@ -631,9 +680,12 @@ export function updateRoomGeometry(project, id, patch, materials) {
   );
   project.archVersion = (project.archVersion || 0) + 1;
 }
-export function validateRoomGeometry(project, materials) {
+export function validateRoomGeometry(
+  project: Pick<Floor, 'architecture'>,
+  materials: Materials,
+): void {
   for (const room of project.architecture?.rooms || []) roomValue(room, materials);
 }
-export function normalizeProjectGeometry(project) {
+export function normalizeProjectGeometry(project: Floor): void {
   saveWalls(project, projectWalls(project));
 }

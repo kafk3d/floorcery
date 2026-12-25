@@ -1,6 +1,56 @@
 import { projectWalls } from '../../editor/projectGeometry.ts';
 import { activeWalls } from '../../furniture/models/serviceWalls.ts';
 import { readableId } from '../../models/readableIds.ts';
+import type {
+  Architecture,
+  Furniture,
+  Pair,
+  Point,
+  Polygon,
+  Project,
+  Rect,
+  Room,
+  RoomSettings,
+  Wall,
+} from '../../types/project.ts';
+import type { Materials } from '../../types/catalog.ts';
+
+type Segment = { id: string; a: Point; b: Point; t: number };
+type GraphPoint = Point & { split: boolean };
+type Owned = { p: number; k: number };
+type GraphEdge = { u: number; v: number; t: number };
+type Graph = { nodes: Point[]; edges: GraphEdge[] };
+type Face = { cycle: number[]; area: number; node: number };
+type HalfEdges = {
+  from: (h: number) => number;
+  to: (h: number) => number;
+  thickness: (h: number) => number;
+};
+type Traced = HalfEdges & { faces: Face[] };
+type Embedding = HalfEdges & { nodes: Point[] };
+type Region = { outer: Point[]; holes: Point[][] };
+type RoomFace = { comp: number; centre: Point[]; area: number; holes: Point[][]; outer: Point[] };
+type RoomPair = { k: number; j: number; overlap: number };
+type FaceLine = { key: string; origin: Point; unit: Point; length: number; reach: number };
+type Line = { p: Point; u: Point };
+type PolyEdge = { line: Line; moved: boolean };
+
+export type DetectedRoom = { poly: Pair[]; holes: Pair[][]; area: number; at?: Pair };
+export type RoomIssue =
+  | { kind: 'uncovered'; face: number; coverage: number }
+  | { kind: 'split'; room: string; faces: number };
+export type RoomComparison = {
+  agrees: boolean;
+  detected: DetectedRoom[];
+  issues: RoomIssue[];
+  faceCoverage: number[];
+};
+export type PlannedRoom = { id: string; name: string; poly: Pair[]; mat: string; at?: Pair };
+export type RoomPlan = {
+  rooms: PlannedRoom[];
+  settings: Record<string, RoomSettings>;
+  dropped: string[];
+};
 
 export const MIN_ROOM_AREA = 500000;
 export const DEFAULT_ROOM_MAT = 'tile800';
@@ -11,11 +61,11 @@ export const COVERAGE_MIN = 0.9;
 const NODE_TOL = 1;
 const MITER_LIMIT = 4;
 const EPS = 1e-9;
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const cross = (ax, ay, bx, by) => ax * by - ay * bx;
-const pointOf = ([x, y]) => ({ x, y });
+const dist = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
+const cross = (ax: number, ay: number, bx: number, by: number): number => ax * by - ay * bx;
+const pointOf = ([x, y]: Pair): Point => ({ x, y });
 
-function shoelace(points) {
+function shoelace(points: Point[]): number {
   let sum = 0;
   for (let i = 0; i < points.length; i++) {
     const p = points[i],
@@ -25,8 +75,8 @@ function shoelace(points) {
   return sum / 2;
 }
 
-function dedupe(points) {
-  const out = [];
+function dedupe(points: Point[]): Point[] {
+  const out: Point[] = [];
   for (const p of points) {
     const last = out[out.length - 1];
     if (!last || dist(last, p) > 0.01) out.push(p);
@@ -35,7 +85,7 @@ function dedupe(points) {
   return out;
 }
 
-function inside(point, polygon) {
+function inside(point: Point, polygon: Point[]): boolean {
   let result = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const a = polygon[i],
@@ -49,7 +99,7 @@ function inside(point, polygon) {
   return result;
 }
 
-function edgeClearance(point, polygon) {
+function edgeClearance(point: Point, polygon: Point[]): number {
   let best = Infinity;
   for (let i = 0; i < polygon.length; i++) {
     const a = polygon[i],
@@ -63,7 +113,7 @@ function edgeClearance(point, polygon) {
   return best;
 }
 
-function bounds(polygons) {
+function bounds(polygons: Point[][]): number[] {
   const box = [Infinity, Infinity, -Infinity, -Infinity];
   for (const polygon of polygons)
     for (const p of polygon) {
@@ -75,18 +125,18 @@ function bounds(polygons) {
   return box;
 }
 
-function regionContains(region, point) {
+function regionContains(region: Region, point: Point): boolean {
   return inside(point, region.outer) && !region.holes.some((hole) => inside(point, hole));
 }
 
-export function regionArea(region) {
+export function regionArea(region: Region): number {
   return (
     Math.abs(shoelace(region.outer)) -
     region.holes.reduce((sum, hole) => sum + Math.abs(shoelace(hole)), 0)
   );
 }
 
-function sampleGrid(a, b, visit) {
+function sampleGrid(a: Region, b: Region, visit: (p: Point) => void): void {
   const box = bounds([a.outer, b.outer]);
   const x0 = Math.min(box[0], box[2]),
     x1 = Math.max(box[0], box[2]);
@@ -99,7 +149,7 @@ function sampleGrid(a, b, visit) {
     }
 }
 
-export function sampledOverlap(a, b) {
+export function sampledOverlap(a: Region, b: Region): number {
   let count = 0;
   const bboxA = bounds([a.outer]),
     bboxB = bounds([b.outer]);
@@ -109,9 +159,9 @@ export function sampledOverlap(a, b) {
   return count * SAMPLE_STEP * SAMPLE_STEP;
 }
 
-function interiorPoint(region) {
+function interiorPoint(region: Region): Pair {
   const box = bounds([region.outer]);
-  let best = null,
+  let best: Point | null = null,
     bestClearance = -1;
   const steps = 40;
   for (let i = 1; i < steps; i++)
@@ -131,12 +181,12 @@ function interiorPoint(region) {
       }
     }
   const point = best || { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 };
-  return [Math.round(point.x * 10) / 10, Math.round(point.y * 10) / 10];
+  return [Math.round(point.x * 10) / 10, Math.round(point.y * 10) / 10] as Pair;
 }
 
-const round = (value) => Math.round(value * 10) / 10;
+const round = (value: number): number => Math.round(value * 10) / 10;
 
-function rectSegment(id, [x0, y0, x1, y1]) {
+function rectSegment(id: string, [x0, y0, x1, y1]: Rect): Segment {
   const horizontal = x1 - x0 >= y1 - y0;
   const cy = (y0 + y1) / 2,
     cx = (x0 + x1) / 2;
@@ -148,20 +198,22 @@ function rectSegment(id, [x0, y0, x1, y1]) {
   };
 }
 
-function openingSegments(project) {
-  const a = project.architecture || {};
-  const rects = [
-    ...(a.windows || []).filter((w) => Array.isArray(w)).map((w, i) => ['window' + i, w]),
+function openingSegments(project: Project): Segment[] {
+  const a: Architecture = project.architecture || {};
+  const rects: [string, Rect][] = [
+    ...(a.windows || [])
+      .filter((w) => Array.isArray(w))
+      .map((w, i): [string, Rect] => ['window' + i, w]),
     ...[...(a.doors || []), ...(a.slides || [])]
       .filter((d) => Array.isArray(d?.rect))
-      .map((d, i) => ['door' + i, d.rect]),
+      .map((d, i): [string, Rect] => ['door' + i, d.rect]),
   ];
   const fromRects = rects.map(([id, rect]) => rectSegment(id, rect));
   const fromItems = (project.furniture || [])
     .filter(
       (f) => /^(door|window)/.test(f.type || '') && Number.isFinite(f.cx) && Number.isFinite(f.cy),
     )
-    .map((f) => {
+    .map((f: Furniture): Segment => {
       const angle = ((Number(f.rot) || 0) * Math.PI) / 180,
         ux = (Math.cos(angle) * (Number(f.w) || 0)) / 2,
         uy = (Math.sin(angle) * (Number(f.w) || 0)) / 2;
@@ -175,25 +227,29 @@ function openingSegments(project) {
   return [...fromRects, ...fromItems].filter((s) => s.t > 0 && dist(s.a, s.b) >= 10);
 }
 
-function alongWall(segment, wall) {
+function alongWall(segment: Segment, wall: Segment): number {
   const ux = wall.b.x - wall.a.x,
     uy = wall.b.y - wall.a.y,
     length = Math.hypot(ux, uy);
-  const offset = (p) => Math.abs(cross(ux, uy, p.x - wall.a.x, p.y - wall.a.y)) / length;
+  const offset = (p: Point): number =>
+    Math.abs(cross(ux, uy, p.x - wall.a.x, p.y - wall.a.y)) / length;
   if (offset(segment.a) > 1 || offset(segment.b) > 1) return 0;
-  const along = (p) => ((p.x - wall.a.x) * ux + (p.y - wall.a.y) * uy) / length;
+  const along = (p: Point): number => ((p.x - wall.a.x) * ux + (p.y - wall.a.y) * uy) / length;
   const lo = Math.max(0, Math.min(along(segment.a), along(segment.b)));
   const hi = Math.min(length, Math.max(along(segment.a), along(segment.b)));
   return Math.max(0, hi - lo);
 }
-function centreSegments(project) {
-  const walls = activeWalls(projectWalls(project), project.demolished || []).map((wall) => ({
+function centreSegments(project: Project): Segment[] {
+  const walls: Segment[] = (
+    activeWalls(projectWalls(project), (project.demolished || []) as string[]) as Wall[]
+  ).map((wall) => ({
     id: String(wall.id),
     a: { x: wall.start.x, y: wall.start.y },
     b: { x: wall.end.x, y: wall.end.y },
     t: Number(wall.thickness) || 0,
   }));
-  const key = (s) => [s.a.x, s.a.y, s.b.x, s.b.y, s.t].map((v) => v.toFixed(3)).join(',');
+  const key = (s: Segment): string =>
+    [s.a.x, s.a.y, s.b.x, s.b.y, s.t].map((v) => v.toFixed(3)).join(',');
   const openings = openingSegments(project).filter(
     (opening) => !walls.some((wall) => alongWall(opening, wall) > 10),
   );
@@ -202,7 +258,7 @@ function centreSegments(project) {
     .sort((p, q) => (key(p) < key(q) ? -1 : key(p) > key(q) ? 1 : 0));
 }
 
-function projectOn(p, segment) {
+function projectOn(p: Point, segment: Segment): { k: number; q: Point; d: number } {
   const dx = segment.b.x - segment.a.x,
     dy = segment.b.y - segment.a.y,
     l2 = dx * dx + dy * dy;
@@ -211,23 +267,23 @@ function projectOn(p, segment) {
   return { k, q, d: dist(p, q) };
 }
 
-function buildGraph(segments) {
-  const points = [];
-  const parent = [];
-  const own = segments.map(() => []);
-  const find = (i) => {
+function buildGraph(segments: Segment[]): Graph {
+  const points: GraphPoint[] = [];
+  const parent: number[] = [];
+  const own: Owned[][] = segments.map(() => []);
+  const find = (i: number): number => {
     while (parent[i] !== i) {
       parent[i] = parent[parent[i]];
       i = parent[i];
     }
     return i;
   };
-  const join = (i, j) => {
+  const join = (i: number, j: number): void => {
     const a = find(i),
       b = find(j);
     if (a !== b) a < b ? (parent[b] = a) : (parent[a] = b);
   };
-  const add = (point) => {
+  const add = (point: GraphPoint): number => {
     points.push(point);
     parent.push(points.length - 1);
     return points.length - 1;
@@ -287,7 +343,7 @@ function buildGraph(segments) {
       own[j].push({ p, k: v });
     }
 
-  const groupOf = [];
+  const groupOf: number[] = [];
   segments.forEach((_, w) => {
     const list = own[w].slice().sort((a, b) => a.k - b.k || a.p - b.p);
     own[w] = list;
@@ -296,16 +352,16 @@ function buildGraph(segments) {
         join(list[n - 1].p, list[n].p);
   });
 
-  const nodeIndex = new Map();
-  const nodes = [];
-  const groups = new Map();
+  const nodeIndex = new Map<number, number>();
+  const nodes: Point[] = [];
+  const groups = new Map<number, number[]>();
   points.forEach((point, index) => {
     const root = find(index);
     if (!groups.has(root)) groups.set(root, []);
-    groups.get(root).push(index);
+    groups.get(root)!.push(index);
   });
   for (const root of [...groups.keys()].sort((a, b) => a - b)) {
-    const members = groups.get(root);
+    const members = groups.get(root)!;
     const preferred = members.filter((index) => points[index].split);
     const source = preferred.length ? preferred : members;
     const x = source.reduce((sum, index) => sum + points[index].x, 0) / source.length;
@@ -313,9 +369,9 @@ function buildGraph(segments) {
     nodeIndex.set(root, nodes.length);
     nodes.push({ x, y });
   }
-  for (let index = 0; index < points.length; index++) groupOf[index] = nodeIndex.get(find(index));
+  for (let index = 0; index < points.length; index++) groupOf[index] = nodeIndex.get(find(index))!;
 
-  const edges = new Map();
+  const edges = new Map<string, GraphEdge>();
   segments.forEach((segment, w) => {
     const list = own[w];
     for (let n = 1; n < list.length; n++) {
@@ -328,13 +384,13 @@ function buildGraph(segments) {
       else edge.t = Math.max(edge.t, segment.t);
     }
   });
-  return { nodes, edges: [...edges.keys()].sort().map((key) => edges.get(key)) };
+  return { nodes, edges: [...edges.keys()].sort().map((key) => edges.get(key)!) };
 }
 
-function prune(nodes, edges) {
+function prune(nodes: Point[], edges: GraphEdge[]): GraphEdge[] {
   const alive = edges.map(() => true);
   const degree = nodes.map(() => 0);
-  const incident = nodes.map(() => []);
+  const incident: number[][] = nodes.map(() => []);
   edges.forEach((edge, i) => {
     degree[edge.u]++;
     degree[edge.v]++;
@@ -343,7 +399,7 @@ function prune(nodes, edges) {
   });
   const queue = nodes.map((_, n) => n).filter((n) => degree[n] === 1);
   while (queue.length) {
-    const n = queue.pop();
+    const n = queue.pop()!;
     if (degree[n] !== 1) continue;
     const i = incident[n].find((index) => alive[index]);
     if (i === undefined) continue;
@@ -357,28 +413,28 @@ function prune(nodes, edges) {
   return edges.filter((_, i) => alive[i]);
 }
 
-function traceFaces(nodes, edges) {
-  const from = (h) => (h & 1 ? edges[h >> 1].v : edges[h >> 1].u);
-  const to = (h) => (h & 1 ? edges[h >> 1].u : edges[h >> 1].v);
-  const thickness = (h) => edges[h >> 1].t;
-  const angle = (h) =>
+function traceFaces(nodes: Point[], edges: GraphEdge[]): Traced {
+  const from = (h: number): number => (h & 1 ? edges[h >> 1].v : edges[h >> 1].u);
+  const to = (h: number): number => (h & 1 ? edges[h >> 1].u : edges[h >> 1].v);
+  const thickness = (h: number): number => edges[h >> 1].t;
+  const angle = (h: number): number =>
     Math.atan2(nodes[to(h)].y - nodes[from(h)].y, nodes[to(h)].x - nodes[from(h)].x);
-  const outgoing = nodes.map(() => []);
+  const outgoing: number[][] = nodes.map(() => []);
   for (let h = 0; h < edges.length * 2; h++) outgoing[from(h)].push(h);
-  const slot = new Array(edges.length * 2);
+  const slot = new Array<number>(edges.length * 2);
   for (const list of outgoing) {
     list.sort((a, b) => angle(a) - angle(b) || a - b);
     list.forEach((h, index) => (slot[h] = index));
   }
-  const next = (h) => {
+  const next = (h: number): number => {
     const list = outgoing[to(h)];
     return list[(slot[h ^ 1] - 1 + list.length) % list.length];
   };
   const seen = new Uint8Array(edges.length * 2);
-  const faces = [];
+  const faces: Face[] = [];
   for (let start = 0; start < edges.length * 2; start++) {
     if (seen[start]) continue;
-    const cycle = [];
+    const cycle: number[] = [];
     let h = start;
     do {
       seen[h] = 1;
@@ -395,7 +451,7 @@ function traceFaces(nodes, edges) {
   return { faces, from, to, thickness };
 }
 
-function offsetRing(cycle, { nodes, from, to, thickness }) {
+function offsetRing(cycle: number[], { nodes, from, to, thickness }: Embedding): Point[] {
   const lines = cycle.map((h) => {
     const a = nodes[from(h)],
       b = nodes[to(h)];
@@ -416,7 +472,7 @@ function offsetRing(cycle, { nodes, from, to, thickness }) {
       end: b,
     };
   });
-  const out = [];
+  const out: Point[] = [];
   for (let i = 0; i < lines.length; i++) {
     const prev = lines[(i - 1 + lines.length) % lines.length],
       cur = lines[i];
@@ -438,7 +494,7 @@ function offsetRing(cycle, { nodes, from, to, thickness }) {
   return dedupe(out);
 }
 
-function rounded(points) {
+function rounded(points: Point[]): Point[] {
   const out = points.map((p) => ({ x: round(p.x), y: round(p.y) }));
   return out.filter((p, i) => {
     const prev = out[(i - 1 + out.length) % out.length],
@@ -451,17 +507,20 @@ function rounded(points) {
   });
 }
 
-function componentsOf(nodes, edges) {
+function componentsOf(nodes: Point[], edges: GraphEdge[]): (n: number) => number {
   const parent = nodes.map((_, i) => i);
-  const find = (i) => {
+  const find = (i: number): number => {
     while (parent[i] !== i) i = parent[i] = parent[parent[i]];
     return i;
   };
   for (const edge of edges) parent[find(edge.u)] = find(edge.v);
-  return (n) => find(n);
+  return (n: number): number => find(n);
 }
 
-export function detectRooms(project, { minArea = MIN_ROOM_AREA, withAt = true } = {}) {
+export function detectRooms(
+  project: Project,
+  { minArea = MIN_ROOM_AREA, withAt = true }: { minArea?: number; withAt?: boolean } = {},
+): DetectedRoom[] {
   const segments = centreSegments(project);
   if (!segments.length) return [];
   const { nodes, edges: raw } = buildGraph(segments);
@@ -469,8 +528,8 @@ export function detectRooms(project, { minArea = MIN_ROOM_AREA, withAt = true } 
   if (!edges.length) return [];
   const traced = traceFaces(nodes, edges);
   const component = componentsOf(nodes, edges);
-  const bounded = [];
-  const outer = new Map();
+  const bounded: { face: Face; comp: number }[] = [];
+  const outer = new Map<number, Face>();
   for (const face of traced.faces) {
     if (face.area > 0) bounded.push({ face, comp: component(face.node) });
     else {
@@ -479,7 +538,7 @@ export function detectRooms(project, { minArea = MIN_ROOM_AREA, withAt = true } 
       if (!current || Math.abs(face.area) > Math.abs(current.area)) outer.set(key, face);
     }
   }
-  const rooms = bounded.map(({ face, comp }) => ({
+  const rooms: RoomFace[] = bounded.map(({ face, comp }) => ({
     comp,
     centre: face.cycle.map((h) => nodes[traced.from(h)]),
     area: face.area,
@@ -488,7 +547,7 @@ export function detectRooms(project, { minArea = MIN_ROOM_AREA, withAt = true } 
   }));
   for (const [comp, face] of outer) {
     const probe = nodes[traced.from(face.cycle[0])];
-    let parent = null;
+    let parent: RoomFace | null = null;
     for (const room of rooms) {
       if (room.comp === comp || !inside(probe, room.centre)) continue;
       if (!parent || Math.abs(room.area) < Math.abs(parent.area)) parent = room;
@@ -499,8 +558,8 @@ export function detectRooms(project, { minArea = MIN_ROOM_AREA, withAt = true } 
     .map((room) => {
       const region = { outer: room.outer, holes: room.holes };
       return {
-        poly: rounded(room.outer).map((p) => [p.x, p.y]),
-        holes: room.holes.map((hole) => rounded(hole).map((p) => [p.x, p.y])),
+        poly: rounded(room.outer).map((p): Pair => [p.x, p.y]),
+        holes: room.holes.map((hole) => rounded(hole).map((p): Pair => [p.x, p.y])),
         area: round(regionArea(region)),
         ...(withAt ? { at: interiorPoint(region) } : {}),
         region,
@@ -509,24 +568,24 @@ export function detectRooms(project, { minArea = MIN_ROOM_AREA, withAt = true } 
     .filter((room) => room.area >= minArea)
     .map(({ region, ...room }) => room)
     .sort((a, b) =>
-      withAt ? a.at[1] - b.at[1] || a.at[0] - b.at[0] || b.area - a.area : b.area - a.area,
+      withAt ? a.at![1] - b.at![1] || a.at![0] - b.at![0] || b.area - a.area : b.area - a.area,
     );
 }
 
-function regionOf(room) {
+function regionOf(room: { poly: Polygon; holes?: Pair[][] }): Region {
   return {
     outer: room.poly.map(pointOf),
     holes: (room.holes || []).map((hole) => hole.map(pointOf)),
   };
 }
 
-export function compareRoomsWithWalls(project) {
+export function compareRoomsWithWalls(project: Project): RoomComparison {
   const detected = detectRooms(project);
   const existing = (project.architecture?.rooms || [])
     .filter((room) => Array.isArray(room.poly) && room.poly.length >= 3)
     .map((room) => ({ id: room.id, region: regionOf(room) }));
   const faces = detected.map((room) => ({ region: regionOf(room), area: room.area }));
-  const issues = [];
+  const issues: RoomIssue[] = [];
   const faceCoverage = faces.map((face, index) => {
     const coverage = coveredArea(
       face.region,
@@ -545,7 +604,7 @@ export function compareRoomsWithWalls(project) {
   return { agrees: issues.length === 0, detected, issues, faceCoverage };
 }
 
-function coveredArea(region, regions) {
+function coveredArea(region: Region, regions: Region[]): number {
   let count = 0;
   const box = bounds([region.outer]);
   for (let y = box[1] + SAMPLE_STEP / 2; y < box[3]; y += SAMPLE_STEP)
@@ -556,11 +615,15 @@ function coveredArea(region, regions) {
   return count * SAMPLE_STEP * SAMPLE_STEP;
 }
 
-function matchRooms(project, detected, auto) {
+function matchRooms(
+  project: Project,
+  detected: DetectedRoom[],
+  auto: boolean,
+): { existing: Room[]; pairs: RoomPair[]; match: (number | null)[]; dropped: Room[] } {
   const existing = (project.architecture?.rooms || []).filter(
     (room) => Array.isArray(room.poly) && room.poly.length >= 3,
   );
-  const pairs = [];
+  const pairs: RoomPair[] = [];
   detected.forEach((face, k) =>
     existing.forEach((room, j) => {
       const overlap = sampledOverlap(regionOf(face), regionOf(room));
@@ -568,8 +631,8 @@ function matchRooms(project, detected, auto) {
     }),
   );
   pairs.sort((a, b) => b.overlap - a.overlap || a.k - b.k || a.j - b.j);
-  const match = new Array(detected.length).fill(null);
-  const takenRooms = new Set();
+  const match: (number | null)[] = new Array(detected.length).fill(null);
+  const takenRooms = new Set<number>();
   for (const pair of pairs) {
     if (match[pair.k] !== null || takenRooms.has(pair.j)) continue;
     if (!auto && pair.overlap < 0.5 * detected[pair.k].area) continue;
@@ -580,21 +643,24 @@ function matchRooms(project, detected, auto) {
   return { existing, pairs, match, dropped };
 }
 
-export function planRoomSync(project, { auto = false, materials = null } = {}) {
+export function planRoomSync(
+  project: Project,
+  { auto = false, materials = null }: { auto?: boolean; materials?: Materials | null } = {},
+): RoomPlan | null {
   const detected = detectRooms(project);
   if (!detected.length || detected.some((room) => room.holes.length)) return null;
   const { existing, pairs, match, dropped } = matchRooms(project, detected, auto);
   if (dropped.length && !auto) return null;
-  const settings = project.rooms || {};
+  const settings: Record<string, RoomSettings> = project.rooms || {};
   const used = new Set([...existing.map((room) => room.id), ...Object.keys(settings)]);
   const names = new Set(existing.map((room) => settings[room.id]?.name ?? room.name ?? room.id));
-  const rooms = [];
-  const roomSettings = {};
+  const rooms: PlannedRoom[] = [];
+  const roomSettings: Record<string, RoomSettings> = {};
   detected.forEach((face, k) => {
     const j = match[k];
     if (j !== null) {
       const source = existing[j];
-      const current = settings[source.id] || {};
+      const current: RoomSettings = settings[source.id] || {};
       const name = current.name ?? source.name ?? source.id;
       const mat = current.mat ?? source.mat ?? DEFAULT_ROOM_MAT;
       rooms.push({ id: source.id, name, poly: face.poly, mat, at: face.at });
@@ -620,12 +686,12 @@ export function planRoomSync(project, { auto = false, materials = null } = {}) {
   return { rooms, settings: roomSettings, dropped: dropped.map((room) => room.id) };
 }
 
-const roomLabel = (project, room) =>
+const roomLabel = (project: Project, room: Pick<Room, 'id' | 'name'>): string =>
   `${project.rooms?.[room.id]?.name ?? room.name ?? 'Room'} (${room.id})`;
-const pointText = ({ x, y }) => `(${Math.round(x)}, ${Math.round(y)})`;
+const pointText = ({ x, y }: Point): string => `(${Math.round(x)}, ${Math.round(y)})`;
 
-const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) <= 1;
-function onWallSpan(wall, point) {
+const near = (a: Point, b: Point): boolean => Math.hypot(a.x - b.x, a.y - b.y) <= 1;
+function onWallSpan(wall: Wall, point: Point): boolean {
   const dx = wall.end.x - wall.start.x,
     dy = wall.end.y - wall.start.y,
     length = Math.hypot(dx, dy);
@@ -634,11 +700,14 @@ function onWallSpan(wall, point) {
   return across <= 1 && along > 1 && along < length - 1;
 }
 
-function openWallEnds(project) {
-  const walls = activeWalls(projectWalls(project), project.demolished || []);
-  const ends = [];
+function openWallEnds(project: Project): { id: string; point: Point }[] {
+  const walls = activeWalls(
+    projectWalls(project),
+    (project.demolished || []) as string[],
+  ) as Wall[];
+  const ends: { id: string; point: Point }[] = [];
   for (const wall of walls)
-    for (const key of ['start', 'end']) {
+    for (const key of ['start', 'end'] as const) {
       const point = wall[key];
       const joined = walls.some(
         (other) =>
@@ -650,7 +719,7 @@ function openWallEnds(project) {
   return ends;
 }
 
-function openEndsText(project) {
+function openEndsText(project: Project): string {
   const ends = openWallEnds(project);
   if (!ends.length) return '';
   return ` Open wall ends: ${ends
@@ -659,7 +728,7 @@ function openEndsText(project) {
     .join('; ')}.`;
 }
 
-export function roomSyncProblem(project) {
+export function roomSyncProblem(project: Project): string | null {
   const detected = detectRooms(project);
   if (!detected.length)
     return `The walls do not enclose a room of at least 0.5 m2.${openEndsText(project)} Close the gap with moveWall, updateWall or addWall, then run syncRoomsWithWalls again.`;
@@ -674,7 +743,7 @@ export function roomSyncProblem(project) {
       .sort((a, b) => b.overlap - a.overlap)[0];
     const where = owner
       ? roomLabel(project, owner.room)
-      : `the area at ${pointText({ x: holed.at[0], y: holed.at[1] })}`;
+      : `the area at ${pointText({ x: holed.at![0], y: holed.at![1] })}`;
     return `${where} has a wall inside it that is not joined to the outer walls, so the room cannot be rebuilt. Join or remove that wall with updateWall or removeWall, then run syncRoomsWithWalls again.`;
   }
   const { dropped } = matchRooms(project, detected, false);
@@ -688,7 +757,7 @@ export function roomSyncProblem(project) {
   return null;
 }
 
-export function roomsOutOfStep(project) {
+export function roomsOutOfStep(project: Project): { id: string; name: string }[] {
   const faces = detectRooms(project, { withAt: false });
   return (project.architecture?.rooms || [])
     .filter((room) => Array.isArray(room.poly) && room.poly.length >= 3)
@@ -698,7 +767,7 @@ export function roomsOutOfStep(project) {
 
 const FOLLOW_TOLERANCE = 30;
 
-function samePolygon(a, b) {
+function samePolygon(a: Polygon, b: Polygon): boolean {
   const ra = regionOf({ poly: a, holes: [] }),
     rb = regionOf({ poly: b, holes: [] });
   const areaA = regionArea(ra),
@@ -710,7 +779,7 @@ function samePolygon(a, b) {
   );
 }
 
-export function roomsFollowWalls(project) {
+export function roomsFollowWalls(project: Project): boolean {
   const rooms = (project.architecture?.rooms || []).filter(
     (room) => Array.isArray(room.poly) && room.poly.length >= 3,
   );
@@ -726,23 +795,30 @@ export function roomsFollowWalls(project) {
   });
 }
 
-export function followWallsSync(previous, next, { materials = null } = {}) {
+export function followWallsSync(
+  previous: Project,
+  next: Project,
+  { materials = null }: { materials?: Materials | null } = {},
+): RoomPlan | null {
   if (next.layoutType !== 'empty' || !roomsFollowWalls(previous)) return null;
   return planRoomSync(next, { auto: true, materials });
 }
 
 const LOCAL_TOLERANCE = 20;
 const MAX_ROOM_SHIFT = 3000;
-const cross2 = (a, b) => a.x * b.y - a.y * b.x;
-const unitOf = (a, b) => {
+const cross2 = (a: Point, b: Point): number => a.x * b.y - a.y * b.x;
+const unitOf = (a: Point, b: Point): Point => {
   const dx = b.x - a.x,
     dy = b.y - a.y,
     length = Math.hypot(dx, dy);
   return { x: dx / length, y: dy / length };
 };
-function faceLines(project) {
-  const faces = [];
-  for (const wall of activeWalls(projectWalls(project), project.demolished || [])) {
+function faceLines(project: Project): FaceLine[] {
+  const faces: FaceLine[] = [];
+  for (const wall of activeWalls(
+    projectWalls(project),
+    (project.demolished || []) as string[],
+  ) as Wall[]) {
     const unit = unitOf(wall.start, wall.end),
       length = Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y);
     for (const side of [1, -1]) {
@@ -758,11 +834,11 @@ function faceLines(project) {
   }
   return faces;
 }
-const lineDistance = (p, face) =>
+const lineDistance = (p: Point, face: FaceLine): number =>
   Math.abs(cross2(face.unit, { x: p.x - face.origin.x, y: p.y - face.origin.y }));
-const alongFace = (p, face) =>
+const alongFace = (p: Point, face: FaceLine): number =>
   (p.x - face.origin.x) * face.unit.x + (p.y - face.origin.y) * face.unit.y;
-function liesOnFace(a, b, face) {
+function liesOnFace(a: Point, b: Point, face: FaceLine): boolean {
   const edge = unitOf(a, b);
   if (!(Math.abs(cross2(edge, face.unit)) <= 0.01)) return false;
   const [alongA, alongB] = [a, b].map((p) => alongFace(p, face));
@@ -772,16 +848,18 @@ function liesOnFace(a, b, face) {
     Math.max(alongA, alongB) >= -face.reach
   );
 }
-function intersectLines(a, b) {
+function intersectLines(a: Line, b: Line): Point | null {
   const denom = cross2(a.u, b.u);
   if (!(Math.abs(denom) >= 1e-3)) return null;
   const s = cross2({ x: b.p.x - a.p.x, y: b.p.y - a.p.y }, b.u) / denom;
   return { x: a.p.x + s * a.u.x, y: a.p.y + s * a.u.y };
 }
-export function followRoomsLocally(previous, next) {
+export function followRoomsLocally(previous: Project, next: Project): void {
   const oldFaces = faceLines(previous),
-    newFaces = new Map(faceLines(next).map((face) => [face.key, face]));
-  const moved = (face) => {
+    newFaces = new Map<string, FaceLine>(
+      faceLines(next).map((face): [string, FaceLine] => [face.key, face]),
+    );
+  const moved = (face: FaceLine): boolean => {
     const current = newFaces.get(face.key);
     return (
       !!current &&
@@ -792,19 +870,19 @@ export function followRoomsLocally(previous, next) {
     if (!Array.isArray(room.poly) || room.poly.length < 3) continue;
     const poly = room.poly.map(([x, y]) => ({ x, y })),
       n = poly.length;
-    const edges = poly.map((a, i) => {
+    const edges = poly.map((a, i): PolyEdge => {
       const b = poly[(i + 1) % n];
       const candidates = oldFaces.filter((f) => liesOnFace(a, b, f));
       const face = candidates.find((f) => moved(f)) || candidates[0];
       if (face && newFaces.has(face.key))
         return {
-          line: { p: newFaces.get(face.key).origin, u: newFaces.get(face.key).unit },
+          line: { p: newFaces.get(face.key)!.origin, u: newFaces.get(face.key)!.unit },
           moved: moved(face),
         };
       return { line: { p: a, u: unitOf(a, b) }, moved: false };
     });
     if (!edges.some((edge) => edge.moved)) continue;
-    const corners = poly.map((v, i) => {
+    const corners = poly.map((v, i): Point | null => {
       const inbound = edges[(i - 1 + n) % n],
         outbound = edges[i];
       if (!inbound.moved && !outbound.moved) return v;
@@ -814,13 +892,13 @@ export function followRoomsLocally(previous, next) {
     });
     if (corners.some((c) => c === null)) continue;
     const points = corners
-      .map((c) => [Math.round(c.x * 10) / 10, Math.round(c.y * 10) / 10])
+      .map((c) => [Math.round(c!.x * 10) / 10, Math.round(c!.y * 10) / 10] as Pair)
       .filter((p, i, list) => {
         const q = list[(i + list.length - 1) % list.length];
         return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.5;
       });
     if (points.length < 3) continue;
-    const region = { outer: points.map(([x, y]) => ({ x, y })), holes: [] };
+    const region: Region = { outer: points.map(([x, y]) => ({ x, y })), holes: [] };
     if (regionArea(region) < 100) continue;
     room.poly = points;
     if (!Array.isArray(room.at) || !inside({ x: room.at[0], y: room.at[1] }, region.outer))
@@ -828,10 +906,12 @@ export function followRoomsLocally(previous, next) {
   }
 }
 
-const sameVertices = (a, b) =>
+const sameVertices = (a: Polygon, b: Polygon): boolean =>
   a.length === b.length && a.every(([x, y]) => b.some(([u, v]) => Math.hypot(x - u, y - v) <= 0.5));
-export function keepUnchangedRooms(previous, next) {
-  const before = new Map((previous.architecture?.rooms || []).map((room) => [room.id, room]));
+export function keepUnchangedRooms(previous: Project, next: Project): void {
+  const before = new Map<string, Room>(
+    (previous.architecture?.rooms || []).map((room): [string, Room] => [room.id, room]),
+  );
   for (const room of next.architecture?.rooms || []) {
     const old = before.get(room.id);
     if (!old || !Array.isArray(old.poly) || !sameVertices(old.poly, room.poly)) continue;
@@ -840,7 +920,7 @@ export function keepUnchangedRooms(previous, next) {
   }
 }
 
-export function wallSignature(project) {
+export function wallSignature(project: Project): string {
   const openings = (project.furniture || [])
     .filter((f) => /^(door|window)/.test(f.type || ''))
     .map((f) => [f.id, f.cx, f.cy, f.w, f.d, f.rot]);
@@ -854,8 +934,8 @@ export function wallSignature(project) {
   ]);
 }
 
-export function applyRoomPlan(project, plan) {
-  project.architecture.rooms = plan.rooms.map(({ id, name, poly, mat, at }) => ({
+export function applyRoomPlan(project: Project, plan: RoomPlan): void {
+  project.architecture!.rooms = plan.rooms.map(({ id, name, poly, mat, at }) => ({
     id,
     name,
     poly,

@@ -4,6 +4,48 @@ import { polygonForWall } from '../../furniture/core/collisionEngine.ts';
 import { projectOpenings } from './openings.ts';
 import { projectCeilingHeight } from './projectHeights.ts';
 import { isStair, stairFootprint } from '../../furniture/models/stairSpec.ts';
+import type { Baseline, Floor, Point, Project } from '../../types/project.ts';
+
+export type PhaseWall = Baseline['walls'][number];
+export type PhaseOpening = Baseline['openings'][number];
+export type PhaseStair = NonNullable<Baseline['stairs']>[number];
+export type PhaseChanges = {
+  baseline: { label: string; capturedAt: string };
+  keptWalls: PhaseWall[];
+  keptOpenings: PhaseOpening[];
+  removedWalls: PhaseWall[];
+  newWalls: PhaseWall[];
+  removedOpenings: PhaseOpening[];
+  newOpenings: PhaseOpening[];
+  newStairs: PhaseStair[];
+  removedStairs: PhaseStair[];
+  totals: {
+    newStairs: number;
+    removedStairs: number;
+    removedWalls: number;
+    newWalls: number;
+    removedOpenings: number;
+    newOpenings: number;
+    removedLengthM: number;
+    removedAreaM2: number;
+    removedVolumeM3: number;
+    newLengthM: number;
+    newAreaM2: number;
+    drywallSheets: number;
+    studs: number;
+  };
+};
+export type PhaseMarkupMode = 'removals' | 'demolition' | 'construction';
+export type PhaseMarkupStyle = {
+  stroke?: number;
+  ink?: string;
+  remove?: string;
+  removeFill?: string;
+  build?: string;
+  fill?: string;
+  dash?: string;
+  stairFill?: string;
+};
 
 const coordinate = z.number().finite().min(-1000000).max(1000000);
 const point = z.object({ x: coordinate, y: coordinate }).strict();
@@ -54,10 +96,10 @@ export const baselineSchema = z
       .optional(),
   })
   .strict();
-const round = (value) => Math.round(value);
-const roundPoint = ({ x, y }) => ({ x: round(x), y: round(y) });
-function activeWalls(project) {
-  const demolished = new Set(project.demolished || []);
+const round = (value: number): number => Math.round(value);
+const roundPoint = ({ x, y }: Point): Point => ({ x: round(x), y: round(y) });
+function activeWalls(project: Project): PhaseWall[] {
+  const demolished = new Set<string>(project.demolished || []);
   return projectWalls(project)
     .filter((wall, index) => !demolished.has(wall.id) && !demolished.has(`w${index}`))
     .map((wall) => ({
@@ -68,7 +110,7 @@ function activeWalls(project) {
       type: String(wall.type || (wall.legacyKind === 'e' ? 'exterior' : 'partition')).slice(0, 40),
     }));
 }
-function openingsOf(project) {
+function openingsOf(project: Project): PhaseOpening[] {
   return projectOpenings(project).map((opening) => {
     const polygon = opening.polygon.map(roundPoint);
     return {
@@ -82,39 +124,48 @@ function openingsOf(project) {
     };
   });
 }
-function stairsOf(project) {
+function stairsOf(project: Project): PhaseStair[] {
   return (project.furniture || [])
     .filter(isStair)
     .map((item) => ({ id: String(item.id), polygon: stairFootprint(item) }));
 }
-export function captureBaseline(project, { label = 'Existing condition', now = new Date() } = {}) {
+export function captureBaseline(
+  project: Project,
+  { label = 'Existing condition', now = new Date() }: { label?: string; now?: Date } = {},
+): Baseline {
   return baselineSchema.parse({
     version: 1,
     label: String(label).slice(0, 120),
     capturedAt: now.toISOString(),
-    ceilingHeight: projectCeilingHeight(project.architecture, project.demolished),
+    ceilingHeight: projectCeilingHeight(project.architecture, project.demolished as string[]),
     walls: activeWalls(project),
     openings: openingsOf(project),
     stairs: stairsOf(project),
   });
 }
-const near = (a, b, tolerance) => Math.hypot(a.x - b.x, a.y - b.y) <= tolerance;
-const sameWall = (a, b) =>
+const near = (a: Point, b: Point, tolerance: number): boolean =>
+  Math.hypot(a.x - b.x, a.y - b.y) <= tolerance;
+const sameWall = (a: PhaseWall, b: PhaseWall): boolean =>
   a.type === b.type &&
   Math.abs(a.thickness - b.thickness) <= 25 &&
   Math.abs(a.height - b.height) <= 25 &&
   ((near(a.start, b.start, 25) && near(a.end, b.end, 25)) ||
     (near(a.start, b.end, 25) && near(a.end, b.start, 25)));
-const sameOpening = (a, b) =>
+const sameOpening = (a: PhaseOpening, b: PhaseOpening): boolean =>
   a.kind === b.kind &&
   near(a, b, 60) &&
   Math.abs(a.width - b.width) <= 60 &&
   Math.abs(a.height - b.height) <= 60 &&
   Math.abs((a.sill ?? 0) - (b.sill ?? 0)) <= 60;
-const span = (wall) => Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y);
-function pairUp(before, after, match) {
-  const used = new Set(),
-    kept = [];
+const span = (wall: PhaseWall): number =>
+  Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y);
+function pairUp<T>(
+  before: T[],
+  after: T[],
+  match: (a: T, b: T) => boolean,
+): { removed: T[]; added: T[] } {
+  const used = new Set<number>(),
+    kept: T[] = [];
   for (const item of before) {
     const index = after.findIndex((other, position) => !used.has(position) && match(item, other));
     if (index >= 0) {
@@ -127,8 +178,8 @@ function pairUp(before, after, match) {
     added: after.filter((_, position) => !used.has(position)),
   };
 }
-const fixed = (value) => Math.round(value * 1000) / 1000;
-export function phaseChanges(project) {
+const fixed = (value: number): number => Math.round(value * 1000) / 1000;
+export function phaseChanges(project: Project): PhaseChanges | null {
   if (!project.baseline) return null;
   const baseline = baselineSchema.parse(project.baseline);
   const current = activeWalls(project),
@@ -137,7 +188,7 @@ export function phaseChanges(project) {
     doors = pairUp(baseline.openings, openings, sameOpening);
   const currentStairs = stairsOf(project),
     newStairs = baseline.stairs
-      ? currentStairs.filter((item) => !baseline.stairs.some((old) => old.id === item.id))
+      ? currentStairs.filter((item) => !baseline.stairs!.some((old) => old.id === item.id))
       : [],
     removedStairs = baseline.stairs
       ? baseline.stairs.filter((old) => !currentStairs.some((item) => item.id === old.id))
@@ -146,7 +197,8 @@ export function phaseChanges(project) {
     newWalls = walls.added,
     removedOpenings = doors.removed,
     newOpenings = doors.added;
-  const sum = (walls, value) => fixed(walls.reduce((total, wall) => total + value(wall), 0));
+  const sum = (walls: PhaseWall[], value: (wall: PhaseWall) => number): number =>
+    fixed(walls.reduce((total, wall) => total + value(wall), 0));
   return {
     baseline: { label: baseline.label, capturedAt: baseline.capturedAt },
     keptWalls: baseline.walls.filter((wall) => !removedWalls.includes(wall)),
@@ -180,9 +232,15 @@ export function phaseChanges(project) {
     },
   };
 }
-const points = (polygon) => polygon.map((p) => `${round(p.x)},${round(p.y)}`).join(' ');
-const wallPolygon = (wall) => polygonForWall(wall);
-export function phaseMarkup(changes, mode, style = {}) {
+const points = (polygon: Point[]): string =>
+  polygon.map((p) => `${round(p.x)},${round(p.y)}`).join(' ');
+const wallPolygon = (wall: PhaseWall): Point[] =>
+  polygonForWall(wall as Parameters<typeof polygonForWall>[0]);
+export function phaseMarkup(
+  changes: PhaseChanges | null,
+  mode: PhaseMarkupMode,
+  style: PhaseMarkupStyle = {},
+): string {
   if (!changes) return '';
   const stroke = style.stroke ?? 1.5,
     ink = style.ink ?? '#111',

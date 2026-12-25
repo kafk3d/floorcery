@@ -75,7 +75,6 @@ export type Architecture = {
 export type FullArchitecture = Architecture &
   Required<Pick<Architecture, 'walls' | 'windows' | 'doors' | 'slides' | 'rooms'>>;
 
-export type FurnitureValue = string | number | boolean | null | undefined;
 export type Furniture = {
   id: string;
   type: string;
@@ -145,7 +144,7 @@ export type Furniture = {
   openingAbove?: boolean;
 };
 export type FurnitureKey = keyof Furniture;
-export type FurnitureRecord = Record<string, FurnitureValue>;
+export type FurnitureRecord = Record<string, unknown>;
 export type FurniturePatch = Partial<Omit<Furniture, 'id'>>;
 
 export type Measure = { a: Point; b: Point; label?: number };
