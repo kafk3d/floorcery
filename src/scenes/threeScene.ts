@@ -4528,7 +4528,10 @@ function buildArchFrom(source: ArchSource) {
       archUp.add(mu);
     }
     [sill + 0.02, gTop - 0.02].forEach((y) => {
-      const tr = (text, params) => t(text, params);
+      const tr = new THREE.Mesh(
+        new THREE.BoxGeometry(hz ? L : 0.06, 0.04, hz ? 0.06 : L),
+        frameMat,
+      );
       tr.position.set(cx, y, cz);
       tr.userData.initialWindow = i;
       archUp.add(tr);
@@ -4941,21 +4944,19 @@ function updateSunPath(current: { azimuth: number; altitude: number }) {
   const key = JSON.stringify([study.date, study.site, radius, centre.x, centre.z]);
   if (key !== sunPathKey) {
     sunPathKey = key;
-    sunPathG.children
-      .slice()
-      .forEach(
-        (
-          o: THREE.Object3D & {
-            geometry?: THREE.BufferGeometry;
-            material?: THREE.Material & { map?: THREE.Texture | null };
-          },
-        ) => {
-          sunPathG!.remove(o);
-          o.geometry?.dispose();
-          o.material?.map?.dispose();
-          o.material?.dispose();
+    sunPathG.children.slice().forEach(
+      (
+        o: THREE.Object3D & {
+          geometry?: THREE.BufferGeometry;
+          material?: THREE.Material & { map?: THREE.Texture | null };
         },
-      );
+      ) => {
+        sunPathG!.remove(o);
+        o.geometry?.dispose();
+        o.material?.map?.dispose();
+        o.material?.dispose();
+      },
+    );
     const points = [];
     for (let minute = 0; minute <= 1440; minute += 10) {
       const position = sunAt(study.date, minute, study.site);
