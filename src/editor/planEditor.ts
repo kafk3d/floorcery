@@ -1,3 +1,41 @@
+import type { AlignMode, DistributeMode } from '../furniture/core/alignmentEngine.ts';
+import type { TargetResolver } from '../homeRecord/notes.ts';
+import type { RoomFact } from '../insights/planFacts.ts';
+import type { RoomUse } from '../insights/roomUses.ts';
+import type {
+  CatalogItem,
+  LibraryItem,
+  LibraryMetadata,
+  ModelLibraryItem,
+  PatternMaterial,
+} from '../types/catalog.ts';
+import type {
+  FocusOptions,
+  PlanLabelReport,
+  Selection,
+  TranslateParams,
+  ViewInset,
+  ViewMode,
+} from '../types/editor.ts';
+import type {
+  Architecture,
+  FullArchitecture,
+  Furniture,
+  LegacyDoor,
+  LegacySlide,
+  LegacyWall,
+  LegacyWallKind,
+  Measure,
+  NoteTarget,
+  Pair,
+  Point,
+  Polygon,
+  Project,
+  Rect,
+  Room,
+  RoomSettings,
+  Wall,
+} from '../types/project.ts';
 import { h, render, watch } from 'vue';
 import AppIcon from '../components/AppIcon.vue';
 import { indexLibraryItem, searchLibrary } from '../services/librarySearch.ts';
@@ -55,6 +93,7 @@ import {
   movePolygonHandle,
   polygonPointLimit,
   validPlanPolygon,
+  type PolygonHandle,
 } from './planPolygons.ts';
 import { areaDraftMarkup, areaMeasurementMarkup, floorOutlineMarkup } from './planPolygonMarkup.ts';
 import { createHistoryManager } from './historyManager.ts';
@@ -137,8 +176,9 @@ import {
 } from '../architecture/adapters/legacyLayoutAdapter.ts';
 import { registerEditorApi, isManualInteraction } from '../services/agentConnection.ts';
 import { refreshModelCatalog } from '../furniture/models/modelStore.ts';
-const openModelManager = async (options) =>
-  (await import('../services/modelManager.ts')).openModelManager(options);
+const openModelManager = async (
+  options: Parameters<typeof import('../services/modelManager.ts').openModelManager>[0],
+) => (await import('../services/modelManager.ts')).openModelManager(options);
 import {
   rotateFurnitureSet,
   makeFurnitureGroup,
@@ -160,7 +200,7 @@ import {
 } from '../models/furnitureSpec.ts';
 import { openingClearance } from '../insights/openingClearance.ts';
 import { isOpening, wallCentreLines, placeOpening } from '../architecture/core/openingPlacement.ts';
-const showFurniturePreview = async (item) =>
+const showFurniturePreview = async (item: LibraryItem) =>
   (await import('../services/furniturePreview3d.ts')).showFurniturePreview(item);
 import { sceneController, ensureScene } from '../services/sceneController.ts';
 import { editorPreferences, resolveAreaDisplay } from '../services/editorPreferences.ts';
@@ -212,19 +252,59 @@ import { createTargetResolver, noteAnchors } from '../homeRecord/notes.ts';
 import { builtinExtras } from '../models/builtinExtras.ts';
 import { planBounds, planViewFor } from '../scenes/cameraPoses.ts';
 import { homeRecordState } from '../stores/homeRecordState.ts';
+export type LiveDraft = Project & { archVersion?: number };
+export type LiveProject = LiveDraft &
+  Required<Pick<Project, 'architecture' | 'demolished' | 'measures' | 'layoutType'>>;
+export type EditorLayers = {
+  dims: boolean;
+  labels: boolean;
+  furn: boolean;
+  grid: boolean;
+  bearing: boolean;
+  wallSnap: boolean;
+  smartSnap: boolean;
+  collisionWarnings: boolean;
+  customDimensions: boolean;
+  diagnostics: boolean;
+  printView: boolean;
+  circuitLabels: boolean;
+  levelBelow: boolean;
+  phases?: boolean;
+};
+export type EditorUi = {
+  tool: string;
+  sel: Selection | null;
+  mA: Point | null;
+  mCur: Point | null;
+  wallStart: Point | null;
+  wallCursor: Point | null;
+  layers: EditorLayers;
+  construction: boolean;
+  savedLayers: EditorLayers | null;
+  sideHover?: { from: Pair; to: Pair } | null;
+};
+export type PlanView = { x0: number; y0: number; s: number };
+export type IdSelection = Extract<Selection, { id: string }>;
+export type FloorOutlineDraft = {
+  id: string;
+  base: string;
+  poly: Polygon;
+  handle?: PolygonHandle | null;
+};
+
 setAreaDisplay(resolveAreaDisplay(localeState.locale));
-const WALLS = [],
-  WINS = [],
-  DOORS = [],
-  SLIDES = [],
-  ROOMS = [];
-let WALL_SEGMENTS = [];
+const WALLS: LegacyWall[] = [],
+  WINS: Rect[] = [],
+  DOORS: LegacyDoor[] = [],
+  SLIDES: LegacySlide[] = [],
+  ROOMS: Room[] = [];
+let WALL_SEGMENTS: Wall[] = [];
 let stateReady = false;
-let ceilingHeight;
-const ANGLED_WALLS = [];
+let ceilingHeight: number | undefined;
+const ANGLED_WALLS: Wall[] = [];
 
 const LANG_KEY = 'huxing-lang';
-const LANGS = [
+const LANGS: string[] = [
   'en',
   'zh',
   'zh-TW',
@@ -250,37 +330,40 @@ const LANGS = [
 let LANG = (() => {
   try {
     const l = localStorage.getItem('floorplan:locale') || localStorage.getItem(LANG_KEY);
-    return l === 'zh-TW' ? 'zht' : LANGS.includes(l) ? l : 'en';
+    return l === 'zh-TW' ? 'zht' : LANGS.includes(l as string) ? (l as string) : 'en';
   } catch (e) {
     return 'en';
   }
 })();
-const tr = (text, params) => window.floorplanTranslate?.(text, params) ?? text;
-const T = (key, params) => window.floorplanTranslate?.(key, params) ?? key;
-const money = (value) => formatCurrency(value, LANG, projectQuoteSettings(state).currency);
-const nm = (value) => translateName(value);
+const tr = (text: string, params?: TranslateParams): string =>
+  window.floorplanTranslate?.(text, params) ?? text;
+const T = (key: string, params?: TranslateParams): string =>
+  window.floorplanTranslate?.(key, params) ?? key;
+const money = (value: number | null | undefined): string =>
+  formatCurrency(value, LANG, projectQuoteSettings(state).currency);
+const nm = (value: string | null | undefined): string => translateName(value);
 
 function applyStaticLang() {
   document.documentElement.lang = LANG === 'zht' ? 'zh-TW' : LANG;
   if (!readOnly) document.title = 'Floorcery — Floor plan editor';
-  document.querySelectorAll('[data-en]').forEach((el) => {
+  document.querySelectorAll<HTMLElement>('[data-en]').forEach((el) => {
     if (el.closest('.ribbon, .admin-page, .login-page, .help-overlay')) return;
-    el.dataset.zh ??= el.textContent;
-    el.textContent = tr(el.dataset.en);
+    el.dataset.zh ??= el.textContent as string;
+    el.textContent = tr(el.dataset.en as string);
   });
-  document.querySelectorAll('[data-en-title]').forEach((el) => {
+  document.querySelectorAll<HTMLElement>('[data-en-title]').forEach((el) => {
     if (el.closest('.ribbon, .admin-page, .login-page, .help-overlay')) return;
     el.dataset.zhTitle ??= el.title;
-    el.title = tr(el.dataset.enTitle);
+    el.title = tr(el.dataset.enTitle as string);
   });
-  document.querySelectorAll('#langSel [data-lang]').forEach((b) => {
+  document.querySelectorAll<HTMLElement>('#langSel [data-lang]').forEach((b) => {
     const on = b.dataset.lang === LANG;
     b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', on);
+    b.setAttribute('aria-pressed', on as unknown as string);
   });
 }
 
-function applyLayoutGeometry(type) {
+function applyLayoutGeometry(type: string): void {
   const p = layouts[type].geometry;
   ceilingHeight = p.ceilingHeight;
   const walls =
@@ -290,7 +373,7 @@ function applyLayoutGeometry(type) {
           ...shell(p.doors?.find((d) => d.entry)?.rect || entry.rect, p.height || 10560),
           ...p.walls,
         ];
-  const doors = type === '3' ? p.doors : p.doors;
+  const doors = (type === '3' ? p.doors : p.doors) as LegacyDoor[];
   ROOMS.splice(0, ROOMS.length, ...structuredClone(p.rooms));
   WALLS.splice(0, WALLS.length, ...structuredClone(walls));
   WALL_SEGMENTS = synchronizeWallSegments(WALLS);
@@ -298,7 +381,7 @@ function applyLayoutGeometry(type) {
   WINS.splice(
     0,
     WINS.length,
-    ...structuredClone(
+    ...structuredClone<Rect[]>(
       p.wins || [
         [1800, -240, 3600, 0],
         [7000, -240, 9000, 0],
@@ -310,9 +393,9 @@ function applyLayoutGeometry(type) {
   SLIDES.splice(0, SLIDES.length, ...structuredClone(p.slides || []));
 }
 
-function moveArchitecturalWindowsIntoFurniture(furniture) {
+function moveArchitecturalWindowsIntoFurniture(furniture: Furniture[]): void {
   if (!WINS.length) return;
-  const converted = WINS.map(([x0, y0, x1, y1]) => {
+  const converted: Furniture[] = WINS.map(([x0, y0, x1, y1]) => {
     const horizontal = x1 - x0 >= y1 - y0;
     return F(
       'windowbuilt',
@@ -329,10 +412,10 @@ function moveArchitecturalWindowsIntoFurniture(furniture) {
   WINS.splice(0, WINS.length);
 }
 
-function makeState(type = '3') {
+function makeState(type: string = '3'): LiveProject {
   applyLayoutGeometry(type);
   setPlanBounds(type);
-  const rooms = {};
+  const rooms: Record<string, RoomSettings> = {};
   ROOMS.forEach((r) => (rooms[r.id] = { name: r.name, mat: r.mat }));
   const furniture = layoutFurniture(type);
   moveArchitecturalWindowsIntoFurniture(furniture);
@@ -347,14 +430,14 @@ function makeState(type = '3') {
   };
 }
 
-function defaultState() {
+function defaultState(): LiveProject {
   return makeState('3');
 }
 
 const STORE = 'huxing-design-v1';
 const ARCHITECTURE_VERSION = 2;
 
-function captureArchitecture(roomSettings = {}) {
+function captureArchitecture(roomSettings: Record<string, RoomSettings> = {}): FullArchitecture {
   return {
     version: ARCHITECTURE_VERSION,
     ...(Number.isFinite(ceilingHeight) ? { ceilingHeight } : {}),
@@ -374,7 +457,7 @@ function captureArchitecture(roomSettings = {}) {
     }),
   };
 }
-function hasArchitecture(a) {
+function hasArchitecture(a: Architecture | undefined): a is FullArchitecture {
   return (
     !!a &&
     Array.isArray(a.walls) &&
@@ -384,10 +467,10 @@ function hasArchitecture(a) {
     Array.isArray(a.rooms)
   );
 }
-function restoreArchitecture(a) {
+function restoreArchitecture(a: Architecture | undefined): boolean {
   if (!hasArchitecture(a)) return false;
 
-  const architecture = JSON.parse(JSON.stringify(a));
+  const architecture: FullArchitecture = JSON.parse(JSON.stringify(a));
   ceilingHeight = architecture.ceilingHeight;
   const normalized = normalizeArchitecture(architecture);
   WALLS.splice(0, WALLS.length, ...structuredClone(normalized.walls));
@@ -405,18 +488,18 @@ function restoreArchitecture(a) {
   ROOMS.splice(0, ROOMS.length, ...structuredClone(architecture.rooms));
   return true;
 }
-function syncArchitecture() {
+function syncArchitecture(): void {
   if (!state) return;
   state.architecture = captureArchitecture(state.rooms || {});
 }
-function load() {
+function load(): LiveProject | null {
   try {
-    const s = JSON.parse(localStorage.getItem(STORE));
+    const s = JSON.parse(localStorage.getItem(STORE) as string);
     if (s && Array.isArray(s.furniture)) return fixState(s);
   } catch (e) {}
   return null;
 }
-const emptyArchitecture = () => ({
+const emptyArchitecture = (): Architecture => ({
   version: ARCHITECTURE_VERSION,
   walls: [],
   windows: [],
@@ -424,7 +507,7 @@ const emptyArchitecture = () => ({
   slides: [],
   rooms: [],
 });
-function fixState(s) {
+function fixState(s: Project): LiveProject {
   sanitizeProjectStrings(s);
   const levels = projectLevels(s),
     active = activeLevelId(s);
@@ -441,17 +524,17 @@ function fixState(s) {
   }
   fixFloor(s);
   syncLevelStairs(s);
-  return s;
+  return s as LiveProject;
 }
-function fixFloor(s) {
-  const type = LAYOUT_GUIDES[s.layoutType] ? s.layoutType : '3';
+function fixFloor(s: LiveDraft): void {
+  const type: string = LAYOUT_GUIDES[s.layoutType as string] ? (s.layoutType as string) : '3';
   const shouldRefreshDefaultArchitecture = !hasArchitecture(s.architecture);
   if (!shouldRefreshDefaultArchitecture && restoreArchitecture(s.architecture)) {
   } else {
     applyLayoutGeometry(type);
   }
 
-  const convertedWindows = [];
+  const convertedWindows: Furniture[] = [];
   moveArchitecturalWindowsIntoFurniture(convertedWindows);
   for (const f of convertedWindows) {
     const exists = s.furniture.some(
@@ -479,29 +562,29 @@ const TAP = COARSE ? 9 : 4;
 const narrow = () => matchMedia('(max-width:1100px)').matches;
 let BOUNDS = { x: -1850, y: -1750, w: 15600, h: 14100 };
 
-function setPlanBounds(type) {
+function setPlanBounds(type: string): void {
   BOUNDS =
     type === '1'
       ? { x: -1500, y: -1550, w: 13300, h: 12100 }
       : { x: -1850, y: -1750, w: 15600, h: 14100 };
 }
-const $ = (s) => document.querySelector(s);
-const svg = $('#plan');
-let floorOutline = null;
-let areaDraft = [];
-let areaCursor = null;
+const $ = <T extends Element = HTMLElement>(s: string): T => document.querySelector(s) as T;
+const svg = $<SVGSVGElement>('#plan');
+let floorOutline: FloorOutlineDraft | null = null;
+let areaDraft: Polygon = [];
+let areaCursor: Pair | null = null;
 
 const readOnly = !!viewerProject;
-const initialStoredProject = readOnly ? fixState(viewerProject) : load();
+const initialStoredProject = readOnly ? fixState(viewerProject as Project) : load();
 const projectStore = createProjectStore(initialStoredProject || defaultState());
-let state = projectStore.getState();
+let state: LiveProject = projectStore.getState() as LiveProject;
 stateReady = true;
 
-function replaceProject(next) {
+function replaceProject(next: Project): LiveProject {
   floorOutline = null;
   areaDraft = [];
   areaCursor = null;
-  state = projectStore.replace(next);
+  state = projectStore.replace(next) as LiveProject;
   return state;
 }
 setPlanBounds(state.layoutType);
@@ -519,7 +602,7 @@ if (!initialStoredProject) {
     .catch((e) => console.warn('Could not load project backup', e));
 }
 
-const ui = {
+const ui: EditorUi = {
   tool: 'select',
   sel: null,
   mA: null,
@@ -544,27 +627,29 @@ const ui = {
   construction: false,
   savedLayers: null,
 };
-let view = { x0: 0, y0: 0, s: 0.06 };
+let view: PlanView = { x0: 0, y0: 0, s: 0.06 };
 let lastW = 0,
   lastH = 0;
 const PLAN_FONT = "-apple-system,'PingFang SC','Microsoft YaHei',sans-serif";
 const measureText = createTextMeasurer(PLAN_FONT, () =>
   document.createElement('canvas').getContext('2d'),
 );
-const zoomGate = (size, px = 6.5) => {
+const zoomGate = (size: number, px: number = 6.5): string => {
   const min = px / size;
   return `data-min-zoom="${min.toFixed(5)}"${view.s < min ? ' data-zoom-hidden=""' : ''}`;
 };
-function syncZoomGates() {
-  for (const node of svg.querySelectorAll('[data-min-zoom]'))
+function syncZoomGates(): void {
+  for (const node of svg.querySelectorAll<HTMLElement>('[data-min-zoom]'))
     node.toggleAttribute('data-zoom-hidden', view.s < Number(node.dataset.minZoom));
 }
-const history = createHistoryManager({ limit: 150 });
+const history = createHistoryManager<LiveProject>({ limit: 150 });
 const undoStack = history.undoEntries,
   redoStack = history.redoEntries;
 const PHASE2_LAYERS_KEY = 'floorplan-layer-prefs-v2';
 try {
-  const layerPrefs = readOnly ? {} : JSON.parse(localStorage.getItem(PHASE2_LAYERS_KEY) || '{}');
+  const layerPrefs: Partial<Record<keyof EditorLayers, unknown>> = readOnly
+    ? {}
+    : JSON.parse(localStorage.getItem(PHASE2_LAYERS_KEY) || '{}');
   for (const key of [
     'dims',
     'labels',
@@ -580,46 +665,46 @@ try {
     'printView',
     'circuitLabels',
     'levelBelow',
-  ])
-    if (typeof layerPrefs[key] === 'boolean') ui.layers[key] = layerPrefs[key];
+  ] as const)
+    if (typeof layerPrefs[key] === 'boolean') ui.layers[key] = layerPrefs[key] as boolean;
 } catch {}
 
 const selectionManager = createSelectionManager({ getFurniture: () => state.furniture });
 const multiFurniture = selectionManager.ids;
-function selectedFurniture() {
+function selectedFurniture(): Furniture[] {
   return state.furniture.filter((f) => multiFurniture.has(f.id));
 }
-function includeFurnitureGroup(id) {
+function includeFurnitureGroup(id: string): string[] {
   const item = getF(id);
   return item?.groupId
     ? state.furniture.filter((f) => f.groupId === item.groupId).map((f) => f.id)
     : [id];
 }
-function updateMultiSelection() {
+function updateMultiSelection(): void {
   syncMultiSelection();
   refreshArrangementButtons();
   refreshGroupButtons();
 }
-function syncMultiSelection() {
+function syncMultiSelection(): void {
   selectionManager.reconcile(ui.sel);
 }
-function selectFurniture(id, additive = false) {
-  if (ui.sel?.id !== id) clearSystemDraft();
+function selectFurniture(id: string, additive: boolean = false): void {
+  if ((ui.sel as IdSelection | null)?.id !== id) clearSystemDraft();
   ui.sel = selectionManager.selectFurniture(id, { additive, groupIds: includeFurnitureGroup(id) });
   svgRenderer.invalidate([8, 10]);
   svgRenderer.renderDirty();
   renderPanel();
   refreshGroupButtons();
 }
-function applyFurnitureArrangement(mode) {
+function applyFurnitureArrangement(mode: AlignMode | DistributeMode): void {
   const items = selectedFurniture();
   if (items.length < 2) {
     toast(tr('ui.editor.hold.shift.to.select.at.least.2.items'));
     return;
   }
   const changes = mode.startsWith('distribute')
-    ? distributeFurniture(items, mode)
-    : alignFurniture(items, mode);
+    ? distributeFurniture(items, mode as DistributeMode)
+    : alignFurniture(items, mode as AlignMode);
   if (!changes.length) {
     toast(tr('ui.editor.this.feature.requires.at.least.3.items'));
     return;
@@ -635,19 +720,19 @@ function applyFurnitureArrangement(mode) {
   });
   toast(tr('ui.editor.furniture.arranged'));
 }
-function refreshArrangementButtons() {
-  document.querySelectorAll('[data-furn-arrange]').forEach((b) => {
+function refreshArrangementButtons(): void {
+  document.querySelectorAll<HTMLButtonElement>('[data-furn-arrange]').forEach((b) => {
     b.disabled = multiFurniture.size < 2;
   });
 }
-function refreshGroupButtons() {
+function refreshGroupButtons(): void {
   const n = selectedFurniture().length;
-  document.querySelectorAll('[data-furn-group]').forEach((b) => {
+  document.querySelectorAll<HTMLButtonElement>('[data-furn-group]').forEach((b) => {
     b.disabled =
       b.dataset.furnGroup === 'create' ? n < 2 : !selectedFurniture().some((f) => f.groupId);
   });
 }
-function rotateFurnitureSelection(degrees) {
+function rotateFurnitureSelection(degrees: number): void {
   const selected = selectedFurniture();
   if (!selected.length) return toast(tr('ui.editor.please.select.furniture.first'));
   if (!Number.isFinite(degrees)) return toast(tr('ui.editor.please.enter.a.valid.angle'));
@@ -659,7 +744,7 @@ function rotateFurnitureSelection(degrees) {
     }
   });
 }
-function groupFurnitureSelection() {
+function groupFurnitureSelection(): void {
   const selected = selectedFurniture();
   if (selected.length < 2) return toast(tr('ui.editor.please.select.at.least.2.items'));
   const groupId = uid();
@@ -673,7 +758,7 @@ function groupFurnitureSelection() {
   });
   toast(tr('ui.editor.furniture.grouped'));
 }
-function ungroupFurnitureSelection() {
+function ungroupFurnitureSelection(): void {
   const selected = selectedFurniture(),
     ids = new Set(selected.map((f) => f.groupId).filter(Boolean));
   if (!ids.size) return toast(tr('ui.editor.selected.furniture.is.not.grouped'));
@@ -681,13 +766,13 @@ function ungroupFurnitureSelection() {
   toast(tr('ui.editor.group.disbanded'));
 }
 
-function save() {
+function save(): void {
   if (readOnly) return;
   syncArchitecture();
   window.dispatchEvent(new CustomEvent('floorplan:project-saved'));
   const legacyOK = saveLegacyProject(state);
 
-  const reportBackupError = (e) => {
+  const reportBackupError = (e: unknown): void => {
     console.error('Project backup failed', e);
     window.dispatchEvent(
       new CustomEvent('floorplan:storage-error', {
@@ -704,7 +789,7 @@ function save() {
 }
 const snap = () => history.snapshot(state);
 
-function reconcileRoomsWithWalls(before) {
+function reconcileRoomsWithWalls(before: string | null): void {
   if (readOnly || !before) return;
   const previous = JSON.parse(before);
   if (wallSignature(previous) === wallSignature(state)) return;
@@ -714,7 +799,7 @@ function reconcileRoomsWithWalls(before) {
   ROOMS.splice(0, ROOMS.length, ...JSON.parse(JSON.stringify(state.architecture.rooms)));
   validateSel();
 }
-function recordChange(before) {
+function recordChange(before: string): boolean {
   syncArchitecture();
   reconcileRoomsWithWalls(before);
   syncLevelStairs(state);
@@ -722,7 +807,7 @@ function recordChange(before) {
   save();
   return true;
 }
-function publishProjectChange(event) {
+function publishProjectChange(event: { changed?: boolean }): void {
   if (event.changed)
     window.dispatchEvent(
       new CustomEvent('floorplan:project-change', {
@@ -740,18 +825,18 @@ const commandSystem = createCommandSystem({
   record: recordChange,
   onChange: publishProjectChange,
 });
-function commit(before, name = 'edit-drag') {
+function commit(before: string, name: string = 'edit-drag') {
   return commandSystem.complete(before, { name });
 }
-function cancelCommand(before, name = 'edit-drag') {
+function cancelCommand(before: string, name: string = 'edit-drag') {
   return commandSystem.cancel(before, { name });
 }
-function mutate(fn, name = 'edit') {
+function mutate(fn: () => void, name: string = 'edit') {
   if (readOnly) return;
   return commandSystem.execute({ name, execute: () => projectStore.batch(fn) });
 }
 
-function restoreSnapshot(next) {
+function restoreSnapshot(next: LiveProject | null): boolean {
   if (next === null) return false;
   replaceProject(next);
   if (!restoreArchitecture(state.architecture)) applyLayoutGeometry(state.layoutType);
@@ -770,36 +855,38 @@ function restoreSnapshot(next) {
   );
   return true;
 }
-function undo() {
+function undo(): void {
   if (!restoreSnapshot(history.undo(state))) toast(tr('ui.editor.nothing.to.undo'));
 }
-function redo() {
+function redo(): void {
   restoreSnapshot(history.redo(state));
 }
-function validateSel() {
+function validateSel(): void {
   if (ui.sel?.kind === 'furn' && !getF(ui.sel.id)) ui.sel = null;
-  if (ui.sel?.kind === 'room' && !ROOMS.some((room) => room.id === ui.sel.id)) ui.sel = null;
+  if (ui.sel?.kind === 'room' && !ROOMS.some((room) => room.id === (ui.sel as IdSelection).id))
+    ui.sel = null;
   syncMultiSelection();
   refreshGroupButtons();
 }
-const getF = (id) => state.furniture.find((f) => f.id === id);
+const getF = (id: string | null | undefined): Furniture | undefined =>
+  state.furniture.find((f) => f.id === id);
 
 function snapRects() {
   return WALLS.filter((w, i) => !state.demolished.includes('w' + i)).concat(WINS);
 }
 
-function hex2rgb(h) {
+function hex2rgb(h: string): number[] {
   h = h.replace('#', '');
   if (h.length === 3)
     h = h
       .split('')
-      .map((c) => c + c)
+      .map((c: string) => c + c)
       .join('');
   const n = parseInt(h, 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
-function shade(h, k) {
-  const f = (v) =>
+function shade(h: string, k: number): string {
+  const f = (v: number): number =>
     Math.max(0, Math.min(255, Math.round(k > 1 ? v + (255 - v) * (k - 1) * 2 : v * k)));
   return (
     '#' +
@@ -809,23 +896,23 @@ function shade(h, k) {
   );
 }
 
-function buildDefs() {
+function buildDefs(): void {
   plankDefs.clear();
   const isHand = editorPreferences.renderStyle === 'handDrawn';
   const plank = (
-    id,
-    base,
-    line,
-  ) => `<pattern id="m-${id}" patternUnits="userSpaceOnUse" width="1800" height="360">
+    id: string,
+    base: string,
+    line: string,
+  ): string => `<pattern id="m-${id}" patternUnits="userSpaceOnUse" width="1800" height="360">
       <rect width="1800" height="360" fill="${base}"/>
       <path d="M0 0H1800M0 180H1800M1200 0V180M600 180V360" stroke="${line}" stroke-width="8"/>
       <path d="M100 70Q500 60 900 85T1700 75M200 260Q700 250 1100 275T1750 262" stroke="${line}" stroke-width="4" fill="none" opacity=".4"/></pattern>`;
   const tile = (
-    id,
-    size,
-    base,
-    line,
-  ) => `<pattern id="m-${id}" patternUnits="userSpaceOnUse" width="${size}" height="${size}">
+    id: string,
+    size: number,
+    base: string,
+    line: string,
+  ): string => `<pattern id="m-${id}" patternUnits="userSpaceOnUse" width="${size}" height="${size}">
       <rect width="${size}" height="${size}" fill="${base}"/><path d="M0 0H${size}M0 0V${size}" stroke="${line}" stroke-width="8"/></pattern>`;
   $('#defs').innerHTML =
     expandedFloorPatterns() +
@@ -865,16 +952,30 @@ const ST_FINE =
   'stroke="#7d7368" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
 const ST_FAINT =
   'stroke="#b2a89c" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
-const rc = (x, y, w, h, f, ex = '') =>
+const rc = (
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  f: string | undefined,
+  ex: string = '',
+): string =>
   `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}" fill="${f}" ${ST} ${ex}/>`;
-const ec = (cx, cy, rx, ry, f, ex = '') =>
+const ec = (cx: number, cy: number, rx: number, ry: number, f: string, ex: string = ''): string =>
   `<ellipse cx="${cx}" cy="${cy}" rx="${Math.max(0, rx)}" ry="${Math.max(0, ry)}" fill="${f}" ${ST} ${ex}/>`;
-const ln = (x1, y1, x2, y2, ex = '') =>
+const ln = (x1: number, y1: number, x2: number, y2: number, ex: string = ''): string =>
   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${ST} ${ex}/>`;
-const pa = (d, f = 'none', ex = '') => `<path d="${d}" fill="${f}" ${ST} ${ex}/>`;
+const pa = (d: string, f: string = 'none', ex: string = ''): string =>
+  `<path d="${d}" fill="${f}" ${ST} ${ex}/>`;
 const DASH = 'stroke-dasharray="4 3"';
 
-function plantSvg(cx, cy, r, potCol = '#c48a60', leafCol = '#5f8a69') {
+function plantSvg(
+  cx: number,
+  cy: number,
+  r: number,
+  potCol: string = '#c48a60',
+  leafCol: string = '#5f8a69',
+): string {
   let s = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${potCol}" ${ST}/>`;
   const n = 8,
     lr = r * 0.75,
@@ -888,7 +989,14 @@ function plantSvg(cx, cy, r, potCol = '#c48a60', leafCol = '#5f8a69') {
   return s;
 }
 
-function bookSvg(bx, by, bw, bh, col = '#475569', rot = 0) {
+function bookSvg(
+  bx: number,
+  by: number,
+  bw: number,
+  bh: number,
+  col: string = '#475569',
+  rot: number = 0,
+): string {
   const trans = rot ? `transform="rotate(${rot} ${bx + bw / 2} ${by + bh / 2})"` : '';
   return `<g ${trans}>
     <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="2" fill="${col}" ${ST_FINE}/>
@@ -897,13 +1005,13 @@ function bookSvg(bx, by, bw, bh, col = '#475569', rot = 0) {
   </g>`;
 }
 
-function cupSvg(cx, cy, r = 26) {
+function cupSvg(cx: number, cy: number, r: number = 26): string {
   return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff" ${ST_FINE}/>
     <circle cx="${cx}" cy="${cy}" r="${r * 0.72}" fill="#5a3d2e"/>
     <path d="M${cx + r * 0.8} ${cy - r * 0.3} Q${cx + r * 1.5} ${cy} ${cx + r * 0.8} ${cy + r * 0.3}" fill="none" ${ST_FINE}/>`;
 }
 
-function laptopSvg(cx, cy, w = 240, d = 160) {
+function laptopSvg(cx: number, cy: number, w: number = 240, d: number = 160): string {
   const x = cx - w / 2,
     y = cy - d / 2;
   const kw = w * 0.82,
@@ -926,15 +1034,29 @@ const HD_FINE =
   'stroke="#6c5a48" stroke-width="0.75" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
 const HD_FAINT =
   'stroke="#9c8774" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"';
-const hdRc = (x, y, w, h, f, ex = '') =>
+const hdRc = (
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  f: string | undefined,
+  ex: string = '',
+): string =>
   `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}" fill="${f}" ${HD_ST} ${ex}/>`;
-const hdEc = (cx, cy, rx, ry, f, ex = '') =>
+const hdEc = (cx: number, cy: number, rx: number, ry: number, f: string, ex: string = ''): string =>
   `<ellipse cx="${cx}" cy="${cy}" rx="${Math.max(0, rx)}" ry="${Math.max(0, ry)}" fill="${f}" ${HD_ST} ${ex}/>`;
-const hdLn = (x1, y1, x2, y2, ex = '') =>
+const hdLn = (x1: number, y1: number, x2: number, y2: number, ex: string = ''): string =>
   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" ${HD_ST} ${ex}/>`;
-const hdPa = (d, f = 'none', ex = '') => `<path d="${d}" fill="${f}" ${HD_ST} ${ex}/>`;
+const hdPa = (d: string, f: string = 'none', ex: string = ''): string =>
+  `<path d="${d}" fill="${f}" ${HD_ST} ${ex}/>`;
 
-function hdPlantSvg(cx, cy, r, potCol = '#bf7049', leafCol = '#4d7553') {
+function hdPlantSvg(
+  cx: number,
+  cy: number,
+  r: number,
+  potCol: string = '#bf7049',
+  leafCol: string = '#4d7553',
+): string {
   let s = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${potCol}" ${HD_ST}/>`;
   s += `<circle cx="${cx}" cy="${cy}" r="${r * 0.82}" fill="#543825" ${HD_FINE}/>`;
   const leaves = [
@@ -959,7 +1081,14 @@ function hdPlantSvg(cx, cy, r, potCol = '#bf7049', leafCol = '#4d7553') {
   return s;
 }
 
-function hdPillow(px, py, pw, ph, col, rot = 0) {
+function hdPillow(
+  px: number,
+  py: number,
+  pw: number,
+  ph: number,
+  col: string,
+  rot: number = 0,
+): string {
   const trans = rot ? `transform="rotate(${rot} ${px + pw / 2} ${py + ph / 2})"` : '';
   return `<g ${trans}>
     <rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="14" fill="${col}" ${HD_ST}/>
@@ -967,7 +1096,14 @@ function hdPillow(px, py, pw, ph, col, rot = 0) {
   </g>`;
 }
 
-function hdBook(bx, by, bw, bh, col = '#bf624b', rot = 0) {
+function hdBook(
+  bx: number,
+  by: number,
+  bw: number,
+  bh: number,
+  col: string = '#bf624b',
+  rot: number = 0,
+): string {
   const trans = rot ? `transform="rotate(${rot} ${bx + bw / 2} ${by + bh / 2})"` : '';
   return `<g ${trans}>
     <rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="3" fill="${col}" ${HD_ST}/>
@@ -978,14 +1114,20 @@ function hdBook(bx, by, bw, bh, col = '#bf624b', rot = 0) {
   </g>`;
 }
 
-function hdCup(cx, cy, r = 26) {
+function hdCup(cx: number, cy: number, r: number = 26): string {
   return `<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * 0.9}" fill="#fcf9f2" ${HD_ST}/>
     <ellipse cx="${cx}" cy="${cy}" rx="${r * 0.72}" ry="${r * 0.65}" fill="#6b462c"/>
     <ellipse cx="${cx - r * 0.18}" cy="${cy - r * 0.18}" rx="${r * 0.22}" ry="${r * 0.16}" fill="#a37651" opacity="0.65"/>
     <path d="M${cx + r * 0.85} ${cy - r * 0.3} Q${cx + r * 1.55} ${cy} ${cx + r * 0.85} ${cy + r * 0.3}" fill="none" ${HD_ST}/>`;
 }
 
-function handDrawnFurnSVG(t, w, d, c, f = null) {
+function handDrawnFurnSVG(
+  t: string,
+  w: number,
+  d: number,
+  c: string | undefined,
+  f: Furniture | null = null,
+): string {
   if (t === 'customglb')
     return (
       hdRc(-w / 2, -d / 2, w, d, '#e1ebf2') +
@@ -1350,7 +1492,7 @@ function handDrawnFurnSVG(t, w, d, c, f = null) {
         hdPlantSvg(0, 0, Math.min(w, d) * 0.18, '#bf7049', '#4d7553');
       const cw = Math.min(280, w * 0.22),
         cd = Math.min(160, d * 0.22);
-      if (builtinExtras(f, state.furniture).seats !== false) {
+      if (builtinExtras(f as Furniture, state.furniture).seats !== false) {
         s +=
           hdRc(-w * 0.28, y - cd * 0.55, cw, cd, '#be654d', 'rx="18"') +
           hdRc(w * 0.06, y - cd * 0.55, cw, cd, '#6b846b', 'rx="18"') +
@@ -1410,7 +1552,7 @@ function handDrawnFurnSVG(t, w, d, c, f = null) {
       return (
         hdRc(x, y, w, d, '#cca986', 'rx="10"') +
         hdRc(x + 10, y + 10, w - 20, d - 20, '#dbbfa0', 'rx="6"') +
-        (builtinExtras(f, state.furniture).screen !== false
+        (builtinExtras(f as Furniture, state.furniture).screen !== false
           ? hdRc(-180, y + d * 0.44, 360, d * 0.14, '#2d2218', 'rx="4"') +
             hdRc(-w * 0.28, y + d * 0.4, w * 0.56, d * 0.1, '#1a1918', 'rx="3"')
           : '') +
@@ -1460,13 +1602,13 @@ function handDrawnFurnSVG(t, w, d, c, f = null) {
         hdRc(x, y, w, d, '#cca986', 'rx="10"') +
         hdRc(x + 10, y + 10, w - 20, d - 20, '#dbbfa0', 'rx="6"') +
         hdLn(x + w * 0.15, y + 25, x + w * 0.85, y + 25, 'stroke="#614a38" stroke-width="2"') +
-        (builtinExtras(f, state.furniture).seat !== false
+        (builtinExtras(f as Furniture, state.furniture).seat !== false
           ? hdEc(0, d / 2 + 180, 160, 140, '#dbbfa0')
           : '')
       );
     }
     case 'counter': {
-      if (!showsCounterFixtures(f, state.furniture))
+      if (!showsCounterFixtures(f as Furniture, state.furniture))
         return (
           hdRc(x, y, w, d, f?.topColor || '#f6efe6', 'rx="8"') +
           hdLn(x, y + d - 40, x + w, y + d - 40, HD_FINE)
@@ -1722,7 +1864,13 @@ function handDrawnFurnSVG(t, w, d, c, f = null) {
   }
 }
 
-function defaultFurnSVG(t, w, d, c, f = null) {
+function defaultFurnSVG(
+  t: string,
+  w: number,
+  d: number,
+  c: string | undefined,
+  f: Furniture | null = null,
+): string {
   if (t === 'customglb')
     return (
       rc(-w / 2, -d / 2, w, d, '#dae7f2') +
@@ -2087,7 +2235,7 @@ function defaultFurnSVG(t, w, d, c, f = null) {
 
       const cw = Math.min(280, w * 0.22),
         cd = Math.min(160, d * 0.22);
-      if (builtinExtras(f, state.furniture).seats !== false) {
+      if (builtinExtras(f as Furniture, state.furniture).seats !== false) {
         s +=
           rc(-w * 0.28, y - cd * 0.55, cw, cd, '#b87462', 'rx="18"') +
           rc(w * 0.06, y - cd * 0.55, cw, cd, '#b87462', 'rx="18"') +
@@ -2145,7 +2293,7 @@ function defaultFurnSVG(t, w, d, c, f = null) {
       return (
         rc(x, y, w, d, '#d8bea2', 'rx="10"') +
         rc(x + 10, y + 10, w - 20, d - 20, '#dfcbb5', 'rx="6"') +
-        (builtinExtras(f, state.furniture).screen !== false
+        (builtinExtras(f as Furniture, state.furniture).screen !== false
           ? rc(-180, y + d * 0.44, 360, d * 0.14, '#2d3748', 'rx="4"') +
             rc(-w * 0.28, y + d * 0.4, w * 0.56, d * 0.1, '#1a202c', 'rx="3"')
           : '') +
@@ -2195,13 +2343,13 @@ function defaultFurnSVG(t, w, d, c, f = null) {
         rc(x, y, w, d, '#d8bea2', 'rx="10"') +
         rc(x + 10, y + 10, w - 20, d - 20, '#dfcbb5', 'rx="6"') +
         ln(x + w * 0.15, y + 25, x + w * 0.85, y + 25, 'stroke="#64748b" stroke-width="2"') +
-        (builtinExtras(f, state.furniture).seat !== false
+        (builtinExtras(f as Furniture, state.furniture).seat !== false
           ? ec(0, d / 2 + 180, 160, 140, '#dfcbb5')
           : '')
       );
     }
     case 'counter': {
-      if (!showsCounterFixtures(f, state.furniture))
+      if (!showsCounterFixtures(f as Furniture, state.furniture))
         return (
           rc(x, y, w, d, f?.topColor || '#f8f8f7', 'rx="8"') +
           ln(x, y + d - 40, x + w, y + d - 40, ST_FINE)
@@ -2413,12 +2561,26 @@ function defaultFurnSVG(t, w, d, c, f = null) {
   }
 }
 
-function furnSVG(t, w, d, c, f = null, furnished = false) {
-  const textured = texturedPlanSymbol(t, w, d, c, f);
+function furnSVG(
+  t: string,
+  w: number,
+  d: number,
+  c: string | undefined,
+  f: Furniture | null = null,
+  furnished: boolean = false,
+): string {
+  const textured = texturedPlanSymbol(t, w, d, c as string, f);
   if (textured) return textured;
-  const surface = furnitureSurface(t, w, d, c, f, furnished);
+  const surface = furnitureSurface(t, w, d, c as string, f, furnished);
   if (surface) return surface;
-  const expanded = expandedPlanSymbol(t, w, d, c, editorPreferences.renderStyle === 'handDrawn', f);
+  const expanded = expandedPlanSymbol(
+    t,
+    w,
+    d,
+    c as string,
+    editorPreferences.renderStyle === 'handDrawn',
+    f,
+  );
   if (expanded) return expanded;
   if (editorPreferences.renderStyle === 'handDrawn') {
     return handDrawnFurnSVG(t, w, d, c, f);
@@ -2426,7 +2588,7 @@ function furnSVG(t, w, d, c, f = null, furnished = false) {
   return defaultFurnSVG(t, w, d, c, f);
 }
 
-const insidePlanRoom = (px, py) =>
+const insidePlanRoom = (px: number, py: number): boolean =>
   ROOMS.some((room) => {
     const poly = room.poly;
     if (!poly || poly.length < 3) return false;
@@ -2440,7 +2602,7 @@ const insidePlanRoom = (px, py) =>
     return inside;
   });
 
-function sillBoardSVG(f) {
+function sillBoardSVG(f: Furniture): string {
   if (!isStandardWindow(f)) return '';
   const board = windowSpec(f).board;
   if (!board) return '';
@@ -2471,16 +2633,16 @@ const NOLABEL = [
   'toilet',
   'bidettoilet',
 ];
-const plankDefs = new Set();
-function roomFill(settings) {
-  const material = MATS[settings?.mat];
+const plankDefs = new Set<string>();
+function roomFill(settings: RoomSettings): string {
+  const material = MATS[settings?.mat as string];
   if (!material?.product || !settings.layout) return `url(#m-${settings?.mat})`;
-  const id = plankPatternId(settings.mat, settings.layout);
+  const id = plankPatternId(settings.mat as string, settings.layout);
   if (!plankDefs.has(id)) {
     plankDefs.add(id);
     $('#defs').insertAdjacentHTML(
       'beforeend',
-      plankPatternMarkup(settings.mat, material, settings.layout),
+      plankPatternMarkup(settings.mat as string, material as PatternMaterial, settings.layout),
     );
   }
   return `url(#${id})`;
@@ -2491,14 +2653,14 @@ function renderRooms() {
     (r) =>
       (s += `<polygon class="room in-[.tool-select]:hover:opacity-80" data-room="${esc(r.id)}" points="${r.poly.map((p) => p.join(',')).join(' ')}" fill="${roomFill(state.rooms[r.id])}"/>`),
   );
-  const sill = ([a, b, c, d]) =>
+  const sill = ([a, b, c, d]: Rect): string =>
     `<rect x="${a}" y="${b}" width="${c - a}" height="${d - b}" fill="#eedecb" stroke="#c8ab8d" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
   DOORS.forEach((d) => (s += sill(d.rect)));
   SLIDES.forEach((d) => (s += sill(d.rect)));
   setSvgLayerMarkup('#gRooms', s);
 }
 
-function furnitureLabelZone(f) {
+function furnitureLabelZone(f: Furniture): Rect | null {
   if (isStair(f)) return stairLabelZone(f);
   const { w, d, type } = f,
     x = -w / 2,
@@ -2526,7 +2688,7 @@ function furnitureLabelZone(f) {
   return null;
 }
 
-function furnitureLabel(f) {
+function furnitureLabel(f: Furniture): string {
   const text = String(nm(f.name) || '').trim();
   if (!text) return '';
   const fit = fitFurnitureLabel({
@@ -2538,7 +2700,7 @@ function furnitureLabel(f) {
     measure: measureText,
   });
   if (!fit) return '';
-  return `<text class="furn-label" translate="no" transform="translate(${Math.round(fit.x)} ${Math.round(fit.y)}) rotate(${-f.rot})" font-size="${fit.size}" text-anchor="middle" dominant-baseline="central" fill="#4a443c" stroke="#fbf9f4" stroke-opacity=".85" stroke-width="${Math.round(fit.size * 0.24)}" stroke-linejoin="round" paint-order="stroke" pointer-events="none" ${zoomGate(fit.size)}>${esc(fit.text)}</text>`;
+  return `<text class="furn-label" translate="no" transform="translate(${Math.round(fit.x)} ${Math.round(fit.y)}) rotate(${-(f.rot as number)})" font-size="${fit.size}" text-anchor="middle" dominant-baseline="central" fill="#4a443c" stroke="#fbf9f4" stroke-opacity=".85" stroke-width="${Math.round(fit.size * 0.24)}" stroke-linejoin="round" paint-order="stroke" pointer-events="none" ${zoomGate(fit.size)}>${esc(fit.text)}</text>`;
 }
 
 let serviceStacks = new Map();
@@ -2565,7 +2727,7 @@ function renderFurn() {
       const badge = stack ? serviceStackBadge(f, stack.length, Math.min(140, 11 / view.s)) : '';
       const opening = f.type.startsWith('window') || f.type.startsWith('door');
       const label =
-        !opening && !NOLABEL.includes(f.type) && !isServicePoint(f) && !isStair(f)
+        !opening && !NOLABEL.includes(f.type) && !isServicePoint(f as Furniture) && !isStair(f)
           ? furnitureLabel(f)
           : '';
       const hitArea = opening
@@ -2583,7 +2745,7 @@ function renderFurn() {
           f.d,
           symbol,
           illustrationReady(url, refreshPlanIllustrations) ? url : '',
-          isServicePoint(f),
+          isServicePoint(f as Furniture),
         );
       }
       return `<g class="furn cursor-move" data-fid="${esc(f.id)}" data-type="${esc(f.type)}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot})">${sillBoardSVG(f)}${gap}${symbol}${label}${hitArea}${badge}</g>`;
@@ -2725,9 +2887,11 @@ function renderOpenings() {
 }
 
 const LABEL_FREE_TYPES = /^(rug|roomzone|balconyutility|balconylounge|balconygarden|window)/;
-const roundedPoly = (poly) => poly.map(([x, y]) => [Math.round(x), Math.round(y)]);
-const boundsOverlap = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
-function furnitureFootprint(f) {
+const roundedPoly = (poly: Polygon): Polygon =>
+  poly.map(([x, y]): Pair => [Math.round(x), Math.round(y)]);
+const boundsOverlap = (a: Rect, b: Rect): boolean =>
+  a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+function furnitureFootprint(f: Furniture): Polygon {
   const swing = f.type === 'dooropen' || f.type === 'doorentry';
   const top = swing ? Math.min(-f.d / 2, f.d / 2 - f.w) : -f.d / 2;
   const a = ((f.rot || 0) * Math.PI) / 180,
@@ -2738,7 +2902,7 @@ function furnitureFootprint(f) {
     [f.w / 2, top],
     [f.w / 2, f.d / 2],
     [-f.w / 2, f.d / 2],
-  ].map(([x, y]) => [f.cx + x * c - y * s, f.cy + x * s + y * c]);
+  ].map(([x, y]): Pair => [f.cx + x * c - y * s, f.cy + x * s + y * c]);
 }
 function roomLabelContext() {
   const walls = [
@@ -2754,7 +2918,7 @@ function roomLabelContext() {
         (f) =>
           !f.type.startsWith('wall') &&
           !LABEL_FREE_TYPES.test(f.type) &&
-          !isServicePoint(f) &&
+          !isServicePoint(f as Furniture) &&
           f.w > 0 &&
           f.d > 0,
       )
@@ -2780,7 +2944,7 @@ function roomLabelContext() {
   return { walls, obstacles };
 }
 const roomLabelCache = new Map();
-function roomLabelPlacement(r, context) {
+function roomLabelPlacement(r: Room, context: ReturnType<typeof roomLabelContext>) {
   const name = String(nm(state.rooms[r.id]?.name ?? r.name) || '').trim(),
     areaText = areaUnit(area(r.poly)),
     box = bbox(r.poly),
@@ -2839,9 +3003,14 @@ function renderDims() {
   const DC = '#6f6556',
     LS = `stroke="${DC}" stroke-width="0.75" vector-effect="non-scaling-stroke"`,
     TK = `stroke="${DC}" stroke-width="1.6" vector-effect="non-scaling-stroke"`;
-  const txt = (x, y, label, rot) =>
+  const txt = (
+    x: number,
+    y: number,
+    label: ReturnType<typeof layoutDimensionText>[number],
+    rot?: boolean,
+  ): string =>
     `<text x="${Math.round(x)}" y="${Math.round(y)}" font-size="${label.size}" text-anchor="middle" fill="${DC}" ${rot ? `transform="rotate(-90 ${Math.round(x)} ${Math.round(y)})"` : ''}${label.row ? ` ${zoomGate(label.size, 5.5)}` : ''}>${label.text}</text>`;
-  const chain = (horiz, at, start, segs) => {
+  const chain = (horiz: boolean, at: number, start: number, segs: number[]): string => {
     const pts = [start];
     segs.forEach((v) => pts.push(pts[pts.length - 1] + v));
     let s = horiz
@@ -2873,9 +3042,10 @@ function renderDims() {
     ...WALLS.filter((_, i) => !state.demolished.includes('w' + i)),
     ...state.furniture
       .filter((f) => f.type.startsWith('wall'))
-      .map((f) => {
+      .map((f): LegacyWall => {
         const vertical =
-          Math.abs(Math.sin((f.rot * Math.PI) / 180)) > Math.abs(Math.cos((f.rot * Math.PI) / 180));
+          Math.abs(Math.sin(((f.rot as number) * Math.PI) / 180)) >
+          Math.abs(Math.cos(((f.rot as number) * Math.PI) / 180));
         const len = f.w,
           thick = f.d;
         return vertical
@@ -2885,9 +3055,9 @@ function renderDims() {
   ];
 
   const EDGE_TOL = 300;
-  const uniqueSorted = (values) =>
+  const uniqueSorted = (values: number[]): number[] =>
     values.sort((a, b) => a - b).filter((v, i, arr) => i === 0 || Math.abs(v - arr[i - 1]) > 1);
-  const onOuterEdge = (w, side) => {
+  const onOuterEdge = (w: LegacyWall, side: string): boolean => {
     const [x0, y0, x1, y1] = w;
     if (side === 'top')
       return Math.min(y0, y1) <= frameTop + EDGE_TOL && Math.max(y0, y1) >= frameTop - EDGE_TOL;
@@ -2899,7 +3069,7 @@ function renderDims() {
       return Math.min(x0, x1) <= frameLeft + EDGE_TOL && Math.max(x0, x1) >= frameLeft - EDGE_TOL;
     return Math.min(x0, x1) <= frameRight + EDGE_TOL && Math.max(x0, x1) >= frameRight - EDGE_TOL;
   };
-  const segmentOnSide = (side) => {
+  const segmentOnSide = (side: string) => {
     const horiz = side === 'top' || side === 'bottom';
     const start = horiz ? frameLeft : frameTop;
     const end = horiz ? frameRight : frameBottom;
@@ -2936,10 +3106,10 @@ function renderGrid() {
     `<rect x="-20000" y="-20000" width="55000" height="55000" fill="${ui.layers.grid ? 'url(#grid)' : 'transparent'}" data-bg="1"/>`;
 }
 
-function renderMeasure() {
+function renderMeasure(): void {
   const k = 1 / view.s,
     fs = 12 * k;
-  const one = (a, b, tmp, item) => {
+  const one = (a: Point, b: Point, tmp: boolean, item?: Measure): string => {
     const L = Math.hypot(b.x - a.x, b.y - a.y);
     if (L < 1) return '';
     let ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
@@ -2966,38 +3136,38 @@ function renderMeasure() {
   $('#gMeasure').setAttribute('display', ui.layers.customDimensions ? 'inline' : 'none');
 }
 
-function renderPolygonTools() {
+function renderPolygonTools(): void {
   const scale = 1 / view.s;
   const measuring = ui.tool === 'measureArea';
   const editing = ui.tool === 'floorOutline' && floorOutline;
   setSvgLayerMarkup('#gAreaDraft', measuring ? areaDraftMarkup(areaDraft, areaCursor, scale) : '');
   setSvgLayerMarkup(
     '#gFloorOutline',
-    editing ? floorOutlineMarkup(floorOutline.poly, floorOutline.handle, scale, COARSE) : '',
+    editing ? floorOutlineMarkup(floorOutline!.poly, floorOutline!.handle, scale, COARSE) : '',
   );
   $('#floorOutlineActions').hidden = !editing;
   $('#areaMeasureActions').hidden = !measuring;
   if (editing) {
-    const { handle, poly } = floorOutline;
+    const { handle, poly } = floorOutline!;
     const edge = handle?.kind === 'edge';
     const corner = handle?.kind === 'corner';
-    $('#floorAddCorner').disabled = !edge || poly.length >= polygonPointLimit;
+    $<HTMLButtonElement>('#floorAddCorner').disabled = !edge || poly.length >= polygonPointLimit;
     $('#floorRemoveEdge').hidden = corner;
-    $('#floorRemoveEdge').disabled = !edge || poly.length < 5;
+    $<HTMLButtonElement>('#floorRemoveEdge').disabled = !edge || poly.length < 5;
     $('#floorRemoveCorner').hidden = !corner;
-    $('#floorRemoveCorner').disabled = poly.length < 4;
+    $<HTMLButtonElement>('#floorRemoveCorner').disabled = poly.length < 4;
   }
   if (measuring) {
     const value = $('#areaMeasureValue');
     value.textContent =
       areaDraft.length >= 3 && validPlanPolygon(areaDraft) ? areaUnit(area(areaDraft)) : '';
     value.hidden = !value.textContent;
-    $('#areaMeasureBack').disabled = !areaDraft.length;
-    $('#areaMeasureDone').disabled = areaDraft.length < 3;
+    $<HTMLButtonElement>('#areaMeasureBack').disabled = !areaDraft.length;
+    $<HTMLButtonElement>('#areaMeasureDone').disabled = areaDraft.length < 3;
   }
 }
 
-function renderSel() {
+function renderSel(): void {
   const k = 1 / view.s;
   let s = '';
   if (ui.sel?.kind === 'furn') {
@@ -3008,7 +3178,8 @@ function renderSel() {
         const tone = blockers.length
           ? 'fill-accent-600/10 stroke-accent-600'
           : 'fill-sage-100/55 stroke-sage-700';
-        const points = (polygon) => polygon.map((point) => point.join(',')).join(' ');
+        const points = (polygon: Pair[]): string =>
+          polygon.map((point) => point.join(',')).join(' ');
         if (zone.length)
           s += `<g pointer-events="none" aria-hidden="true">
             <polygon data-opening-clearance="${esc(f.id)}" ${mode === 'appliance' ? `data-appliance-clearance="${esc(f.id)}"` : ''} points="${points(zone)}" class="${tone}" vector-effect="non-scaling-stroke" stroke-width="1.5" stroke-dasharray="6 4"/>
@@ -3039,7 +3210,7 @@ function renderSel() {
     if (r)
       s += `<rect x="${r[0]}" y="${r[1]}" width="${r[2] - r[0]}" height="${r[3] - r[1]}" fill="none" stroke="#e8492b" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
   } else if (ui.sel?.kind === 'room' && ui.tool !== 'floorOutline') {
-    const r = ROOMS.find((r) => r.id === ui.sel.id);
+    const r = ROOMS.find((r) => r.id === (ui.sel as { id: string }).id);
     if (r)
       s += `<polygon points="${r.poly.map((p) => p.join(',')).join(' ')}" fill="rgba(232,73,43,.06)" stroke="#e8492b" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
   } else if (ui.sel?.kind === 'angledWall') {
@@ -3085,7 +3256,7 @@ function renderSel() {
   refreshGroupButtons();
 }
 
-function renderWallDraft() {
+function renderWallDraft(): void {
   const node = $('#gWallDraft');
   if (!node) return;
   if (ui.tool !== 'wallDraw' || !ui.wallStart || !ui.wallCursor) {
@@ -3132,7 +3303,7 @@ const svgRenderer = createSvgRenderer({
     sceneController?.sync();
   },
 });
-function syncLevels() {
+function syncLevels(): void {
   const levels = levelStack(state).map(({ id, name, index, elevation, height, slab, active }) => ({
     id,
     name,
@@ -3156,7 +3327,7 @@ function renderSun() {
     position,
     site.north || 0,
   );
-  const points = (poly) => poly.map((p) => p.map(Math.round).join(',')).join(' ');
+  const points = (poly: Pair[]): string => poly.map((p) => p.map(Math.round).join(',')).join(' ');
   const shadows = patches.length
     ? sunShadows(
         {
@@ -3186,7 +3357,7 @@ watch(
   () => [sunStudy.active, sunStudy.date, Math.round(sunStudy.minutes)],
   () => renderSun(),
 );
-function setActiveLevel(id, { silent = false } = {}) {
+function setActiveLevel(id: string, { silent = false }: { silent?: boolean } = {}): boolean {
   if (id === activeLevelId(state)) return true;
   if (drag || switching || !levelStack(state).some((level) => level.id === id)) return false;
   if (['wallDraw', 'measure', 'measureArea', 'floorOutline'].includes(ui.tool) && !silent)
@@ -3213,20 +3384,20 @@ function setActiveLevel(id, { silent = false } = {}) {
     );
   return true;
 }
-function stepLevel(direction) {
+function stepLevel(direction: number): void {
   const stack = levelStack(state),
     index = stack.findIndex((level) => level.active),
     next = stack[index + direction];
   if (next) setActiveLevel(next.id);
 }
-function renderLevels() {
+function renderLevels(): void {
   const stack = levelStack(state),
     index = stack.findIndex((level) => level.active);
   let under = '';
   if (ui.layers.levelBelow && index > 0) {
     const below = levelContent(state, stack[index - 1].id),
       demolished = new Set(below.demolished || []);
-    const points = (poly) => poly.map((p) => p.join(',')).join(' ');
+    const points = (poly: Pair[]): string => poly.map((p) => p.join(',')).join(' ');
     for (const room of below.architecture?.rooms || [])
       if (room.poly?.length >= 3)
         under += `<polygon points="${points(room.poly)}" fill="none" stroke="#b7afa2" stroke-width="1" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>`;
@@ -3260,7 +3431,7 @@ function renderLevels() {
     .join('');
   setSvgLayerMarkup('#gVoids', voids);
 }
-function fitLibraryPreviews(root) {
+function fitLibraryPreviews(root: ParentNode): void {
   const probe = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   probe.setAttribute(
     'style',
@@ -3271,7 +3442,7 @@ function fitLibraryPreviews(root) {
   document.body.append(probe);
   for (const svg of root.querySelectorAll('.item-preview > svg')) {
     group.innerHTML = svg.innerHTML;
-    let box;
+    let box: DOMRect;
     try {
       box = group.getBBox();
     } catch {
@@ -3286,20 +3457,20 @@ function fitLibraryPreviews(root) {
   }
   probe.remove();
 }
-function renderAll() {
+function renderAll(): void {
   svgRenderer.render();
 }
-function renderChangedLayers(indices) {
+function renderChangedLayers(indices: number[]): void {
   svgRenderer.invalidate(indices);
   svgRenderer.renderDirty();
 }
 
-function updateHeader() {
+function updateHeader(): void {
   if (readOnly) return;
   const tot = ROOMS.filter((r) => r.counted !== false).reduce((a, r) => a + area(r.poly), 0);
   const guide = LAYOUT_GUIDES[state.layoutType],
     layout = guide.name;
-  $('#layoutType').value = state.layoutType;
+  $<HTMLSelectElement>('#layoutType').value = state.layoutType;
   if (viewState) {
     viewState.layoutType = state.layoutType;
     viewState.site = state.site ? { ...state.site } : null;
@@ -3308,38 +3479,38 @@ function updateHeader() {
   const layoutName = T(`ui.layout.name.${state.layoutType}`);
   document.title = `${currentPlan()?.name || layoutName} — Floorcery`;
   $('#subtitle').textContent = areaUnit(tot);
-  $('#undo').disabled = !undoStack.length;
-  $('#redo').disabled = !redoStack.length;
-  $('#undo').style.opacity = undoStack.length ? 1 : 0.4;
-  $('#redo').style.opacity = redoStack.length ? 1 : 0.4;
+  $<HTMLButtonElement>('#undo').disabled = !undoStack.length;
+  $<HTMLButtonElement>('#redo').disabled = !redoStack.length;
+  $('#undo').style.opacity = (undoStack.length ? 1 : 0.4) as unknown as string;
+  $('#redo').style.opacity = (redoStack.length ? 1 : 0.4) as unknown as string;
 }
 
-const esc = (s) =>
+const esc = (s: unknown): string =>
   String(s).replace(
     /[&<>"]/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' } as Record<string, string>)[c],
   );
 
-function wallSegmentOf(w) {
+function wallSegmentOf(w: LegacyWall): Wall | undefined {
   const key = w.slice(0, 5).join(':');
   return WALL_SEGMENTS.find(
     (seg) => seg.legacyRect && seg.legacyRect.slice(0, 5).join(':') === key,
   );
 }
-function selectedIds() {
+function selectedIds(): string[] {
   const sel = ui.sel;
   if (sel?.kind === 'furn') return multiFurniture.size > 1 ? [...multiFurniture] : [sel.id];
   if (sel?.kind === 'room') return [sel.id];
   if (sel?.kind === 'wall')
-    return [WALLS[sel.index] && wallSegmentOf(WALLS[sel.index])?.id].filter(Boolean);
-  if (sel?.kind === 'angledWall') return [ANGLED_WALLS[sel.index]?.id].filter(Boolean);
+    return [WALLS[sel.index] && wallSegmentOf(WALLS[sel.index])?.id].filter(Boolean) as string[];
+  if (sel?.kind === 'angledWall') return [ANGLED_WALLS[sel.index]?.id].filter(Boolean) as string[];
   return [];
 }
-const idChip = (id) =>
+const idChip = (id: string | undefined): string =>
   id
     ? `<button type="button" class="inline-flex max-w-full min-w-0 items-center gap-1 self-center rounded-md border border-line bg-sheet px-1.5 py-0.5 font-mono text-[11px] tracking-normal text-graphite normal-case hover:border-accent-600 hover:text-ink focus-visible:outline-2 focus-visible:outline-accent-600" data-copy-id="${esc(id)}" title="${esc(T('ui.id.copy'))}" aria-label="${esc(T('ui.id.copy.label', { id }))}"><span class="truncate">@${esc(id)}</span>${iconMarkup('copy', 12)}</button>`
     : '';
-async function copyId(id) {
+async function copyId(id: string): Promise<void> {
   try {
     await navigator.clipboard.writeText(`@${id}`);
     toast(T('ui.id.copied', { id }));
@@ -3347,9 +3518,9 @@ async function copyId(id) {
     toast(T('ui.id.copy.failed', { id }));
   }
 }
-function syncNoteTarget() {
+function syncNoteTarget(): void {
   const sel = ui.sel;
-  let target = null;
+  let target: NoteTarget | false | null = null;
   if (sel?.kind === 'furn')
     target = multiFurniture.size > 1 ? false : { kind: 'furniture', id: sel.id };
   else if (sel?.kind === 'room') target = { kind: 'room', id: sel.id };
@@ -3363,7 +3534,7 @@ function syncNoteTarget() {
   if (JSON.stringify(target) !== JSON.stringify(homeRecordState.target))
     homeRecordState.target = target;
 }
-function renderNotes() {
+function renderNotes(): void {
   const anchors = state.notes?.length ? noteAnchors(state) : [];
   const r = 4.5 / view.s,
     ring = 1.5 / view.s,
@@ -3379,19 +3550,23 @@ function renderNotes() {
       .join(''),
   );
 }
-function renderPanel() {
+function renderPanel(): void {
   if (readOnly) return;
   syncNoteTarget();
   renderFab();
   const p = $('#panel');
   if (ui.sideHover && ui.sel?.kind !== 'room') ui.sideHover = null;
   p.onclick = (event) => {
-    const chip = event.target.closest?.('[data-copy-id]');
-    if (chip) copyId(chip.dataset.copyId);
+    const chip = (event.target as HTMLElement).closest?.('[data-copy-id]') as
+      | HTMLElement
+      | null
+      | undefined;
+    if (chip) copyId(chip.dataset.copyId!);
   };
   if (ui.sel?.kind === 'furn' && multiFurniture.size > 1) {
     p.innerHTML = `<div class="section"><h3>${T('ui.room.multi.selection', { count: multiFurniture.size })}</h3><p class="muted text-xs leading-relaxed text-mute">${T('ui.room.multi.help')}</p><label>${T('ui.room.multi.rotation')}<input type="number" id="multiRotAngle" value="45" step="1"></label><div class="${actionsClass}"><button class="${btnClass}" id="multiRotApply">${T('ui.room.multi.rotate.all')}</button><button class="${btnClass}" id="clearFurnMulti">${T('ui.keyboard.deselect.description')}</button></div></div>`;
-    $('#multiRotApply').onclick = () => rotateFurnitureSelection(Number($('#multiRotAngle').value));
+    $('#multiRotApply').onclick = () =>
+      rotateFurnitureSelection(Number($<HTMLInputElement>('#multiRotAngle').value));
     $('#clearFurnMulti').onclick = () => select(null);
     return;
   }
@@ -3413,7 +3588,7 @@ function renderPanel() {
     bindWindowPanel(ui.sel.index);
     return;
   }
-  const room = ui.sel?.kind === 'room' && ROOMS.find((r) => r.id === ui.sel.id);
+  const room = ui.sel?.kind === 'room' && ROOMS.find((r) => r.id === (ui.sel as { id: string }).id);
   if (room) {
     p.innerHTML = roomPanel(room);
     bindRoomPanel();
@@ -3433,29 +3608,29 @@ function renderPanel() {
   bindOverview();
 }
 
-function overviewPanel() {
+function overviewPanel(): string {
   const areaMeasurements = state.areaMeasurements || [];
   const rows = ROOMS.filter((r) => r.counted !== false)
     .map((r) => {
       const st = state.rooms[r.id];
-      return `<tr class="click cursor-pointer hover:bg-sheet" data-room="${esc(r.id)}"><td><span class="sw mr-1.5 inline-block size-3 rounded-sm border border-black/10 align-middle" style="background:${MATS[st.mat].sw}"></span>${esc(nm(st.name))}${r.counted === false ? ' <span class="muted text-xs leading-relaxed text-mute">*</span>' : ''}</td>
+      return `<tr class="click cursor-pointer hover:bg-sheet" data-room="${esc(r.id)}"><td><span class="sw mr-1.5 inline-block size-3 rounded-sm border border-black/10 align-middle" style="background:${MATS[st.mat!].sw}"></span>${esc(nm(st.name))}${r.counted === false ? ' <span class="muted text-xs leading-relaxed text-mute">*</span>' : ''}</td>
       <td class="r text-right">${areaUnit(area(r.poly))}</td></tr>`;
     })
     .join('');
   const tot = ROOMS.filter((r) => r.counted !== false).reduce((a, r) => a + area(r.poly), 0);
-  const byMat = {};
+  const byMat: Record<string, number> = {};
   ROOMS.filter((r) => r.counted !== false).forEach((r) => {
-    const m = state.rooms[r.id].mat;
+    const m = state.rooms[r.id].mat!;
     byMat[m] = (byMat[m] || 0) + area(r.poly);
   });
   const floorQuote = createProjectQuote(state).rows.filter((row) => row.materialId);
   const cost = floorQuote.some((row) => row.amountMinor === null)
     ? null
-    : floorQuote.reduce((sum, row) => sum + row.total, 0);
+    : floorQuote.reduce((sum, row) => sum + row.total!, 0);
   const matRows = Object.entries(byMat)
     .map(([m, a]) => {
       const c = floorQuote.find((row) => row.materialId === m)?.total ?? null;
-      return `<tr><td><span class="sw mr-1.5 inline-block size-3 rounded-sm border border-black/10 align-middle" style="background:${MATS[m].sw}"></span>${MATS[m].product ? esc(MATS[m].name) : T({ 'Oak Flooring': 'ui.room.flooring.oak', 'Walnut Flooring': 'ui.room.flooring.walnut', '300 Anti-slip Tile': 'ui.room.flooring.antislip', '800 Tile': 'ui.room.flooring.tile800', '600 Tile': 'ui.room.flooring.tile600', Marble: 'ui.materials.floor.marble', Terrazzo: 'ui.materials.floor.terrazzo', 'Wall-to-wall Carpet': 'ui.materials.floor.carpet' }[MATS[m].name] || `ui.materials.floor.${m}`)}</td><td class="r text-right">${fmt(a, 1)} m²</td><td class="r text-right">${money(c)}</td></tr>`;
+      return `<tr><td><span class="sw mr-1.5 inline-block size-3 rounded-sm border border-black/10 align-middle" style="background:${MATS[m].sw}"></span>${MATS[m].product ? esc(MATS[m].name) : T(({ 'Oak Flooring': 'ui.room.flooring.oak', 'Walnut Flooring': 'ui.room.flooring.walnut', '300 Anti-slip Tile': 'ui.room.flooring.antislip', '800 Tile': 'ui.room.flooring.tile800', '600 Tile': 'ui.room.flooring.tile600', Marble: 'ui.materials.floor.marble', Terrazzo: 'ui.materials.floor.terrazzo', 'Wall-to-wall Carpet': 'ui.materials.floor.carpet' } as Record<string, string>)[MATS[m].name] || `ui.materials.floor.${m}`)}</td><td class="r text-right">${fmt(a, 1)} m²</td><td class="r text-right">${money(c)}</td></tr>`;
     })
     .join('');
   const dem = state.demolished.map((id) => WALLS[+id.slice(1)]);
@@ -3503,12 +3678,12 @@ function overviewPanel() {
     <kbd>${T('ui.keyboard.deselect.key')}</kbd><span>${T('ui.keyboard.deselect.description')}</span>
   </div></section>`;
 }
-function bindOverview() {
-  document.querySelectorAll('#panel tr[data-room]').forEach(
+function bindOverview(): void {
+  document.querySelectorAll<HTMLElement>('#panel tr[data-room]').forEach(
     (tr) =>
       (tr.onclick = () => {
-        select({ kind: 'room', id: tr.dataset.room });
-        if (has3D()) sceneController.flyToRoom(tr.dataset.room);
+        select({ kind: 'room', id: tr.dataset.room! });
+        if (has3D()) sceneController!.flyToRoom(tr.dataset.room!);
       }),
   );
   $('#clearMeasure').onclick = () => {
@@ -3518,37 +3693,37 @@ function bindOverview() {
       delete state.areaMeasurements;
     }, 'clear-measurements');
   };
-  document.querySelectorAll('#panel [data-remove-area]').forEach((button) => {
+  document.querySelectorAll<HTMLButtonElement>('#panel [data-remove-area]').forEach((button) => {
     button.onclick = () =>
       mutate(() => {
-        state.areaMeasurements.splice(Number(button.dataset.removeArea), 1);
-        if (!state.areaMeasurements.length) delete state.areaMeasurements;
+        state.areaMeasurements!.splice(Number(button.dataset.removeArea), 1);
+        if (!state.areaMeasurements!.length) delete state.areaMeasurements;
       }, 'remove-area-measurement');
   });
   $('#clearFurn').onclick = clearLayout;
-  document.querySelectorAll('#panel [data-measure]').forEach(
+  document.querySelectorAll<HTMLInputElement>('#panel [data-measure]').forEach(
     (input) =>
       (input.onchange = (e) => {
-        const i = +e.target.dataset.measure,
-          value = Math.max(1, Math.round(+e.target.value || 0));
+        const i = +(e.target as HTMLInputElement).dataset.measure!,
+          value = Math.max(1, Math.round(+(e.target as HTMLInputElement).value || 0));
         mutate(() => (state.measures[i].label = value));
       }),
   );
 }
 
-function renderFab() {
+function renderFab(): void {
   const fab = $('#fab'),
     f = ui.sel?.kind === 'furn' && getF(ui.sel.id),
-    r = ui.sel?.kind === 'room' && ROOMS.find((r) => r.id === ui.sel.id);
+    r = ui.sel?.kind === 'room' && ROOMS.find((r) => r.id === (ui.sel as { id: string }).id);
   if ((!f && !r) || ui.tool === 'floorOutline' || ui.tool === 'measureArea') {
     fab.classList.remove('show');
     return;
   }
-  const action = (name, icon, label, extra = '') =>
+  const action = (name: string, icon: string, label: string, extra: string = ''): string =>
     `<button type="button" class="${btnIconClass} ${extra}" data-a="${name}" data-icon="${icon}" aria-label="${esc(label)}">${iconMarkup(icon)}</button>`;
-  const divider = (extra = '') =>
+  const divider = (extra: string = ''): string =>
     `<span class="sep mx-0.5 my-1.5 w-px self-stretch bg-line ${extra}"></span>`;
-  const name = `<span class="name min-w-0 max-w-40 truncate px-2 text-[13px] font-medium text-ink @max-md/stage:hidden">${esc(nm(f ? f.name : state.rooms[r.id].name))}</span>`;
+  const name = `<span class="name min-w-0 max-w-40 truncate px-2 text-[13px] font-medium text-ink @max-md/stage:hidden">${esc(nm(f ? f.name : state.rooms[(r as Room).id].name!))}</span>`;
   const properties = action(
     'prop',
     'sliders',
@@ -3559,25 +3734,27 @@ function renderFab() {
     ? `${name}${divider('@max-md/stage:hidden')}${action('rotL', 'rotate-left', `${T('ui.prop.rotate')} −90°`)}${action('rotR', 'rotate-right', `${T('ui.prop.rotate')} +90°`)}${action('dup', 'copy', T('ui.keyboard.copy.description'))}${action('del', 'trash', T('ui.keyboard.delete.description'), 'danger')}${divider()}${properties}${action('done', 'check', T('ui.guide.done'))}`
     : `${name}${divider('@max-md/stage:hidden')}${action('outline', 'floor-outline', T('ui.floor.outline'))}${properties}${action('done', 'check', T('ui.guide.done'))}`;
   fab.classList.add('show');
-  fab.querySelectorAll('[data-a]').forEach(
+  fab.querySelectorAll<HTMLElement>('[data-a]').forEach(
     (b) =>
       (b.onclick = () =>
-        ({
-          rotL: () => rotateSel(-90),
-          rotR: () => rotateSel(90),
-          dup: duplicateSel,
-          del: deleteSel,
-          prop: () => drawer('panel', true),
-          outline: openFloorOutline,
-          done: () => {
-            select(null);
-            closeDrawers();
-          },
-        })[b.dataset.a]()),
+        (
+          {
+            rotL: () => rotateSel(-90),
+            rotR: () => rotateSel(90),
+            dup: duplicateSel,
+            del: deleteSel,
+            prop: () => drawer('panel', true),
+            outline: openFloorOutline,
+            done: () => {
+              select(null);
+              closeDrawers();
+            },
+          } as Record<string, () => void>
+        )[b.dataset.a!]()),
   );
 }
 
-function clearLayout() {
+function clearLayout(): void {
   const n = state.furniture.length;
   if (!n) return toast(tr('ui.editor.there.is.no.furniture.to.clear'));
   if (
@@ -3594,11 +3771,11 @@ function clearLayout() {
   toast(tr('ui.editor.layout.cleared.undo.to.restore'));
 }
 
-function drawer(which, open) {
+function drawer(which: 'lib' | 'panel' | null, open?: boolean): void {
   setPanelOpen(which === 'lib' ? 'left' : which === 'panel' ? 'right' : null, open);
   syncPaneBtns();
 }
-function syncPaneBtns() {
+function syncPaneBtns(): void {
   const libraryOpen = !isPanelCollapsed('left'),
     propertiesOpen = !isPanelCollapsed('right');
   for (const [selector, visible, show, hide] of [
@@ -3609,8 +3786,8 @@ function syncPaneBtns() {
       'ui.ribbon.title.properties.show',
       'ui.ribbon.title.properties.hide',
     ],
-  ]) {
-    const button = $(selector);
+  ] as [string, boolean, string, string][]) {
+    const button = $<HTMLButtonElement>(selector);
     button.classList.toggle('on', visible);
     button.title = T(visible ? hide : show);
     button.setAttribute('aria-label', button.title);
@@ -3619,11 +3796,11 @@ function syncPaneBtns() {
   $('#stage').classList.toggle('drawer-panel', narrow() && propertiesOpen);
 }
 window.addEventListener('floorplan:panels-change', syncPaneBtns);
-function closeDrawers() {
+function closeDrawers(): void {
   if (!readOnly && narrow()) drawer(null);
 }
 
-function roomPanel(r) {
+function roomPanel(r: Room): string {
   const st = state.rooms[r.id],
     a = area(r.poly),
     [x0, y0, x1, y1] = bbox(r.poly),
@@ -3644,7 +3821,7 @@ function roomPanel(r) {
     )
     .join('');
   return `<section><h3><span class="sr-only">${tr('ui.rooms.2')}</span>${idChip(r.id)}</h3>
-    <div class="${formClass}"><label class="full col-span-full">${tr('ui.prop.name')}<input id="rName" value="${esc(nm(st.name))}"></label>
+    <div class="${formClass}"><label class="full col-span-full">${tr('ui.prop.name')}<input id="rName" value="${esc(nm(st.name!))}"></label>
     <label class="full col-span-full">${tr('ui.room.use')}<select id="rUse" data-enhance><option value="">${tr('ui.room.use.auto', { value1: detected ? T(`ui.room.use.${detected}`) : tr('ui.room.use.unknown') })}</option>${uses}</select></label></div>
     <div class="${statsClass}" style="margin-top:10px">
       <div><small>${tr('ui.editor.floor.area')}</small><span class="${statValueClass} text-[15px]!">${areaUnit(a)}</span></div>
@@ -3662,11 +3839,12 @@ function roomPanel(r) {
     <div class="${actionsClass}">${r.zone ? `<button class="${btnClass} danger" id="removeZone">${tr('ui.editor.delete.this.space.and.its.preset.furniture')}</button>` : ''}<button class="${btnClass}" id="back">${tr('ui.editor.back.to.overview')}</button></div></section>`;
 }
 let roomWallsOpen = false;
-function roomWalls(r) {
+function roomWalls(r: Room): string {
   const [facts] = roomFacts(state, { levelId: activeLevelId(state), roomId: r.id });
   if (!facts?.sides.length) return '';
-  const names = (ids) => ids.map((id) => nm(state.rooms[id]?.name || id)).join(', ');
-  const count = (side, kind) => {
+  const names = (ids: string[]): string =>
+    ids.map((id) => nm(state.rooms[id]?.name || id)).join(', ');
+  const count = (side: RoomFact['sides'][number], kind: string): string => {
     const n = side.openings.filter((opening) => opening.kind === kind).length;
     return n
       ? `<span class="inline-flex items-center gap-0.5" title="${esc(T(`ui.room.walls.${kind}s`, { count: n }))}">${iconMarkup(kind, 12)}${n}</span>`
@@ -3676,58 +3854,63 @@ function roomWalls(r) {
     .map((side, index) => {
       const beyond =
         side.kind === 'shared'
-          ? T('ui.room.walls.shared', { rooms: names(side.neighbours) })
+          ? T('ui.room.walls.shared', { rooms: names(side.neighbours!) })
           : T(`ui.room.walls.${side.kind}`);
       return `<tr class="click cursor-pointer hover:bg-sheet focus-visible:outline-2 focus-visible:outline-accent-600" tabindex="0" data-side="${index}" data-side-ref="${esc(side.ref)}" title="${esc(T('ui.id.copy.label', { id: side.ref }))}"><td><span class="inline-block min-w-7 pe-1.5 font-mono text-ink">${esc(T(`ui.compass.${side.facing.toLowerCase()}`))}</span><span class="text-mute">${esc(beyond)}</span> <span class="inline-flex gap-1.5 align-middle text-mute">${count(side, 'window')}${count(side, 'door')}</span></td><td class="r">${fmt(side.lengthMm / 1000, 2)} m</td><td class="r">${areaUnit(side.netM2, 1)}</td></tr>`;
     })
     .join('');
   return `<details class="group my-2 rounded-lg border border-line" data-room-walls ${roomWallsOpen ? 'open' : ''}><summary class="flex cursor-pointer list-none items-center gap-2 px-2.5 py-1.5 text-[12.5px] text-graphite hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="flex-1">${esc(T('ui.room.walls'))} <span class="text-mute">· ${facts.sides.length}</span></span><span class="font-mono text-[11.5px] text-ink tabular-nums">${areaUnit(facts.wallNetM2, 1)}</span><span class="transition-transform group-open:rotate-90">${iconMarkup('chevron-right', 14)}</span></summary><div class="border-t border-line px-2.5 pt-1 pb-2"><table>${rows}</table><p class="mt-1.5 text-[11px] leading-snug text-faint">${esc(T('ui.room.walls.help', { gross: fmt(facts.wallGrossM2, 1), openings: fmt(facts.openingsM2, 1) }))}</p></div></details>`;
 }
-function bindRoomWalls(id) {
-  const details = $('#panel [data-room-walls]');
+function bindRoomWalls(id: string): void {
+  const details = $<HTMLDetailsElement>('#panel [data-room-walls]');
   if (!details) return;
   details.ontoggle = () => (roomWallsOpen = details.open);
   const [facts] = roomFacts(state, { levelId: activeLevelId(state), roomId: id });
-  const hover = (side) => {
+  const hover = (side: RoomFact['sides'][number] | null): void => {
     ui.sideHover = side ? { from: side.from, to: side.to } : null;
     renderSel();
   };
-  details.querySelectorAll('tr[data-side]').forEach((row) => {
-    const side = facts?.sides[+row.dataset.side];
+  details.querySelectorAll<HTMLElement>('tr[data-side]').forEach((row) => {
+    const side = facts?.sides[+row.dataset.side!];
     row.onmouseenter = row.onfocus = () => hover(side);
     row.onmouseleave = row.onblur = () => hover(null);
-    row.onclick = () => copyId(row.dataset.sideRef);
+    row.onclick = () => copyId(row.dataset.sideRef!);
     row.onkeydown = (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
-      copyId(row.dataset.sideRef);
+      copyId(row.dataset.sideRef!);
     };
   });
 }
-function bindRoomPanel() {
-  const id = ui.sel.id;
+function bindRoomPanel(): void {
+  const id = (ui.sel as { id: string }).id;
   bindRoomWalls(id);
   $('#editFloorOutline').onclick = openFloorOutline;
   $('#rName').onchange = (e) =>
-    mutate(() => (state.rooms[id].name = e.target.value.trim() || state.rooms[id].name));
+    mutate(
+      () =>
+        (state.rooms[id].name =
+          (e.target as HTMLInputElement).value.trim() || state.rooms[id].name),
+    );
   $('#rUse').onchange = (e) =>
     mutate(() => {
-      if (roomUses.includes(e.target.value)) state.rooms[id].use = e.target.value;
+      if (roomUses.includes((e.target as HTMLSelectElement).value as RoomUse))
+        state.rooms[id].use = (e.target as HTMLSelectElement).value as RoomUse;
       else delete state.rooms[id].use;
     });
   document
-    .querySelectorAll('#panel [data-mat]')
+    .querySelectorAll<HTMLElement>('#panel [data-mat]')
     .forEach((b) => (b.onclick = () => mutate(() => (state.rooms[id].mat = b.dataset.mat))));
   bindFlooring(id);
   document
-    .querySelectorAll('#panel tr[data-fid]')
-    .forEach((tr) => (tr.onclick = () => select({ kind: 'furn', id: tr.dataset.fid })));
+    .querySelectorAll<HTMLElement>('#panel tr[data-fid]')
+    .forEach((tr) => (tr.onclick = () => select({ kind: 'furn', id: tr.dataset.fid! })));
   $('#back').onclick = () => select(null);
   if ($('#removeZone')) $('#removeZone').onclick = deleteSel;
 }
 let flooringQuery = '',
   flooringCategory = '';
-function flooringList() {
+function flooringList(): string {
   const found = searchFlooring({
     query: flooringQuery,
     category: flooringCategory || undefined,
@@ -3742,8 +3925,8 @@ function flooringList() {
     )
     .join('');
 }
-function flooringSection(room, settings, area) {
-  const product = flooringProduct(settings.mat),
+function flooringSection(room: Room, settings: RoomSettings, area: number): string {
+  const product = flooringProduct(settings.mat!),
     layout = normalLayout(settings.layout);
   const chosen = product
     ? `<div class="mb-2 grid gap-1 rounded-lg border border-line bg-sheet p-3 text-xs leading-relaxed text-mute" data-flooring-current="${esc(product.id)}">
@@ -3759,50 +3942,59 @@ function flooringSection(room, settings, area) {
     <div class="mb-1.5 flex gap-1.5"><input id="flooringSearch" type="search" class="${inputClass} min-w-0 flex-1" placeholder="${esc(T('ui.flooring.search'))}" value="${esc(flooringQuery)}"><select id="flooringCategory" class="${inputClass} w-auto!"><option value="">${esc(T('ui.flooring.all'))}</option>${['laminate', 'vinyl'].map((category) => `<option value="${category}" ${category === flooringCategory ? 'selected' : ''}>${esc(T(`ui.flooring.category.${category}`))}</option>`).join('')}</select></div>
     <div class="grid max-h-64 gap-0.5 overflow-y-auto" data-flooring-list>${flooringList()}</div></section>`;
 }
-function bindFlooring(id) {
+function bindFlooring(id: string): void {
   const room = ROOMS.find((value) => value.id === id);
-  const choose = (button) =>
+  const choose = (button: HTMLElement) =>
     (button.onclick = () =>
       mutate(() => {
         const settings = state.rooms[id];
         settings.mat = button.dataset.flooring;
         if (!settings.layout) {
-          const [x0, y0, x1, y1] = bbox(room.poly);
+          const [x0, y0, x1, y1] = bbox(room!.poly);
           settings.layout = { pattern: 'straight', angle: y1 - y0 > x1 - x0 ? 90 : 0 };
         }
       }));
   const list = $('#panel [data-flooring-list]');
   const refresh = () => {
     list.innerHTML = flooringList();
-    list.querySelectorAll('[data-flooring]').forEach(choose);
+    list.querySelectorAll<HTMLElement>('[data-flooring]').forEach(choose);
   };
-  list?.querySelectorAll('[data-flooring]').forEach(choose);
-  const search = $('#flooringSearch');
+  list?.querySelectorAll<HTMLElement>('[data-flooring]').forEach(choose);
+  const search = $<HTMLInputElement>('#flooringSearch');
   if (search)
     search.oninput = (event) => {
-      flooringQuery = event.target.value;
+      flooringQuery = (event.target as HTMLInputElement).value;
       refresh();
     };
-  const category = $('#flooringCategory');
+  const category = $<HTMLSelectElement>('#flooringCategory');
   if (category)
     category.onchange = (event) => {
-      flooringCategory = event.target.value;
+      flooringCategory = (event.target as HTMLSelectElement).value;
       refresh();
     };
   const layout = () => normalLayout(state.rooms[id].layout);
-  const pattern = $('#flooringPattern');
+  const pattern = $<HTMLSelectElement>('#flooringPattern');
   if (pattern)
     pattern.onchange = (event) =>
-      mutate(() => (state.rooms[id].layout = { ...layout(), pattern: event.target.value }));
-  const angle = $('#flooringAngle');
+      mutate(
+        () =>
+          (state.rooms[id].layout = {
+            ...layout(),
+            pattern: (event.target as HTMLSelectElement).value,
+          }),
+      );
+  const angle = $<HTMLInputElement>('#flooringAngle');
   if (angle)
     angle.onchange = (event) => {
-      const value = Math.round(Number(event.target.value));
+      const value = Math.round(Number((event.target as HTMLInputElement).value));
       if (Number.isFinite(value))
         mutate(() => (state.rooms[id].layout = normalLayout({ ...layout(), angle: value })));
     };
 }
-function doorPanel(index) {
+
+type ProductVariant = CatalogItem & { product: NonNullable<CatalogItem['product']> };
+
+function doorPanel(index: number): string {
   const d = DOORS[index];
   if (!d) return '';
   const [x0, y0, x1, y1] = d.rect;
@@ -3814,14 +4006,14 @@ function doorPanel(index) {
   </div><div class="[margin-top:8px] muted text-xs leading-relaxed text-mute" >${tr('ui.editor.edit.position.name.and.width.2d.and.3d.update.together')}</div>
   <div class="${actionsClass}"><button class="${btnClass} danger" id="dDel">${tr('ui.editor.delete.door')}</button><button class="${btnClass}" id="back">${tr('ui.back')}</button></div></section>`;
 }
-function bindDoorPanel(index) {
+function bindDoorPanel(index: number): void {
   const update = () =>
     mutate(() => {
       const d = DOORS[index];
       if (!d) return;
-      const cx = Number($('#dX').value),
-        cy = Number($('#dY').value);
-      const L = Math.max(500, Math.min(2500, Number($('#dLen').value) || d.len));
+      const cx = Number($<HTMLInputElement>('#dX').value),
+        cy = Number($<HTMLInputElement>('#dY').value);
+      const L = Math.max(500, Math.min(2500, Number($<HTMLInputElement>('#dLen').value) || d.len));
       if (!Number.isFinite(cx) || !Number.isFinite(cy)) return;
       const oldLen = d.len,
         oldCx = (d.rect[0] + d.rect[2]) / 2,
@@ -3840,7 +4032,7 @@ function bindDoorPanel(index) {
         cx + (horizontal ? (Math.sign(hingeRelativeX || -1) * L) / 2 : hingeRelativeX),
         cy + (horizontal ? hingeRelativeY : (Math.sign(hingeRelativeY || -1) * L) / 2),
       ];
-      d.name = $('#dName').value.trim() || d.name;
+      d.name = $<HTMLInputElement>('#dName').value.trim() || d.name;
       d.len = L;
       state.archVersion = (state.archVersion || 0) + 1;
     });
@@ -3856,7 +4048,7 @@ function bindDoorPanel(index) {
   $('#back').onclick = () => select(null);
 }
 
-function windowPanel(index) {
+function windowPanel(index: number): string {
   const r = WINS[index];
   if (!r) return '';
   const horizontal = r[2] - r[0] >= r[3] - r[1];
@@ -3867,16 +4059,16 @@ function windowPanel(index) {
     <label>${tr('ui.wall.thickness')} (mm)<input id="winT" type="number" min="50" step="10" value="${horizontal ? r[3] - r[1] : r[2] - r[0]}"></label>
   </div><div class="${actionsClass}"><button class="${btnClass} danger" id="winDel">${tr('ui.editor.delete.window')}</button><button class="${btnClass}" id="back">${tr('ui.back')}</button></div></section>`;
 }
-function bindWindowPanel(index) {
+function bindWindowPanel(index: number): void {
   const update = () =>
     mutate(() => {
       const r = WINS[index];
       if (!r) return;
       const horizontal = r[2] - r[0] >= r[3] - r[1];
-      const x = Number($('#winX').value),
-        y = Number($('#winY').value);
-      const L = Math.max(200, Number($('#winL').value) || 200),
-        T = Math.max(50, Number($('#winT').value) || 50);
+      const x = Number($<HTMLInputElement>('#winX').value),
+        y = Number($<HTMLInputElement>('#winY').value);
+      const L = Math.max(200, Number($<HTMLInputElement>('#winL').value) || 200),
+        T = Math.max(50, Number($<HTMLInputElement>('#winT').value) || 50);
       if (!Number.isFinite(x) || !Number.isFinite(y)) return;
       WINS[index] = horizontal
         ? [x - L / 2, y - T / 2, x + L / 2, y + T / 2]
@@ -3895,16 +4087,20 @@ function bindWindowPanel(index) {
   $('#back').onclick = () => select(null);
 }
 
-function moveConnectedAngledEndpoints(oldPoint, newPoint, excludedIndex = -1) {
+function moveConnectedAngledEndpoints(
+  oldPoint: Point,
+  newPoint: Point,
+  excludedIndex: number = -1,
+): void {
   const tol = 0.01;
   ANGLED_WALLS.forEach((w, i) => {
     if (i === excludedIndex) return;
-    for (const key of ['start', 'end']) {
+    for (const key of ['start', 'end'] as const) {
       if (Math.hypot(w[key].x - oldPoint.x, w[key].y - oldPoint.y) < tol) w[key] = { ...newPoint };
     }
   });
 }
-function angledWallPanel(index) {
+function angledWallPanel(index: number): string {
   const w = ANGLED_WALLS[index];
   if (!w) return '';
   return `<section><h3><span class="sr-only">${T('ui.wall.angled.properties')}</span>${idChip(w.id)}</h3><div class="${formClass}">
@@ -3917,11 +4113,11 @@ function angledWallPanel(index) {
     <label>${T('ui.wall.length')} (mm)<input value="${Math.round(segmentLength(w.start, w.end))}" disabled></label>
   </div><div class="${actionsClass}"><button class="${btnClass} danger" id="aDel">${T('ui.wall.delete')}</button><button class="${btnClass}" id="back">${T('ui.back')}</button></div></section>`;
 }
-function bindAngledWallPanel(index) {
+function bindAngledWallPanel(index: number): void {
   const edit = () => {
     const w = ANGLED_WALLS[index];
-    const a = { x: +$('#ax0').value, y: +$('#ay0').value },
-      b = { x: +$('#ax1').value, y: +$('#ay1').value };
+    const a = { x: +$<HTMLInputElement>('#ax0').value, y: +$<HTMLInputElement>('#ay0').value },
+      b = { x: +$<HTMLInputElement>('#ax1').value, y: +$<HTMLInputElement>('#ay1').value };
     if (![a.x, a.y, b.x, b.y].every(Number.isFinite) || segmentLength(a, b) < 100)
       return toast(tr('ui.editor.wall.length.cannot.be.less.than.100.mm'));
     mutate(() => {
@@ -3930,10 +4126,10 @@ function bindAngledWallPanel(index) {
       moveConnectedAngledEndpoints(w.end, b, index);
       w.start = a;
       w.end = b;
-      w.thickness = Math.max(50, +$('#at').value || 180);
-      w.height = Math.max(100, +$('#ah').value || 2800);
+      w.thickness = Math.max(50, +$<HTMLInputElement>('#at').value || 180);
+      w.height = Math.max(100, +$<HTMLInputElement>('#ah').value || 2800);
       carryWallServices(services, liveWalls());
-      state.archVersion++;
+      state.archVersion!++;
     });
   };
   ['ax0', 'ay0', 'ax1', 'ay1', 'at', 'ah'].forEach((id) => ($('#' + id).onchange = edit));
@@ -3945,7 +4141,7 @@ function bindAngledWallPanel(index) {
   };
   $('#back').onclick = () => select(null);
 }
-function wallPanel(index) {
+function wallPanel(index: number): string {
   const w = WALLS[index];
   if (!w) return '';
   const [x0, y0, x1, y1, k] = w,
@@ -3956,22 +4152,22 @@ function wallPanel(index) {
     <label>${T('ui.wall.thickness')} (mm)<input id="wThick" type="number" value="${thickness}" min="50" step="10"></label><label class="full col-span-full">${T('ui.wall.type')}<select id="wType" data-enhance><option value="n">${T('ui.wall.type.partition')}</option><option value="b">${T('ui.wall.type.bearing')}</option><option value="e">${T('ui.wall.type.exterior')}</option><option value="low">${T('ui.wall.type.low')}</option></select></label>
   </div><div class="${actionsClass}"><button class="${btnClass} danger" id="wDel">${T('ui.wall.remove')}</button><button class="${btnClass}" id="back">${T('ui.back')}</button></div></section>`;
 }
-function bindWallPanel(index) {
-  $('#wType').value = WALLS[index][4];
+function bindWallPanel(index: number): void {
+  $<HTMLSelectElement>('#wType').value = WALLS[index][4]!;
   const edit = () =>
     mutate(() => {
       const w = WALLS[index],
         before = structuredClone(w),
         services = captureWallServices(state);
       ['wx0', 'wy0', 'wx1', 'wy1'].forEach((id, i) => {
-        const v = +$('#' + id).value;
+        const v = +$<HTMLInputElement>('#' + id).value;
         if (Number.isFinite(v)) w[i] = v;
       });
-      const thick = Math.max(50, +$('#wThick').value || 0),
+      const thick = Math.max(50, +$<HTMLInputElement>('#wThick').value || 0),
         horiz = Math.abs(w[2] - w[0]) >= Math.abs(w[3] - w[1]);
       if (horiz) w[3] = w[1] + Math.sign(w[3] - w[1] || 1) * thick;
       else w[2] = w[0] + Math.sign(w[2] - w[0] || 1) * thick;
-      w[4] = $('#wType').value;
+      w[4] = $<HTMLSelectElement>('#wType').value as LegacyWallKind;
       updateRoomsForMovedWall(before, w);
       keepWallIdentity(before, index);
       carryWallServices(services, liveWalls());
@@ -3991,7 +4187,7 @@ function bindWallPanel(index) {
   $('#back').onclick = () => select(null);
 }
 
-function furnPanel(f) {
+function furnPanel(f: Furniture): string {
   const variant = catalog.find(
     (item) =>
       item.id === f.catalogItemId && item.type === f.type && item.version === f.catalogVersion,
@@ -4010,7 +4206,7 @@ function furnPanel(f) {
     <div class="[margin-top:8px] muted text-xs leading-relaxed text-mute" >${T('ui.prop.footprint')} ${areaUnit((f.w * f.d) / 1e6)}</div>
     ${openingClearanceDetails(f)}
     ${serviceStackFields(f)}
-    ${variant?.product ? productNote(f, variant) : variant ? `<p class="mt-2 text-xs leading-relaxed text-mute">${T('ui.catalog.generic.dimensions')}</p>` : ''}
+    ${variant?.product ? productNote(f, variant as ProductVariant) : variant ? `<p class="mt-2 text-xs leading-relaxed text-mute">${T('ui.catalog.generic.dimensions')}</p>` : ''}
     ${variant?.sourceUrl ? `<a class="text-xs text-accent-700 underline" href="${esc(variant.sourceUrl)}" target="_blank" rel="noopener noreferrer">${T('ui.catalog.source')} · Poly Haven · CC0</a>` : ''}
     <div class="${actionsClass}">
       <button class="${btnClass}" id="aRot">${T('ui.prop.rotate.90')}</button><button class="${btnClass}" id="aDup">${T('ui.keyboard.copy.description')}</button>${f.type.startsWith('window') || f.type.startsWith('door') ? `<button class="${btnClass} primary" id="embedWin">${T('ui.prop.embed.wall')}</button>` : ''}
@@ -4019,7 +4215,7 @@ function furnPanel(f) {
     </div></section>
   <section class="[font-size:12px] muted text-xs leading-relaxed text-mute" >${T('ui.prop.furniture.hint')}</section>`;
 }
-function openingClearanceDetails(item) {
+function openingClearanceDetails(item: Furniture): string {
   if (!hasOpeningClearance(item)) return '';
   const { mode, status, blockers, frontMm, missing } = openingClearance(state, item);
   if (missing === 'hinge') return '';
@@ -4028,7 +4224,7 @@ function openingClearanceDetails(item) {
     ? T(mode === 'swing' ? 'ui.clearance.swing.blocker' : 'ui.clearance.blocker', {
         item: nm(item.name),
         blocker: first.name ? nm(first.name) : `${T('ui.notes.target.wall')} · @${first.id}`,
-        required: frontMm,
+        required: frontMm as number,
         available: first.distanceMm,
       })
     : T(
@@ -4036,39 +4232,39 @@ function openingClearanceDetails(item) {
           ? mode === 'swing'
             ? 'ui.clearance.swing.clear'
             : 'ui.clearance.clear'
-          : { side: 'ui.sash.choose.side', width: 'ui.sash.measure' }[missing] ||
+          : { side: 'ui.sash.choose.side', width: 'ui.sash.measure' }[missing as string] ||
               'ui.clearance.measure',
       );
   return `<p data-clearance-status="${status}" class="mt-2 text-xs leading-relaxed ${first ? 'text-accent-700' : 'text-mute'}">${esc(detail)}</p>`;
 }
-function serviceStackFields(f) {
+function serviceStackFields(f: Furniture): string {
   const stack = serviceStacks.get(f.id);
   if (!stack) return '';
   return `<div class="mt-3 grid gap-1 rounded-lg border border-line bg-sheet p-2 text-xs" data-service-stack-list>
     <p class="px-1 text-mute">${esc(T('ui.property.mounting.height'))}</p>
-    ${stack.map((point) => `<button type="button" class="flex items-center justify-between gap-2 rounded-md p-1.5 text-start text-graphite hover:bg-paper aria-pressed:bg-paper aria-pressed:text-accent-700" data-service-stack-pick="${esc(point.id)}" aria-pressed="${point.id === f.id}"><span class="min-w-0 truncate">${esc(nm(point.name) || T(serviceGroup(point).labelKey))}</span><span class="shrink-0 font-mono">+${centreHeight(point)} mm</span></button>`).join('')}
+    ${stack.map((point: Furniture) => `<button type="button" class="flex items-center justify-between gap-2 rounded-md p-1.5 text-start text-graphite hover:bg-paper aria-pressed:bg-paper aria-pressed:text-accent-700" data-service-stack-pick="${esc(point.id)}" aria-pressed="${point.id === f.id}"><span class="min-w-0 truncate">${esc(nm(point.name) || T(serviceGroup(point).labelKey!))}</span><span class="shrink-0 font-mono">+${centreHeight(point)} mm</span></button>`).join('')}
   </div>`;
 }
-function productNote(f, variant) {
+function productNote(f: Furniture, variant: ProductVariant): string {
   const { product } = variant,
     matches = f.w === variant.w && f.d === variant.d && (!variant.h || f.h === variant.h);
   return `<div class="mt-3 grid gap-1 rounded-lg border border-line bg-sheet p-3 text-xs leading-relaxed text-mute">
       <div class="flex items-baseline justify-between gap-2"><b class="font-medium text-ink">${esc(product.brand)} · ${esc(product.series)}</b><span class="font-mono tabular-nums">${esc(product.articleNumber)}</span></div>
       <p>${esc(product.variant)}</p>
       <p class="${matches ? '' : 'text-red-700'}">${T(matches ? 'ui.catalog.product.matches' : 'ui.catalog.product.custom')}</p>
-      <a class="text-accent-700 underline" href="${esc(product.sourceUrl)}" target="_blank" rel="noopener noreferrer">${T('ui.catalog.product.page')} · ${esc(new URL(product.sourceUrl).hostname.replace(/^www\./, ''))}</a>
-      <p class="text-[11px] text-faint">${T('ui.catalog.product.disclaimer', { brand: product.brand })}</p>
+      <a class="text-accent-700 underline" href="${esc(product.sourceUrl)}" target="_blank" rel="noopener noreferrer">${T('ui.catalog.product.page')} · ${esc(new URL(product.sourceUrl!).hostname.replace(/^www\./, ''))}</a>
+      <p class="text-[11px] text-faint">${T('ui.catalog.product.disclaimer', { brand: product.brand! })}</p>
     </div>`;
 }
-function levelName(level) {
+function levelName(level: import('../architecture/core/levels.ts').LevelRow): string {
   return level.name || T('ui.levels.default', { n: level.index + 1 });
 }
-function stairLevelOptions() {
+function stairLevelOptions(): { value: string; label: string }[] {
   const stack = levelStack(state),
     index = stack.findIndex((level) => level.active);
   return stack.slice(index + 1).map((level) => ({ value: level.id, label: levelName(level) }));
 }
-function extraFurnFields(f) {
+function extraFurnFields(f: Furniture): string {
   return furniturePropertyFields(f, {
     ceilingHeight: projectCeilingHeight(state.architecture, state.demolished),
     levels: stairLevelOptions(),
@@ -4091,30 +4287,31 @@ function extraFurnFields(f) {
     .join('')
     .concat(serviceWallFields(state, f, T), systemFieldMarkup(state, f, T));
 }
-function bindFurnPanel(f) {
-  document.querySelectorAll('[data-service-stack-pick]').forEach((button) => {
-    button.onclick = () => selectFurniture(button.dataset.serviceStackPick);
+function bindFurnPanel(f: Furniture): void {
+  document.querySelectorAll<HTMLElement>('[data-service-stack-pick]').forEach((button) => {
+    button.onclick = () => selectFurniture(button.dataset.serviceStackPick!);
   });
-  const upd = (fn) =>
+  const upd = (fn: (g: Furniture) => unknown) =>
     mutate(() => {
       const g = getF(f.id);
       if (g) fn(g);
     });
-  const num = (id, fn) =>
-    ($(id).onchange = (e) => {
-      const v = parseFloat(e.target.value);
+  const num = (id: string, fn: (g: Furniture, v: number) => unknown) =>
+    ($(id).onchange = (e: Event) => {
+      const v = parseFloat((e.target as HTMLInputElement).value);
       if (!isNaN(v)) upd((g) => fn(g, v));
     });
   for (const field of furniturePropertyFields(f, {
     ceilingHeight: projectCeilingHeight(state.architecture, state.demolished),
     levels: stairLevelOptions(),
   })) {
-    const input = document.querySelector(`[data-furniture-property="${field.key}"]`);
+    const input = document.querySelector<HTMLElement>(`[data-furniture-property="${field.key}"]`);
     if (!input) continue;
     if (field.key === 'toLevel') {
-      input.onchange = (event) =>
+      input.onchange = (event: Event) =>
         upd((g) => {
-          if (event.target.value) g.toLevel = event.target.value;
+          if ((event.target as HTMLSelectElement).value)
+            g.toLevel = (event.target as HTMLSelectElement).value;
           else delete g.toLevel;
         });
       continue;
@@ -4130,8 +4327,11 @@ function bindFurnPanel(f) {
         );
       continue;
     }
-    input.onchange = (event) => {
-      let value = event.target.type === 'checkbox' ? event.target.checked : event.target.value;
+    input.onchange = (event: Event) => {
+      let value: string | number | boolean =
+        (event.target as HTMLInputElement).type === 'checkbox'
+          ? (event.target as HTMLInputElement).checked
+          : (event.target as HTMLInputElement).value;
       if (field.type === 'number') {
         value = Number(value);
         if (!Number.isFinite(value)) return;
@@ -4146,25 +4346,27 @@ function bindFurnPanel(f) {
       );
     };
   }
-  document.querySelectorAll('[data-service-wall="left"],[data-service-wall="right"]').forEach(
-    (input) =>
-      (input.onchange = (event) => {
-        let problem = null;
-        upd((g) => {
-          problem = moveServiceAlongWall(
-            state,
-            g,
-            input.dataset.serviceWall,
-            Math.round(Number(event.target.value)),
-            T,
-          );
-        });
-        if (problem) {
-          toast(problem);
-          renderPanel();
-        }
-      }),
-  );
+  document
+    .querySelectorAll<HTMLInputElement>('[data-service-wall="left"],[data-service-wall="right"]')
+    .forEach(
+      (input) =>
+        (input.onchange = (event: Event) => {
+          let problem: string | null = null;
+          upd((g) => {
+            problem = moveServiceAlongWall(
+              state,
+              g,
+              input.dataset.serviceWall as 'left' | 'right',
+              Math.round(Number((event.target as HTMLInputElement).value)),
+              T,
+            );
+          });
+          if (problem) {
+            toast(problem);
+            renderPanel();
+          }
+        }),
+    );
   bindSystemField(f, {
     project: () => state,
     translate: T,
@@ -4172,8 +4374,9 @@ function bindFurnPanel(f) {
     getF,
     refresh: renderPanel,
   });
-  $('#fName').onchange = (e) => upd((g) => (g.name = e.target.value.trim() || g.name));
-  const resizeBy = (key) => (g, v) =>
+  $('#fName').onchange = (e) =>
+    upd((g) => (g.name = (e.target as HTMLInputElement).value.trim() || g.name));
+  const resizeBy = (key: 'w' | 'd') => (g: Furniture, v: number) =>
     isStair(g)
       ? applyFurnitureProperties(
           g,
@@ -4186,7 +4389,7 @@ function bindFurnPanel(f) {
   num('#fX', (g, v) => (g.cx = v));
   num('#fY', (g, v) => (g.cy = v));
   num('#fR', (g, v) => (g.rot = norm(v)));
-  $('#fC').onchange = (e) => upd((g) => (g.color = e.target.value));
+  $('#fC').onchange = (e) => upd((g) => (g.color = (e.target as HTMLInputElement).value));
   $('#aRot').onclick = () => rotateSel(90);
   $('#aDup').onclick = duplicateSel;
   $('#aDel').onclick = deleteSel;
@@ -4204,7 +4407,7 @@ function bindFurnPanel(f) {
   if (isOpening(f))
     $('#embedWin').onclick = () =>
       mutate(() => {
-        const g = getF(f.id);
+        const g = getF(f.id)!;
         const position = placeOpening(g, wallCentreLines(WALLS, ANGLED_WALLS, state.demolished));
         if (!position) {
           toast(tr('ui.editor.no.wall.section.found.to.fit.this.opening'));
@@ -4217,18 +4420,18 @@ function bindFurnPanel(f) {
 }
 
 const ROOM_TOL = 2;
-const rectRoom = (r) =>
+const rectRoom = (r: Room): boolean =>
   r?.poly?.length === 4 &&
   (() => {
     const [x0, y0, x1, y1] = bbox(r.poly);
     return Math.abs(area(r.poly) - ((x1 - x0) * (y1 - y0)) / 1e6) < 0.001;
   })();
-const near = (a, b) => Math.abs(a - b) <= ROOM_TOL;
-const setRoomRect = (r, x0, y0, x1, y1) => {
+const near = (a: number, b: number): boolean => Math.abs(a - b) <= ROOM_TOL;
+const setRoomRect = (r: Room, x0: number, y0: number, x1: number, y1: number): void => {
   r.poly = R(x0, y0, x1, y1);
   r.at = [(x0 + x1) / 2, (y0 + y1) / 2];
 };
-function takenIds() {
+function takenIds(): Set<string> {
   return new Set([
     ...(stateReady ? usedIds(state) : []),
     ...ROOMS.map((r) => r.id),
@@ -4236,15 +4439,15 @@ function takenIds() {
     ...ANGLED_WALLS.map((w) => w.id),
   ]);
 }
-function freshId(kind, used = takenIds()) {
+function freshId(kind: string, used: Set<string> = takenIds()): string {
   const id = readableId(kind, used);
   used.add(id);
   return id;
 }
-function nextRoomId() {
+function nextRoomId(): string {
   return freshId('room');
 }
-function splitRoomsByWall(w) {
+function splitRoomsByWall(w: LegacyWall): void {
   const [wx0, wy0, wx1, wy1] = w,
     vertical = Math.abs(wx1 - wx0) <= Math.abs(wy1 - wy0);
   const a = vertical ? Math.min(wx0, wx1) : Math.min(wy0, wy1),
@@ -4275,22 +4478,22 @@ function splitRoomsByWall(w) {
   }
 }
 const liveWallGeometry = { id: 'live' };
-function liveWalls() {
+function liveWalls(): Wall[] {
   return [...WALLS.map((w) => legacyWallToSegment(w, liveWallGeometry)), ...ANGLED_WALLS];
 }
-function keepWallIdentity(before, index) {
+function keepWallIdentity(before: LegacyWall, index: number): void {
   const signature = signatureOfWall(before);
   const segment = WALL_SEGMENTS.find(
     (value) => value.legacyRect && signatureOfWall(value.legacyRect) === signature,
   );
   if (segment && WALLS[index]) segment.legacyRect = [...WALLS[index]];
 }
-function carryServices(services) {
+function carryServices(services: Parameters<typeof carryWallServices>[0]): void {
   if (!services.length) return;
   carryWallServices(services, liveWalls());
   renderFurn();
 }
-function updateRoomsForMovedWall(before, after) {
+function updateRoomsForMovedWall(before: LegacyWall, after: LegacyWall): void {
   const oldV = Math.abs(before[2] - before[0]) <= Math.abs(before[3] - before[1]);
   const newV = Math.abs(after[2] - after[0]) <= Math.abs(after[3] - after[1]);
   if (oldV !== newV) {
@@ -4320,7 +4523,7 @@ function updateRoomsForMovedWall(before, after) {
   });
   splitRoomsByWall(after);
 }
-function mergeRoomsAcrossWall(w) {
+function mergeRoomsAcrossWall(w: LegacyWall): void {
   const vertical = Math.abs(w[2] - w[0]) <= Math.abs(w[3] - w[1]);
   const a = vertical ? Math.min(w[0], w[2]) : Math.min(w[1], w[3]),
     b = vertical ? Math.max(w[0], w[2]) : Math.max(w[1], w[3]);
@@ -4351,7 +4554,7 @@ function mergeRoomsAcrossWall(w) {
       return;
     }
 }
-function select(sel) {
+function select(sel: Selection | null): void {
   if (sel?.kind === 'furn') {
     selectFurniture(sel.id, false);
     return;
@@ -4363,7 +4566,7 @@ function select(sel) {
   renderPanel();
   refreshGroupButtons();
 }
-function rotateSel(d) {
+function rotateSel(d: number): void {
   if (ui.sel?.kind === 'furn') {
     rotateFurnitureSelection(d);
   }
@@ -4426,17 +4629,17 @@ function duplicateSel() {
     }));
     multiFurniture.clear();
     for (const f of copies) multiFurniture.add(f.id);
-    ui.sel = { kind: 'furn', id: copies.at(-1).id };
+    ui.sel = { kind: 'furn', id: copies.at(-1)!.id };
     mutate(() => state.furniture.push(...copies));
     return;
   }
-  const f = getF(ui.sel.id),
+  const f = getF(ui.sel.id)!,
     n = { ...f, id: freshId(f.type), cx: f.cx + 200, cy: f.cy + 200, groupId: null };
   ui.sel = { kind: 'furn', id: n.id };
   mutate(() => state.furniture.push(n));
 }
 
-function pushOut(f) {
+function pushOut(f: Furniture): void {
   for (let n = 0; n < 4; n++) {
     let moved = false;
     for (const r of snapRects()) {
@@ -4451,13 +4654,14 @@ function pushOut(f) {
     if (!moved) return;
   }
 }
-function addItem(it, x, y) {
+function addItem(it: LibraryItem | ModelLibraryItem, x: number, y: number): void {
   const [type, name, w, d, color, modelAssetId] = it,
     f = F(type, name, Math.round(x / 10) * 10, Math.round(y / 10) * 10, w, d, 0, color),
     used = takenIds();
   f.id = freshId(type, used);
-  if (type === 'customglb') f.modelAssetId = modelAssetId;
-  else if (modelAssetId?.id) Object.assign(f, placementProperties(describeCatalogItem(it, '')));
+  if (type === 'customglb') f.modelAssetId = modelAssetId as string;
+  else if ((modelAssetId as LibraryMetadata | undefined)?.id)
+    Object.assign(f, placementProperties(describeCatalogItem(it as LibraryItem, '')));
   mountServicePoint(f, projectCeilingHeight(state.architecture, state.demolished));
   mountStair(f, projectCeilingHeight(state.architecture, state.demolished));
   if (isStair(f)) {
@@ -4467,9 +4671,9 @@ function addItem(it, x, y) {
   if (balconyPresets[type]) {
     const preset = balconyPresets[type],
       id = freshId('room', used),
-      box = [f.cx - w / 2, f.cy - d / 2, f.cx + w / 2, f.cy + d / 2];
+      box = [f.cx - w / 2, f.cy - d / 2, f.cx + w / 2, f.cy + d / 2] as Rect;
     mutate(() => {
-      const remaining = [];
+      const remaining: Room[] = [];
       for (const r of ROOMS) {
         const parts = subtractZone(r.poly, box);
         parts.forEach((poly, i) => {
@@ -4515,7 +4719,7 @@ function addItem(it, x, y) {
           : type === 'wallbearing' || type === 'wallpillar'
             ? 'b'
             : 'n';
-    const wall = [f.cx - w / 2, f.cy - d / 2, f.cx + w / 2, f.cy + d / 2, kind];
+    const wall: LegacyWall = [f.cx - w / 2, f.cy - d / 2, f.cx + w / 2, f.cy + d / 2, kind];
     mutate(() => {
       WALLS.push(wall);
       splitRoomsByWall(wall);
@@ -4544,7 +4748,7 @@ function addItem(it, x, y) {
   mutate(() => (type === 'rug' ? state.furniture.unshift(f) : state.furniture.push(f)));
   toast(tr('ui.editor.added.value1.value2.value3', { value1: nm(name), value2: w, value3: d }));
 }
-function toggleWall(id) {
+function toggleWall(id: string): void {
   const w = WALLS[+id.slice(1)];
   if (w[4] === 'b') return toast(tr('ui.editor.load.bearing.walls.black.cannot.be.removed'));
   if (w[4] === 'e')
@@ -4566,21 +4770,21 @@ function toggleWall(id) {
   );
 }
 
-function wallHasOpening(w) {
+function wallHasOpening(w: LegacyWall): boolean {
   const openings = [
     ...WINS,
     ...DOORS.map((d) => d.rect),
     ...SLIDES.map((d) => d.rect),
     ...state.furniture
       .filter((f) => /^(door|window)/.test(f.type))
-      .map((f) => {
+      .map((f): Rect => {
         const box = aabb(f);
         return [f.cx - box.hw, f.cy - box.hh, f.cx + box.hw, f.cy + box.hh];
       }),
   ];
   return openings.some((r) => r[0] < w[2] && r[2] > w[0] && r[1] < w[3] && r[3] > w[1]);
 }
-function snapWallAxis(point, horizontal, shift = false) {
+function snapWallAxis(point: Point, horizontal: boolean, shift: boolean = false): number {
   const xy = horizontal ? 'x' : 'y',
     v = Math.round(point[xy] / 10) * 10;
   if (shift) return v;
@@ -4598,7 +4802,13 @@ function snapWallAxis(point, horizontal, shift = false) {
   });
   return best;
 }
-function rectangleWall(a, b, thickness = 180, kind = 'n', shift = false) {
+function rectangleWall(
+  a: Point,
+  b: Point,
+  thickness: number = 180,
+  kind: LegacyWallKind = 'n',
+  shift: boolean = false,
+): LegacyWall | null {
   let horizontal = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
   let start = horizontal ? Math.round(a.x / 10) * 10 : Math.round(a.y / 10) * 10;
   let finish = snapWallAxis(b, horizontal, shift);
@@ -4610,7 +4820,7 @@ function rectangleWall(a, b, thickness = 180, kind = 'n', shift = false) {
     : [center - half, Math.min(start, finish), center + half, Math.max(start, finish), kind];
 }
 
-function addWallWithJunctions(wall) {
+function addWallWithJunctions(wall: Wall): number {
   const result = insertWallAtJunctions(ANGLED_WALLS, wall, WALLS, {
     minLength: 100,
     canSplitLegacy: (index) =>
@@ -4627,7 +4837,7 @@ function addWallWithJunctions(wall) {
   state.archVersion = (state.archVersion || 0) + 1;
   return result.newIndices[0] ?? ANGLED_WALLS.length - 1;
 }
-function snapDrawWallPoint(p) {
+function snapDrawWallPoint(p: Point): Point {
   const tolerance = Math.max(25, 12 / view.s);
   const q = snapEndpoint(snapPoint(p, false), WALLS, ANGLED_WALLS, tolerance);
   return snapToJunction(q, WALLS, ANGLED_WALLS, tolerance);
@@ -4641,12 +4851,12 @@ function splitSelectedWall() {
     return toast(tr('ui.editor.this.wall.contains.openings.move.openings.before.splitting'));
   const horizontal = w[2] - w[0] >= w[3] - w[1];
   const axis = horizontal ? 0 : 1,
-    mid = Math.round((w[axis] + w[axis + 2]) / 20) * 10;
-  if (mid - w[axis] < 100 || w[axis + 2] - mid < 100)
+    mid = Math.round(((w[axis] as number) + (w[axis + 2] as number)) / 20) * 10;
+  if (mid - (w[axis] as number) < 100 || (w[axis + 2] as number) - mid < 100)
     return toast(tr('ui.editor.wall.too.short.to.split'));
   mutate(() => {
-    const first = [...w],
-      second = [...w];
+    const first: LegacyWall = [...w],
+      second: LegacyWall = [...w];
     first[axis + 2] = mid;
     second[axis] = mid;
     WALLS.splice(index, 1, first, second);
@@ -4659,7 +4869,7 @@ function splitSelectedWall() {
   });
   select({ kind: 'wall', index });
 }
-function beginFloorOutline(room) {
+function beginFloorOutline(room: Room | undefined): void {
   if (!room) return;
   floorOutline = { id: room.id, base: JSON.stringify(room.poly), poly: structuredClone(room.poly) };
   select({ kind: 'room', id: room.id });
@@ -4674,7 +4884,7 @@ async function openFloorOutline() {
   setTool('floorOutline');
 }
 
-function changeFloorCorners(add) {
+function changeFloorCorners(add: boolean): void {
   if (!floorOutline?.handle) return;
   const { poly, handle } = floorOutline;
   const { index, kind } = handle;
@@ -4685,7 +4895,7 @@ function changeFloorCorners(add) {
     updated.splice(
       index + 1,
       0,
-      poly[index].map((value, axis) => (value + poly[next][axis]) / 2),
+      poly[index].map((value, axis) => (value + poly[next][axis]) / 2) as Pair,
     );
   } else if (kind === 'edge') {
     if (poly.length < 5) return;
@@ -4716,7 +4926,7 @@ function applyFloorOutline() {
   mutate(() => {
     room.poly = poly;
     room.at = [x, y];
-    state.archVersion++;
+    state.archVersion!++;
   }, 'edit-floor-outline');
 }
 
@@ -4729,7 +4939,7 @@ function undoAreaPoint() {
 function finishAreaMeasurement() {
   if (areaDraft.length < 3) return;
   if (!validPlanPolygon(areaDraft)) return toast(tr('ui.floor.polygon.invalid'));
-  if (state.areaMeasurements?.length >= areaMeasurementLimit)
+  if ((state.areaMeasurements?.length as number) >= areaMeasurementLimit)
     return toast(tr('ui.measure.area.limit'));
   const poly = areaDraft;
   areaDraft = [];
@@ -4739,7 +4949,7 @@ function finishAreaMeasurement() {
   mutate(() => (state.areaMeasurements ||= []).push(poly), 'measure-area');
 }
 
-function areaPoint(p, shift) {
+function areaPoint(p: Point, shift: boolean): Pair {
   const first = areaDraft[0];
   if (
     areaDraft.length >= 3 &&
@@ -4752,7 +4962,7 @@ function areaPoint(p, shift) {
   return Math.abs(x - last[0]) >= Math.abs(y - last[1]) ? [x, last[1]] : [last[0], y];
 }
 
-function addAreaPoint(point) {
+function addAreaPoint(point: Pair): void {
   if (areaDraft.length >= 3 && point === areaDraft[0]) return finishAreaMeasurement();
   if (areaDraft.length >= polygonPointLimit) return;
   const last = areaDraft.at(-1);
@@ -4762,7 +4972,7 @@ function addAreaPoint(point) {
   renderPolygonTools();
 }
 
-function setTool(t) {
+function setTool(t: string): void {
   if (ui.tool === t && (floorOutline || areaDraft.length)) return;
   if (drag?.kind === 'floorHandle' || drag?.kind === 'polygonPan') endDrag(true);
   floorOutline = null;
@@ -4775,13 +4985,13 @@ function setTool(t) {
   ui.mCur = null;
   for (const name of [...svg.classList]) if (name.startsWith('tool-')) svg.classList.remove(name);
   svg.classList.add('tool-' + t);
-  document.querySelectorAll('#tools [data-tool]').forEach((b) => {
+  document.querySelectorAll<HTMLElement>('#tools [data-tool]').forEach((b) => {
     const active = b.dataset.tool === t;
     b.classList.toggle('on', active);
     b.setAttribute('aria-pressed', String(active));
   });
   if (t === 'floorOutline' && ui.sel?.kind === 'room')
-    beginFloorOutline(ROOMS.find((room) => room.id === ui.sel.id));
+    beginFloorOutline(ROOMS.find((room) => room.id === (ui.sel as IdSelection).id));
   syncModeHint();
   renderWallDraft();
   renderMeasure();
@@ -4789,8 +4999,82 @@ function setTool(t) {
   renderSel();
   renderFab();
 }
+type CaptureBox = { x0: number; y0: number; x1: number; y1: number };
+type CaptureLabelText = {
+  el: SVGTextElement;
+  x: number;
+  y: number;
+  size: number;
+  stroke: number;
+  name: boolean;
+};
+type CaptureLabelGroup = {
+  owner: Room | null;
+  texts: CaptureLabelText[];
+  anchor: Point;
+  factor: number;
+  floor?: number;
+  area?: CaptureLabelText;
+  areaDropped: boolean;
+};
+type FurnitureGuide = ReturnType<typeof calculateFurnitureSnap>['guides'][number];
+type PlanIssue = ReturnType<typeof collectPlanIssues>[number];
+type PinchState = { d: number; c: Pair; s: number; px: number; py: number };
+type DragBase = { sx: number; sy: number; moved: boolean };
+export type EditorDrag = DragBase &
+  (
+    | { kind: 'pan'; x0: number; y0: number; room?: string | null }
+    | { kind: 'floorHandle'; poly: Polygon; origin: Point }
+    | { kind: 'polygonPan'; point: Pair | null; room: string | undefined; x0: number; y0: number }
+    | {
+        kind: 'angledMove';
+        index: number;
+        wall: Wall;
+        services: ReturnType<typeof captureWallServices>;
+        origin: Point;
+        before: string;
+      }
+    | {
+        kind: 'wallMove';
+        index: number;
+        wall: LegacyWall;
+        services: ReturnType<typeof captureWallServices>;
+        origin: Point;
+        before: string;
+      }
+    | { kind: 'measure' }
+    | {
+        kind: 'angledEnd';
+        index: number;
+        end: number;
+        wall: Wall;
+        services: ReturnType<typeof captureWallServices>;
+        before: string;
+      }
+    | {
+        kind: 'wallLength';
+        index: number;
+        end: number;
+        wall: Rect;
+        services: ReturnType<typeof captureWallServices>;
+        minEnd: number;
+        maxStart: number;
+        before: string;
+      }
+    | {
+        kind: 'move';
+        id: string;
+        ox: number;
+        oy: number;
+        before: string;
+        group: { id: string; cx: number; cy: number }[] | null;
+        origin: { cx: number; cy: number };
+      }
+    | { kind: 'rot' | 'size'; id: string; before: string }
+  );
+
 function syncModeHint() {
-  const hints = {
+  const hints: Record<string, string> = {
     select: '',
     wallDraw: tr(
       'ui.editor.click.two.points.to.draw.a.wall.shift.locks.ortho.auto.snaps.to.ends.esc.cancels',
@@ -4832,11 +5116,11 @@ const CAPTURE_DIMENSION_MARGIN = 1600;
 const CAPTURE_DIMENSION_PX_AT_800 = 10;
 const CAPTURE_LABEL_FLOOR_PX_AT_800 = 10;
 let dimensionScale = 1;
-let captureDimensionFrame = null;
+let captureDimensionFrame: number[] | null = null;
 const CAPTURE_LABEL_PX_AT_800 = 14;
 const CAPTURE_LABEL_MAX_FACTOR = 2.5;
-let lastCaptureLabelReport = null;
-function frameCapture2D(roomId = null) {
+let lastCaptureLabelReport: PlanLabelReport | null = null;
+function frameCapture2D(roomId: string | null = null): boolean {
   const room = roomId ? ROOMS.find((item) => item.id === roomId) : null;
   if (roomId && !room?.poly?.length) return false;
   const home = room
@@ -4865,7 +5149,7 @@ function frameCapture2D(roomId = null) {
   applyView();
   captureDimensionFrame = null;
   if (!room && !ROOMS.some((r) => r.poly?.length)) {
-    captureDimensionFrame = [home.minX, home.minY, home.maxX, home.maxY];
+    captureDimensionFrame = [home!.minX, home!.minY, home!.maxX, home!.maxY];
   }
   if (!room) {
     dimensionScale = 1;
@@ -4890,11 +5174,11 @@ function frameCapture2D(roomId = null) {
   lastCaptureLabelReport = enlargeCaptureLabels(svg.clientWidth);
   return true;
 }
-function captureLabelBox(text) {
+function captureLabelBox(text: SVGGraphicsElement): CaptureBox {
   const box = text.getBBox();
   return { x0: box.x, y0: box.y, x1: box.x + box.width, y1: box.y + box.height };
 }
-function captureDimensionOverlaps() {
+function captureDimensionOverlaps(): number {
   const boxes = [...$('#gDims').querySelectorAll('text')]
     .filter((node) => !node.closest('[data-zoom-hidden]'))
     .map((node) => node.getBoundingClientRect());
@@ -4913,10 +5197,10 @@ function captureDimensionOverlaps() {
     }
   return count;
 }
-function captureBoxesOverlap(a, b) {
+function captureBoxesOverlap(a: CaptureBox, b: CaptureBox): boolean {
   return a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 }
-function captureBoxInside(box, poly) {
+function captureBoxInside(box: CaptureBox, poly: Polygon): boolean {
   return [
     [box.x0, box.y0],
     [box.x1, box.y0],
@@ -4924,26 +5208,26 @@ function captureBoxInside(box, poly) {
     [box.x0, box.y1],
   ].every(([x, y]) => pointInPolygon(x, y, poly));
 }
-function enlargeCaptureLabels(width) {
+function enlargeCaptureLabels(width: number): PlanLabelReport {
   const planScale = width / svg.viewBox.baseVal.width;
   const target = (CAPTURE_LABEL_PX_AT_800 * width) / 800;
   const rooms = ROOMS.filter((r) => r.at && r.poly?.length > 2);
-  const ownerOf = (x, y) => {
-    let best = null;
+  const ownerOf = (x: number, y: number): Room | null => {
+    let best: Room | null = null;
     for (const room of rooms)
       if (pointInPolygon(x, y, room.poly) && (!best || area(room.poly) < area(best.poly)))
         best = room;
     return best;
   };
-  const groups = new Map();
-  for (const text of $('#gLabels').querySelectorAll('text')) {
+  const groups = new Map<string, CaptureLabelGroup>();
+  for (const text of $('#gLabels').querySelectorAll<SVGTextElement>('text')) {
     const x = Number(text.getAttribute('x')),
       y = Number(text.getAttribute('y'));
     const owner = ownerOf(x, y);
     const key = owner ? owner.id : `loose-${x}-${y}`;
     if (!groups.has(key))
       groups.set(key, { owner, texts: [], anchor: { x, y }, factor: 1, areaDropped: false });
-    const group = groups.get(key);
+    const group = groups.get(key)!;
     group.texts.push({
       el: text,
       x,
@@ -4953,16 +5237,16 @@ function enlargeCaptureLabels(width) {
       name: text.getAttribute('font-weight') === '600',
     });
   }
-  const apply = (group) => {
+  const apply = (group: CaptureLabelGroup): void => {
     const cx = group.anchor.x,
       cy = group.anchor.y,
       f = group.factor;
     for (const item of group.texts) {
-      item.el.setAttribute('font-size', item.size * f);
+      item.el.setAttribute('font-size', (item.size * f) as unknown as string);
       if (item.el.hasAttribute('stroke-width'))
-        item.el.setAttribute('stroke-width', item.stroke * f);
-      item.el.setAttribute('x', Math.round(cx + (item.x - cx) * f));
-      item.el.setAttribute('y', Math.round(cy + (item.y - cy) * f));
+        item.el.setAttribute('stroke-width', (item.stroke * f) as unknown as string);
+      item.el.setAttribute('x', Math.round(cx + (item.x - cx) * f) as unknown as string);
+      item.el.setAttribute('y', Math.round(cy + (item.y - cy) * f) as unknown as string);
     }
   };
   for (const group of groups.values()) {
@@ -4977,13 +5261,13 @@ function enlargeCaptureLabels(width) {
     group.area = group.texts.find((item) => !item.name);
     apply(group);
   }
-  const offending = () => {
+  const offending = (): Set<CaptureLabelGroup> => {
     const boxes = [...groups.values()].flatMap((group) =>
       group.texts
         .filter((item) => item.el.getAttribute('display') !== 'none')
         .map((item) => ({ group, box: captureLabelBox(item.el) })),
     );
-    const bad = new Set();
+    const bad = new Set<CaptureLabelGroup>();
     for (const { group, box } of boxes)
       if (group.owner && !captureBoxInside(box, group.owner.poly)) bad.add(group);
     for (let i = 0; i < boxes.length; i++)
@@ -5000,8 +5284,8 @@ function enlargeCaptureLabels(width) {
     const bad = offending();
     if (!bad.size) break;
     for (const group of bad) {
-      if (group.factor > group.floor + 0.0001) {
-        group.factor = Math.max(group.floor, group.factor * 0.9);
+      if (group.factor > group.floor! + 0.0001) {
+        group.factor = Math.max(group.floor!, group.factor * 0.9);
         apply(group);
         shrunk++;
       } else if (group.area && !group.areaDropped) {
@@ -5025,23 +5309,23 @@ function enlargeCaptureLabels(width) {
   };
 }
 function fitView() {
-  const geometry = readOnly
+  const geometry: Pick<Room, 'poly'>[] = readOnly
     ? [
         ...ROOMS,
-        ...WALLS.map(([x, y, right, bottom]) => ({
+        ...WALLS.map(([x, y, right, bottom]): Pick<Room, 'poly'> => ({
           poly: [
             [x, y],
             [right, bottom],
           ],
         })),
-        ...ANGLED_WALLS.map(({ start, end }) => ({
+        ...ANGLED_WALLS.map(({ start, end }): Pick<Room, 'poly'> => ({
           poly: [
             [start.x, start.y],
             [end.x, end.y],
           ],
         })),
-        ...state.furniture.map((item) => ({
-          poly: polygonForFurniture(item).map(({ x, y }) => [x, y]),
+        ...state.furniture.map((item): Pick<Room, 'poly'> => ({
+          poly: polygonForFurniture(item).map(({ x, y }): Pair => [x, y]),
         })),
       ]
     : ROOMS;
@@ -5060,7 +5344,7 @@ function fitView() {
   lastH = svg.clientHeight;
   applyView();
 }
-function zoomAt(ns, mx, my) {
+function zoomAt(ns: number, mx: number, my: number): void {
   ns = Math.max(0.012, Math.min(2, ns));
   const px = view.x0 + mx / view.s,
     py = view.y0 + my / view.s;
@@ -5069,18 +5353,18 @@ function zoomAt(ns, mx, my) {
   view.y0 = py - my / ns;
   applyView();
 }
-const zoomCenter = (k) => zoomAt(view.s * k, svg.clientWidth / 2, svg.clientHeight / 2);
-const setRatio = (r) => zoomAt(1 / (r * PX_MM), svg.clientWidth / 2, svg.clientHeight / 2);
+const zoomCenter = (k: number) => zoomAt(view.s * k, svg.clientWidth / 2, svg.clientHeight / 2);
+const setRatio = (r: number) => zoomAt(1 / (r * PX_MM), svg.clientWidth / 2, svg.clientHeight / 2);
 
-function toMM(e) {
+function toMM(e: Pick<MouseEvent, 'clientX' | 'clientY'>): DOMPoint {
   const pt = svg.createSVGPoint();
   pt.x = e.clientX;
   pt.y = e.clientY;
-  return pt.matrixTransform(svg.getScreenCTM().inverse());
+  return pt.matrixTransform(svg.getScreenCTM()!.inverse());
 }
 
 const grid = () => 10;
-let furnitureGuides = [];
+let furnitureGuides: FurnitureGuide[] = [];
 function clearFurnitureGuides() {
   furnitureGuides = [];
   document.querySelector('#gSnapGuides')?.replaceChildren();
@@ -5176,7 +5460,7 @@ function renderPhases() {
 }
 function renderPlanDiagnostics() {
   const g = document.querySelector('#gDiagnostics');
-  const list = document.querySelector('#diagnosticsList');
+  const list = document.querySelector<HTMLElement>('#diagnosticsList');
   if (!g || !list) return;
   if (!ui.layers.diagnostics || !ui.layers.furn) {
     g.replaceChildren();
@@ -5199,7 +5483,7 @@ function renderPlanDiagnostics() {
     })
     .join('');
   list.hidden = false;
-  const diagTitle = (issue) =>
+  const diagTitle = (issue: PlanIssue) =>
     issue.severity === 'collision'
       ? tr('ui.editor.object.overlap')
       : issue.severity === 'clearance'
@@ -5219,12 +5503,12 @@ function renderPlanDiagnostics() {
     (issues.length > 40
       ? `<p class="diag-empty text-xs text-mute">${tr('ui.editor.value1.more.items.please.resolve.displayed.issues.first', { value1: issues.length - 40 })}</p>`
       : '');
-  list.querySelector('#diagClose').onclick = () => {
+  list.querySelector<HTMLButtonElement>('#diagClose')!.onclick = () => {
     ui.layers.diagnostics = false;
     syncLayerButtons();
     renderPlanDiagnostics();
   };
-  list.querySelectorAll('[data-diag-fid]').forEach(
+  list.querySelectorAll<HTMLElement>('[data-diag-fid]').forEach(
     (el) =>
       (el.onclick = () => {
         const id = el.dataset.diagFid,
@@ -5240,14 +5524,14 @@ function renderPlanDiagnostics() {
 }
 function syncLayerButtons() {
   document
-    .querySelectorAll('#layers [data-layer]')
-    .forEach((b) => b.classList.toggle('on', !!ui.layers[b.dataset.layer]));
+    .querySelectorAll<HTMLElement>('#layers [data-layer]')
+    .forEach((b) => b.classList.toggle('on', !!ui.layers[b.dataset.layer as keyof EditorLayers]));
   $('#stage')?.classList.toggle('print-view', !!ui.layers.printView);
   try {
     if (!readOnly) localStorage.setItem(PHASE2_LAYERS_KEY, JSON.stringify(ui.layers));
   } catch {}
 }
-function snapMove(f, cx, cy) {
+function snapMove(f: Furniture, cx: number, cy: number): Pair {
   const nx = Math.round(cx / grid()) * grid(),
     ny = Math.round(cy / grid()) * grid();
   if (isWallMounted(f)) {
@@ -5297,7 +5581,7 @@ function snapMove(f, cx, cy) {
   return [result.x, result.y];
 }
 
-function snapPoint(p, shift) {
+function snapPoint(p: Point, shift: boolean): Point {
   let x = Math.round(p.x / 10) * 10,
     y = Math.round(p.y / 10) * 10;
   const tol = 8 / view.s;
@@ -5322,10 +5606,10 @@ function snapPoint(p, shift) {
   return { x, y };
 }
 
-let drag = null,
-  pinch = null;
-const touches = new Map();
-const svgXY = (x, y) => {
+let drag: EditorDrag | null = null,
+  pinch: PinchState | null = null;
+const touches = new Map<number, Point>();
+const svgXY = (x: number, y: number): Pair => {
   const r = svg.getBoundingClientRect();
   return [x - r.left, y - r.top];
 };
@@ -5337,7 +5621,7 @@ function pinchInfo() {
   };
 }
 
-function endDrag(cancel) {
+function endDrag(cancel: boolean): void {
   const d = drag;
   drag = null;
   svg.classList.remove('panning');
@@ -5352,7 +5636,7 @@ function endDrag(cancel) {
   }
   if (d.kind === 'polygonPan') {
     if (cancel || d.moved) return;
-    if (ui.tool === 'measureArea') addAreaPoint(d.point);
+    if (ui.tool === 'measureArea') addAreaPoint(d.point!);
     if (ui.tool === 'floorOutline' && !floorOutline && d.room)
       beginFloorOutline(ROOMS.find((room) => room.id === d.room));
     return;
@@ -5363,7 +5647,7 @@ function endDrag(cancel) {
       return;
     }
     if (d.moved) {
-      state.archVersion++;
+      state.archVersion!++;
       commit(d.before, d.kind);
     }
     return;
@@ -5423,16 +5707,16 @@ function endDrag(cancel) {
   }
 }
 
-const onEditorPointerDown = (e) => {
+const onEditorPointerDown = (e: PointerEvent): void => {
   if (e.button === 1 || e.button === 2) return;
   closeDrawers();
-  const legacyFileMenu = $('details.menu');
+  const legacyFileMenu = $<HTMLDetailsElement>('details.menu');
   if (legacyFileMenu?.open) legacyFileMenu.open = false;
   if (e.pointerType !== 'mouse') {
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     svg.setPointerCapture(e.pointerId);
     if (touches.size >= 2) {
-      endDrag(['measure', 'pan', 'polygonPan', 'floorHandle'].includes(drag?.kind));
+      endDrag(['measure', 'pan', 'polygonPan', 'floorHandle'].includes(drag?.kind as string));
       const { d, c } = pinchInfo();
       pinch = { d, c, s: view.s, px: view.x0 + c[0] / view.s, py: view.y0 + c[1] / view.s };
       return;
@@ -5452,17 +5736,17 @@ const onEditorPointerDown = (e) => {
     return;
   }
   const p = toMM(e),
-    t = e.target;
+    t = e.target as HTMLElement;
   if (ui.tool === 'floorOutline' || ui.tool === 'measureArea') {
-    const handle = floorOutline && t.closest('[data-outline-handle]');
+    const handle = floorOutline && t.closest<HTMLElement>('[data-outline-handle]');
     if (handle) {
-      floorOutline.handle = {
-        kind: handle.dataset.outlineHandle,
+      floorOutline!.handle = {
+        kind: handle.dataset.outlineHandle as 'edge' | 'corner',
         index: Number(handle.dataset.index),
       };
       drag = {
         kind: 'floorHandle',
-        poly: floorOutline.poly,
+        poly: floorOutline!.poly,
         origin: p,
         sx: e.clientX,
         sy: e.clientY,
@@ -5473,7 +5757,7 @@ const onEditorPointerDown = (e) => {
       drag = {
         kind: 'polygonPan',
         point: ui.tool === 'measureArea' ? areaPoint(p, e.shiftKey) : null,
-        room: t.closest('[data-room]')?.dataset.room,
+        room: t.closest<HTMLElement>('[data-room]')?.dataset.room,
         sx: e.clientX,
         sy: e.clientY,
         x0: view.x0,
@@ -5484,8 +5768,11 @@ const onEditorPointerDown = (e) => {
     svg.setPointerCapture(e.pointerId);
     return;
   }
-  if (ui.tool === 'select' && t.closest('[data-angled]')) {
-    select({ kind: 'angledWall', index: +t.closest('[data-angled]').dataset.angled });
+  if (ui.tool === 'select' && t.closest<HTMLElement>('[data-angled]')) {
+    select({
+      kind: 'angledWall',
+      index: +t.closest<HTMLElement>('[data-angled]')!.dataset.angled!,
+    });
     return;
   }
   if (ui.tool === 'wallDraw') {
@@ -5501,7 +5788,7 @@ const onEditorPointerDown = (e) => {
       ui.wallStart = null;
       ui.wallCursor = null;
       if (segmentLength(a, q) >= 100) {
-        const w = {
+        const w: Wall = {
           id: freshId('wall'),
           start: { ...a },
           end: { ...q },
@@ -5520,8 +5807,8 @@ const onEditorPointerDown = (e) => {
     }
     return;
   }
-  if (ui.tool === 'wallMove' && t.closest('[data-angled]')) {
-    const index = +t.closest('[data-angled]').dataset.angled;
+  if (ui.tool === 'wallMove' && t.closest<HTMLElement>('[data-angled]')) {
+    const index = +t.closest<HTMLElement>('[data-angled]')!.dataset.angled!;
     select({ kind: 'angledWall', index });
     drag = {
       kind: 'angledMove',
@@ -5537,8 +5824,8 @@ const onEditorPointerDown = (e) => {
     svg.setPointerCapture(e.pointerId);
     return;
   }
-  if (ui.tool === 'wallMove' && t.closest('[data-wall]')) {
-    const index = Number(t.closest('[data-wall]').dataset.wall.slice(1));
+  if (ui.tool === 'wallMove' && t.closest<HTMLElement>('[data-wall]')) {
+    const index = Number(t.closest<HTMLElement>('[data-wall]')!.dataset.wall!.slice(1));
     if (wallHasOpening(WALLS[index])) {
       toast(tr('ui.editor.this.wall.contains.openings.move.openings.before.moving.wall'));
       return;
@@ -5547,7 +5834,7 @@ const onEditorPointerDown = (e) => {
     drag = {
       kind: 'wallMove',
       index,
-      wall: [...WALLS[index]],
+      wall: [...WALLS[index]] as LegacyWall,
       services: captureWallServices(state),
       origin: p,
       sx: e.clientX,
@@ -5574,13 +5861,13 @@ const onEditorPointerDown = (e) => {
     renderMeasure();
     return;
   }
-  const h = t.closest('[data-handle]');
-  if (t.closest('[data-angled-end]') && ui.sel?.kind === 'angledWall') {
+  const h = t.closest<HTMLElement>('[data-handle]');
+  if (t.closest<HTMLElement>('[data-angled-end]') && ui.sel?.kind === 'angledWall') {
     const index = ui.sel.index;
     drag = {
       kind: 'angledEnd',
       index,
-      end: +t.closest('[data-angled-end]').dataset.angledEnd,
+      end: +t.closest<HTMLElement>('[data-angled-end]')!.dataset.angledEnd!,
       wall: structuredClone(ANGLED_WALLS[index]),
       services: captureWallServices(state),
       sx: e.clientX,
@@ -5591,9 +5878,9 @@ const onEditorPointerDown = (e) => {
     svg.setPointerCapture(e.pointerId);
     return;
   }
-  if (t.closest('[data-wall-end]') && ui.sel?.kind === 'wall') {
+  if (t.closest<HTMLElement>('[data-wall-end]') && ui.sel?.kind === 'wall') {
     const index = ui.sel.index;
-    const wall = WALLS[index],
+    const wall = WALLS[index] as Rect,
       axis = wall[2] - wall[0] >= wall[3] - wall[1] ? 0 : 1;
     const openings = [
       ...WINS,
@@ -5611,7 +5898,7 @@ const onEditorPointerDown = (e) => {
     drag = {
       kind: 'wallLength',
       index,
-      end: +t.closest('[data-wall-end]').dataset.wallEnd,
+      end: +t.closest<HTMLElement>('[data-wall-end]')!.dataset.wallEnd!,
       wall: [...wall],
       services: captureWallServices(state),
       minEnd: Math.max(wall[axis], ...openings.map((r) => r[axis + 2])),
@@ -5623,19 +5910,19 @@ const onEditorPointerDown = (e) => {
     };
   } else if (h && ui.sel?.kind === 'furn') {
     drag = {
-      kind: h.dataset.handle,
+      kind: h.dataset.handle as 'rot' | 'size',
       id: ui.sel.id,
       sx: e.clientX,
       sy: e.clientY,
       before: snap(),
       moved: false,
     };
-  } else if (ui.tool === 'demolish' && t.closest('[data-wall]')) {
-    toggleWall(t.closest('[data-wall]').dataset.wall);
+  } else if (ui.tool === 'demolish' && t.closest<HTMLElement>('[data-wall]')) {
+    toggleWall(t.closest<HTMLElement>('[data-wall]')!.dataset.wall!);
     return;
-  } else if (ui.tool === 'select' && t.closest('[data-fid]')) {
-    const f = getF(t.closest('[data-fid]').dataset.fid);
-    if (t.closest('[data-service-stack]')) {
+  } else if (ui.tool === 'select' && t.closest<HTMLElement>('[data-fid]')) {
+    const f = getF(t.closest<HTMLElement>('[data-fid]')!.dataset.fid!)!;
+    if (t.closest<HTMLElement>('[data-service-stack]')) {
       selectFurniture(f.id);
       setPanelOpen('right', true);
       return;
@@ -5660,20 +5947,20 @@ const onEditorPointerDown = (e) => {
           : null,
       origin: { cx: f.cx, cy: f.cy },
     };
-  } else if (ui.tool === 'select' && t.closest('[data-window]')) {
-    select({ kind: 'window', index: +t.closest('[data-window]').dataset.window });
+  } else if (ui.tool === 'select' && t.closest<HTMLElement>('[data-window]')) {
+    select({ kind: 'window', index: +t.closest<HTMLElement>('[data-window]')!.dataset.window! });
     return;
-  } else if (ui.tool === 'select' && t.closest('[data-door]')) {
-    select({ kind: 'door', index: +t.closest('[data-door]').dataset.door });
+  } else if (ui.tool === 'select' && t.closest<HTMLElement>('[data-door]')) {
+    select({ kind: 'door', index: +t.closest<HTMLElement>('[data-door]')!.dataset.door! });
     return;
-  } else if (ui.tool === 'select' && t.closest('[data-wall]')) {
-    select({ kind: 'wall', index: +t.closest('[data-wall]').dataset.wall.slice(1) });
+  } else if (ui.tool === 'select' && t.closest<HTMLElement>('[data-wall]')) {
+    select({ kind: 'wall', index: +t.closest<HTMLElement>('[data-wall]')!.dataset.wall!.slice(1) });
     return;
-  } else if (ui.tool === 'select' && t.closest('[data-door]')) {
-    select({ kind: 'door', index: +t.closest('[data-door]').dataset.door });
+  } else if (ui.tool === 'select' && t.closest<HTMLElement>('[data-door]')) {
+    select({ kind: 'door', index: +t.closest<HTMLElement>('[data-door]')!.dataset.door! });
     return;
   } else {
-    const room = t.closest('[data-room]');
+    const room = t.closest<HTMLElement>('[data-room]');
     drag = {
       kind: 'pan',
       sx: e.clientX,
@@ -5686,8 +5973,7 @@ const onEditorPointerDown = (e) => {
   }
   svg.setPointerCapture(e.pointerId);
 };
-
-const onEditorPointerMove = (e) => {
+const onEditorPointerMove = (e: PointerEvent): void => {
   if (touches.has(e.pointerId)) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch) {
     if (touches.size < 2) return;
@@ -5703,13 +5989,15 @@ const onEditorPointerMove = (e) => {
   $('#cx').textContent = Math.round(p.x) + ' mm';
   $('#cy').textContent = Math.round(p.y) + ' mm';
   if (!drag) {
-    const room = e.target.closest && e.target.closest('[data-room]'),
-      item = e.target.closest?.('[data-fid]'),
-      f = item && getF(item.dataset.fid);
+    const room =
+        (e.target as HTMLElement).closest &&
+        (e.target as HTMLElement).closest<HTMLElement>('[data-room]'),
+      item = (e.target as HTMLElement).closest?.<HTMLElement>('[data-fid]'),
+      f = item && getF(item.dataset.fid!);
     $('#hover').innerHTML = f
       ? `<b>${esc(nm(f.name))}</b> <span class="font-mono">@${esc(f.id)}</span>`
       : room
-        ? `<b>${esc(nm(state.rooms[room.dataset.room].name))}</b> ${areaUnit(area(ROOMS.find((r) => r.id === room.dataset.room).poly))} <span class="font-mono">@${esc(room.dataset.room)}</span>`
+        ? `<b>${esc(nm(state.rooms[room.dataset.room!].name))}</b> ${areaUnit(area(ROOMS.find((r) => r.id === room.dataset.room!)!.poly))} <span class="font-mono">@${esc(room.dataset.room!)}</span>`
         : '';
     if (ui.tool === 'wallDraw' && ui.wallStart) {
       let q = snapDrawWallPoint(p);
@@ -5742,7 +6030,7 @@ const onEditorPointerMove = (e) => {
     drag.moved = true;
     floorOutline.poly = movePolygonHandle(
       drag.poly,
-      floorOutline.handle,
+      floorOutline.handle!,
       p.x - drag.origin.x,
       p.y - drag.origin.y,
     );
@@ -5793,7 +6081,7 @@ const onEditorPointerMove = (e) => {
       dy = Math.round((p.y - drag.origin.y) / 10) * 10;
     const w = WALLS[drag.index],
       o = drag.wall;
-    for (let i = 0; i < 4; i++) w[i] = o[i] + (i % 2 ? dy : dx);
+    for (let i = 0; i < 4; i++) w[i] = (o[i] as number) + (i % 2 ? dy : dx);
     carryServices(drag.services);
     renderWalls();
     renderDims();
@@ -5814,7 +6102,7 @@ const onEditorPointerMove = (e) => {
     );
     w[end] = drag.end
       ? Math.max(w[axis] + minimum, drag.minEnd, value)
-      : Math.min(w[axis + 2] - minimum, drag.maxStart, value);
+      : Math.min((w[axis + 2] as number) - minimum, drag.maxStart, value);
     carryServices(drag.services);
     renderWalls();
     renderOpenings();
@@ -5849,7 +6137,7 @@ const onEditorPointerMove = (e) => {
     let a = (Math.atan2(p.y - f.cy, p.x - f.cx) * 180) / Math.PI + 90;
     f.rot = norm(e.shiftKey ? a : Math.round(a / 15) * 15);
   } else if (drag.kind === 'size') {
-    const a = (f.rot * Math.PI) / 180,
+    const a = (f.rot! * Math.PI) / 180,
       c = Math.cos(a),
       s = Math.sin(a);
     const dx = p.x - f.cx,
@@ -5880,7 +6168,7 @@ const onEditorPointerMove = (e) => {
   renderCollisionWarnings();
 };
 
-function onPointerEnd(e) {
+function onPointerEnd(e: PointerEvent): void {
   touches.delete(e.pointerId);
   if (pinch) {
     if (touches.size < 2) pinch = null;
@@ -5893,7 +6181,7 @@ function onPointerEnd(e) {
   document.addEventListener(t, (e) => e.preventDefault()),
 );
 
-const onEditorWheel = (e) => {
+const onEditorWheel = (e: WheelEvent): void => {
   e.preventDefault();
   const r = svg.getBoundingClientRect();
   zoomAt(
@@ -5904,19 +6192,20 @@ const onEditorWheel = (e) => {
 };
 const pointerController = createPointerController(svg, {
   onDown: onEditorPointerDown,
-  onMove: (e) => {
+  onMove: (e: PointerEvent) => {
     onEditorPointerMove(e);
     if (viewMode === 'split') sceneController?.syncSoon?.();
   },
   onUp: onPointerEnd,
   onCancel: onPointerEnd,
   onWheel: onEditorWheel,
-  onDoubleClick: (e) => {
-    if (ui.tool === 'select' && e.target.closest('[data-fid]')) rotateSel(90);
+  onDoubleClick: (e: MouseEvent) => {
+    if (ui.tool === 'select' && (e.target as HTMLElement).closest<HTMLElement>('[data-fid]'))
+      rotateSel(90);
   },
 });
 pointerController.attach();
-svg.addEventListener('contextmenu', (e) => {
+svg.addEventListener('contextmenu', (e: MouseEvent) => {
   if (ui.tool === 'measure') {
     e.preventDefault();
     ui.mA = null;
@@ -5924,16 +6213,16 @@ svg.addEventListener('contextmenu', (e) => {
   }
 });
 
-document.addEventListener('keydown', (e) => {
+document.addEventListener('keydown', (e: KeyboardEvent) => {
   if (readOnly) return;
   if (
-    e.target.matches('input,select,textarea,[role="combobox"]') ||
-    e.target.closest('[role="tablist"], [role="listbox"]')
+    (e.target as HTMLElement).matches('input,select,textarea,[role="combobox"]') ||
+    (e.target as HTMLElement).closest<HTMLElement>('[role="tablist"], [role="listbox"]')
   )
     return;
   if (
     e.key.startsWith('Arrow') &&
-    e.target.closest(
+    (e.target as HTMLElement).closest(
       '[data-layer="panel"], [data-layer="popover"], [role="toolbar"], [role="dialog"]',
     )
   )
@@ -5968,7 +6257,7 @@ document.addEventListener('keydown', (e) => {
       else changeFloorCorners(false);
       return;
     }
-    if (k === 'enter' && !e.target.closest('button')) {
+    if (k === 'enter' && !(e.target as HTMLElement).closest<HTMLElement>('button')) {
       e.preventDefault();
       if (ui.tool === 'measureArea') finishAreaMeasurement();
       else applyFloorOutline();
@@ -6028,18 +6317,46 @@ document.addEventListener('keydown', (e) => {
 });
 
 const libraryPageSize = 48;
-let libraryGroups = new Map(),
-  libraryObserver = null,
+type LibraryFilters = Pick<
+  NonNullable<Parameters<typeof searchLibrary>[1]>,
+  'maxWidth' | 'maxDepth' | 'brand' | 'identity' | 'representation' | 'room'
+>;
+type LibraryGroup = {
+  element: HTMLDetailsElement;
+  grid: HTMLElement;
+  items: LibraryEntry[];
+  indices: number[];
+  rendered: number;
+  sentinel: HTMLElement | null;
+};
+type LibraryEntry = ReturnType<typeof indexLibraryItem> & { ci: number; ii: number };
+type LibrarySection = {
+  labelKey?: string;
+  cat?: string;
+  icon?: string;
+  brand?: string;
+  items: LibraryEntry[];
+};
+type LibDrag = {
+  el: HTMLElement;
+  id: number;
+  sx: number;
+  sy: number;
+  it: LibraryItem;
+  ghost: HTMLElement | null;
+};
+let libraryGroups = new Map<number, LibraryGroup>(),
+  libraryObserver: IntersectionObserver | null = null,
   libraryQuery = '',
-  libraryFilters = {},
-  libraryEntries = new Map();
-const libraryPreviousGroups = new Map();
+  libraryFilters: LibraryFilters = {},
+  libraryEntries = new Map<string, LibraryEntry>();
+const libraryPreviousGroups = new Map<number, boolean>();
 
 const favoriteStorageKey = 'floorplan:library-favorites:v1',
   recentStorageKey = 'floorplan:library-recent:v1';
-function readLibraryIds(key) {
+function readLibraryIds(key: string): string[] {
   try {
-    const value = JSON.parse(localStorage.getItem(key));
+    const value = JSON.parse(localStorage.getItem(key) as string);
     return Array.isArray(value) ? [...new Set(value.filter((id) => typeof id === 'string'))] : [];
   } catch {
     return [];
@@ -6047,8 +6364,8 @@ function readLibraryIds(key) {
 }
 let libraryFavorites = readLibraryIds(favoriteStorageKey),
   libraryRecent = readLibraryIds(recentStorageKey).slice(0, 12);
-const iconCache = new Map();
-function iconMarkup(name, size = 16) {
+const iconCache = new Map<string, string>();
+function iconMarkup(name: string, size: number = 16): string {
   const key = `${name}:${size}`;
   if (!iconCache.has(key)) {
     const host = document.createElement('span');
@@ -6056,7 +6373,7 @@ function iconMarkup(name, size = 16) {
     iconCache.set(key, host.innerHTML);
     render(null, host);
   }
-  return iconCache.get(key);
+  return iconCache.get(key)!;
 }
 const libraryStarIcon = (() => {
   const host = document.createElement('span');
@@ -6065,12 +6382,12 @@ const libraryStarIcon = (() => {
   render(null, host);
   return markup;
 })();
-function saveLibraryIds(key, ids) {
+function saveLibraryIds(key: string, ids: string[]): void {
   try {
     localStorage.setItem(key, JSON.stringify(ids));
   } catch {}
 }
-function libraryFiltering() {
+function libraryFiltering(): boolean {
   return !!(
     libraryQuery ||
     libraryFilters.maxWidth ||
@@ -6081,25 +6398,25 @@ function libraryFiltering() {
     libraryFilters.room
   );
 }
-function libraryAutoExpanding() {
+function libraryAutoExpanding(): boolean {
   return !!libraryQuery && !Object.values(libraryFilters).some(Boolean);
 }
-function recordLibraryRecent(item) {
+function recordLibraryRecent(item: LibraryItem): void {
   const id = item[5]?.id;
   if (!id) return;
   libraryRecent = [id, ...libraryRecent.filter((value) => value !== id)].slice(0, 12);
   saveLibraryIds(recentStorageKey, libraryRecent);
   syncPersonalLibraryGroups();
 }
-function syncPersonalLibraryGroups(previouslyOpen, initial = false) {
+function syncPersonalLibraryGroups(previouslyOpen?: number[], initial: boolean = false): void {
   const focused = document.activeElement,
-    focusedGroup = focused?.closest('#lib .lib-accordion'),
-    focusedKey = focused?.closest('.item')?.dataset.key;
+    focusedGroup = focused?.closest<HTMLElement>('#lib .lib-accordion'),
+    focusedKey = focused?.closest<HTMLElement>('.item')?.dataset.key;
   for (const [ci, ids, labelKey, icon] of [
     [-2, libraryRecent, 'ui.catalog.recent', 'clock'],
     [-1, libraryFavorites, 'ui.catalog.favorites', 'star'],
-  ]) {
-    const items = ids.map((id) => libraryEntries.get(id)).filter(Boolean);
+  ] satisfies [number, string[], string, string][]) {
+    const items = ids.map((id) => libraryEntries.get(id)).filter(Boolean) as LibraryEntry[];
     let group = libraryGroups.get(ci);
     if (!items.length) {
       group?.element.remove();
@@ -6119,8 +6436,8 @@ function syncPersonalLibraryGroups(previouslyOpen, initial = false) {
         ci,
         previouslyOpen ? previouslyOpen.includes(ci) : false,
       );
-      const element = template.content.firstElementChild,
-        firstCategory = [...$('#lib').querySelectorAll('.lib-accordion')].find(
+      const element = template.content.firstElementChild as HTMLDetailsElement,
+        firstCategory = [...$('#lib').querySelectorAll<HTMLDetailsElement>('.lib-accordion')].find(
           (element) => ci === -1 || Number(element.dataset.group) >= 0,
         );
       if (firstCategory) firstCategory.before(element);
@@ -6136,13 +6453,14 @@ function syncPersonalLibraryGroups(previouslyOpen, initial = false) {
       continue;
     group.items = items;
     renderLibraryGroup(ci, group);
-    if (focusedGroup === group.element && !focused.isConnected) {
+    if (focusedGroup === group.element && !focused!.isConnected) {
       const replacement =
-        [...group.grid.querySelectorAll('.item')].find((item) => item.dataset.key === focusedKey) ||
-        group.grid.querySelector('.item');
-      (focused.matches('.favorite-btn')
-        ? replacement?.querySelector('.favorite-btn')
-        : replacement || group.element.querySelector('summary')
+        [...group.grid.querySelectorAll<HTMLElement>('.item')].find(
+          (item) => item.dataset.key === focusedKey,
+        ) || group.grid.querySelector('.item');
+      (focused!.matches('.favorite-btn')
+        ? replacement?.querySelector<HTMLElement>('.favorite-btn')
+        : replacement || group.element.querySelector<HTMLElement>('summary')
       )?.focus();
     }
   }
@@ -6150,8 +6468,10 @@ function syncPersonalLibraryGroups(previouslyOpen, initial = false) {
   librarySearchResult();
 }
 function updateLibraryFavoriteButtons() {
-  for (const button of $('#lib').querySelectorAll('.favorite-btn')) {
-    const active = libraryFavorites.includes(itemOf(button.closest('.item'))[5]?.id),
+  for (const button of $('#lib').querySelectorAll<HTMLButtonElement>('.favorite-btn')) {
+    const active = libraryFavorites.includes(
+        itemOf(button.closest<HTMLElement>('.item')!)[5]?.id as string,
+      ),
       label = T(active ? 'ui.catalog.favorite.remove' : 'ui.catalog.favorite.add');
     button.setAttribute('aria-pressed', String(active));
     button.setAttribute('aria-label', label);
@@ -6159,9 +6479,9 @@ function updateLibraryFavoriteButtons() {
   }
 }
 
-function libraryCard(it, ci, ii) {
+function libraryCard(it: LibraryItem, ci: number, ii: number): string {
   const [t, n, w, d, col] = it,
-    favorite = libraryFavorites.includes(it[5]?.id),
+    favorite = libraryFavorites.includes(it[5]?.id as string),
     favoriteLabel = T(favorite ? 'ui.catalog.favorite.remove' : 'ui.catalog.favorite.add'),
     pad = Math.max(w, d) * 0.1;
   const item = { ...it[5]?.defaults, catalogItemId: it[5]?.id };
@@ -6172,16 +6492,16 @@ function libraryCard(it, ci, ii) {
     sizePreset || product
       ? `<span class="block whitespace-nowrap">${w} × ${d}</span><span class="flex items-center justify-center gap-0.5 whitespace-nowrap" title="${T('ui.property.height')}">${iconMarkup('arrow-up', 10)}${item.h} mm</span>`
       : dimensions;
-  const name = sizePreset ? T(it[5].labelKey) : nm(n);
+  const name = sizePreset ? T(it[5]!.labelKey!) : nm(n);
   const illustration = furnitureIllustrationUrl(t, col, item, true);
   const preview = illustration
     ? `<img src="${illustration}" alt="" loading="lazy" decoding="async" draggable="false" class="block size-full object-contain"/>`
-    : `<svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col, item)}</svg>`;
+    : `<svg viewBox="${-w / 2 - pad} ${-d / 2 - pad} ${w + 2 * pad} ${d + 2 * pad}">${furnSVG(t, w, d, col, item as Furniture)}</svg>`;
   return `<div class="item group/item relative flex touch-pan-y cursor-grab flex-col items-center gap-0.5 rounded-lg border border-line bg-paper px-2 pt-2 pb-2.5 transition-[border-color,box-shadow] hover:border-rule hover:shadow-float focus-visible:border-accent-600 [&.dragging]:opacity-50" role="button" tabindex="0" data-key="${ci}:${ii}" data-search="${esc(name + ' ' + t + ' ' + (it[5]?.tags || []).join(' '))}" aria-label="${esc(sizePreset ? `${name}, ${dimensions}` : name)}" title="${T('ui.catalog.add.hint')}">
       <div class="item-preview relative flex ${illustration ? 'h-[72px]' : 'h-[58px]'} w-full items-center justify-center p-0.5 [&>svg]:block [&>svg]:size-full [&>svg]:max-h-[52px] [&>svg]:overflow-hidden">
         ${preview}
         ${it[5]?.id ? `<button type="button" class="favorite-btn peer/favorite absolute top-0 left-0 z-10 inline-flex items-center justify-center rounded-md border border-line bg-paper/95 p-1 text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 aria-pressed:opacity-100 aria-pressed:text-accent-700 aria-pressed:[&_.app-icon]:fill-current" title="${favoriteLabel}" aria-label="${favoriteLabel}" aria-pressed="${favorite}">${libraryStarIcon}</button>` : ''}
-        ${brandLogos[it[5]?.product?.brand] ? `<span data-brand-badge class="pointer-events-none absolute top-0.5 left-0.5 inline-flex h-4 w-11 items-center transition-opacity group-hover/item:opacity-0 group-focus-within/item:opacity-0 peer-aria-pressed/favorite:opacity-0 pointer-coarse:hidden" aria-hidden="true">${brandLogoMarkup(it[5].product.brand, 'block h-full w-full', 'xMinYMid')}</span>` : ''}
+        ${brandLogos[it[5]?.product?.brand as string] ? `<span data-brand-badge class="pointer-events-none absolute top-0.5 left-0.5 inline-flex h-4 w-11 items-center transition-opacity group-hover/item:opacity-0 group-focus-within/item:opacity-0 peer-aria-pressed/favorite:opacity-0 pointer-coarse:hidden" aria-hidden="true">${brandLogoMarkup(it[5]!.product!.brand as string, 'block h-full w-full', 'xMinYMid')}</span>` : ''}
         <button type="button" class="preview3d-btn absolute top-0 right-0 z-10 inline-flex items-center gap-1 rounded-md border border-line bg-paper/95 px-1.5 py-1 text-xs text-graphite opacity-0 transition-opacity group-hover/item:opacity-100 group-focus-within/item:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100" title="${T('ui.catalog.preview.tooltip')}" aria-label="${T('ui.catalog.preview.tooltip')} ${esc(window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) ?? nm(n))}">
           <svg class="preview3d-icon shrink-0 text-current" viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
           <span>3D</span>
@@ -6195,11 +6515,11 @@ function libraryCard(it, ci, ii) {
     </div>`;
 }
 
-function appendLibraryPage(ci) {
+function appendLibraryPage(ci: number): void {
   const group = libraryGroups.get(ci);
   if (!group || group.rendered >= group.indices.length) return;
   if (group.sentinel) {
-    libraryObserver.unobserve(group.sentinel);
+    libraryObserver!.unobserve(group.sentinel);
     group.sentinel.remove();
     group.sentinel = null;
   }
@@ -6221,11 +6541,11 @@ function appendLibraryPage(ci) {
     group.sentinel.dataset.group = String(ci);
     group.sentinel.setAttribute('aria-hidden', 'true');
     group.grid.append(group.sentinel);
-    libraryObserver.observe(group.sentinel);
+    libraryObserver!.observe(group.sentinel);
   }
 }
 
-function librarySearchResult() {
+function librarySearchResult(): void {
   const count = [...libraryGroups]
     .filter(([ci]) => ci >= 0)
     .reduce((sum, [, group]) => sum + group.indices.length, 0);
@@ -6235,23 +6555,24 @@ function librarySearchResult() {
     }),
   );
 }
-function renderLibraryGroup(ci, group) {
-  if (group.sentinel) libraryObserver.unobserve(group.sentinel);
+function renderLibraryGroup(ci: number, group: LibraryGroup): void {
+  if (group.sentinel) libraryObserver!.unobserve(group.sentinel);
   group.grid.replaceChildren();
   group.sentinel = null;
   group.rendered = 0;
   const matches = new Set(searchLibrary(group.items, { ...libraryFilters, query: libraryQuery }));
   group.indices = group.items.flatMap((item, index) => (matches.has(item) ? [index] : []));
-  group.element.querySelector('.lib-accordion-count').textContent = group.indices.length;
+  group.element.querySelector<HTMLElement>('.lib-accordion-count')!.textContent = group.indices
+    .length as unknown as string;
   group.element.hidden = group.indices.length === 0;
   if (libraryAutoExpanding()) group.element.open = group.indices.length > 0;
   else if (group.element.hidden) group.element.open = false;
   else if (!libraryFiltering() && libraryPreviousGroups.has(ci))
-    group.element.open = libraryPreviousGroups.get(ci);
+    group.element.open = libraryPreviousGroups.get(ci)!;
   if (group.element.open || group.element.hasAttribute('data-panel-active')) appendLibraryPage(ci);
 }
-function syncLibraryExclusivity() {
-  const groups = [...$('#lib').querySelectorAll('.lib-accordion')];
+function syncLibraryExclusivity(): void {
+  const groups = [...$('#lib').querySelectorAll<HTMLDetailsElement>('.lib-accordion')];
   if (libraryAutoExpanding()) {
     for (const group of groups) group.removeAttribute('name');
     return;
@@ -6259,16 +6580,17 @@ function syncLibraryExclusivity() {
   for (const group of groups.filter((group) => group.open).slice(1)) group.open = false;
   for (const group of groups) group.setAttribute('name', 'library');
 }
-function renderLibraryGroups() {
+function renderLibraryGroups(): void {
   if (libraryAutoExpanding())
-    for (const group of $('#lib').querySelectorAll('.lib-accordion')) group.removeAttribute('name');
+    for (const group of $('#lib').querySelectorAll<HTMLDetailsElement>('.lib-accordion'))
+      group.removeAttribute('name');
   for (const [ci, group] of libraryGroups) renderLibraryGroup(ci, group);
   if (!libraryFiltering()) libraryPreviousGroups.clear();
   syncLibraryExclusivity();
   librarySearchResult();
 }
 window.addEventListener('floorplan:library-search', (event) => {
-  const detail = event.detail || {},
+  const detail = (event as CustomEvent).detail || {},
     query = String(detail.query || '')
       .trim()
       .toLowerCase(),
@@ -6297,29 +6619,30 @@ window.addEventListener('floorplan:library-search', (event) => {
 $('#lib').addEventListener(
   'toggle',
   (event) => {
-    if (event.target.matches('.lib-accordion[open]')) appendLibraryPageIfEmpty(event.target);
+    if ((event.target as HTMLElement).matches('.lib-accordion[open]'))
+      appendLibraryPageIfEmpty(event.target as HTMLElement);
   },
   true,
 );
 $('#lib').addEventListener('floorplan:panel-section-activated', (event) => {
-  appendLibraryPageIfEmpty(event.target);
+  appendLibraryPageIfEmpty(event.target as HTMLElement);
 });
-function appendLibraryPageIfEmpty(element) {
+function appendLibraryPageIfEmpty(element: HTMLElement): void {
   const ci = Number(element.dataset.group);
   if (libraryGroups.get(ci)?.rendered === 0) appendLibraryPage(ci);
 }
 $('#lib').addEventListener('keydown', (event) => {
-  const el = event.target.closest('.item');
+  const el = (event.target as HTMLElement).closest<HTMLElement>('.item');
   if (!el || event.target !== el || !['Enter', ' '].includes(event.key)) return;
   event.preventDefault();
   placeLibraryItem(itemOf(el));
 });
 $('#lib').addEventListener('pointerdown', (event) => {
-  if (event.target.closest('.preview3d-btn,.favorite-btn')) {
+  if ((event.target as HTMLElement).closest<HTMLElement>('.preview3d-btn,.favorite-btn')) {
     event.stopPropagation();
     return;
   }
-  const el = event.target.closest('.item');
+  const el = (event.target as HTMLElement).closest<HTMLElement>('.item');
   if (!el || event.button) return;
   libDrag = {
     el,
@@ -6331,11 +6654,11 @@ $('#lib').addEventListener('pointerdown', (event) => {
   };
 });
 $('#lib').addEventListener('click', (event) => {
-  const favorite = event.target.closest('.favorite-btn');
+  const favorite = (event.target as HTMLElement).closest<HTMLElement>('.favorite-btn');
   if (favorite) {
     event.preventDefault();
     event.stopPropagation();
-    const id = itemOf(favorite.closest('.item'))[5]?.id;
+    const id = itemOf(favorite.closest<HTMLElement>('.item')!)[5]?.id as string;
     libraryFavorites = libraryFavorites.includes(id)
       ? libraryFavorites.filter((value) => value !== id)
       : [...libraryFavorites, id];
@@ -6344,21 +6667,22 @@ $('#lib').addEventListener('click', (event) => {
     updateLibraryFavoriteButtons();
     return;
   }
-  if (event.target.closest('.f5-manager-btn')) openModelManager({ onChange: buildLib });
-  const button = event.target.closest('.preview3d-btn');
+  if ((event.target as HTMLElement).closest<HTMLElement>('.f5-manager-btn'))
+    openModelManager({ onChange: buildLib });
+  const button = (event.target as HTMLElement).closest<HTMLElement>('.preview3d-btn');
   if (!button) return;
   event.preventDefault();
   event.stopPropagation();
-  showFurniturePreview(itemOf(button.closest('.item')));
+  showFurniturePreview(itemOf(button.closest<HTMLElement>('.item')!));
 });
 
-function libraryGroupMarkup(c, ci, open) {
-  return `<details class="lib-accordion group/section border-b border-line" data-group="${ci}" data-section-index="${ci}" ${c.icon ? `data-icon="${c.icon}"` : ''} ${c.brand ? `data-brand="${esc(c.brand)}"` : ''} ${open ? 'open' : ''}><summary class="lib-accordion-header flex h-10 list-none cursor-pointer items-center gap-2.5 bg-paper px-4 text-[13px] font-medium text-ink transition-colors hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="lib-accordion-arrow inline-block size-1.5 -rotate-45 border-r border-b border-faint transition-transform group-open/section:rotate-45 motion-reduce:transition-none" aria-hidden="true"></span>${brandLogos[c.brand] ? `${brandLogoMarkup(c.brand, 'h-4 w-14 shrink-0')}<span class="flex-1"></span>` : ''}<span class="lib-accordion-title min-w-0 truncate ${brandLogos[c.brand] ? 'sr-only' : 'flex-1'}">${esc(c.labelKey ? T(c.labelKey) : nm(c.cat))}</span><span class="lib-accordion-count font-mono text-[11px] text-faint tabular-nums">${c.items.length}</span></summary><div class="lib-grid grid grid-cols-2 gap-1.5 px-3 pt-0.5 pb-3 max-[1100px]:grid-cols-3"></div></details>`;
+function libraryGroupMarkup(c: LibrarySection, ci: number, open: boolean): string {
+  return `<details class="lib-accordion group/section border-b border-line" data-group="${ci}" data-section-index="${ci}" ${c.icon ? `data-icon="${c.icon}"` : ''} ${c.brand ? `data-brand="${esc(c.brand)}"` : ''} ${open ? 'open' : ''}><summary class="lib-accordion-header flex h-10 list-none cursor-pointer items-center gap-2.5 bg-paper px-4 text-[13px] font-medium text-ink transition-colors hover:bg-sheet [&::-webkit-details-marker]:hidden"><span class="lib-accordion-arrow inline-block size-1.5 -rotate-45 border-r border-b border-faint transition-transform group-open/section:rotate-45 motion-reduce:transition-none" aria-hidden="true"></span>${brandLogos[c.brand as string] ? `${brandLogoMarkup(c.brand as string, 'h-4 w-14 shrink-0')}<span class="flex-1"></span>` : ''}<span class="lib-accordion-title min-w-0 truncate ${brandLogos[c.brand as string] ? 'sr-only' : 'flex-1'}">${esc(c.labelKey ? T(c.labelKey) : nm(c.cat))}</span><span class="lib-accordion-count font-mono text-[11px] text-faint tabular-nums">${c.items.length}</span></summary><div class="lib-grid grid grid-cols-2 gap-1.5 px-3 pt-0.5 pb-3 max-[1100px]:grid-cols-3"></div></details>`;
 }
-function createLibraryGroup(element, items) {
+function createLibraryGroup(element: HTMLDetailsElement, items: LibraryEntry[]): LibraryGroup {
   return {
     element,
-    grid: element.querySelector('.lib-grid'),
+    grid: element.querySelector<HTMLElement>('.lib-grid')!,
     items,
     indices: [],
     rendered: 0,
@@ -6366,16 +6690,18 @@ function createLibraryGroup(element, items) {
   };
 }
 
-function buildLib() {
+function buildLib(): void {
   const previouslyOpen = libraryAutoExpanding()
     ? [...libraryPreviousGroups].filter(([, open]) => open).map(([ci]) => ci)
-    : [...$('#lib').querySelectorAll('.lib-accordion[open]')].map((el) => Number(el.dataset.group));
+    : [...$('#lib').querySelectorAll<HTMLElement>('.lib-accordion[open]')].map((el) =>
+        Number(el.dataset.group),
+      );
   libraryObserver?.disconnect();
   libraryObserver = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
-        const ci = Number(entry.target.dataset.group);
+        const ci = Number((entry.target as HTMLElement).dataset.group);
         const group = libraryGroups.get(ci);
         if (group?.sentinel === entry.target && group.element.open && !group.element.hidden)
           appendLibraryPage(ci);
@@ -6405,7 +6731,7 @@ function buildLib() {
     </button>
   `;
   libraryEntries = new Map();
-  const rank = (entry) =>
+  const rank = (entry: LibraryEntry): number =>
     isSizePreset(entry.id)
       ? 3
       : entry.identity === 'manufacturer'
@@ -6413,18 +6739,21 @@ function buildLib() {
         : entry.representation === 'mesh'
           ? 1
           : 0;
-  const sectionGroups = catalogSections.map((section) => ({
+  const sectionGroups: LibrarySection[] = catalogSections.map((section) => ({
     labelKey: `ui.catalog.section.${section.id}`,
     icon: section.icon,
     items: [],
   }));
   LIB.forEach((c, ci) =>
     c.items.forEach((it, ii) => {
-      const entry = indexLibraryItem({ ...describeCatalogItem(it, c.cat), ci, ii }, [
-        nm(it[1]),
-        window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)),
-        T(`ui.catalog.section.${catalogSectionOf(it[0], c.cat)}`),
-      ]);
+      const entry = indexLibraryItem(
+        { ...describeCatalogItem(it, c.cat), ci, ii } as Parameters<typeof indexLibraryItem>[0],
+        [
+          nm(it[1]),
+          window.floorplanTranslate?.(catalogLabelKey(it, ci, ii)) as string,
+          T(`ui.catalog.section.${catalogSectionOf(it[0], c.cat)}`),
+        ],
+      ) as LibraryEntry;
       if (it[5]?.id) libraryEntries.set(it[5].id, entry);
       const group = sectionGroups[catalogSectionIds.indexOf(entry.section)];
       group.items.push(entry);
@@ -6447,10 +6776,12 @@ function buildLib() {
       .join('') +
     `<div class="hint px-4 py-3 text-xs leading-relaxed text-mute">${T(COARSE ? 'ui.catalog.instructions.touch' : 'ui.catalog.instructions.desktop')}</div>`;
   libraryGroups = new Map(
-    [...$('#lib').querySelectorAll('.lib-accordion')].map((element) => {
-      const si = Number(element.dataset.group);
-      return [si, createLibraryGroup(element, sectionGroups[si].items)];
-    }),
+    [...$('#lib').querySelectorAll<HTMLDetailsElement>('.lib-accordion')].map(
+      (element): [number, LibraryGroup] => {
+        const si = Number(element.dataset.group);
+        return [si, createLibraryGroup(element, sectionGroups[si].items)];
+      },
+    ),
   );
   syncPersonalLibraryGroups(hasPreviousGroups ? previouslyOpen : undefined, !hasPreviousGroups);
   renderLibraryGroups();
@@ -6461,20 +6792,20 @@ window.addEventListener('floorplan:render-style-changed', () => {
   buildLib();
   svgRenderer.render();
 });
-const itemOf = (el) => {
-  const [ci, ii] = el.dataset.key.split(':').map(Number);
+const itemOf = (el: HTMLElement): LibraryItem => {
+  const [ci, ii] = el.dataset.key!.split(':').map(Number);
   return LIB[ci].items[ii];
 };
 
-let libDrag = null;
+let libDrag: LibDrag | null = null;
 
-function dropPoint(x, y) {
+function dropPoint(x: number, y: number): { x: number; y: number; s: number } | null {
   const r = $('#stage').getBoundingClientRect();
   if (x < r.left || x > r.right || y < r.top || y > r.bottom) return null;
   if (
     document
       .elementFromPoint(x, y)
-      ?.closest('aside.open,[data-panel-flyout],#fab,#walkOverlay,#joy,#walkExit')
+      ?.closest<HTMLElement>('aside.open,[data-panel-flyout],#fab,#walkOverlay,#joy,#walkExit')
   )
     return null;
   if (in3DPane(x, y)) return sceneController?.groundAt(x, y) || null;
@@ -6495,7 +6826,7 @@ addEventListener('pointermove', (e) => {
     libDrag.el.classList.add('dragging');
   }
 
-  const g = libDrag.ghost,
+  const g = libDrag.ghost!,
     s = Math.max(
       dropPoint(e.clientX, e.clientY)?.s || (in3DPane(e.clientX, e.clientY) ? 0.05 : view.s),
       0.02,
@@ -6510,7 +6841,7 @@ addEventListener('pointermove', (e) => {
   if (narrow() && lib.classList.contains('open') && e.clientX > lib.getBoundingClientRect().right)
     drawer(null);
 });
-function endLibDrag(e, ok) {
+function endLibDrag(e: PointerEvent, ok: boolean): void {
   if (!libDrag || e.pointerId !== libDrag.id) return;
   const d = libDrag;
   libDrag = null;
@@ -6532,14 +6863,14 @@ function endLibDrag(e, ok) {
   if (!ok) return;
   placeLibraryItem(d.it);
 }
-function placeLibraryItem(item) {
-  let p = null;
+function placeLibraryItem(item: LibraryItem): void {
+  let p: Point | null = null;
   if (ui.sel?.kind === 'room') {
-    const b = bbox(ROOMS.find((r) => r.id === ui.sel.id).poly);
+    const b = bbox(ROOMS.find((r) => r.id === (ui.sel as IdSelection).id)!.poly);
     p = { x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 };
   } else if (focus3D()) {
     const r = $('#view3d').getBoundingClientRect();
-    p = sceneController.groundAt(r.left + r.width / 2, r.top + r.height / 2);
+    p = sceneController!.groundAt(r.left + r.width / 2, r.top + r.height / 2);
   }
   if (!p)
     p = { x: view.x0 + svg.clientWidth / 2 / view.s, y: view.y0 + svg.clientHeight / 2 / view.s };
@@ -6550,22 +6881,22 @@ function placeLibraryItem(item) {
 addEventListener('pointerup', (e) => endLibDrag(e, true));
 addEventListener('pointercancel', (e) => endLibDrag(e, false));
 
-async function download(name, blob) {
+async function download(name: string, blob: Blob | null): Promise<void> {
   if (!(await authorizeExport(name))) return;
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = URL.createObjectURL(blob!);
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-async function exportPlanPNG(construction = false) {
-  if (focus3D() && !construction) return sceneController.shot();
-  const clone = svg.cloneNode(true),
+async function exportPlanPNG(construction: boolean = false): Promise<void> {
+  if (focus3D() && !construction) return sceneController!.shot();
+  const clone = svg.cloneNode(true) as SVGSVGElement,
     W = 3200,
     H = Math.round((W * BOUNDS.h) / BOUNDS.w);
   clone.setAttribute('viewBox', `${BOUNDS.x} ${BOUNDS.y} ${BOUNDS.w} ${BOUNDS.h}`);
-  clone.setAttribute('width', W);
-  clone.setAttribute('height', H);
+  clone.setAttribute('width', W as unknown as string);
+  clone.setAttribute('height', H as unknown as string);
   clone.querySelector('#planReference')?.remove();
   clone
     .querySelectorAll('#gSel, #gNotes, #gFloorOutline, #gAreaDraft')
@@ -6574,23 +6905,23 @@ async function exportPlanPNG(construction = false) {
     .querySelectorAll('[data-zoom-hidden]')
     .forEach((node) => node.removeAttribute('data-zoom-hidden'));
   if (construction) {
-    clone.querySelector('#gFurn').innerHTML = '';
-    clone.querySelector('#gDims').setAttribute('display', 'inline');
-    clone.querySelector('#gLabels').setAttribute('display', 'inline');
+    clone.querySelector('#gFurn')!.innerHTML = '';
+    clone.querySelector('#gDims')!.setAttribute('display', 'inline');
+    clone.querySelector('#gLabels')!.setAttribute('display', 'inline');
     const title = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    title.setAttribute('x', BOUNDS.x + 320);
-    title.setAttribute('y', BOUNDS.y + 430);
+    title.setAttribute('x', (BOUNDS.x + 320) as unknown as string);
+    title.setAttribute('y', (BOUNDS.y + 430) as unknown as string);
     title.setAttribute('font-size', '250');
     title.setAttribute('font-weight', '700');
     title.setAttribute('fill', '#2b2824');
     title.textContent = tr('ui.editor.construction.dimension.plan.mm.areas.incl.ping');
     clone.appendChild(title);
   }
-  clone.querySelector('#gGrid').innerHTML =
+  clone.querySelector('#gGrid')!.innerHTML =
     `<rect x="-20000" y="-20000" width="55000" height="55000" fill="${ui.layers.grid ? 'url(#grid)' : '#f7f4ee'}"/>`;
   const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
   Object.entries({ x: -20000, y: -20000, width: 55000, height: 55000, fill: '#f7f4ee' }).forEach(
-    ([k, v]) => bg.setAttribute(k, v),
+    ([k, v]) => bg.setAttribute(k, v as string),
   );
   clone.insertBefore(bg, clone.querySelector('#gGrid'));
   await embedPlanIllustrations(clone);
@@ -6599,7 +6930,7 @@ async function exportPlanPNG(construction = false) {
     const cv = document.createElement('canvas');
     cv.width = W;
     cv.height = H;
-    cv.getContext('2d').drawImage(img, 0, 0, W, H);
+    cv.getContext('2d')!.drawImage(img, 0, 0, W, H);
     cv.toBlob((b) =>
       download(
         construction ? 'construction-dimension-plan' + '.png' : 'floor-plan-design' + '.png',
@@ -6611,10 +6942,10 @@ async function exportPlanPNG(construction = false) {
     'data:image/svg+xml;charset=utf-8,' +
     encodeURIComponent(new XMLSerializer().serializeToString(clone));
 }
-function exportPNG() {
+function exportPNG(): void {
   exportPlanPNG(false);
 }
-function printSource({ levelId } = {}) {
+function printSource({ levelId }: { levelId?: string | null } = {}) {
   const current = activeLevelId(state);
   if (!levelId || levelId === current) return readPrintSource();
   const selection = ui.sel;
@@ -6629,7 +6960,7 @@ function printSource({ levelId } = {}) {
   }
 }
 function readPrintSource() {
-  const markup = (selector) => $(selector)?.innerHTML || '';
+  const markup = (selector: string): string => $(selector)?.innerHTML || '';
   const stack = levelStack(state),
     level = stack.find((value) => value.active);
   const [x0, y0, x1, y1] = houseBounds(ROOMS);
@@ -6662,7 +6993,7 @@ function readPrintSource() {
       measures: markup('#gMeasure'),
       voids: markup('#gVoids'),
     },
-    level: stack.length > 1 ? { id: level.id, name: levelName(level) } : null,
+    level: stack.length > 1 ? { id: level!.id, name: levelName(level!) } : null,
     rooms: counted.map((r) => [nm(state.rooms[r.id]?.name || r.name), areaUnit(area(r.poly))]),
     total: areaUnit(counted.reduce((sum, r) => sum + area(r.poly), 0)),
     site: state.site || null,
@@ -6673,7 +7004,9 @@ function readPrintSource() {
 }
 function printServices() {
   const points = state.furniture.filter(
-    (f) => isServicePoint(f) || (isConnectable(f) && state.systems?.some((s) => s.id === f.system)),
+    (f) =>
+      isServicePoint(f) ||
+      (isConnectable(f) && state.systems?.some((s) => s.id === (f as Furniture).system)),
   );
   if (!points.length) return null;
   const openings = state.furniture.filter((f) => /^(door|window)/.test(f.type));
@@ -6695,7 +7028,11 @@ function printServices() {
         serviceStackPrintLabel(
           f,
           stack.map((point) =>
-            [T(serviceGroup(point).labelKey), '+' + centreHeight(point), systems.get(point.system)]
+            [
+              T(serviceGroup(point).labelKey!),
+              '+' + centreHeight(point),
+              systems.get(point.system!),
+            ]
               .filter(Boolean)
               .join(' · '),
           ),
@@ -6718,8 +7055,8 @@ function printPhases() {
   };
 }
 
-let toastT;
-function toast(msg) {
+let toastT: ReturnType<typeof setTimeout> | undefined;
+function toast(msg: string): void {
   const t = $('#toast');
   t.textContent = msg;
   t.classList.add('show');
@@ -6727,13 +7064,13 @@ function toast(msg) {
   toastT = setTimeout(() => t.classList.remove('show'), 1800);
 }
 
-let viewMode = '2d',
-  switching = false,
-  focusPane = '2d';
+let viewMode: '2d' | '3d' | 'split' = '2d',
+  switching: boolean = false,
+  focusPane: '2d' | '3d' = '2d';
 const is3D = () => viewMode === '3d';
 const has3D = () => viewMode !== '2d';
 const focus3D = () => viewMode === '3d' || (viewMode === 'split' && focusPane === '3d');
-function in3DPane(x, y) {
+function in3DPane(x: number, y: number): boolean {
   if (viewMode === '3d') return true;
   if (viewMode !== 'split') return false;
   const r = $('#view3d').getBoundingClientRect();
@@ -6743,7 +7080,20 @@ const TIPS = () => ({
   '2d': T(COARSE ? 'ui.tips.2d.touch' : 'ui.tips.2d.desktop'),
   '3d': T(COARSE ? 'ui.tips.3d.touch' : 'ui.tips.3d.desktop'),
 });
-async function setView(m, { levelId } = {}) {
+
+type WebkitFullscreenDocument = Document & {
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => Promise<void>;
+};
+type WebkitFullscreenElement = HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void>;
+};
+type StandaloneNavigator = Navigator & { standalone?: boolean };
+
+async function setView(
+  m: ViewMode | undefined,
+  { levelId }: { levelId?: string } = {},
+): Promise<void> {
   if (levelId) setActiveLevel(levelId);
   if (m === 'split' && narrow()) m = viewMode === '2d' ? '3d' : '2d';
   if (!m || m === viewMode || switching) return;
@@ -6762,18 +7112,18 @@ async function setView(m, { levelId } = {}) {
     document.body.classList.toggle('msplit', m === 'split');
     if (m === 'split') {
       focusPane = from === '3d' ? '3d' : '2d';
-      if (from === '2d') await sceneController.enter({ animate: false, split: true });
-      else sceneController.setSplit(true);
+      if (from === '2d') await sceneController!.enter({ animate: false, split: true });
+      else sceneController!.setSplit(true);
       requestAnimationFrame(fitView);
     } else if (from === 'split') {
-      if (m === '3d') sceneController.setSplit(false);
+      if (m === '3d') sceneController!.setSplit(false);
       else {
-        await sceneController.exit({ animate: false });
+        await sceneController!.exit({ animate: false });
         requestAnimationFrame(fitView);
       }
-    } else if (m === '3d') await sceneController.enter({ animate: !readOnly });
+    } else if (m === '3d') await sceneController!.enter({ animate: !readOnly });
     else {
-      await sceneController.exit({ animate: !readOnly });
+      await sceneController!.exit({ animate: !readOnly });
       applyView();
     }
     $('#tip').textContent = TIPS()[m === 'split' ? '2d' : m];
@@ -6788,15 +7138,17 @@ matchMedia('(max-width:1100px)').addEventListener('change', (event) => {
   if (event.matches && viewMode === 'split') setView(focusPane === '3d' ? '3d' : '2d');
 });
 document
-  .querySelectorAll('.menu-pop .btn')
-  .forEach((b) => b.addEventListener('click', () => (b.closest('details').open = false)));
+  .querySelectorAll<HTMLElement>('.menu-pop .btn')
+  .forEach((b) =>
+    b.addEventListener('click', () => (b.closest<HTMLDetailsElement>('details')!.open = false)),
+  );
 document
-  .querySelectorAll('#viewSeg .btn')
-  .forEach((b) => (b.onclick = () => setView(b.dataset.view)));
+  .querySelectorAll<HTMLElement>('#viewSeg .btn')
+  .forEach((b) => (b.onclick = () => setView(b.dataset.view as ViewMode)));
 
 document
-  .querySelectorAll('#tools [data-tool]')
-  .forEach((b) => (b.onclick = () => setTool(b.dataset.tool)));
+  .querySelectorAll<HTMLElement>('#tools [data-tool]')
+  .forEach((b) => (b.onclick = () => setTool(b.dataset.tool!)));
 $('#floorAddCorner').onclick = () => changeFloorCorners(true);
 $('#floorRemoveCorner').onclick = () => changeFloorCorners(false);
 $('#floorRemoveEdge').onclick = () => changeFloorCorners(false);
@@ -6806,11 +7158,11 @@ $('#areaMeasureBack').onclick = undoAreaPoint;
 $('#areaMeasureDone').onclick = finishAreaMeasurement;
 $('#areaMeasureCancel').onclick = () => setTool('select');
 syncLayerButtons();
-document.querySelectorAll('#layers .btn').forEach(
+document.querySelectorAll<HTMLElement>('#layers .btn').forEach(
   (b) =>
     (b.onclick = () => {
       if (b.id === 'constructionMode') return setConstructionMode(!ui.construction);
-      const k = b.dataset.layer;
+      const k = b.dataset.layer as keyof EditorLayers;
       if (!k) return;
       ui.layers[k] = !ui.layers[k];
       syncLayerButtons();
@@ -6820,7 +7172,7 @@ document.querySelectorAll('#layers .btn').forEach(
       else renderAll();
     }),
 );
-function setConstructionMode(on) {
+function setConstructionMode(on: boolean): void {
   if (on === ui.construction) return;
   ui.construction = on;
   const b = $('#constructionMode');
@@ -6834,8 +7186,8 @@ function setConstructionMode(on) {
   b.classList.toggle('on', on);
   document.body.classList.toggle('construction', on);
   document
-    .querySelectorAll('#layers [data-layer]')
-    .forEach((x) => x.classList.toggle('on', !!ui.layers[x.dataset.layer]));
+    .querySelectorAll<HTMLElement>('#layers [data-layer]')
+    .forEach((x) => x.classList.toggle('on', !!ui.layers[x.dataset.layer as keyof EditorLayers]));
   renderAll();
   toast(
     on
@@ -6855,12 +7207,17 @@ $('#undo').onclick = undo;
 $('#redo').onclick = redo;
 $('#clearAll').onclick = clearLayout;
 
-const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-function toggleFullscreen() {
+const fsEl = () =>
+  document.fullscreenElement || (document as WebkitFullscreenDocument).webkitFullscreenElement;
+function toggleFullscreen(): void {
   const de = document.documentElement;
-  if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  if (fsEl())
+    (
+      (document as WebkitFullscreenDocument).exitFullscreen ||
+      (document as WebkitFullscreenDocument).webkitExitFullscreen!
+    ).call(document);
   else {
-    const req = de.requestFullscreen || de.webkitRequestFullscreen;
+    const req = de.requestFullscreen || (de as WebkitFullscreenElement).webkitRequestFullscreen;
     if (!req)
       return toast(
         tr(
@@ -6870,7 +7227,7 @@ function toggleFullscreen() {
     Promise.resolve(req.call(de)).catch(() => toast(tr('ui.editor.could.not.enter.fullscreen')));
   }
 }
-function syncFullscreen() {
+function syncFullscreen(): void {
   const on = !!fsEl(),
     b = $('#fullscreen');
   const label = b.querySelector('.ribbon-button-text');
@@ -6882,14 +7239,17 @@ $('#fullscreen').onclick = toggleFullscreen;
   document.addEventListener(t, syncFullscreen),
 );
 
-if (navigator.standalone || matchMedia('(display-mode: standalone)').matches)
+if (
+  (navigator as StandaloneNavigator).standalone ||
+  matchMedia('(display-mode: standalone)').matches
+)
   $('#fullscreen').hidden = true;
 $('#tgLib').onclick = () => drawer('lib');
 $('#tgPanel').onclick = () => drawer('panel');
 
 document.addEventListener('pointerdown', (e) => {
-  const m = $('details.menu');
-  if (m?.open && !m.contains(e.target)) m.open = false;
+  const m = $<HTMLDetailsElement>('details.menu');
+  if (m?.open && !m.contains(e.target as Node | null)) m.open = false;
 });
 drawer(null);
 $('#exportPng').onclick = exportPNG;
@@ -6900,10 +7260,12 @@ $('#exportJson').onclick = async () => {
   );
   if (state.attachments?.length) toast(T('ui.notes.json.files.excluded'));
 };
-window.addEventListener('floorplan:toast', (event) => toast(String(event.detail || '')));
+window.addEventListener('floorplan:toast', (event) =>
+  toast(String((event as CustomEvent<unknown>).detail || '')),
+);
 $('#importJson').onclick = () => $('#fileIn').click();
 $('#fileIn').onchange = (e) => {
-  const file = e.target.files[0];
+  const file = (e.target as HTMLInputElement).files![0];
   if (!file) return;
   file.text().then((txt) => {
     try {
@@ -6918,7 +7280,7 @@ $('#fileIn').onchange = (e) => {
       toast(tr('ui.editor.invalid.file.format'));
     }
   });
-  e.target.value = '';
+  (e.target as HTMLInputElement).value = '';
 };
 $('#reset').onclick = () => {
   if (confirm(tr('ui.editor.reset.to.the.default.design.undoable'))) {
@@ -6926,7 +7288,7 @@ $('#reset').onclick = () => {
       kept = { notes: state.notes, attachments: state.attachments, bids: state.bids };
     replaceProject(defaultState());
     for (const [key, value] of Object.entries(kept))
-      if (value) state[key] = JSON.parse(JSON.stringify(value));
+      if (value) (state as Record<string, unknown>)[key] = JSON.parse(JSON.stringify(value));
     ui.sel = null;
     commit(b);
     renderAll();
@@ -6947,11 +7309,11 @@ new ResizeObserver(() => {
   lastH = h;
 }).observe(svg);
 
-function syncAreaDisplay() {
+function syncAreaDisplay(): void {
   setAreaDisplay(resolveAreaDisplay(localeState.locale));
 }
 window.addEventListener('floorplan:set-site', (event) => {
-  const site = event.detail;
+  const site = (event as CustomEvent<Project['site']>).detail;
   if (JSON.stringify(site) === JSON.stringify(state.site)) return;
   mutate(() => {
     state.site = site;
@@ -6962,7 +7324,7 @@ window.addEventListener('floorplan:preferences-changed', () => {
   renderAll();
   sceneController?.relang();
 });
-function setLang(l) {
+function setLang(l: string): void {
   LANG = l;
   syncAreaDisplay();
   try {
@@ -6976,18 +7338,19 @@ function setLang(l) {
   if (!readOnly) buildLib();
   renderOpenings();
   renderAll();
-  $('#tip').textContent = TIPS()[viewMode];
+  $('#tip').textContent = TIPS()[viewMode as '2d' | '3d'];
   sceneController?.relang();
 }
 window.addEventListener('floorplan:locale-changed', (e) => {
-  const l = e.detail === 'zh-TW' ? 'zht' : e.detail;
+  const l =
+    (e as CustomEvent<string>).detail === 'zh-TW' ? 'zht' : (e as CustomEvent<string>).detail;
   if (l !== LANG) setLang(l);
 });
-function houseDimensions() {
-  const form = $('#houseDialog form');
+function houseDimensions(): [number, number] | null {
+  const form = $<HTMLFormElement>('#houseDialog form');
   if (!form.reportValidity()) return null;
-  const width = Number($('#houseWidth').value) * 1000,
-    depth = Number($('#houseDepth').value) * 1000;
+  const width = Number($<HTMLInputElement>('#houseWidth').value) * 1000,
+    depth = Number($<HTMLInputElement>('#houseDepth').value) * 1000;
   return Number.isFinite(width) &&
     Number.isFinite(depth) &&
     width >= 1000 &&
@@ -6997,37 +7360,37 @@ function houseDimensions() {
     ? [width, depth]
     : null;
 }
-function previewHouseArea() {
+function previewHouseArea(): void {
   const dims = houseDimensions();
   $('#houseArea').textContent = dims
     ? `${tr('ui.editor.floor.area.1reghsp')} ${areaUnit((dims[0] * dims[1]) / 1e6)}`
     : '';
 }
 $('#houseSettings').onclick = () => {
-  const geometry = readOnly
+  const geometry: Pick<Room, 'poly'>[] = readOnly
     ? [
         ...ROOMS,
-        ...WALLS.map(([x, y, right, bottom]) => ({
+        ...WALLS.map(([x, y, right, bottom]): Pick<Room, 'poly'> => ({
           poly: [
             [x, y],
             [right, bottom],
           ],
         })),
-        ...ANGLED_WALLS.map(({ start, end }) => ({
+        ...ANGLED_WALLS.map(({ start, end }): Pick<Room, 'poly'> => ({
           poly: [
             [start.x, start.y],
             [end.x, end.y],
           ],
         })),
-        ...state.furniture.map((item) => ({
-          poly: polygonForFurniture(item).map(({ x, y }) => [x, y]),
+        ...state.furniture.map((item): Pick<Room, 'poly'> => ({
+          poly: polygonForFurniture(item).map(({ x, y }): Pair => [x, y]),
         })),
       ]
     : ROOMS;
   const [x, y, x1, y1] = houseBounds(geometry);
-  $('#houseWidth').value = ((x1 - x) / 1000).toFixed(2);
-  $('#houseDepth').value = ((y1 - y) / 1000).toFixed(2);
-  $('#houseDialog').showModal();
+  $<HTMLInputElement>('#houseWidth').value = ((x1 - x) / 1000).toFixed(2);
+  $<HTMLInputElement>('#houseDepth').value = ((y1 - y) / 1000).toFixed(2);
+  $<HTMLDialogElement>('#houseDialog').showModal();
   previewHouseArea();
 };
 $('#houseWidth').onchange = previewHouseArea;
@@ -7047,7 +7410,7 @@ $('#resizeHouse').onclick = () => {
     state.archVersion = (state.archVersion || 0) + 1;
     ui.sel = null;
   });
-  $('#houseDialog').close();
+  $<HTMLDialogElement>('#houseDialog').close();
   fitView();
   toast(tr('ui.editor.house.resized.undo.is.available'));
 };
@@ -7069,22 +7432,22 @@ $('#newEmptyHouse').onclick = () => {
   ui.sel = null;
   setPlanBounds('empty');
   commit(before);
-  $('#houseDialog').close();
+  $<HTMLDialogElement>('#houseDialog').close();
   renderAll();
   fitView();
   toast(tr('ui.editor.blank.plan.created.add.items.from.the.library'));
 };
 
-function switchRoomLayout(next) {
+function switchRoomLayout(next: string): boolean {
   if (!LAYOUT_GUIDES[next]) return false;
   if (next === state.layoutType) return false;
   const before = snap();
 
-  const previous = JSON.parse(before);
+  const previous: LiveProject = JSON.parse(before);
   try {
     const nextProject = makeState(next);
-    for (const key of ['notes', 'attachments', 'bids'])
-      if (previous[key]) nextProject[key] = previous[key];
+    for (const key of ['notes', 'attachments', 'bids'] as const)
+      if (previous[key]) (nextProject as Record<string, unknown>)[key] = previous[key];
     replaceProject(nextProject);
     if (!restoreArchitecture(state.architecture))
       throw new Error('Could not restore layout architecture');
@@ -7113,12 +7476,13 @@ function switchRoomLayout(next) {
     return false;
   }
 }
-$('#layoutType').addEventListener('change', (e) => {
+$<HTMLSelectElement>('#layoutType').addEventListener('change', (e) => {
   try {
-    if (!switchRoomLayout(e.target.value)) e.target.value = state.layoutType;
+    if (!switchRoomLayout((e.target as HTMLSelectElement).value))
+      (e.target as HTMLSelectElement).value = state.layoutType;
   } catch (error) {
     console.error('Layout switch failed', error);
-    e.target.value = state.layoutType;
+    (e.target as HTMLSelectElement).value = state.layoutType;
     toast(tr('ui.editor.layout.switch.failed.check.the.console'));
   }
 });
@@ -7140,7 +7504,7 @@ observeSelects($('#panel'));
 fitView();
 renderAll();
 
-function wallHeightOf(w) {
+function wallHeightOf(w: LegacyWall): number | undefined {
   return wallSegmentOf(w)?.height;
 }
 export {
@@ -7181,20 +7545,26 @@ export {
   download,
 };
 
-document.querySelectorAll('[data-furn-arrange]').forEach((button) => {
-  button.addEventListener('click', () => applyFurnitureArrangement(button.dataset.furnArrange));
+document.querySelectorAll<HTMLElement>('[data-furn-arrange]').forEach((button) => {
+  button.addEventListener('click', () =>
+    applyFurnitureArrangement(button.dataset.furnArrange as AlignMode | DistributeMode),
+  );
 });
-document.querySelectorAll('[data-furn-group]').forEach((button) =>
+document.querySelectorAll<HTMLElement>('[data-furn-group]').forEach((button) =>
   button.addEventListener('click', () => {
     if (button.dataset.furnGroup === 'create') groupFurnitureSelection();
     else ungroupFurnitureSelection();
   }),
 );
 
-const furnitureRotationDialog = document.getElementById('rotateFurnitureDialog');
-const furnitureRotationForm = document.getElementById('rotateFurnitureForm');
-const furnitureRotationInput = document.getElementById('rotateFurnitureAngle');
-const furnitureRotationError = document.getElementById('rotateFurnitureError');
+const furnitureRotationDialog = document.getElementById(
+  'rotateFurnitureDialog',
+) as HTMLDialogElement;
+const furnitureRotationForm = document.getElementById(
+  'rotateFurnitureForm',
+) as HTMLFormElement | null;
+const furnitureRotationInput = document.getElementById('rotateFurnitureAngle') as HTMLInputElement;
+const furnitureRotationError = document.getElementById('rotateFurnitureError') as HTMLElement;
 document
   .getElementById('cancelFurnitureRotation')
   ?.addEventListener('click', () => furnitureRotationDialog.close());
@@ -7210,7 +7580,7 @@ furnitureRotationForm?.addEventListener('submit', (event) => {
   furnitureRotationDialog.close();
   rotateFurnitureSelection(degrees);
 });
-document.querySelectorAll('[data-furn-rotate]').forEach((button) =>
+document.querySelectorAll<HTMLElement>('[data-furn-rotate]').forEach((button) =>
   button.addEventListener('click', () => {
     if (button.dataset.furnRotate === 'custom') {
       if (!selectedFurniture().length) {
@@ -7234,7 +7604,7 @@ if (!readOnly)
     .catch((e) => console.warn('GLB Could not load model library', e));
 
 window.addEventListener('floorplan:studio-restore', (event) => {
-  const next = event.detail?.project;
+  const next = (event as CustomEvent<{ project?: Partial<Project> }>).detail?.project;
   if (!next || !Array.isArray(next.furniture) || !next.architecture || !next.rooms) return;
   const before = snap();
   try {
@@ -7243,7 +7613,7 @@ window.addEventListener('floorplan:studio-restore', (event) => {
     ui.sel = null;
     commit(before, 'restore-design-version');
     renderAll();
-    const layoutSelect = document.getElementById('layoutType');
+    const layoutSelect = document.getElementById('layoutType') as HTMLSelectElement | null;
     if (layoutSelect) layoutSelect.value = state.layoutType;
   } catch (err) {
     console.error('Could not restore design version', err);
@@ -7253,7 +7623,10 @@ window.addEventListener('floorplan:studio-restore', (event) => {
   }
 });
 window.addEventListener('floorplan:storage-error', (event) => {
-  toast(event.detail?.message || tr('ui.editor.save.failed.please.export.a.backup'));
+  toast(
+    (event as CustomEvent<{ message?: string }>).detail?.message ||
+      tr('ui.editor.save.failed.please.export.a.backup'),
+  );
 });
 
 const prepareRender = createRenderCapture({
@@ -7273,13 +7646,13 @@ const editorApi = createEditorApi({
       replaceProject(next);
       restoreArchitecture(state.architecture);
       validateSel();
-    }, label),
+    }, label) as boolean,
   undo,
   isBusy: () =>
     !!drag || !!libDrag || switching || isManualInteraction() || !!sceneController?.editing(),
   flush: flushProjectBackups,
   capture: async () => {
-    if (focus3D()) return sceneController.capture();
+    if (focus3D()) return sceneController!.capture();
     const { capturePlan } = await import('../services/capturePlan.ts');
     return capturePlan(svg);
   },
@@ -7296,8 +7669,10 @@ const {
   close_proposals: closeProposals,
   ...agentTools
 } = editorApi;
-function newProjectFromLayout(type) {
-  const project = JSON.parse(JSON.stringify(makeState(LAYOUT_GUIDES[type] ? type : 'empty')));
+function newProjectFromLayout(type?: string): Project {
+  const project = JSON.parse(
+    JSON.stringify(makeState(LAYOUT_GUIDES[type as string] ? type! : 'empty')),
+  );
   if (!restoreArchitecture(state.architecture)) applyLayoutGeometry(state.layoutType);
   setPlanBounds(state.layoutType);
   return project;
@@ -7312,7 +7687,7 @@ if (!readOnly)
       newProjectFromLayout,
     }),
   });
-let focusTimer,
+let focusTimer: ReturnType<typeof setTimeout> | undefined,
   focusRequest = 0;
 async function focusPlanPoint({
   levelId = null,
@@ -7324,17 +7699,17 @@ async function focusPlanPoint({
   rings = false,
   referencePoint = false,
   duration = 1800,
-} = {}) {
+}: FocusOptions = {}): Promise<void> {
   const request = ++focusRequest;
   if (is3D()) await setView('2d');
   if (request !== focusRequest) return;
   if (levelId && !setActiveLevel(levelId)) return;
-  const items = furnitureIds.map((id) => getF(id)).filter(Boolean);
+  const items = furnitureIds.map((id) => getF(id)).filter(Boolean) as Furniture[];
   const f = items[0];
   const room = roomId ? ROOMS.find((r) => r.id === roomId) : null;
   if (f && choose) select({ kind: 'furn', id: f.id });
   else if (room && choose) select({ kind: 'room', id: room.id });
-  let box = null;
+  let box: number[] | null = null;
   if (f) {
     const boxes = items.map((item) => {
       const radius = Math.hypot(item.w, item.d) / 2;
@@ -7353,7 +7728,7 @@ async function focusPlanPoint({
   } else if (Array.isArray(at) && at.every(Number.isFinite))
     box = [at[0] - 300, at[1] - 300, at[0] + 300, at[1] + 300];
   if (box) {
-    const pad = (value) => Math.max(0, Number(value) || 0);
+    const pad = (value: unknown): number => Math.max(0, Number(value) || 0);
     const W = svg.clientWidth,
       H = svg.clientHeight,
       left = pad(inset.left),
@@ -7391,7 +7766,11 @@ async function focusPlanPoint({
   renderAll();
 }
 
-async function focusNoteTarget(target, inset, wallPhoto) {
+async function focusNoteTarget(
+  target: NoteTarget | undefined,
+  inset?: ViewInset,
+  wallPhoto?: Parameters<TargetResolver>[1],
+): Promise<void> {
   if (!target) return;
   const object = createTargetResolver(state)(target, wallPhoto);
   if (!object.exists) return;
@@ -7404,7 +7783,7 @@ async function focusNoteTarget(target, inset, wallPhoto) {
     levelId,
     at: [object.position.x, object.position.y],
     inset,
-    referencePoint: object.wallPhotoState === 'matched' && wallPhoto.reference.offsetMm != null,
+    referencePoint: object.wallPhotoState === 'matched' && wallPhoto!.reference.offsetMm != null,
   });
   const angled = ANGLED_WALLS.findIndex((wall) => wall.id === target.id);
   const index = WALLS.findIndex((wall) => wallSegmentOf(wall)?.id === target.id);
@@ -7430,7 +7809,7 @@ if (readOnly) {
     getRevision: () => projectStore.revision,
     isBusy: () => !!drag || !!libDrag || switching || !!sceneController?.editing(),
     openProject: (value, { keepLevel = false } = {}) => {
-      const incoming = sanitizeProjectStrings(JSON.parse(JSON.stringify(value))),
+      const incoming = sanitizeProjectStrings(JSON.parse(JSON.stringify(value))) as Project,
         current = activeLevelId(state);
       if (
         keepLevel &&
@@ -7487,13 +7866,13 @@ if (readOnly) {
     getLevels: () => levelStack(state),
     prepareRender,
     frameCapture: async ({ roomId = null } = {}) => {
-      if (focus3D()) return (await ensureScene()).frameCapture({ roomId });
+      if (focus3D()) return (await ensureScene())!.frameCapture({ roomId });
       return frameCapture2D(roomId);
     },
     captureLabels: async () =>
-      focus3D() ? (await ensureScene()).captureLabelReport() : lastCaptureLabelReport,
+      focus3D() ? (await ensureScene())!.captureLabelReport() : lastCaptureLabelReport,
     capture: async () => {
-      if (focus3D()) return sceneController.capture();
+      if (focus3D()) return sceneController!.capture();
       const { capturePlan } = await import('../services/capturePlan.ts');
       return capturePlan(svg);
     },

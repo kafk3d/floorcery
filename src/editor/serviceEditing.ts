@@ -83,8 +83,8 @@ export function serviceSelection(project: Floor, f: PlacedInput, k: number): str
   if (!isServicePoint(f)) return '';
   return serviceSelectionMarkup(f, wallMetrics(f, serviceWalls(project)), k);
 }
-export function serviceStackMap(points: StackPoint[]): Map<string, StackPoint[]> {
-  const positions = new Map<string, StackPoint[]>();
+export function serviceStackMap<T extends StackPoint>(points: T[]): Map<string, T[]> {
+  const positions = new Map<string, T[]>();
   for (const point of points) {
     if (!isWallMounted(point)) continue;
     const rotation = (((Number(point.rot) || 0) % 360) + 360) % 360;
@@ -96,7 +96,7 @@ export function serviceStackMap(points: StackPoint[]): Map<string, StackPoint[]>
     if (!positions.has(key)) positions.set(key, []);
     positions.get(key)!.push(point);
   }
-  const stacks = new Map<string, StackPoint[]>();
+  const stacks = new Map<string, T[]>();
   for (const points of positions.values()) {
     if (points.length < 2) continue;
     points.sort((a, b) => centreHeight(a) - centreHeight(b));
