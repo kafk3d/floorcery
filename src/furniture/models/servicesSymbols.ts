@@ -1,5 +1,8 @@
 import { serviceMounting, serviceSpec, isWallMounted, centreHeight } from './serviceTypes.ts';
+import type { ServiceItemInput, ServiceType } from './serviceTypes.ts';
 import { wallFrame } from './serviceWalls.ts';
+import type { PlacedInput, WallMetrics } from './serviceWalls.ts';
+import type { Point } from '../../types/project.ts';
 
 const R = 110;
 const colors = {
@@ -12,9 +15,15 @@ const colors = {
   body: '#ffffff',
   light: '#fff6dc',
 };
-const n = (value) => Math.round(value * 10) / 10;
-export function servicesPlanSymbol(type, w, d, handDrawn = false, f = null) {
-  const mounting = serviceMounting[type];
+const n = (value: number): number => Math.round(value * 10) / 10;
+export function servicesPlanSymbol(
+  type: string,
+  w: number,
+  d: number,
+  handDrawn = false,
+  f: ServiceItemInput | null = null,
+): string | null {
+  const mounting = serviceMounting[type as ServiceType];
   if (!mounting) return null;
   const item = { ...f, type, w, d };
   const spec = serviceSpec(item);
@@ -29,15 +38,16 @@ export function servicesPlanSymbol(type, w, d, handDrawn = false, f = null) {
       : colors.ink;
   const sw = 13;
   const stroke = `stroke="${ink}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"`;
-  const line = (path, extra = '') => `<path d="${path}" fill="none" ${stroke} ${extra}/>`;
-  const shape = (path, fill = colors.body, cls = 'svc-body') =>
+  const line = (path: string, extra = ''): string =>
+    `<path d="${path}" fill="none" ${stroke} ${extra}/>`;
+  const shape = (path: string, fill = colors.body, cls = 'svc-body'): string =>
     `<path class="${cls}" d="${path}" fill="${fill}" ${stroke}/>`;
-  const ring = (cx, cy, r, fill = colors.body, cls = 'svc-body') =>
+  const ring = (cx: number, cy: number, r: number, fill = colors.body, cls = 'svc-body'): string =>
     `<circle class="${cls}" cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" fill="${fill}" ${stroke}/>`;
   const upright = -Math.round(Number(f?.rot) || 0);
-  const text = (x, y, value, size = 62) =>
+  const text = (x: number, y: number, value: string, size = 62): string =>
     `<text class="svc-text" x="${n(x)}" y="${n(y)}" transform="rotate(${upright} ${n(x)} ${n(y)})" font-size="${size}" font-family="Helvetica, Arial, sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${ink}" stroke="none">${value}</text>`;
-  const cross = (cx, cy, r) => {
+  const cross = (cx: number, cy: number, r: number): string => {
     const a = r * 0.7071;
     return line(
       `M${n(cx - a)} ${n(cy - a)}L${n(cx + a)} ${n(cy + a)}M${n(cx + a)} ${n(cy - a)}L${n(cx - a)} ${n(cy + a)}`,
@@ -65,11 +75,11 @@ export function servicesPlanSymbol(type, w, d, handDrawn = false, f = null) {
       flag = R * 0.38,
       twoWay = spec.switchKind === 'twoWay';
     const cy = y0 + (twoWay ? R * 0.75 : r + sw / 2);
-    const point = (angle, length) => ({
+    const point = (angle: number, length: number): Point => ({
       x: Math.sin(angle) * length,
       y: cy + Math.cos(angle) * length,
     });
-    const arm = (angle, length = lever) => {
+    const arm = (angle: number, length = lever): string => {
       const a = point(angle, r),
         b = point(angle, length);
       return line(
@@ -84,7 +94,7 @@ export function servicesPlanSymbol(type, w, d, handDrawn = false, f = null) {
         arm(Math.PI / 2.6) +
         arm(Math.PI / 2.6 + Math.PI, lever * 0.85);
     else {
-      const spread = {
+      const spread: Record<number, number[]> = {
         1: [Math.PI / 4],
         2: [Math.PI / 5, Math.PI / 2.6],
         3: [Math.PI / 7, Math.PI / 3.6, Math.PI / 2.3],
@@ -146,7 +156,7 @@ export function servicesPlanSymbol(type, w, d, handDrawn = false, f = null) {
     for (let i = 0; i < 3; i++) {
       const a = (i * Math.PI * 2) / 3,
         b = a + 0.9;
-      const p = (angle, radius) =>
+      const p = (angle: number, radius: number): string =>
         `${n(Math.cos(angle) * radius)} ${n(cy + Math.sin(angle) * radius)}`;
       body += shape(
         `M${p(a, r * 0.18)}Q${p(a + 0.15, r * 0.78)} ${p(b, r * 0.76)}Q${p(b - 0.55, r * 0.42)} ${p(a + 0.25, r * 0.18)}Z`,
@@ -187,25 +197,29 @@ export function servicesPlanSymbol(type, w, d, handDrawn = false, f = null) {
   }
   return `<g class="svc" data-service="${type}">${hit}${body}</g>`;
 }
-export function serviceHeightText(f) {
+export function serviceHeightText(f: ServiceItemInput): string {
   if (!isWallMounted(f)) return '';
   return `+${centreHeight(f)}`;
 }
-function facing(f) {
+function facing(f: ServiceItemInput): Point {
   const angle = ((Number(f.rot) || 0) * Math.PI) / 180;
   return { x: -Math.sin(angle), y: Math.cos(angle) };
 }
-export function serviceHeightLabel(f, size = 80, color = '#27272a', gap = 0) {
+export function serviceHeightLabel(f: PlacedInput, size = 80, color = '#27272a', gap = 0): string {
   const label = serviceHeightText(f);
   if (!label) return '';
   const dir = facing(f),
     reach = (Number(f.d) || 0) / 2 + R * 2.4 + gap + size * 0.9;
   return `<text class="svc-height" x="${n(f.cx + dir.x * reach)}" y="${n(f.cy + dir.y * reach)}" font-size="${size}" font-family="Helvetica, Arial, sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${color}" stroke="#fff" stroke-width="${size * 0.28}" paint-order="stroke" pointer-events="none">${label}</text>`;
 }
-export function servicePrintMarkup(f, symbol, showHeight = true) {
+export function servicePrintMarkup(f: PlacedInput, symbol: string, showHeight = true): string {
   return `<g class="service-point" data-type="${f.type}" transform="translate(${f.cx} ${f.cy}) rotate(${f.rot || 0})">${symbol}</g>${showHeight ? serviceHeightLabel(f, 78) : ''}`;
 }
-export function serviceSelectionMarkup(f, metrics, k) {
+export function serviceSelectionMarkup(
+  f: PlacedInput,
+  metrics: WallMetrics | null,
+  k: number,
+): string {
   const color = '#c23a1f';
   let markup = serviceHeightLabel(f, 13 * k, color, 26 * k);
   if (!metrics) return markup;
@@ -213,7 +227,7 @@ export function serviceSelectionMarkup(f, metrics, k) {
     frame = wallFrame(wall),
     nrm = frame[side];
   const face = frame.thickness / 2 + 26 * k;
-  const at = (along) => ({
+  const at = (along: number): Point => ({
     x: wall.start.x + frame.ux * along + nrm.x * face,
     y: wall.start.y + frame.uy * along + nrm.y * face,
   });
@@ -234,16 +248,22 @@ export function serviceSelectionMarkup(f, metrics, k) {
   }
   return markup;
 }
-const escapeText = (value) =>
+const escapeText = (value: unknown): string =>
   String(value ?? '').replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<
+          string,
+          string
+        >
+      )[c],
   );
-export function serviceStackBadge(f, count, size) {
+export function serviceStackBadge(f: ServiceItemInput, count: number, size: number): string {
   const reach = (Number(f.d) || 0) / 2 + R * 2.4 + size * 0.9;
-  return `<g data-service-stack transform="translate(0 ${n(reach)}) rotate(${-f.rot || 0})" class="cursor-pointer"><rect x="${-size}" y="${-size * 0.75}" width="${size * 2}" height="${size * 1.5}" rx="${size * 0.5}" fill="#fff" stroke="#555" vector-effect="non-scaling-stroke"/><text dominant-baseline="central" text-anchor="middle" font-weight="600" font-size="${size}" fill="#27272a">×${count}</text></g>`;
+  return `<g data-service-stack transform="translate(0 ${n(reach)}) rotate(${-(f.rot as number) || 0})" class="cursor-pointer"><rect x="${-size}" y="${-size * 0.75}" width="${size * 2}" height="${size * 1.5}" rx="${size * 0.5}" fill="#fff" stroke="#555" vector-effect="non-scaling-stroke"/><text dominant-baseline="central" text-anchor="middle" font-weight="600" font-size="${size}" fill="#27272a">×${count}</text></g>`;
 }
-export function serviceStackPrintLabel(f, lines) {
+export function serviceStackPrintLabel(f: PlacedInput, lines: string[]): string {
   const dir = facing(f);
   const reach = (Number(f.d) || 0) / 2 + R * 2.4 + 128;
   const x = n(f.cx + dir.x * reach);
@@ -254,10 +274,20 @@ export function serviceStackPrintLabel(f, lines) {
   return `<path d="M${n(f.cx + dir.x * 65)} ${n(f.cy + dir.y * 65)}L${x} ${y}" stroke="#111" stroke-width="0.35" vector-effect="non-scaling-stroke" fill="none"/><text class="svc-height" x="${textX}" y="${y}" font-size="110" text-anchor="${anchor}" font-family="Helvetica, Arial, sans-serif" dominant-baseline="central" fill="#111" stroke="#fff" stroke-width="29" paint-order="stroke">${lines.map((line, index) => `<tspan x="${textX}" dy="${index ? 140 : 0}">${escapeText(line)}</tspan>`).join('')}</text>`;
 }
 export function serviceSystemTag(
-  f,
-  label,
-  { size = 120, gap = 0, color = '#27272a', attrs = '' } = {},
-) {
+  f: PlacedInput,
+  label: string,
+  {
+    size = 120,
+    gap = 0,
+    color = '#27272a',
+    attrs = '',
+  }: {
+    size?: number;
+    gap?: number;
+    color?: string;
+    attrs?: string;
+  } = {},
+): string {
   if (!label) return '';
   const width = String(label).length * size * 0.62 + size * 0.9,
     height = size * 1.5;
@@ -268,7 +298,7 @@ export function serviceSystemTag(
       reach = (Number(f.d) || 0) / 2 + R * 2.4 + gap + size * 0.9;
     x += dir.x * reach;
     y += dir.y * reach;
-  } else if (serviceMounting[f.type]) {
+  } else if (serviceMounting[f.type as ServiceType]) {
     x += R * 1.25 + width / 2;
     y -= R * 1.25;
   }

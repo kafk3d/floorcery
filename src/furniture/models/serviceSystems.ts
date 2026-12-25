@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { allFurniture } from '../../architecture/core/levels.ts';
+import type { Furniture, Project, ServiceSystem } from '../../types/project.ts';
 
 export const systemKinds = Object.freeze([
   'circuit',
@@ -8,8 +9,9 @@ export const systemKinds = Object.freeze([
   'heating',
   'data',
   'ventilation',
-]);
-export const systemConnections = Object.freeze({
+] as const);
+export type SystemKind = (typeof systemKinds)[number];
+export const systemConnections: Readonly<Record<string, readonly SystemKind[]>> = Object.freeze({
   socket: ['circuit'],
   switch: ['circuit'],
   sconce: ['circuit'],
@@ -39,12 +41,17 @@ export const systemIcons = Object.freeze({
   data: 'network',
   ventilation: 'wind',
 });
-export const systemKindsFor = (item) => systemConnections[item?.type] || [];
-export const isConnectable = (item) => systemKindsFor(item).length > 0;
-export const canConnect = (item, system) => systemKindsFor(item).includes(system?.kind);
+export const systemKindsFor = (item: Partial<Pick<Furniture, 'type'>>): readonly SystemKind[] =>
+  systemConnections[item?.type as string] || [];
+export const isConnectable = (item: Partial<Pick<Furniture, 'type'>>): boolean =>
+  systemKindsFor(item).length > 0;
+export const canConnect = (
+  item: Partial<Pick<Furniture, 'type'>>,
+  system: Pick<ServiceSystem, 'kind'> | null | undefined,
+): boolean => systemKindsFor(item).includes(system?.kind as SystemKind);
 export const systemIdPattern = /^[a-zA-Z0-9:_-]{1,120}$/;
 
-const text = (max) =>
+const text = (max: number) =>
   z
     .string()
     .trim()
@@ -72,9 +79,12 @@ export const systemFields = {
     .optional()
     .describe('Circuits only: the RCD or RCBO protecting it, for example "RCD 1" or "RCBO 30 mA".'),
 };
-const circuitOnly = (value, context) => {
+const circuitOnly = (
+  value: { kind: string; rating?: number; protection?: string },
+  context: z.RefinementCtx,
+): void => {
   if (value.kind === 'circuit') return;
-  for (const key of ['rating', 'protection'])
+  for (const key of ['rating', 'protection'] as const)
     if (value[key] !== undefined)
       context.addIssue({
         code: 'custom',
@@ -92,14 +102,14 @@ export const systemSchema = z
   .superRefine(circuitOnly);
 export const systemsSchema = z.array(systemSchema).max(500);
 
-export function checkSystems(project) {
+export function checkSystems(project: Project): void {
   const systems = project.systems || [];
-  const byId = new Map();
+  const byId = new Map<string, ServiceSystem>();
   for (const system of systems) {
     if (byId.has(system.id)) throw new Error(`System IDs must be unique: ${system.id}`);
     byId.set(system.id, system);
   }
-  for (const item of allFurniture(project)) {
+  for (const item of allFurniture(project) as Furniture[]) {
     if (item.system === undefined) continue;
     const system = byId.get(item.system);
     if (!system)
@@ -110,27 +120,27 @@ export function checkSystems(project) {
       );
   }
 }
-export function connectHint(item) {
+export function connectHint(item: Partial<Pick<Furniture, 'type'>>): string {
   const kinds = systemKindsFor(item);
   return kinds.length
     ? `A ${item.type} connects to: ${kinds.join(', ')}.`
     : `A ${item.type} has no service connections.`;
 }
-export function sanitizeSystems(project) {
+export function sanitizeSystems(project: Project): Project {
   if (project.systems !== undefined) {
     const parsed = Array.isArray(project.systems)
       ? project.systems.filter((system) => systemSchema.safeParse(system).success)
       : [];
-    const seen = new Set();
+    const seen = new Set<string>();
     project.systems = parsed.filter((system) => !seen.has(system.id) && seen.add(system.id));
     if (!project.systems.length) delete project.systems;
   }
-  const byId = new Map((project.systems || []).map((system) => [system.id, system]));
-  for (const item of allFurniture(project))
-    if ('system' in item && !canConnect(item, byId.get(item.system))) delete item.system;
+  const byId = new Map((project.systems || []).map((system) => [system.id, system] as const));
+  for (const item of allFurniture(project) as Furniture[])
+    if ('system' in item && !canConnect(item, byId.get(item.system as string))) delete item.system;
   return project;
 }
-export function nextSystemLabel(systems = [], kind) {
+export function nextSystemLabel(systems: readonly ServiceSystem[] = [], kind: SystemKind): string {
   const prefix = systemPrefixes[kind] || 'S';
   const used = new Set(
     systems
@@ -141,20 +151,24 @@ export function nextSystemLabel(systems = [], kind) {
   while (used.has(`${prefix}${index}`)) index++;
   return `${prefix}${index}`;
 }
-export function systemTag(system) {
+export function systemTag(
+  system: Pick<ServiceSystem, 'label' | 'name'> | null | undefined,
+): string {
   if (!system) return '';
   const value = system.label || system.name || '';
   return value.length > 12 ? `${value.slice(0, 11)}…` : value;
 }
 const natural = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
-export function compareSystems(a, b) {
+export function compareSystems(a: ServiceSystem, b: ServiceSystem): number {
   return (
     systemKinds.indexOf(a.kind) - systemKinds.indexOf(b.kind) ||
     natural.compare(a.label || '￿', b.label || '￿') ||
     natural.compare(a.name, b.name)
   );
 }
-export function systemNote(system) {
+export function systemNote(
+  system: Pick<ServiceSystem, 'location' | 'rating' | 'protection'>,
+): string {
   return [
     system.location,
     Number.isFinite(system.rating) && `${system.rating}\u00a0A`,
@@ -163,9 +177,9 @@ export function systemNote(system) {
     .filter(Boolean)
     .join(' · ');
 }
-export function systemTitle(system) {
+export function systemTitle(system: Pick<ServiceSystem, 'label' | 'name'>): string {
   return [system.label, system.name].filter(Boolean).join(' · ');
 }
-export function connectedPoints(project, systemId) {
-  return allFurniture(project).filter((item) => item.system === systemId);
+export function connectedPoints(project: Project, systemId: string): Furniture[] {
+  return (allFurniture(project) as Furniture[]).filter((item) => item.system === systemId);
 }

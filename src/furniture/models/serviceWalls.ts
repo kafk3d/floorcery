@@ -1,10 +1,80 @@
 import { isWallMounted } from './serviceTypes.ts';
+import type { Furniture, Pair, Point, Polygon, Room, Wall } from '../../types/project.ts';
+import type { ServiceItemInput } from './serviceTypes.ts';
+
+export type WallFace = 'left' | 'right';
+export type WallEnd = 'start' | 'end';
+export type WallSpan = Pick<Wall, 'start' | 'end'> & Partial<Pick<Wall, 'thickness'>>;
+export type WallRef = WallSpan & Pick<Wall, 'id'>;
+export type PlacementWall = WallRef & Partial<Pick<Wall, 'height'>>;
+export type RoomRef = Pick<Room, 'id' | 'poly'>;
+export type WallSegment = { start: number; end: number };
+export type WallFrame = {
+  length: number;
+  ux: number;
+  uy: number;
+  thickness: number;
+  left: Point;
+  right: Point;
+};
+export type WallOpening = {
+  id: string;
+  kind: string;
+  width?: number;
+  sill?: number;
+  height?: number;
+  polygon: Point[];
+};
+export type WallPlacement = {
+  id: string;
+  side?: WallFace;
+  from?: WallEnd;
+  distance: number;
+  room?: string;
+  near?: number;
+  height?: number;
+  ceilingHeight?: number;
+};
+export type WallPose = { cx: number; cy: number; rot: number };
+export type WallSnap = { cx: number; cy: number; rot: number; wallId: string; side: WallFace };
+export type WallAttachment<W extends WallRef = WallRef> = { wall: W; side: WallFace; s: number };
+export type WallAttached<T> = { item: T; side: WallFace; s: number };
+export type WallPlacementResult<W extends WallRef = WallRef> = {
+  wall: W;
+  side: WallFace;
+  s: number;
+  segment: WallSegment;
+};
+export type WallMetrics<W extends WallRef = WallRef> = {
+  wall: W;
+  side: WallFace;
+  s: number;
+  segment: WallSegment;
+  fromStart: number;
+  fromEnd: number;
+  left: number;
+  right: number;
+  leftFrom: WallEnd;
+  rightFrom: WallEnd;
+};
+export type PlacedInput = ServiceItemInput & Pick<Furniture, 'cx' | 'cy'>;
+
+type FaceCandidate = { side: WallFace; segment: WallSegment; s: number; room: RoomRef | null };
+type SnapCandidate<W extends WallRef> = {
+  gap: number;
+  wall: W;
+  side: WallFace;
+  s: number;
+  cx: number;
+  cy: number;
+  rot: number;
+};
 
 const EPS = 1;
-const round = (value) => Math.round(value * 10) / 10;
+const round = (value: number): number => Math.round(value * 10) / 10;
 export class WallPlacementError extends Error {}
 
-export function wallFrame(wall) {
+export function wallFrame(wall: WallSpan): WallFrame {
   const dx = wall.end.x - wall.start.x,
     dy = wall.end.y - wall.start.y,
     length = Math.hypot(dx, dy);
@@ -19,7 +89,10 @@ export function wallFrame(wall) {
     right: { x: -uy, y: ux },
   };
 }
-export function activeWalls(walls, demolished = []) {
+export function activeWalls<W extends WallRef & Partial<Pick<Wall, 'legacyRect'>>>(
+  walls: readonly W[],
+  demolished: readonly string[] = [],
+): W[] {
   const removed = new Set(demolished);
   return walls.filter(
     (wall, index) =>
@@ -28,7 +101,7 @@ export function activeWalls(walls, demolished = []) {
       Math.hypot(wall.end.x - wall.start.x, wall.end.y - wall.start.y) >= 10,
   );
 }
-function faceOverlap(wall, side, other, shrink = EPS) {
+function faceOverlap(wall: WallRef, side: WallFace, other: WallRef, shrink = EPS): Pair | null {
   const a = wallFrame(wall),
     o = wallFrame(other),
     n = a[side];
@@ -41,7 +114,7 @@ function faceOverlap(wall, side, other, shrink = EPS) {
   for (const [axis, min, max] of [
     [{ x: o.ux, y: o.uy }, 0, o.length],
     [o.left, -o.thickness / 2 + shrink, o.thickness / 2 - shrink],
-  ]) {
+  ] as [Point, number, number][]) {
     const c0 = p0.x * axis.x + p0.y * axis.y,
       c1 = a.ux * axis.x + a.uy * axis.y;
     if (Math.abs(c1) < 1e-9) {
@@ -56,16 +129,22 @@ function faceOverlap(wall, side, other, shrink = EPS) {
   if (hi - lo <= 0.5) return null;
   return shrink ? faceOverlap(wall, side, other, 0) || [lo, hi] : [lo, hi];
 }
-export function wallFaceSegments(wall, side, walls) {
+export function wallFaceSegments(
+  wall: WallRef,
+  side: WallFace,
+  walls: readonly WallRef[],
+): WallSegment[] {
   const { length } = wallFrame(wall);
-  const blocked = walls
-    .filter((other) => other !== wall && other.id !== wall.id)
-    .map((other) => faceOverlap(wall, side, other))
-    .filter(Boolean)
+  const blocked = (
+    walls
+      .filter((other) => other !== wall && other.id !== wall.id)
+      .map((other) => faceOverlap(wall, side, other))
+      .filter(Boolean) as Pair[]
+  )
     .map(([a, b]) => [Math.max(0, a), Math.min(length, b)])
     .filter(([a, b]) => b - a > EPS)
     .sort((p, q) => p[0] - q[0]);
-  const segments = [];
+  const segments: WallSegment[] = [];
   let cursor = 0;
   for (const [a, b] of blocked) {
     if (a > cursor + EPS) segments.push({ start: cursor, end: a });
@@ -75,7 +154,7 @@ export function wallFaceSegments(wall, side, walls) {
   const useful = segments.filter((segment) => segment.end - segment.start >= 50);
   return useful.length ? useful : [{ start: 0, end: length }];
 }
-function inside(point, polygon) {
+function inside(point: Point, polygon: Polygon): boolean {
   let hit = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const [ax, ay] = polygon[i],
@@ -85,7 +164,7 @@ function inside(point, polygon) {
   }
   return hit;
 }
-function faceProbe(wall, side, s, reach = 200) {
+function faceProbe(wall: WallSpan, side: WallFace, s: number, reach = 200): Point {
   const frame = wallFrame(wall),
     n = frame[side],
     offset = frame.thickness / 2 + reach;
@@ -94,17 +173,22 @@ function faceProbe(wall, side, s, reach = 200) {
     y: wall.start.y + frame.uy * s + n.y * offset,
   };
 }
-function roomOnFace(rooms, wall, side, s) {
+function roomOnFace(
+  rooms: readonly RoomRef[],
+  wall: WallSpan,
+  side: WallFace,
+  s: number,
+): RoomRef | null {
   for (const reach of [5, 50, 200]) {
     const room = roomAtPoint(rooms, faceProbe(wall, side, s, reach));
     if (room) return room;
   }
   return null;
 }
-function roomAtPoint(rooms, point) {
+function roomAtPoint(rooms: readonly RoomRef[], point: Point): RoomRef | null {
   return rooms.find((room) => inside(point, room.poly)) || null;
 }
-export function wallPosition(wall, side, s, depth) {
+export function wallPosition(wall: WallSpan, side: WallFace, s: number, depth: number): WallPose {
   const frame = wallFrame(wall),
     n = frame[side],
     offset = frame.thickness / 2 + depth / 2;
@@ -115,7 +199,7 @@ export function wallPosition(wall, side, s, depth) {
     rot: Math.round((rot % 360) * 100) / 100,
   };
 }
-function sideTowardCentre(wall, walls) {
+function sideTowardCentre(wall: WallSpan, walls: readonly WallSpan[]): WallFace {
   const frame = wallFrame(wall);
   const centre = walls.reduce(
     (sum, value) => ({
@@ -130,7 +214,15 @@ function sideTowardCentre(wall, walls) {
   };
   return mid.x * frame.left.x + mid.y * frame.left.y >= 0 ? 'left' : 'right';
 }
-function segmentFor(segments, from, room, wall, side, rooms, near) {
+function segmentFor(
+  segments: readonly WallSegment[],
+  from: WallEnd,
+  room: RoomRef | null | undefined,
+  wall: WallRef,
+  side: WallFace,
+  rooms: readonly RoomRef[],
+  near: number,
+): WallSegment {
   if (Number.isFinite(near)) {
     const holder = segments.find(
       (segment) => near >= segment.start - EPS && near <= segment.end + EPS,
@@ -141,11 +233,23 @@ function segmentFor(segments, from, room, wall, side, rooms, near) {
     const match = segments.filter(
       (segment) => roomOnFace(rooms, wall, side, (segment.start + segment.end) / 2)?.id === room.id,
     );
-    if (match.length) return from === 'end' ? match.at(-1) : match[0];
+    if (match.length) return from === 'end' ? match.at(-1)! : match[0];
   }
-  return from === 'end' ? segments.at(-1) : segments[0];
+  return from === 'end' ? segments.at(-1)! : segments[0];
 }
-export function resolveWallPlacement(item, placement, { walls, rooms = [], openings = [] }) {
+export function resolveWallPlacement<W extends PlacementWall>(
+  item: ServiceItemInput,
+  placement: WallPlacement,
+  {
+    walls,
+    rooms = [],
+    openings = [],
+  }: {
+    walls: readonly W[];
+    rooms?: readonly RoomRef[];
+    openings?: readonly WallOpening[];
+  },
+): WallPlacementResult<W> {
   const wall = walls.find((value) => value.id === placement.id);
   if (!wall) throw new WallPlacementError(`Unknown wall: ${placement.id}`);
   if (!isWallMounted(item))
@@ -155,14 +259,14 @@ export function resolveWallPlacement(item, placement, { walls, rooms = [], openi
   const from = placement.from || 'start';
   const room = placement.room ? rooms.find((value) => value.id === placement.room) : null;
   if (placement.room && !room) throw new WallPlacementError(`Unknown room: ${placement.room}`);
-  const candidate = (side) => {
+  const candidate = (side: WallFace): FaceCandidate => {
     const segments = wallFaceSegments(wall, side, walls);
-    const segment = segmentFor(segments, from, room, wall, side, rooms, placement.near);
+    const segment = segmentFor(segments, from, room, wall, side, rooms, placement.near as number);
     const s =
       from === 'end' ? segment.end - placement.distance : segment.start + placement.distance;
     return { side, segment, s, room: roomOnFace(rooms, wall, side, s) };
   };
-  let chosen;
+  let chosen: FaceCandidate;
   if (placement.side) {
     chosen = candidate(placement.side);
     if (room && chosen.room?.id !== room.id)
@@ -170,7 +274,7 @@ export function resolveWallPlacement(item, placement, { walls, rooms = [], openi
         `The ${placement.side} face of wall ${wall.id} does not face room ${room.id} at that position. Use room alone or correct side and distance.`,
       );
   } else {
-    const both = ['left', 'right'].map(candidate);
+    const both = (['left', 'right'] as WallFace[]).map(candidate);
     const inRoom = room
       ? both.filter((value) => value.room?.id === room.id)
       : both.filter((value) => value.room);
@@ -179,7 +283,7 @@ export function resolveWallPlacement(item, placement, { walls, rooms = [], openi
     if (inRoom.length === 1) chosen = inRoom[0];
     else if (inRoom.length === 2)
       throw new WallPlacementError(
-        `Wall ${wall.id} has room ${both[0].room.id} on its left and room ${both[1].room.id} on its right. Pass side ("left" or "right") or room.`,
+        `Wall ${wall.id} has room ${both[0].room!.id} on its left and room ${both[1].room!.id} on its right. Pass side ("left" or "right") or room.`,
       );
     else chosen = candidate(sideTowardCentre(wall, walls));
   }
@@ -196,7 +300,9 @@ export function resolveWallPlacement(item, placement, { walls, rooms = [], openi
       `distance must be from ${min} to ${max} mm on the ${side} face of wall ${wall.id} (measured to the centre of the ${item.type} from the ${from} corner; that face is ${Math.round(segment.end - segment.start)} mm long).`,
     );
   const h = Number(item.h) || 0;
-  const elev = Number.isFinite(placement.height) ? Math.floor(placement.height - h / 2) : item.elev;
+  const elev = (
+    Number.isFinite(placement.height) ? Math.floor((placement.height as number) - h / 2) : item.elev
+  ) as number;
   const limit = Math.min(Number(wall.height) || Infinity, placement.ceilingHeight || Infinity);
   if (Number.isFinite(elev) && (elev < 0 || elev + h > limit))
     throw new WallPlacementError(
@@ -225,7 +331,11 @@ export function resolveWallPlacement(item, placement, { walls, rooms = [], openi
   if (Number.isFinite(elev)) item.elev = Math.max(0, elev);
   return { wall, side, s, segment };
 }
-export function wallAttachment(item, walls, tolerance = 5) {
+export function wallAttachment<W extends WallRef>(
+  item: PlacedInput,
+  walls: readonly W[],
+  tolerance = 5,
+): WallAttachment<W> | null {
   if (!isWallMounted(item) || !Number.isFinite(item.cx) || !Number.isFinite(item.cy)) return null;
   const preferred = walls.find((wall) => wall.id === item.wallId);
   const ordered = preferred ? [preferred, ...walls.filter((wall) => wall !== preferred)] : walls;
@@ -245,7 +355,10 @@ export function wallAttachment(item, walls, tolerance = 5) {
   }
   return null;
 }
-export function wallMetrics(item, walls) {
+export function wallMetrics<W extends WallRef>(
+  item: PlacedInput,
+  walls: readonly W[],
+): WallMetrics<W> | null {
   const attached = wallAttachment(item, walls);
   if (!attached) return null;
   const { wall, side, s } = attached,
@@ -271,8 +384,14 @@ export function wallMetrics(item, walls) {
     rightFrom: endOnRight ? 'end' : 'start',
   };
 }
-export function snapToWall(item, x, y, walls, maxDistance) {
-  let best = null;
+export function snapToWall<W extends WallRef>(
+  item: ServiceItemInput,
+  x: number,
+  y: number,
+  walls: readonly W[],
+  maxDistance: number,
+): WallSnap | null {
+  let best: SnapCandidate<W> | null = null;
   const depth = Number(item.d) || 0,
     half = (Number(item.w) || 0) / 2;
   for (const wall of walls) {
@@ -301,13 +420,20 @@ export function snapToWall(item, x, y, walls, maxDistance) {
   }
   return best && { cx: best.cx, cy: best.cy, rot: best.rot, wallId: best.wall.id, side: best.side };
 }
-export function attachedToWall(furniture, wallId, walls) {
+export function attachedToWall<T extends PlacedInput>(
+  furniture: readonly T[],
+  wallId: string,
+  walls: readonly WallRef[],
+): WallAttached<T>[] {
   return furniture
     .map((item) => ({ item, attached: wallAttachment(item, walls) }))
     .filter(({ attached }) => attached?.wall.id === wallId)
-    .map(({ item, attached }) => ({ item, side: attached.side, s: attached.s }));
+    .map(({ item, attached }) => ({ item, side: attached!.side, s: attached!.s }));
 }
-export function followWall(points, wall) {
+export function followWall<T extends ServiceItemInput>(
+  points: readonly WallAttached<T>[],
+  wall: WallRef,
+): void {
   const frame = wallFrame(wall);
   for (const { item, side, s } of points) {
     const half = (Number(item.w) || 0) / 2;
@@ -317,7 +443,12 @@ export function followWall(points, wall) {
     });
   }
 }
-export function carryWithWall(points, before, after, fixedEnd = 'start') {
+export function carryWithWall<T extends ServiceItemInput>(
+  points: readonly WallAttached<T>[],
+  before: WallSpan,
+  after: WallRef,
+  fixedEnd: WallEnd = 'start',
+): void {
   const was = wallFrame(before).length,
     now = wallFrame(after).length;
   followWall(

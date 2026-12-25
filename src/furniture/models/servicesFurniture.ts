@@ -7,9 +7,64 @@ import {
   isCeilingMounted,
   isWallMounted,
 } from './serviceTypes.ts';
+import type { ServiceCell, ServiceSpec, ServiceType } from './serviceTypes.ts';
+import type { Furniture } from '../../types/project.ts';
 
-const mm = (value) => value / 1000;
-function roundedRect(w, h, r, x = 0, y = 0, path = new THREE.Shape()) {
+type ServiceMaterials = ReturnType<typeof materials>;
+type AddMesh = (mesh: THREE.Mesh, x: number, y: number, z: number) => THREE.Mesh;
+type Extrude = (
+  shape: THREE.Shape,
+  depth: number,
+  z: number,
+  material: THREE.Material,
+  bevel?: number,
+  x?: number,
+  y?: number,
+) => THREE.Mesh;
+type Disc = (
+  r: number,
+  z: number,
+  material: THREE.Material,
+  x?: number,
+  y?: number,
+  segments?: number,
+) => THREE.Mesh;
+type Cylinder = (
+  r: number,
+  length: number,
+  z: number,
+  material: THREE.Material,
+  x?: number,
+  y?: number,
+  segments?: number,
+  open?: boolean,
+) => THREE.Mesh;
+
+const mm = (value: number): number => value / 1000;
+function roundedRect(
+  w: number,
+  h: number,
+  r: number,
+  x?: number,
+  y?: number,
+  path?: THREE.Shape,
+): THREE.Shape;
+function roundedRect(
+  w: number,
+  h: number,
+  r: number,
+  x: number,
+  y: number,
+  path: THREE.Path,
+): THREE.Path;
+function roundedRect(
+  w: number,
+  h: number,
+  r: number,
+  x = 0,
+  y = 0,
+  path: THREE.Path = new THREE.Shape(),
+): THREE.Path {
   const radius = Math.max(0, Math.min(r, w / 2, h / 2)),
     left = x - w / 2,
     bottom = y - h / 2;
@@ -24,12 +79,19 @@ function roundedRect(w, h, r, x = 0, y = 0, path = new THREE.Shape()) {
   path.quadraticCurveTo(left, bottom, left + radius, bottom);
   return path;
 }
-const circle = (r, x = 0, y = 0) => new THREE.Path().absarc(x, y, r, 0, Math.PI * 2, true);
-const rectHole = (w, h, x, y, r = 0.0004) => roundedRect(w, h, r, x, y, new THREE.Path());
+const circle = (r: number, x = 0, y = 0): THREE.Path =>
+  new THREE.Path().absarc(x, y, r, 0, Math.PI * 2, true);
+const rectHole = (w: number, h: number, x: number, y: number, r = 0.0004): THREE.Path =>
+  roundedRect(w, h, r, x, y, new THREE.Path());
 
-function materials(f) {
+function materials(f: Furniture) {
   const finish = serviceFinish(f);
-  const make = (color, metalness, roughness, extra = {}) =>
+  const make = (
+    color: THREE.ColorRepresentation,
+    metalness: number,
+    roughness: number,
+    extra: THREE.MeshPhysicalMaterialParameters = {},
+  ): THREE.MeshPhysicalMaterial =>
     new THREE.MeshPhysicalMaterial({
       color,
       metalness,
@@ -66,11 +128,16 @@ function materials(f) {
   };
 }
 
-function wallModel(f, add, m, frame) {
+function wallModel(
+  f: Furniture,
+  add: AddMesh,
+  m: ServiceMaterials,
+  frame: { service?: ServiceSpec },
+): void {
   const spec = serviceSpec(f),
     w = mm(f.w),
-    h = mm(f.h || serviceMounting[f.type].h);
-  const extrude = (shape, depth, z, material, bevel = 0.0008, x = 0, y = 0) => {
+    h = mm(f.h || serviceMounting[f.type as ServiceType].h);
+  const extrude: Extrude = (shape, depth, z, material, bevel = 0.0008, x = 0, y = 0) => {
     const geometry = new THREE.ExtrudeGeometry(shape, {
       depth: Math.max(0.0002, depth - bevel * 2),
       bevelEnabled: bevel > 0,
@@ -81,9 +148,18 @@ function wallModel(f, add, m, frame) {
     });
     return add(new THREE.Mesh(geometry, material), x, y, z + bevel);
   };
-  const disc = (r, z, material, x = 0, y = 0, segments = 40) =>
+  const disc: Disc = (r, z, material, x = 0, y = 0, segments = 40) =>
     add(new THREE.Mesh(new THREE.CircleGeometry(r, segments), material), x, y, z);
-  const cylinder = (r, length, z, material, x = 0, y = 0, segments = 32, open = false) => {
+  const cylinder: Cylinder = (
+    r,
+    length,
+    z,
+    material,
+    x = 0,
+    y = 0,
+    segments = 32,
+    open = false,
+  ) => {
     const mesh = new THREE.Mesh(
       new THREE.CylinderGeometry(r, r, length, segments, 1, open),
       material,
@@ -95,16 +171,24 @@ function wallModel(f, add, m, frame) {
     }
     return add(mesh, x, y, z + length / 2);
   };
-  const box = (bw, bh, bd, x, y, z, material) =>
+  const box = (
+    bw: number,
+    bh: number,
+    bd: number,
+    x: number,
+    y: number,
+    z: number,
+    material: THREE.Material,
+  ): THREE.Mesh =>
     add(new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), material), x, y, z + bd / 2);
   const bevelInset = 0.0008;
-  const framePlate = (depth, holes = [], radius = 0.006) => {
+  const framePlate = (depth: number, holes: THREE.Path[] = [], radius = 0.006): THREE.Mesh => {
     const shape = roundedRect(w - bevelInset * 2, h - bevelInset * 2, radius);
     shape.holes.push(...holes);
     add(new THREE.Mesh(new THREE.BoxGeometry(w - 0.003, h - 0.003, 0.0008), m.hole), 0, 0, 0.0004);
     return extrude(shape, depth, 0.0008, m.plate, bevelInset);
   };
-  const usbPorts = (x, y, z) => {
+  const usbPorts = (x: number, y: number, z: number): void => {
     for (const [dx, pw, ph] of [
       [-0.0072, 0.011, 0.0042],
       [0.0082, 0.0084, 0.0026],
@@ -113,9 +197,10 @@ function wallModel(f, add, m, frame) {
       box(pw, ph, 0.0007, x + dx, y, z + 0.0001, m.hole);
     }
   };
-  const gangX = (index, count, width) => -width / 2 + (width * (index + 0.5)) / count;
+  const gangX = (index: number, count: number, width: number): number =>
+    -width / 2 + (width * (index + 0.5)) / count;
   frame.service = spec;
-  const cells = f.type === 'socket' ? socketCells(spec, w, h) : [];
+  const cells: ServiceCell[] = f.type === 'socket' ? socketCells(spec, w, h) : [];
   if (f.type === 'socket' && spec.standard === 'eu') {
     framePlate(
       0.0045,
@@ -137,7 +222,7 @@ function wallModel(f, add, m, frame) {
       if (usb) usbPorts(x, y + 0.0205, 0.0112);
     }
   } else if (f.type === 'socket' && spec.standard === 'uk') {
-    const holes = [];
+    const holes: THREE.Path[] = [];
     for (const { x, y, width } of cells) {
       const centre = x - width * 0.12;
       holes.push(
@@ -152,7 +237,7 @@ function wallModel(f, add, m, frame) {
       box(0.0105, 0.019, 0.0045, x + width * 0.3, y + 0.014, 0.0096, m.insert).rotation.x = 0.08;
       box(0.004, 0.003, 0.0006, x + width * 0.3, y + 0.019, 0.0141, m.red);
     }
-    const last = cells.at(-1);
+    const last = cells.at(-1)!;
     if (spec.usb) usbPorts(last.x + last.width * 0.28, last.y - 0.028, 0.0102);
   } else if (f.type === 'socket') {
     framePlate(0.0055, [], 0.003);
@@ -168,9 +253,9 @@ function wallModel(f, add, m, frame) {
         extrude(face, 0.0045, 0.0058, m.insert, 0.0006, x, y);
       }
     }
-    if (spec.usb) usbPorts(0, cells.at(-1).y - 0.046, 0.0062);
+    if (spec.usb) usbPorts(0, cells.at(-1)!.y - 0.046, 0.0062);
   } else if (f.type === 'switch') {
-    const knob = (x, y, z, r) => {
+    const knob = (x: number, y: number, z: number, r: number): void => {
       cylinder(r, 0.012, z, m.insert, x, y, 48);
       cylinder(r * 0.86, 0.0015, z + 0.012, m.plate, x, y, 48);
       box(0.0018, r * 0.7, 0.001, x, y + r * 0.4, z + 0.0135, m.hole);
@@ -216,7 +301,7 @@ function wallModel(f, add, m, frame) {
     }
   } else if (f.type === 'dataoutlet') {
     framePlate(0.0045, [rectHole(0.0555, 0.0555, 0, 0, 0.005)]);
-    const jacks =
+    const jacks: [string, number][] =
       spec.outletKind === 'data'
         ? [-0.012, 0.012].map((x) => ['data', x])
         : spec.outletKind === 'tv'
@@ -333,11 +418,11 @@ function wallModel(f, add, m, frame) {
     fanFace(f, add, m, w, h, cylinder, disc, extrude);
   }
 }
-function lightWash(width, reach) {
+function lightWash(width: number, reach: number): THREE.Mesh {
   const segments = 24,
-    positions = [0, 0, 0],
-    colors = [1, 0.93, 0.78, 0.55],
-    index = [];
+    positions: number[] = [0, 0, 0],
+    colors: number[] = [1, 0.93, 0.78, 0.55],
+    index: number[] = [];
   for (let i = 0; i <= segments; i++) {
     const a = (i / segments) * Math.PI;
     positions.push((Math.cos(a) * width) / 2, Math.sin(a) * reach, 0);
@@ -360,7 +445,16 @@ function lightWash(width, reach) {
     }),
   );
 }
-function fanFace(f, add, m, w, h, cylinder, disc, extrude) {
+function fanFace(
+  f: Furniture,
+  add: AddMesh,
+  m: ServiceMaterials,
+  w: number,
+  h: number,
+  cylinder: Cylinder,
+  disc: Disc,
+  extrude: Extrude,
+): void {
   const size = Math.min(w, h),
     grille = size * 0.38;
   const plate = roundedRect(size - 0.0016, size - 0.0016, size * 0.1);
@@ -381,10 +475,17 @@ function fanFace(f, add, m, w, h, cylinder, disc, extrude) {
   }
   cylinder(grille * 0.28, 0.011, 0.001, m.plate, 0, 0, 40);
 }
-function ceilingModel(f, g, m, e, h, w) {
+function ceilingModel(
+  f: Furniture,
+  g: THREE.Group,
+  m: ServiceMaterials,
+  e: number,
+  h: number,
+  w: number,
+): void {
   const spec = serviceSpec(f),
     top = e + h;
-  const at = (mesh, y, x = 0, z = 0) => {
+  const at = (mesh: THREE.Mesh, y: number, x = 0, z = 0): THREE.Mesh => {
     mesh.position.set(x, y, z);
     mesh.castShadow = mesh.receiveShadow = true;
     g.add(mesh);
@@ -395,7 +496,7 @@ function ceilingModel(f, g, m, e, h, w) {
     face.rotation.x = Math.PI / 2;
     face.position.y = top;
     g.add(face);
-    const add = (mesh, x, y, z) => {
+    const add = (mesh: THREE.Mesh, x: number, y: number, z: number): THREE.Mesh => {
       mesh.position.set(x, y, z);
       mesh.castShadow = mesh.receiveShadow = true;
       face.add(mesh);
@@ -432,7 +533,7 @@ function ceilingModel(f, g, m, e, h, w) {
       cable = Math.max(0.01, h - 0.022 - shadeHeight);
     const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, cable, 10), m.hole);
     at(cord, top - 0.022 - cable / 2);
-    const profile = [];
+    const profile: THREE.Vector2[] = [];
     for (let i = 0; i <= 16; i++) {
       const t = i / 16;
       profile.push(
@@ -463,8 +564,15 @@ function ceilingModel(f, g, m, e, h, w) {
   dome.scale.y = (h - base) / (w / 2 - 0.006);
   at(dome, top - base);
 }
-function floorDrain(f, g, m, e, w, d) {
-  const at = (mesh, x, y, z) => {
+function floorDrain(
+  f: Furniture,
+  g: THREE.Group,
+  m: ServiceMaterials,
+  e: number,
+  w: number,
+  d: number,
+): void {
+  const at = (mesh: THREE.Mesh, x: number, y: number, z: number): THREE.Mesh => {
     mesh.position.set(x, y, z);
     mesh.receiveShadow = true;
     g.add(mesh);
@@ -488,14 +596,14 @@ function floorDrain(f, g, m, e, w, d) {
     at(bar, -w / 2 + 0.008 + ((w - 0.016) * (i + 0.5)) / bars, e + 0.0012, 0);
   }
 }
-export function buildServicesFurniture(f) {
-  const mounting = serviceMounting[f.type];
+export function buildServicesFurniture(f: Furniture): THREE.Group | null {
+  const mounting = serviceMounting[f.type as ServiceType];
   if (!mounting) return null;
   const g = new THREE.Group(),
     w = Math.max(mm(f.w), 0.01),
     d = Math.max(mm(f.d), 0.01),
-    h = Math.max((Number.isFinite(f.h) ? f.h : mounting.h) / 1000, 0.005),
-    e = (Number.isFinite(f.elev) ? f.elev : mounting.elev) / 1000;
+    h = Math.max((Number.isFinite(f.h) ? (f.h as number) : mounting.h) / 1000, 0.005),
+    e = (Number.isFinite(f.elev) ? (f.elev as number) : mounting.elev) / 1000;
   const m = materials(f);
   g.userData.service = serviceSpec(f);
   g.userData.serviceType = f.type;
@@ -505,7 +613,7 @@ export function buildServicesFurniture(f) {
     const face = new THREE.Group();
     face.position.set(0, e + h / 2, -d / 2);
     g.add(face);
-    const add = (mesh, x, y, z) => {
+    const add = (mesh: THREE.Mesh, x: number, y: number, z: number): THREE.Mesh => {
       mesh.position.set(x, y, z);
       mesh.castShadow = mesh.receiveShadow = true;
       face.add(mesh);
