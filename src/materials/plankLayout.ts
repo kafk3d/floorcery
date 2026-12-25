@@ -14,7 +14,7 @@ export type PlankBoard = { x: number; y: number; w: number; h: number; shade: nu
 
 export function plankTile(
   { length, width }: { length: number; width: number },
-  layout: Partial<FloorLayout> | null,
+  layout: Partial<FloorLayout> | null | undefined,
 ): { width: number; height: number; boards: PlankBoard[] } {
   const { pattern } = normalLayout(layout),
     rows = offsets[pattern],
@@ -40,7 +40,10 @@ export function shadeColor(hex: string, factor: number): string {
   return `#${[16, 8, 0].map((shift) => channel(shift).toString(16).padStart(2, '0')).join('')}`;
 }
 
-export const plankPatternId = (key: string, layout: Partial<FloorLayout> | null): string => {
+export const plankPatternId = (
+  key: string,
+  layout: Partial<FloorLayout> | null | undefined,
+): string => {
   const { pattern, angle } = normalLayout(layout);
   return `fp-${key.replace(/[^a-zA-Z0-9_-]/g, '-')}-${pattern}-${angle}`;
 };
@@ -48,7 +51,7 @@ export const plankPatternId = (key: string, layout: Partial<FloorLayout> | null)
 export function plankPatternMarkup(
   key: string,
   material: PatternMaterial,
-  layout: Partial<FloorLayout> | null,
+  layout: Partial<FloorLayout> | null | undefined,
   id: string = plankPatternId(key, layout),
 ): string {
   const { angle } = normalLayout(layout),

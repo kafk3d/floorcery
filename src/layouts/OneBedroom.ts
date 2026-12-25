@@ -1,7 +1,9 @@
+import type { Furniture, LegacyDoor, LegacySlide, LegacyWall, Rect } from '../types/project.ts';
+import type { LayoutGeometry, LayoutGuide, LayoutRoom } from './shared.ts';
 import { R } from './shared.ts';
 import { F } from '../models/furniture.ts';
 
-const WALLS = [
+const WALLS: LegacyWall[] = [
   [1600, -240, 7000, 0, 'e'],
   [7240, -240, 10270, 0, 'e'],
 
@@ -41,7 +43,7 @@ const WALLS = [
   [9350, 9000, 10270, 9240, 'b'],
 ];
 
-const WINS = [
+const WINS: Rect[] = [
   [3600, -240, 5200, 0],
   [1360, 900, 1600, 2500],
   [10270, 1120, 10510, 2200],
@@ -49,7 +51,7 @@ const WINS = [
   [3550, 8500, 5300, 8740],
 ];
 
-const DOORS = [
+const DOORS: LegacyDoor[] = [
   {
     name: 'Master bedroom door',
     rect: [5650, 3200, 6550, 3440],
@@ -77,9 +79,9 @@ const DOORS = [
   },
 ];
 
-const SLIDES = [{ rect: [1600, 4580, 1840, 6480], v: true }];
+const SLIDES: LegacySlide[] = [{ rect: [1600, 4580, 1840, 6480], v: true }];
 
-const ROOMS = [
+const ROOMS: LayoutRoom[] = [
   {
     id: 'master',
     name: 'Master Bedroom',
@@ -141,7 +143,7 @@ const ROOMS = [
   },
 ];
 
-const geometry = {
+const geometry: LayoutGeometry = {
   complete: true,
   height: 9000,
   rooms: ROOMS,
@@ -151,7 +153,7 @@ const geometry = {
   slides: SLIDES,
 };
 
-export const guide = {
+export const guide: LayoutGuide = {
   name: '1 Bedroom',
   title: 'One bedroom · Interior design',
   enTitle: '1BR 1LR 1BA · Interior Design',
@@ -159,7 +161,7 @@ export const guide = {
   en: 'A non-rectangular 1-bedroom layout with bedroom, bath, balcony, living, dining, kitchen and foyer.',
 };
 
-export function createFurniture() {
+export function createFurniture(): Furniture[] {
   return [
     F('bed', 'Double Bed', 4100, 1350, 2200, 2000, 0, '#d4dccf'),
     F('nightstand', 'Nightstand', 2550, 520, 500, 420),

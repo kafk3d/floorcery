@@ -1,14 +1,21 @@
-export function leisurePlanSymbol(type, w, d, color, handDrawn = false) {
+import type { PlanSymbol } from './everydaySymbols.ts';
+export function leisurePlanSymbol(
+  type: string,
+  w: number,
+  d: number,
+  color: string,
+  handDrawn: boolean = false,
+): PlanSymbol {
   const ink = handDrawn ? '#665b4e' : '#59665c',
     paper = handDrawn ? '#fcf9f2' : '#eeefea',
     line = Math.max(5, Math.min(w, d) * 0.012);
-  const rect = (x, y, a, b, fill = color) =>
+  const rect = (x: number, y: number, a: number, b: number, fill: string = color): string =>
     `<rect x="${x * w}" y="${y * d}" width="${a * w}" height="${b * d}" rx="${line}" fill="${fill}" stroke="${ink}" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
-  const ellipse = (x, y, a, b, fill = paper) =>
+  const ellipse = (x: number, y: number, a: number, b: number, fill: string = paper): string =>
     `<ellipse cx="${x * w}" cy="${y * d}" rx="${a * w}" ry="${b * d}" fill="${fill}" stroke="${ink}" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
-  const path = (points, fill = 'none') =>
+  const path = (points: string, fill: string = 'none'): string =>
     `<path d="${points}" fill="${fill}" stroke="${ink}" stroke-width="0.9" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`;
-  const keys = (y, depth) => {
+  const keys = (y: number, depth: number): string => {
     let symbol = rect(-0.45, y, 0.9, depth, paper);
     for (let i = 1; i < 22; i++) {
       const x = (-0.45 + (i * 0.9) / 22) * w;

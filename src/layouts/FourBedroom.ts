@@ -1,6 +1,8 @@
+import type { Furniture } from '../types/project.ts';
+import type { LayoutGeometry, LayoutGuide } from './shared.ts';
 import { R, room, entry } from './shared.ts';
 import { F } from '../models/furniture.ts';
-const geometry = {
+const geometry: LayoutGeometry = {
   rooms: [
     room('bed1', 'Bedroom 1', 1800, 0, 4300, 3000, 'wood'),
     room('bed2', 'Bedroom 2', 4300, 0, 7000, 3000, 'wood'),
@@ -79,14 +81,14 @@ const geometry = {
     },
   ],
 };
-export const guide = {
+export const guide: LayoutGuide = {
   name: '4 Bedrooms',
   title: 'Four bedrooms · Interior design',
   enTitle: '4BR 2LR 2BA · Interior Design',
   note: 'Four bedrooms and two bathrooms. Check daylight, exits and structural walls before adding partitions.',
   en: 'Four bedrooms, two living areas and two baths; confirm daylight, egress and structural walls before adding partitions.',
 };
-export function createFurniture() {
+export function createFurniture(): Furniture[] {
   return [
     F('bed', 'Single Bed', 3000, 1500, 1200, 2000, 0, '#e8d5b5'),
     F('bed', 'Single Bed', 5600, 1500, 1200, 2000, 0, '#d8c7dc'),

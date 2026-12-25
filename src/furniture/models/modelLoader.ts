@@ -1,15 +1,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import type { Furniture } from '../../types/project.ts';
 import { getModel } from './modelStore.ts';
+
+type ModelCacheEntry = { scene: THREE.Object3D; height: number };
 
 const loader = new GLTFLoader();
 const MAX_CACHED_MODELS = 8;
-const pending = new Map();
-const cache = new Map();
+const pending = new Map<string, Promise<ModelCacheEntry>>();
+const cache = new Map<string, ModelCacheEntry>();
 
-export function parseGLB(blob) {
-  return new Promise(async (resolve, reject) => {
+export function parseGLB(blob: Blob): Promise<THREE.Object3D> {
+  return new Promise<THREE.Object3D>(async (resolve, reject) => {
     try {
       const buffer = await blob.arrayBuffer();
       loader.parse(buffer, '', (gltf) => resolve(gltf.scene), reject);
@@ -19,15 +22,15 @@ export function parseGLB(blob) {
   });
 }
 
-async function sourceFor(id) {
+async function sourceFor(id: string | undefined): Promise<ModelCacheEntry> {
   if (!id) throw new Error('Furniture is missing its model ID');
   if (cache.has(id)) {
-    const entry = cache.get(id);
+    const entry = cache.get(id)!;
     cache.delete(id);
     cache.set(id, entry);
     return entry;
   }
-  if (pending.has(id)) return pending.get(id);
+  if (pending.has(id)) return pending.get(id)!;
   const promise = (async () => {
     const asset = await getModel(id);
     if (!asset?.blob)
@@ -43,7 +46,7 @@ async function sourceFor(id) {
     }
     const entry = { scene, height: asset.height };
     cache.set(id, entry);
-    while (cache.size > MAX_CACHED_MODELS) cache.delete(cache.keys().next().value);
+    while (cache.size > MAX_CACHED_MODELS) cache.delete(cache.keys().next().value as string);
     return entry;
   })();
   pending.set(id, promise);
@@ -54,17 +57,19 @@ async function sourceFor(id) {
   }
 }
 
-export function invalidateModelCache(id) {
+export function invalidateModelCache(id?: string): void {
   if (id) cache.delete(id);
   else cache.clear();
 }
-export const modelCacheStats = () => ({
+export const modelCacheStats = (): { entries: number; pending: number; limit: number } => ({
   entries: cache.size,
   pending: pending.size,
   limit: MAX_CACHED_MODELS,
 });
 
-export async function loadCustomFurniture(f) {
+export async function loadCustomFurniture(
+  f: Pick<Furniture, 'type' | 'modelAssetId' | 'w' | 'd' | 'h' | 'modelHeight'>,
+): Promise<THREE.Object3D> {
   const entry = await sourceFor(f.modelAssetId);
   const model = SkeletonUtils.clone(entry.scene);
   const box = new THREE.Box3().setFromObject(model);
@@ -87,7 +92,7 @@ export async function loadCustomFurniture(f) {
   model.scale.set(uniform, scaleY, uniform);
   model.position.set(-center.x * uniform, -box.min.y * scaleY, -center.z * uniform);
   model.traverse((o) => {
-    if (o.isMesh) {
+    if ((o as THREE.Mesh).isMesh) {
       o.castShadow = true;
       o.receiveShadow = true;
     }

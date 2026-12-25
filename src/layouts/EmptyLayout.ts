@@ -1,13 +1,14 @@
+import type { CreateFurniture, LayoutGeometry, LayoutGuide } from './shared.ts';
 import { room } from './shared.ts';
 
-export const guide = {
+export const guide: LayoutGuide = {
   name: 'Blank Layout',
   title: 'Custom layout · Interior design',
   enTitle: 'Custom floor plan',
   note: 'Set dimensions, then add walls, openings, rooms and balconies from the library.',
   en: 'Set dimensions, then add walls, openings, rooms and balconies.',
 };
-export function createEmptyGeometry(width = 8000, depth = 6000) {
+export function createEmptyGeometry(width: number = 8000, depth: number = 6000): LayoutGeometry {
   const t = 180;
   return {
     complete: true,
@@ -23,5 +24,5 @@ export function createEmptyGeometry(width = 8000, depth = 6000) {
     slides: [],
   };
 }
-export const createFurniture = () => [];
+export const createFurniture: CreateFurniture = () => [];
 export default createEmptyGeometry();

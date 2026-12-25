@@ -1,6 +1,8 @@
+import type { Furniture } from '../types/project.ts';
+import type { LayoutGeometry, LayoutGuide } from './shared.ts';
 import { R, room, entry } from './shared.ts';
 import { F } from '../models/furniture.ts';
-const geometry = {
+const geometry: LayoutGeometry = {
   rooms: [
     room('balcony', 'Balcony', 0, 0, 1600, 2700, 'antislip'),
     room('kitchen', 'Kitchen', 1600, 0, 4600, 2700, 'tile600'),
@@ -62,14 +64,14 @@ const geometry = {
     },
   ],
 };
-export const guide = {
+export const guide: LayoutGuide = {
   name: '2 Bedrooms',
   title: 'Two bedrooms · Interior design',
   enTitle: '2BR 1LR 2BA · Interior Design',
   note: 'Two bedrooms and two bathrooms with an open living and dining room.',
   en: 'Two bedrooms, one living room and two baths with an open living-dining area.',
 };
-export function createFurniture() {
+export function createFurniture(): Furniture[] {
   return [
     F('washer', 'Washer', 500, 650, 600, 600, 0),
     F('counter', 'Kitchen Counter', 2700, 500, 2200, 600, 0),

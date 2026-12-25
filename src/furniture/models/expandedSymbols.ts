@@ -4,7 +4,16 @@ import { servicesPlanSymbol } from './servicesSymbols.ts';
 import { stairPlanSymbol } from './stairSymbols.ts';
 import { catalog } from '../../services/catalogIndex.ts';
 import { expandedTypes } from './expandedTypes.ts';
-export function expandedPlanSymbol(type, w, d, color, handDrawn = false, f = null) {
+import type { Furniture } from '../../types/project.ts';
+import type { PlanSymbol } from './everydaySymbols.ts';
+export function expandedPlanSymbol(
+  type: string,
+  w: number,
+  d: number,
+  color: string,
+  handDrawn: boolean = false,
+  f: Furniture | null = null,
+): PlanSymbol {
   if (!expandedTypes.includes(type)) return null;
   const everyday = everydayPlanSymbol(type, w, d, color, handDrawn);
   if (everyday) return everyday;
@@ -18,7 +27,7 @@ export function expandedPlanSymbol(type, w, d, color, handDrawn = false, f = nul
     y = -d / 2,
     stroke = Math.max(5, Math.min(w, d) * 0.012),
     inset = Math.min(w, d) * 0.08;
-  const rect = (rx, ry, rw, rh, fill = color) =>
+  const rect = (rx: number, ry: number, rw: number, rh: number, fill: string = color): string =>
     `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="${Math.min(18, rw * 0.04)}" fill="${fill}" stroke="#59665c" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
   let details = '';
   if (['freezer', 'microwave', 'oven', 'uppercabinet', 'basecabinet', 'tallcabinet'].includes(type))
@@ -45,7 +54,13 @@ export function expandedPlanSymbol(type, w, d, color, handDrawn = false, f = nul
   return rect(x, y, w, d) + details;
 }
 
-export function texturedPlanSymbol(type, w, d, color, f) {
+export function texturedPlanSymbol(
+  type: string,
+  w: number,
+  d: number,
+  color: string,
+  f: Pick<Furniture, 'catalogItemId'> | null | undefined,
+): PlanSymbol {
   const variant =
     f?.catalogItemId &&
     catalog.find(
@@ -54,9 +69,9 @@ export function texturedPlanSymbol(type, w, d, color, f) {
   if (!variant) return null;
   const x = -w / 2,
     y = -d / 2;
-  const rectangle = (rx, ry, rw, rh) =>
+  const rectangle = (rx: number, ry: number, rw: number, rh: number): string =>
     `<rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="12" fill="${color}" stroke="#59665c" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
-  const ellipse = (rx, ry, rw, rh) =>
+  const ellipse = (rx: number, ry: number, rw: number, rh: number): string =>
     `<ellipse cx="${rx}" cy="${ry}" rx="${rw}" ry="${rh}" fill="${color}" stroke="#59665c" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
   const footprint = rectangle(x, y, w, d);
   if (type === 'roundtable') return ellipse(0, 0, w / 2, d / 2);

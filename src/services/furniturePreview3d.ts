@@ -4,29 +4,31 @@ import { quoteRowName } from './quoteLabels.ts';
 import { loadCustomFurniture } from '../furniture/models/modelLoader.ts';
 import { t, localeState } from '../i18n/index.ts';
 import * as THREE from 'three';
+import type { TranslateParams } from '../types/editor.ts';
+import type { LibraryItem } from '../types/catalog.ts';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-let overlay,
-  renderer,
-  scene,
-  camera,
-  controls,
-  model,
-  frame = 0,
-  observer;
+let overlay: HTMLDivElement | null,
+  renderer: THREE.WebGLRenderer | null,
+  scene: THREE.Scene,
+  camera: THREE.PerspectiveCamera,
+  controls: OrbitControls | null,
+  model: THREE.Object3D | null,
+  frame: number = 0,
+  observer: ResizeObserver | null;
 let previewSequence = 0;
-const tr = (text, params) => t(text, params);
-function onEscape(e) {
+const tr = (text: string, params?: TranslateParams): string => t(text, params);
+function onEscape(e: KeyboardEvent): void {
   if (e.key === 'Escape') closeFurniturePreview();
 }
-function cleanupModel() {
+function cleanupModel(): void {
   if (!model) return;
   model.traverse(releaseBundledInstance);
   scene.remove(model);
 
   model = null;
 }
-export function closeFurniturePreview() {
+export function closeFurniturePreview(): void {
   previewSequence++;
   if (!overlay) return;
   cancelAnimationFrame(frame);
@@ -43,7 +45,7 @@ export function closeFurniturePreview() {
   overlay = null;
   document.removeEventListener('keydown', onEscape);
 }
-export async function showFurniturePreview(item) {
+export async function showFurniturePreview(item: LibraryItem): Promise<void> {
   closeFurniturePreview();
   const requestId = previewSequence;
   overlay = document.createElement('div');
@@ -51,7 +53,10 @@ export async function showFurniturePreview(item) {
     'furniture-preview-overlay fixed inset-0 z-[9999] grid place-items-center bg-zinc-950/45 p-4';
   overlay.innerHTML = `<section class="furniture-preview-dialog flex max-h-[94dvh] w-[min(580px,96vw)] flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl [&_header]:flex [&_header]:items-center [&_header]:justify-between [&_header]:gap-3 [&_header]:border-b [&_header]:border-zinc-200 [&_header]:p-4 [&_header>div]:flex [&_header>div]:flex-col [&_footer]:border-t [&_footer]:border-zinc-200 [&_footer]:p-3 [&_footer]:text-center [&_footer]:text-xs [&_footer]:text-zinc-500" role="dialog" aria-modal="true" aria-label="${tr('ui.editor.furniture.3d.preview')}"><header><div><strong class="furniture-preview-name text-base font-semibold"></strong><small class="furniture-preview-size mt-1 text-xs text-zinc-500"></small></div><button type="button" class="furniture-preview-close flex size-8 items-center justify-center rounded-lg border-0 bg-zinc-100 text-xl text-zinc-600" aria-label="${tr('ui.editor.close.preview')}">×</button></header><div class="furniture-preview-canvas h-[min(440px,59vh)] min-h-[220px] w-full touch-none bg-linear-to-b from-zinc-100 to-zinc-50 [&_canvas]:block [&_canvas]:size-full"></div><footer>${tr('ui.editor.left.drag.orbits.scroll.zooms.right.drag.pans')}</footer></section>`;
   document.body.appendChild(overlay);
-  overlay.querySelector('.furniture-preview-name').textContent = quoteRowName({ name: item[1] }, t);
+  overlay.querySelector<HTMLElement>('.furniture-preview-name')!.textContent = quoteRowName(
+    { name: item[1] },
+    t,
+  );
   if (item[5]?.sourceUrl) {
     const source = document.createElement('a');
     source.href = item[5].sourceUrl;
@@ -59,12 +64,13 @@ export async function showFurniturePreview(item) {
     source.rel = 'noopener noreferrer';
     source.className = 'ml-2 text-accent-700 underline';
     source.textContent = 'Poly Haven · CC0';
-    overlay.querySelector('footer').append(source);
+    overlay.querySelector<HTMLElement>('footer')!.append(source);
   }
-  overlay.querySelector('.furniture-preview-size').textContent =
+  overlay.querySelector<HTMLElement>('.furniture-preview-size')!.textContent =
     `${item[2]} × ${item[3]}${item[5]?.defaults?.h ? ' × ' + item[5].defaults.h : ''} mm`;
-  const host = overlay.querySelector('.furniture-preview-canvas');
-  overlay.querySelector('.furniture-preview-close').onclick = closeFurniturePreview;
+  const host = overlay.querySelector<HTMLElement>('.furniture-preview-canvas')!;
+  overlay.querySelector<HTMLButtonElement>('.furniture-preview-close')!.onclick =
+    closeFurniturePreview;
   overlay.addEventListener('pointerdown', (e) => {
     if (e.target === overlay) closeFurniturePreview();
   });
@@ -103,7 +109,7 @@ export async function showFurniturePreview(item) {
             type: 'customglb',
             w: item[2],
             d: item[3],
-            modelAssetId: item[5],
+            modelAssetId: item[5] as unknown as string,
           })
         : createFurniturePreviewModel(item);
     if (requestId !== previewSequence || !overlay || !renderer) return;
@@ -152,7 +158,7 @@ export async function showFurniturePreview(item) {
   function loop() {
     if (!renderer || !overlay) return;
     frame = requestAnimationFrame(loop);
-    controls.update();
+    controls!.update();
     renderer.render(scene, camera);
   }
   loop();

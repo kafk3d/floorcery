@@ -1,17 +1,60 @@
-export const R = (x0, y0, x1, y1) => [
+import type {
+  Furniture,
+  LegacyDoor,
+  LegacySlide,
+  LegacyWall,
+  Pair,
+  Polygon,
+  Rect,
+  Room,
+} from '../types/project.ts';
+
+export type LayoutRoom = Room;
+export type LayoutGeometry = {
+  complete?: boolean;
+  height?: number;
+  rooms: LayoutRoom[];
+  walls: LegacyWall[];
+  wins?: Rect[];
+  doors?: LegacyDoor[];
+  slides?: LegacySlide[];
+};
+export type LayoutGuide = {
+  name: string;
+  title: string;
+  enTitle: string;
+  note: string;
+  en: string;
+};
+export type CreateFurniture = () => Furniture[];
+export type Layout = {
+  geometry: LayoutGeometry;
+  guide: LayoutGuide;
+  createFurniture: CreateFurniture;
+};
+
+export const R = (x0: number, y0: number, x1: number, y1: number): Polygon => [
   [x0, y0],
   [x1, y0],
   [x1, y1],
   [x0, y1],
 ];
-export const room = (id, name, x0, y0, x1, y1, mat) => ({
+export const room = (
+  id: string,
+  name: string,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  mat: string,
+): Room => ({
   id,
   name,
   poly: R(x0, y0, x1, y1),
   mat,
-  at: [(x0 + x1) / 2, (y0 + y1) / 2],
+  at: [(x0 + x1) / 2, (y0 + y1) / 2] as Pair,
 });
-export const shell = (entryRect, height = 10560) => {
+export const shell = (entryRect: Rect, height: number = 10560): LegacyWall[] => {
   const [entryX0, , ,] = entryRect,
     entryX1 = entryRect[2];
   return [
@@ -22,7 +65,7 @@ export const shell = (entryRect, height = 10560) => {
     [entryX1, height, 10270, height + 240, 'e'],
   ];
 };
-export const entry = {
+export const entry: LegacyDoor = {
   name: 'Entrance Door',
   rect: [4300, 10320, 5200, 10560],
   h: [4300, 10560],

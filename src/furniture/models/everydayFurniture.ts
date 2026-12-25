@@ -2,15 +2,21 @@ import * as THREE from 'three';
 import { everydayTypes } from './expandedTypes.ts';
 import { heightDefaults } from '../../models/furnitureSpec.ts';
 import { fitFurnitureModel } from './fitModel.ts';
+import type { Furniture } from '../../types/project.ts';
+export type FurnitureModelInput = Pick<Furniture, 'type' | 'w' | 'd' | 'h' | 'color' | 'elev'>;
+export type FurnitureModelResult = THREE.Group | null;
 
-export function buildEverydayFurniture(f) {
+export function buildEverydayFurniture(f: FurnitureModelInput): FurnitureModelResult {
   if (!everydayTypes.includes(f.type)) return null;
   const g = new THREE.Group(),
     w = f.w / 1000,
     d = f.d / 1000,
     h = (f.h || heightDefaults[f.type]) / 1000;
-  const material = (color, roughness = 0.65, metalness = 0) =>
-    new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const material = (
+    color: string,
+    roughness: number = 0.65,
+    metalness: number = 0,
+  ): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color, roughness, metalness });
   const body = material(f.color || '#89977e'),
     dark = material('#303b34'),
     metal = material('#a6b0a7', 0.32, 0.65),
@@ -18,16 +24,35 @@ export function buildEverydayFurniture(f) {
     fabric = material('#e0d9c6', 0.95),
     soil = material('#5d5140'),
     green = material('#758963', 0.9);
-  const mesh = (geometry, mat, x, y, z) => {
+  const mesh = (
+    geometry: THREE.BufferGeometry,
+    mat: THREE.Material,
+    x: number,
+    y: number,
+    z: number,
+  ): THREE.Mesh => {
     const part = new THREE.Mesh(geometry, mat);
     part.position.set(x, y, z);
     part.castShadow = part.receiveShadow = true;
     g.add(part);
     return part;
   };
-  const box = (x, y, z, a, b, c, mat = body) =>
+  const box = (
+    x: number,
+    y: number,
+    z: number,
+    a: number,
+    b: number,
+    c: number,
+    mat: THREE.Material = body,
+  ): THREE.Mesh =>
     mesh(new THREE.BoxGeometry(a * w, b * h, c * d), mat, x * w, (y + b / 2) * h, z * d);
-  const rod = (a, b, radius = 0.014, mat = metal) => {
+  const rod = (
+    a: [number, number, number],
+    b: [number, number, number],
+    radius: number = 0.014,
+    mat: THREE.Material = metal,
+  ): THREE.Mesh => {
     const start = new THREE.Vector3(a[0] * w, a[1] * h, a[2] * d),
       end = new THREE.Vector3(b[0] * w, b[1] * h, b[2] * d),
       delta = end.clone().sub(start);
@@ -36,17 +61,37 @@ export function buildEverydayFurniture(f) {
     part.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
     return part;
   };
-  const ellipsoid = (x, y, z, a, b, c, mat = body) => {
+  const ellipsoid = (
+    x: number,
+    y: number,
+    z: number,
+    a: number,
+    b: number,
+    c: number,
+    mat: THREE.Material = body,
+  ): THREE.Mesh => {
     const part = mesh(new THREE.SphereGeometry(1, 24, 16), mat, x * w, y * h, z * d);
     part.scale.set(a * w, b * h, c * d);
     return part;
   };
-  const cylinder = (x, y, z, r, depth, mat = body, top = r) =>
-    mesh(new THREE.CylinderGeometry(top, r, depth, 32), mat, x * w, y * h, z * d);
-  const legs = (height, xs = [-0.42, 0.42], zs = [-0.4, 0.4], mat = dark) => {
+  const cylinder = (
+    x: number,
+    y: number,
+    z: number,
+    r: number,
+    depth: number,
+    mat: THREE.Material = body,
+    top: number = r,
+  ): THREE.Mesh => mesh(new THREE.CylinderGeometry(top, r, depth, 32), mat, x * w, y * h, z * d);
+  const legs = (
+    height: number,
+    xs: number[] = [-0.42, 0.42],
+    zs: number[] = [-0.4, 0.4],
+    mat: THREE.Material = dark,
+  ): void => {
     for (const x of xs) for (const z of zs) box(x, 0, z, 0.035, height, 0.04, mat);
   };
-  const panel = (points, mat = fabric) => {
+  const panel = (points: [number, number, number][], mat: THREE.Material = fabric): THREE.Mesh => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute(
       'position',
@@ -60,8 +105,9 @@ export function buildEverydayFurniture(f) {
     cloth.side = THREE.DoubleSide;
     return mesh(geometry, cloth, 0, 0, 0);
   };
-  const handle = (x, y, z, width = 0.28) => box(x, y, z, width, 0.012, 0.025, metal);
-  const drawers = (count, bottom = 0.05, top = 0.95) => {
+  const handle = (x: number, y: number, z: number, width: number = 0.28): THREE.Mesh =>
+    box(x, y, z, width, 0.012, 0.025, metal);
+  const drawers = (count: number, bottom: number = 0.05, top: number = 0.95): void => {
     for (let i = 0; i < count; i++) {
       const level = bottom + (i * (top - bottom)) / count;
       box(0, level, 0.48, 0.91, (top - bottom) / count - 0.015, 0.035);
@@ -102,13 +148,15 @@ export function buildEverydayFurniture(f) {
     case 'parasol':
       cylinder(0, 0.025, 0, Math.min(w, d) * 0.13, h * 0.05, dark);
       rod([0, 0.04, 0], [0, 0.99, 0], 0.025, wood);
-      mesh(
-        new THREE.ConeGeometry(Math.min(w, d) * 0.5, h * 0.19, 8, 1, true),
-        body,
-        0,
-        h * 0.905,
-        0,
-      ).material.side = THREE.DoubleSide;
+      (
+        mesh(
+          new THREE.ConeGeometry(Math.min(w, d) * 0.5, h * 0.19, 8, 1, true),
+          body,
+          0,
+          h * 0.905,
+          0,
+        ).material as THREE.Material
+      ).side = THREE.DoubleSide;
       for (let i = 0; i < 8; i++) {
         const a = (i * Math.PI) / 4;
         rod([0, 0.995, 0], [Math.cos(a) * 0.5, 0.81, Math.sin(a) * 0.5], 0.008, wood);
@@ -243,7 +291,7 @@ export function buildEverydayFurniture(f) {
           [0.47, 0.02, -0.47],
           [0.47, 0.02, 0.47],
         ],
-      ])
+      ] as [[number, number, number], [number, number, number]][])
         panel([a, b, [0, 0.92, 0]]);
       panel(
         [

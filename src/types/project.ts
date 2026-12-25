@@ -34,6 +34,7 @@ export type Wall = {
 
 export type FloorLayout = { pattern: string; angle: number };
 export type Room = {
+  counted?: boolean;
   id: string;
   name: string;
   poly: Polygon;

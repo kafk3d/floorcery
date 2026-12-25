@@ -1,14 +1,22 @@
-export function everydayPlanSymbol(type, w, d, color, handDrawn = false) {
+import type { Pair } from '../../types/project.ts';
+export type PlanSymbol = string | null;
+export function everydayPlanSymbol(
+  type: string,
+  w: number,
+  d: number,
+  color: string,
+  handDrawn: boolean = false,
+): PlanSymbol {
   const ink = handDrawn ? '#665b4e' : '#59665c',
     paper = handDrawn ? '#fcf9f2' : '#eeefea',
     line = Math.max(3, Math.min(w, d) * 0.012);
-  const rect = (x, y, a, b, fill = color) =>
+  const rect = (x: number, y: number, a: number, b: number, fill: string = color): string =>
     `<rect x="${x * w}" y="${y * d}" width="${a * w}" height="${b * d}" rx="${line}" fill="${fill}" stroke="${ink}" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
-  const ellipse = (x, y, a, b, fill = paper) =>
+  const ellipse = (x: number, y: number, a: number, b: number, fill: string = paper): string =>
     `<ellipse cx="${x * w}" cy="${y * d}" rx="${a * w}" ry="${b * d}" fill="${fill}" stroke="${ink}" stroke-width="0.9" vector-effect="non-scaling-stroke"/>`;
-  const path = (points, fill = 'none') =>
+  const path = (points: Pair[], fill: string = 'none'): string =>
     `<path d="${points.map(([x, y], i) => `${i ? 'L' : 'M'}${x * w} ${y * d}`).join(' ')}" fill="${fill}" stroke="${ink}" stroke-width="0.9" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>`;
-  const slats = (count, x, y, a, b) =>
+  const slats = (count: number, x: number, y: number, a: number, b: number): string =>
     Array.from({ length: count }, (_, i) =>
       path([
         [x, y + (i * b) / (count - 1)],

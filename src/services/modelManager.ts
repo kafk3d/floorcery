@@ -1,3 +1,4 @@
+import type { TranslateParams } from '../types/editor.ts';
 import { LIB } from '../data/catalog.ts';
 import {
   getAllModels,
@@ -8,16 +9,18 @@ import {
 import { parseGLB, invalidateModelCache } from '../furniture/models/modelLoader.ts';
 import { t, localeState } from '../i18n/index.ts';
 import * as THREE from 'three';
-let overlay = null;
+let overlay: HTMLDivElement | null = null;
 function close() {
   overlay?.remove();
   overlay = null;
 }
-function text(el, content) {
+function text(el: HTMLElement, content: string): void {
   el.textContent = content;
 }
-const tr = (text, params) => t(text, params);
-export async function openModelManager({ onChange } = {}) {
+const tr = (text: string, params?: TranslateParams): string => t(text, params);
+export async function openModelManager({
+  onChange,
+}: { onChange?: () => void } = {}): Promise<void> {
   close();
   overlay = document.createElement('div');
   overlay.className =
@@ -29,16 +32,16 @@ export async function openModelManager({ onChange } = {}) {
     <button type="button" class="f5-import bg-zinc-900! text-white!">${tr('ui.editor.import.model')}</button><div class="f5-status min-h-5 text-xs text-graphite" role="status"></div><h4>${tr('ui.editor.imported.models')}</h4><div class="f5-list flex flex-col gap-2"></div>
     <footer>${tr('ui.editor.notice.clearing.browser.data.or.changing.devices.requires.re.importing.glb.models.are.not.uploaded.to.rem')}</footer></section>`;
   document.body.appendChild(overlay);
-  overlay.querySelector('.f5-close').onclick = close;
+  overlay.querySelector<HTMLButtonElement>('.f5-close')!.onclick = close;
   overlay.addEventListener('pointerdown', (e) => {
     if (e.target === overlay) close();
   });
-  const fileInput = overlay.querySelector('.f5-file'),
-    status = overlay.querySelector('.f5-status');
+  const fileInput = overlay.querySelector<HTMLInputElement>('.f5-file')!,
+    status = overlay.querySelector<HTMLDivElement>('.f5-status')!;
   fileInput.addEventListener('change', async () => {
     const f = fileInput.files?.[0];
     if (!f) return;
-    overlay.querySelector('.f5-name').value = f.name.replace(/\.glb$/i, '');
+    overlay!.querySelector<HTMLInputElement>('.f5-name')!.value = f.name.replace(/\.glb$/i, '');
     if (!/\.glb$/i.test(f.name)) {
       text(status, tr('ui.editor.please.select.a.glb.file'));
       return;
@@ -50,22 +53,25 @@ export async function openModelManager({ onChange } = {}) {
       const w = Math.round(s.x * 1000),
         d = Math.round(s.z * 1000),
         h = Math.round(s.y * 1000);
-      if (w > 0 && w < 20000) overlay.querySelector('.f5-width').value = w;
-      if (d > 0 && d < 20000) overlay.querySelector('.f5-depth').value = d;
-      if (h > 0 && h < 20000) overlay.querySelector('.f5-height').value = h;
+      if (w > 0 && w < 20000)
+        overlay!.querySelector<HTMLInputElement>('.f5-width')!.value = w as unknown as string;
+      if (d > 0 && d < 20000)
+        overlay!.querySelector<HTMLInputElement>('.f5-depth')!.value = d as unknown as string;
+      if (h > 0 && h < 20000)
+        overlay!.querySelector<HTMLInputElement>('.f5-height')!.value = h as unknown as string;
       text(status, tr('ui.editor.model.size.identified.please.verify.dimensions'));
     } catch (e) {
-      text(status, tr('ui.editor.model.parse.failed') + e.message);
+      text(status, tr('ui.editor.model.parse.failed') + (e as Error).message);
     }
   });
-  overlay.querySelector('.f5-import').onclick = async () => {
+  overlay.querySelector<HTMLButtonElement>('.f5-import')!.onclick = async () => {
     const f = fileInput.files?.[0];
     if (!f) {
       text(status, tr('ui.editor.please.select.a.glb.file.first'));
       return;
     }
     const fields = ['width', 'depth', 'height'].map((k) =>
-      Number(overlay.querySelector('.f5-' + k).value),
+      Number(overlay!.querySelector<HTMLInputElement>('.f5-' + k)!.value),
     );
     if (fields.some((v) => !Number.isFinite(v) || v < 50 || v > 30000)) {
       text(status, tr('ui.editor.dimensions.must.be.between.50.and.30000.mm'));
@@ -74,7 +80,7 @@ export async function openModelManager({ onChange } = {}) {
     try {
       await parseGLB(f);
       await loadModelFile(f, {
-        name: overlay.querySelector('.f5-name').value.trim() || undefined,
+        name: overlay!.querySelector<HTMLInputElement>('.f5-name')!.value.trim() || undefined,
         width: fields[0],
         depth: fields[1],
         height: fields[2],
@@ -84,12 +90,12 @@ export async function openModelManager({ onChange } = {}) {
       await renderList();
       text(status, tr('ui.editor.imported.successfully.available.in.my.3d.models.category'));
     } catch (e) {
-      text(status, tr('ui.editor.import.failed') + e.message);
+      text(status, tr('ui.editor.import.failed') + (e as Error).message);
     }
   };
-  async function renderList() {
+  async function renderList(): Promise<void> {
     const entries = await getAllModels(),
-      host = overlay?.querySelector('.f5-list');
+      host = overlay?.querySelector<HTMLDivElement>('.f5-list');
     if (!host) return;
     host.replaceChildren();
     if (!entries.length) {
@@ -127,6 +133,6 @@ export async function openModelManager({ onChange } = {}) {
   try {
     await renderList();
   } catch (e) {
-    text(status, tr('ui.editor.model.library.failed.to.open') + e.message);
+    text(status, tr('ui.editor.model.library.failed.to.open') + (e as Error).message);
   }
 }

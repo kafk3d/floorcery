@@ -5,8 +5,10 @@ import { buildStairFurniture } from './stairFurniture.ts';
 import * as THREE from 'three';
 import { expandedTypes } from './expandedTypes.ts';
 import { fitFurnitureModel } from './fitModel.ts';
+import type { Furniture } from '../../types/project.ts';
+import type { FurnitureModelResult } from './everydayFurniture.ts';
 export { expandedTypes } from './expandedTypes.ts';
-export function buildExpandedFurniture(f) {
+export function buildExpandedFurniture(f: Furniture): FurnitureModelResult {
   if (!expandedTypes.includes(f.type)) return null;
   const everyday = buildEverydayFurniture(f);
   if (everyday) return everyday;
@@ -29,7 +31,15 @@ export function buildExpandedFurniture(f) {
     metalness: 0.7,
   });
   const top = new THREE.MeshStandardMaterial({ color: f.topColor || '#e8e4da', roughness: 0.4 });
-  const add = (a, b, c, x, y, z, material = body) => {
+  const add = (
+    a: number,
+    b: number,
+    c: number,
+    x: number,
+    y: number,
+    z: number,
+    material: THREE.Material = body,
+  ): THREE.Mesh => {
     const mesh = new THREE.Mesh(
       new THREE.BoxGeometry(Math.max(a, 0.002), Math.max(b, 0.002), Math.max(c, 0.002)),
       material,
@@ -39,12 +49,13 @@ export function buildExpandedFurniture(f) {
     g.add(mesh);
     return mesh;
   };
-  const handle = (x, y, length = 0.12) => add(length, 0.012, 0.02, x, y, d / 2 + 0.012, metal);
-  const feet = (height = 0.12) => {
+  const handle = (x: number, y: number, length: number = 0.12): THREE.Mesh =>
+    add(length, 0.012, 0.02, x, y, d / 2 + 0.012, metal);
+  const feet = (height: number = 0.12): void => {
     for (const x of [-w * 0.4, w * 0.4])
       for (const z of [-d * 0.36, d * 0.36]) add(0.035, height, 0.035, x, e, z, dark);
   };
-  const port = (radius, x, y, z) => {
+  const port = (radius: number, x: number, y: number, z: number): void => {
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, 0.012, 28), dark);
     disc.rotation.x = Math.PI / 2;
     disc.position.set(x, y, z);

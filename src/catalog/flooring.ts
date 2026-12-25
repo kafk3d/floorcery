@@ -73,7 +73,7 @@ export function flooringMaterials(): Materials {
   );
 }
 
-export function normalLayout(layout: Partial<FloorLayout> | null = {}): {
+export function normalLayout(layout: Partial<FloorLayout> | null | undefined = {}): {
   pattern: LayoutPattern;
   angle: number;
 } {
@@ -86,7 +86,7 @@ export function normalLayout(layout: Partial<FloorLayout> | null = {}): {
   return { pattern, angle };
 }
 
-export function flooringWaste(layout: Partial<FloorLayout> | null): number {
+export function flooringWaste(layout: Partial<FloorLayout> | null | undefined): number {
   const { pattern, angle } = normalLayout(layout);
   return Math.round((patternWaste[pattern] + (angle % 90 ? diagonalWaste : 0)) * 1000) / 1000;
 }

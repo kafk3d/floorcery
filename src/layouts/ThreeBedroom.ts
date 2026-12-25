@@ -1,6 +1,8 @@
+import type { Furniture, LegacyDoor, LegacySlide, LegacyWall, Rect } from '../types/project.ts';
+import type { LayoutGeometry, LayoutGuide, LayoutRoom } from './shared.ts';
 import { R, room, entry } from './shared.ts';
 import { F } from '../models/furniture.ts';
-const WALLS = [
+const WALLS: LegacyWall[] = [
   [1580, -240, 2120, 0, 'b'],
   [1580, 0, 1820, 300, 'b'],
   [2120, -240, 4580, 0, 'e'],
@@ -58,7 +60,7 @@ const WALLS = [
   [6083, 4600, 6323, 6610, 'n'],
   [6323, 6370, 9960, 6610, 'n'],
 ];
-const WINS = [
+const WINS: Rect[] = [
   [5140, -240, 5760, 0],
   [1580, 300, 1820, 3370],
   [-240, 3370, 1580, 3610],
@@ -73,7 +75,7 @@ const WINS = [
   [11030, 4210, 11130, 5785],
   [10510, 5785, 11130, 5885],
 ];
-const DOORS = [
+const DOORS: LegacyDoor[] = [
   {
     name: "Children's room door",
     rect: [4580, 2400, 4820, 3280],
@@ -124,11 +126,11 @@ const DOORS = [
     entry: true,
   },
 ];
-const SLIDES = [
+const SLIDES: LegacySlide[] = [
   { rect: [10270, 7400, 10510, 9770], v: true },
   { rect: [1275, 4950, 2090, 5190], v: false },
 ];
-const ROOMS = [
+const ROOMS: LayoutRoom[] = [
   {
     id: 'master',
     name: 'Master Bedroom',
@@ -249,15 +251,21 @@ const ROOMS = [
     counted: false,
   },
 ];
-const geometry = { rooms: ROOMS, walls: WALLS, wins: WINS, doors: DOORS, slides: SLIDES };
-export const guide = {
+const geometry: LayoutGeometry = {
+  rooms: ROOMS,
+  walls: WALLS,
+  wins: WINS,
+  doors: DOORS,
+  slides: SLIDES,
+};
+export const guide: LayoutGuide = {
   name: '3 Bedrooms',
   title: 'Three bedrooms · Interior design',
   enTitle: '3BR 2LR 2BA · Interior Design',
   note: 'A three-bedroom example with editable furniture, finishes and partitions.',
   en: 'Three bedrooms, two living areas and two baths; furniture, finishes and partitions are editable.',
 };
-export function createFurniture() {
+export function createFurniture(): Furniture[] {
   return [
     F('bed', 'Double Bed', 8300, 1000, 1800, 2000, 0, '#c9d6df'),
     F('nightstand', 'Nightstand', 7150, 220, 450, 400),
