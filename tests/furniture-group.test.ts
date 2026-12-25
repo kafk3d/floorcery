@@ -5,10 +5,12 @@ import {
   makeFurnitureGroup,
   clearFurnitureGroup,
 } from '../src/furniture/core/groupEngine.ts';
-const furniture = () => [
-  { id: 'a', cx: 0, cy: 0, rot: 0 },
-  { id: 'b', cx: 1000, cy: 0, rot: 30 },
-];
+import type { GroupableFurniture } from '../src/furniture/core/groupEngine.ts';
+const furniture = (): GroupableFurniture[] =>
+  [
+    { id: 'a', cx: 0, cy: 0, rot: 0 },
+    { id: 'b', cx: 1000, cy: 0, rot: 30 },
+  ] as GroupableFurniture[];
 test('rotating selected furniture around shared midpoint keeps spacing', () => {
   const r = rotateFurnitureSet(furniture(), 90);
   assert.equal(r[0].cx, 500);

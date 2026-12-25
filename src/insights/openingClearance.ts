@@ -282,7 +282,7 @@ const advisory: Record<ClearanceMode, string> = {
 export function checkOpeningClearance(
   project: Project,
   objectId: string,
-  frontClearance: number | undefined,
+  frontClearance?: number,
   level?: string,
 ): CheckedClearance {
   for (const floor of levelProjects(project)) {
@@ -312,7 +312,7 @@ export function checkOpeningClearance(
 export function checkApplianceClearance(
   project: Project,
   applianceId: string,
-  frontClearance: number | undefined,
+  frontClearance?: number,
   level?: string,
 ): Omit<CheckedClearance, 'object' | 'mode'> & { appliance: OpeningClearance['object'] } {
   const { object, mode, ...result } = checkOpeningClearance(

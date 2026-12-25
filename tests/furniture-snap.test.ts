@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { calculateFurnitureSnap, wallSegmentsFromPlan } from '../src/furniture/core/snapEngine.ts';
-const f = (id, cx, cy, w = 400, d = 300, rot = 0) => ({ id, cx, cy, w, d, rot });
+import type { Furniture, Wall } from '../src/types/project.ts';
+const f = (
+  id: string,
+  cx: number,
+  cy: number,
+  w: number = 400,
+  d: number = 300,
+  rot: number = 0,
+): Pick<Furniture, 'id' | 'cx' | 'cy' | 'w' | 'd' | 'rot'> => ({ id, cx, cy, w, d, rot });
 test('Furniture centers snap on the X axis', () => {
   const r = calculateFurnitureSnap(f('a', 0, 0), { x: 990, y: 0 }, [f('b', 1000, 0)], [], 30, {
     wallSnap: false,
@@ -32,10 +40,9 @@ test('Horizontal wall snapping accounts for wall thickness', () => {
   assert.equal(r.guides[0].axis, 'wall');
 });
 test('Angled wall snapping follows the wall normal', () => {
-  const walls = wallSegmentsFromPlan(
-    [],
-    [{ start: { x: 0, y: 0 }, end: { x: 2000, y: 2000 }, thickness: 200 }],
-  );
+  const walls = wallSegmentsFromPlan([], [
+    { start: { x: 0, y: 0 }, end: { x: 2000, y: 2000 }, thickness: 200 },
+  ] as Wall[]);
   const r = calculateFurnitureSnap(f('a', 0, 0, 200, 200), { x: 900, y: 1100 }, [], walls, 100, {
     furnitureSnap: false,
   });

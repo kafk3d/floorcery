@@ -1,11 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import type { Furniture } from '../src/types/project.ts';
 import {
   furnitureBounds,
   alignFurniture,
   distributeFurniture,
 } from '../src/furniture/core/alignmentEngine.ts';
-const f = (id, cx, cy, w = 100, d = 80, rot = 0) => ({ id, cx, cy, w, d, rot });
+const f = (
+  id: string,
+  cx: number,
+  cy: number,
+  w: number = 100,
+  d: number = 80,
+  rot: number = 0,
+): Pick<Furniture, 'id' | 'cx' | 'cy' | 'w' | 'd' | 'rot'> => ({ id, cx, cy, w, d, rot });
 test('rotated furniture has correct axis aligned extents', () => {
   const b = furnitureBounds(f('a', 100, 100, 100, 80, 90));
   assert.ok(Math.abs(b.left - 60) < 0.0001);

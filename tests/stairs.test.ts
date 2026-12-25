@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
+  type StairFurniture,
+  type StairType,
   applyStairProperties,
   resizeStair,
   stairFix,
@@ -26,15 +28,19 @@ import { collectInsights } from '../src/insights/insightEngine.ts';
 import { collectPlanIssues } from '../src/editor/planDiagnostics.ts';
 import { captureBaseline, phaseChanges } from '../src/architecture/core/phases.ts';
 import { validateProject } from '../src/services/projectValidation.ts';
+import type { Furniture, Project } from '../src/types/project.ts';
+import type { Fix } from '../src/insights/context.ts';
+import type { EstimateSettings, Pair } from '../src/types/project.ts';
 
-const item = (type) => catalog.find((entry) => entry.type === type);
-const make = (type, extra = {}) =>
-  syncStair({ id: 's1', type, cx: 0, cy: 0, rot: 0, rise: 2700, ...extra });
-const emptyProject = (furniture = []) => ({
-  rooms: {},
-  furniture,
-  architecture: { ceilingHeight: 2600 },
-});
+const item = (type: string) => catalog.find((entry) => entry.type === type)!;
+const make = (type: StairType, extra: Partial<StairFurniture> = {}): StairFurniture =>
+  syncStair({ id: 's1', type, cx: 0, cy: 0, rot: 0, rise: 2700, ...extra } as StairFurniture);
+const emptyProject = (furniture: Furniture[] = []): Project =>
+  ({
+    rooms: {},
+    furniture,
+    architecture: { ceilingHeight: 2600 },
+  }) as Project;
 
 test('the stair spec derives riser, going and the 2R+G comfort check from the rise', () => {
   const spec = stairSpec({ type: 'stair-straight', rise: 2800 });
@@ -79,7 +85,7 @@ test('property validation enforces limits and stair resize changes parameters', 
   assert.throws(() => validateFurnitureProperties(f, { going: 400 }), RangeError);
   assert.throws(() => validateFurnitureProperties(f, { steps: 5 }), RangeError);
   assert.throws(() => validateFurnitureProperties(f, { turn: 'left' }), RangeError);
-  assert.throws(() => validateFurnitureProperties(f, { comfort: '1' }), RangeError);
+  assert.throws(() => validateFurnitureProperties(f, { comfort: '1' } as never), RangeError);
   assert.doesNotThrow(() => validateFurnitureProperties(f, { rise: 3000, width: 1200 }));
   const keys = furniturePropertyFields(make('stair-u')).map((field) => field.key);
   assert.ok(
@@ -103,7 +109,7 @@ test('property validation enforces limits and stair resize changes parameters', 
 test('the plan symbol draws treads, a cut line, a walk line with the riser count and rails', () => {
   for (const type of stairTypes) {
     const f = make(type, { handrail: 'both', openingAbove: true });
-    const svg = stairPlanSymbol(type, f.w, f.d, '#d8bea2', false, f);
+    const svg = stairPlanSymbol(type, f.w, f.d, '#d8bea2', false, f)!;
     assert.match(svg, /class="stair-body"/);
     assert.match(svg, /class="stair-walk"/);
     assert.match(svg, /UP · 15/);
@@ -112,7 +118,7 @@ test('the plan symbol draws treads, a cut line, a walk line with the riser count
     assert.match(svg, /stair-upper/);
     assert.doesNotMatch(svg, /NaN|undefined/);
     assert.doesNotMatch(
-      stairPlanSymbol(type, f.w, f.d, '#fff', false, { ...f, walkLine: false }),
+      stairPlanSymbol(type, f.w, f.d, '#fff', false, { ...f, walkLine: false })!,
       /stair-walk"/,
     );
   }
@@ -127,7 +133,7 @@ test('the catalog lists stairs in their own section and search finds them', () =
   for (const word of ['stairs', 'staircase', 'stairwell', 'steps'])
     assert.equal(searchCatalog(catalog, { query: word, section: 'stairs' }).length, 4, word);
   assert.ok(searchCatalog(catalog, { section: 'stairs', room: 'entry' }).length === 4);
-  assert.ok(item('stair-l').defaults.landing >= item('stair-l').defaults.width);
+  assert.ok(item('stair-l').defaults!.landing! >= item('stair-l').defaults!.width!);
 });
 
 test('addFurniture places a staircase with validated properties at an exact pose', () => {
@@ -196,18 +202,21 @@ test('estimates price one line per staircase, optionally per step, and the bill 
     name: 'Straight Staircase',
     catalogItemId: item('stair-straight').id,
   };
-  const project = { ...emptyProject([f]), estimateSettings: { currency: 'EUR' } };
-  const rate = (targetId, amount) => ({
+  const project = { ...emptyProject([f]), estimateSettings: { currency: 'EUR' } } as Project;
+  const rate = (
+    targetId: string,
+    amount: number,
+  ): NonNullable<EstimateSettings['rates']>[number] => ({
     targetId,
     unit: 'item',
     money: { amountMinor: amount, currency: 'EUR' },
     source: { kind: 'manual', label: 'test' },
   });
-  const priced = (rates) =>
+  const priced = (rates: NonNullable<EstimateSettings['rates']>) =>
     createProjectQuote(
-      { ...project, estimateSettings: { currency: 'EUR', rates } },
+      { ...project, estimateSettings: { currency: 'EUR', rates } as EstimateSettings },
       { catalog },
-    ).rows.find((row) => row.id === 'furniture:s1');
+    ).rows.find((row) => row.id === 'furniture:s1')!;
   const row = priced([rate('stairs:stair-straight', 250000)]);
   assert.equal(row.category, 'Stairs');
   assert.equal(row.amountMinor, 250000);
@@ -215,12 +224,12 @@ test('estimates price one line per staircase, optionally per step, and the bill 
   assert.equal(perStep.quantity, 15);
   assert.equal(perStep.amountMinor, 300000);
   const bill = contractorBill(project, { catalog });
-  const line = bill.lines.find((entry) => entry.category === 'stairs');
+  const line = bill.lines.find((entry) => entry.category === 'stairs')!;
   assert.match(line.ref, /^ST-STRAIGHT-[0-9A-Z]{4}$/);
   assert.equal(line.quantity, 1);
   assert.match(line.item, /stairs\.detail/);
   const plan = createWorkPlan(project, { catalog });
-  const pack = plan.packages.find((entry) => entry.id === 'stairs');
+  const pack = plan.packages.find((entry) => entry.id === 'stairs')!;
   assert.equal(pack.quantity.value, 1);
   assert.ok(pack.durationDays >= 0.5);
   assert.ok(!plan.packages.some((entry) => entry.id === 'furnishing'));
@@ -230,11 +239,18 @@ test('suggestions flag steep stairs with a fix and stairs in a door swing', () =
   const steep = make('stair-straight', { rise: 2700, steps: 12, going: 200, cx: 0, cy: 0 });
   const project = emptyProject([steep]);
   const { insights } = collectInsights(project, { catalog });
-  const found = insights.find((entry) => entry.rule === 'stairs.steep');
+  const found = insights.find((entry) => entry.rule === 'stairs.steep')!;
   assert.match(found.summary, /^Steep stairs/);
-  assert.equal(found.fix.operations[0].type, 'updateFurniture');
-  assert.ok(found.fix.operations[0].patch.steps > 12);
-  const fixed = stairFix(steep);
+  assert.equal((found.fix as Fix).operations[0].type, 'updateFurniture');
+  assert.ok(
+    (
+      (found.fix as Fix).operations[0] as Extract<
+        Fix['operations'][number],
+        { type: 'updateFurniture' }
+      >
+    ).patch.steps! > 12,
+  );
+  const fixed = stairFix(steep)!;
   assert.ok(fixed.steps > 12);
   const comfortable = make('stair-straight', { rise: 2800, steps: 16, going: 250 });
   assert.equal(
@@ -259,19 +275,19 @@ test('stairs added after the baseline are new work', () => {
   const baseline = captureBaseline(base);
   const stair = make('stair-l', { cx: 2000, cy: 2000 });
   const changes = phaseChanges({ ...base, furniture: [stair], baseline });
-  assert.equal(changes.newStairs.length, 1);
-  assert.equal(changes.totals.newStairs, 1);
+  assert.equal(changes!.newStairs.length, 1);
+  assert.equal(changes!.totals.newStairs, 1);
 });
 
 test('the townhouse template has a real staircase and no balustrade wall', () => {
-  const { project } = JSON.parse(
+  const { project }: { project: Project } = JSON.parse(
     readFileSync(new URL('../src/templates/townhouse-ground-floor.json', import.meta.url), 'utf8'),
   );
   const stair = project.furniture.find((entry) => entry.type === 'stair-straight');
   assert.ok(stair);
   assert.doesNotThrow(() => validateProject(project));
-  assert.ok(!project.architecture.wallSegments.some((wall) => wall.id === 'stair-balustrade'));
-  assert.equal(stairSpec(stair).comfort, 'low');
+  assert.ok(!project.architecture!.wallSegments!.some((wall) => wall.id === 'stair-balustrade'));
+  assert.equal(stairSpec(stair as StairFurniture).comfort, 'low');
   assert.equal(mountStair({ ...stair }, 2600).rise, 2850);
 });
 
@@ -286,10 +302,10 @@ test('spiral stairs fit a circle with wedge treads around a centre pole', async 
     for (const [x, y] of wedge.poly) assert.ok(Math.hypot(x, y) <= 900.5);
   const right = stairGeometry({ ...f, turn: 'right' });
   assert.equal(right.wedges[1].poly[0][0], -geometry.wedges[1].poly[0][0]);
-  const model = buildStairFurniture(f);
-  const parts = {};
+  const model = buildStairFurniture(f)!;
+  const parts: Record<string, number> = {};
   model.traverse(
-    (node) =>
+    (node: { userData: { part?: string } }) =>
       node.userData.part && (parts[node.userData.part] = (parts[node.userData.part] || 0) + 1),
   );
   assert.equal(parts.tread, geometry.wedges.length);
@@ -316,9 +332,9 @@ test('winders replace the landing with tapered treads and shorten the stair', ()
   );
   const u = stairGeometry(make('stair-u', { steps: 18, landingType: 'winders' }));
   assert.equal(u.wedges.length, 6);
-  const area = (poly) =>
+  const area = (poly: Pair[]): number =>
     Math.abs(
-      poly.reduce((sum, [x, y], i) => {
+      poly.reduce((sum: number, [x, y], i) => {
         const [nx, ny] = poly[(i + 1) % poly.length];
         return sum + x * ny - nx * y;
       }, 0),
@@ -333,12 +349,12 @@ test('the walking height rises along the stair and is empty off it', async () =>
   const bottom = stairHeightAt(f, { x: 1000, y: 2000 + f.d / 2 - 10 }),
     middle = stairHeightAt(f, { x: 1000, y: 2000 }),
     top = stairHeightAt(f, { x: 1000, y: 2000 - f.d / 2 + 5 });
-  assert.ok(bottom < 150);
-  assert.ok(Math.abs(middle - f.rise / 2) < f.rise * 0.1);
-  assert.ok(top > f.rise * 0.95);
+  assert.ok(bottom! < 150);
+  assert.ok(Math.abs(middle! - f.rise! / 2) < f.rise! * 0.1);
+  assert.ok(top! > f.rise! * 0.95);
   assert.equal(stairHeightAt(f, { x: 3000, y: 2000 }), null);
   const turned = make('stair-straight', { cx: 0, cy: 0, rot: 90 });
-  assert.ok(stairHeightAt(turned, { x: turned.d / 2 - 5, y: 0 }) > turned.rise * 0.95);
+  assert.ok(stairHeightAt(turned, { x: turned.d / 2 - 5, y: 0 })! > turned.rise! * 0.95);
   const spiral = make('stair-spiral', { cx: 0, cy: 0 });
   assert.notEqual(stairHeightAt(spiral, { x: -300, y: 300 }), null);
 });

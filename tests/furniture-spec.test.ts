@@ -7,13 +7,14 @@ import {
   validateFurnitureProperties,
 } from '../src/models/furnitureSpec.ts';
 import { projectCeilingHeight } from '../src/architecture/core/projectHeights.ts';
+import type { Furniture, Wall } from '../src/types/project.ts';
 
 test('legacy furniture uses its original dimensions and optional fixtures', () => {
   assert.equal(furnitureHeight({ type: 'counter' }), 860);
   assert.equal(furnitureHeight({ type: 'desk' }), 745);
-  const fields = furniturePropertyFields({ type: 'counter' });
-  assert.equal(fields.find((field) => field.key === 'fixtures').value, true);
-  assert.equal(fields.find((field) => field.key === 'uppers').value, true);
+  const fields = furniturePropertyFields({ type: 'counter' } as Furniture);
+  assert.equal(fields.find((field) => field.key === 'fixtures')!.value, true);
+  assert.equal(fields.find((field) => field.key === 'uppers')!.value, true);
 });
 
 test('short cabinets and malformed imported heights cannot create inverted geometry', () => {
@@ -21,12 +22,18 @@ test('short cabinets and malformed imported heights cannot create inverted geome
   assert.equal(furnitureHeight({ type: 'cabinet', h: Infinity }), 850);
   assert.equal(furnitureHeight({ type: 'ovencol', h: 1000 }), 2100);
   assert.equal(furnitureHeight({ type: 'desk', h: 900 }), 900);
-  assert.throws(() => validateFurnitureProperties({ type: 'counter' }, { h: 50 }), RangeError);
-  assert.throws(() => validateFurnitureProperties({ type: 'sofa' }, { uppers: false }), RangeError);
+  assert.throws(
+    () => validateFurnitureProperties({ type: 'counter' } as Furniture, { h: 50 }),
+    RangeError,
+  );
+  assert.throws(
+    () => validateFurnitureProperties({ type: 'sofa' } as Furniture, { uppers: false }),
+    RangeError,
+  );
 });
 
 test('window sill and opening height stay independent after the first edit', () => {
-  const window = { type: 'windowbuilt' };
+  const window = { type: 'windowbuilt' } as Furniture;
   applyFurnitureProperties(window, { sillHeight: 1000 });
   assert.equal(window.windowHeight, 1500);
   applyFurnitureProperties(window, { windowHeight: 1200 });
@@ -34,20 +41,24 @@ test('window sill and opening height stay independent after the first edit', () 
 });
 
 test('pipe controls reject non-integer counts and preserve orientation', () => {
-  assert.throws(() => validateFurnitureProperties({ type: 'pipe' }, { count: 2.5 }), RangeError);
-  const pipe = { type: 'pipe' };
+  assert.throws(
+    () => validateFurnitureProperties({ type: 'pipe' } as Furniture, { count: 2.5 }),
+    RangeError,
+  );
+  const pipe = { type: 'pipe' } as Furniture;
   applyFurnitureProperties(pipe, { count: 3, vertical: false, h: 2500, elev: 200 });
   assert.equal(pipe.vertical, false);
   assert.equal(pipe.count, 3);
 });
 
 test('project wall heights determine the ceiling, with legacy fallback and explicit override', () => {
-  const wall = (height, length, type = 'partition') => ({
-    height,
-    type,
-    start: { x: 0, y: 0 },
-    end: { x: length, y: 0 },
-  });
+  const wall = (height: number, length: number, type: string = 'partition'): Wall =>
+    ({
+      height,
+      type,
+      start: { x: 0, y: 0 },
+      end: { x: length, y: 0 },
+    }) as Wall;
   assert.equal(projectCeilingHeight(), 2800);
   assert.equal(
     projectCeilingHeight({

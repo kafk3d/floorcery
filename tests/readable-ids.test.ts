@@ -3,14 +3,15 @@ import assert from 'node:assert/strict';
 import template from '../src/templates/two-storey-townhouse.json' with { type: 'json' };
 import { MATS } from '../src/data/catalog.ts';
 import { catalog } from '../src/services/catalogIndex.ts';
-import { createEditorApi, prepareBatch } from '../src/editor/editorApi.ts';
+import { createEditorApi, prepareBatch, type EditorApiOptions } from '../src/editor/editorApi.ts';
 import { validateProject } from '../src/services/projectValidation.ts';
 import { levelObjectIds } from '../src/architecture/core/levels.ts';
 import { roomUses } from '../src/insights/roomUses.ts';
 import { tidyIds } from '../src/editor/tidyIds.ts';
 import { idPrefix, idWords, isOpaqueId, readableId, usedIds } from '../src/models/readableIds.ts';
+import type { LegacyWall, Project } from '../src/types/project.ts';
 
-const clone = (value) => JSON.parse(JSON.stringify(value));
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const colours = [
   'amber',
   'coral',
@@ -65,7 +66,7 @@ test('readable ids join a type prefix and a word without repeating a used id', (
   assert.equal(idPrefix('stair-spiral'), 'stair');
   assert.equal(idPrefix('coffeetable'), 'coffeetable');
   assert.equal(idPrefix(''), 'item');
-  const used = new Set();
+  const used = new Set<string>();
   for (let i = 0; i < idWords.length + 5; i++) {
     const id = readableId('sofa', used, () => 0);
     assert.ok(!used.has(id));
@@ -85,7 +86,7 @@ test('readable ids join a type prefix and a word without repeating a used id', (
 });
 
 test('furniture added without an id gets a readable id unique across levels and references', () => {
-  const project = clone(template.project);
+  const project = clone(template.project) as unknown as Project;
   project.notes = [
     {
       id: 'note-1',
@@ -101,7 +102,7 @@ test('furniture added without an id gets a readable id unique across levels and 
   const used = usedIds(project);
   assert.ok(used.has('sofa-otter'));
   assert.ok(used.has('kitchen-window'));
-  const sofa = catalog.find((item) => item.type === 'sofa' && item.identity === 'generic');
+  const sofa = catalog.find((item) => item.type === 'sofa' && item.identity === 'generic')!;
   const { next, created } = prepareBatch(
     {
       requestId: 'readable',
@@ -133,7 +134,7 @@ test('tidy ids renames opaque ids on every level and remaps every reference', as
   };
   let text = JSON.stringify(template.project);
   for (const [from, to] of Object.entries(opaque)) text = text.replaceAll(`"${from}"`, `"${to}"`);
-  let state = JSON.parse(text),
+  let state = JSON.parse(text) as Project,
     revision = 0;
   state.notes = [
     {
@@ -158,20 +159,20 @@ test('tidy ids renames opaque ids on every level and remaps every reference', as
     },
   ];
   state.insights = { dismissed: [`clearance:${opaque.staircase}:sofa`] };
-  const upper = state.levels.find((level) => level.content);
-  const upperItem = upper.content.furniture[0];
+  const upper = state.levels!.find((level) => level.content)!;
+  const upperItem = upper.content!.furniture![0]!;
   upperItem.id = 'fmjx3k2pq9';
   const api = createEditorApi({
     getState: () => state,
     getRevision: () => revision,
     getCatalog: () => catalog,
     materials: MATS,
-    transact(next) {
+    transact(next: Project) {
       state = next;
       revision++;
-      return true;
+      return true as boolean;
     },
-  });
+  } as unknown as EditorApiOptions);
   await api.apply_batch({
     requestId: 'tidy',
     expectedRevision: 0,
@@ -182,23 +183,23 @@ test('tidy ids renames opaque ids on every level and remaps every reference', as
     ids.every((id) => !isOpaqueId(id)),
     ids.filter(isOpaqueId).join(),
   );
-  const window = state.furniture.find(
+  const window = state.furniture!.find(
     (item) => item.type === 'windowbuilt' && item.name === 'Kitchen window',
-  );
+  )!;
   assert.match(window.id, /^window-[a-z]+$/);
-  const wall = state.architecture.wallSegments.find(
+  const wall = state.architecture!.wallSegments!.find(
     (value) => value.start.y === -125 && value.end.y === -125,
-  );
+  )!;
   assert.match(wall.id, /^wall-[a-z]+$/);
   assert.equal(window.wallId, wall.id);
-  assert.equal(state.notes[0].target.id, window.id);
-  assert.equal(state.notes[1].target.id, wall.id);
-  const stair = state.furniture.find(
+  assert.equal((state.notes![0]!.target as { id: string }).id, window.id);
+  assert.equal((state.notes![1]!.target as { id: string }).id, wall.id);
+  const stair = state.furniture!.find(
     (item) => item.type === 'stair-u' || item.type === 'stair-l' || item.type === 'stair-straight',
-  );
+  )!;
   assert.match(stair.id, /^stair-[a-z]+$/);
-  assert.deepEqual(state.insights.dismissed, [`clearance:${stair.id}:sofa`]);
-  const moved = state.levels.find((level) => level.content).content.furniture[0];
+  assert.deepEqual(state.insights!.dismissed, [`clearance:${stair.id}:sofa`]);
+  const moved = state.levels!.find((level) => level.content)!.content!.furniture![0]!;
   assert.ok(!isOpaqueId(moved.id));
   assert.doesNotThrow(() => validateProject(state));
   assert.ok(api.get_project_schema().capabilities.includes('readableIds'));
@@ -211,12 +212,12 @@ test('tidy ids leaves saved quotes and contractor bids as recorded', () => {
     quoteSnapshots: [{ id: 'q1', rows: [{ id: 'fmjx3k2pq7' }] }],
     bids: [{ id: 'b1', lines: [{ id: 'fmjx3k2pq7' }] }],
   };
-  const renamed = tidyIds(project);
+  const renamed = tidyIds(project as unknown as Project);
   assert.equal(renamed.length, 1);
   assert.match(project.furniture[0].id, /^sofa-[a-z]+$/);
   assert.equal(project.quoteSnapshots[0].rows[0].id, 'fmjx3k2pq7');
   assert.equal(project.bids[0].lines[0].id, 'fmjx3k2pq7');
-  assert.deepEqual(tidyIds(project), []);
+  assert.deepEqual(tidyIds(project as unknown as Project), []);
 });
 
 test('new straight walls get readable ids that avoid taken ids and keep existing ones', async () => {
@@ -225,14 +226,14 @@ test('new straight walls get readable ids that avoid taken ids and keep existing
   const walls = [
     [0, 0, 4000, 200, 'e'],
     [0, 0, 200, 3000, 'n'],
-  ];
+  ] as LegacyWall[];
   const first = synchronizeWallSegments(walls, [], () => ['wall-otter']);
   for (const wall of first) {
     assert.match(wall.id, /^wall-[a-z]+(-\d+)?$/);
     assert.notEqual(wall.id, 'wall-otter');
   }
   assert.notEqual(first[0].id, first[1].id);
-  const next = synchronizeWallSegments([...walls, [3800, 0, 4000, 3000, 'n']], first);
+  const next = synchronizeWallSegments([...walls, [3800, 0, 4000, 3000, 'n'] as LegacyWall], first);
   assert.deepEqual(
     next.slice(0, 2).map((wall) => wall.id),
     first.map((wall) => wall.id),

@@ -13,6 +13,9 @@ import { MATS } from '../src/data/catalog.ts';
 import { createProjectQuote } from '../src/estimates/quoteEngine.ts';
 import { prepareBatch, createEditorApi } from '../src/editor/editorApi.ts';
 import { catalog } from '../src/services/catalogIndex.ts';
+import type { EditorApiOptions } from '../src/editor/editorApi.ts';
+import type { PatternMaterial } from '../src/types/catalog.ts';
+import type { Project } from '../src/types/project.ts';
 
 test('every flooring collection carries real dimensions, pack contents and sources', () => {
   assert.ok(data.collections.length >= 5);
@@ -67,7 +70,9 @@ test('laying patterns tile to scale and diagonal laying wastes more', () => {
   assert.ok(
     flooringWaste({ pattern: 'straight', angle: 45 }) > flooringWaste({ pattern: 'straight' }),
   );
-  const markup = plankPatternMarkup('x', MATS[flooringProducts[0].id], { angle: 30 });
+  const markup = plankPatternMarkup('x', MATS[flooringProducts[0].id] as PatternMaterial, {
+    angle: 30,
+  });
   assert.match(markup, /patternTransform="rotate\(30\)"/);
 });
 
@@ -94,8 +99,8 @@ test('rooms laid with a product get packs and pattern waste in the estimate', ()
         },
       ],
     },
-  };
-  const row = createProjectQuote(project).rows.find((value) => value.id === `floor:${product.id}`);
+  } as Project;
+  const row = createProjectQuote(project).rows.find((value) => value.id === `floor:${product.id}`)!;
   assert.equal(row.name, product.name);
   assert.equal(row.netQuantity, 20);
   assert.equal(row.wasteRate, 0.12);
@@ -121,20 +126,24 @@ test('agents search products and lay them with a pattern through updateRoom', as
           },
         ],
       },
-    },
+    } as Project,
     revision = 0;
   const api = createEditorApi({
     getState: () => state,
     getRevision: () => revision,
     getCatalog: () => catalog,
     materials: MATS,
-    transact(next) {
+    transact(next: Project) {
       state = next;
       revision++;
-      return true;
+      return true as boolean;
     },
-  });
-  const [found] = api.search_flooring({ query: 'abergele natural' }).products;
+  } as unknown as EditorApiOptions);
+  const [found] = (
+    api.search_flooring({ query: 'abergele natural' }) as {
+      products: { decor: string; materialId: string }[];
+    }
+  ).products;
   assert.equal(found.decor, 'Natural Abergele Oak');
   await api.apply_batch({
     requestId: 'floor',
@@ -159,7 +168,7 @@ test('agents search products and lay them with a pattern through updateRoom', as
             {
               type: 'updateRoom',
               id: 'living',
-              patch: { layout: { pattern: 'herringbone', angle: 0 } },
+              patch: { layout: { pattern: 'herringbone' as never, angle: 0 } },
             },
           ],
         },

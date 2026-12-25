@@ -6,16 +6,25 @@ import { projectWalls } from '../src/editor/projectGeometry.ts';
 import { catalog, resolveCatalogItem } from '../src/services/catalogIndex.ts';
 import { collectInsights } from '../src/insights/insightEngine.ts';
 import { levelProjects } from '../src/architecture/core/levels.ts';
+import type { Pair, Project, RoomSettings } from '../src/types/project.ts';
+
+type TemplateDocument = {
+  template: { id: string; nameKey: string; descriptionKey: string; tags: string[] };
+  project: Project;
+};
 
 const directory = new URL('../src/templates/', import.meta.url);
-const english = JSON.parse(readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'));
+const english: Record<string, string> = JSON.parse(
+  readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'),
+);
 const files = readdirSync(directory)
   .filter((file) => file.endsWith('.json'))
   .sort();
-const load = (file) => JSON.parse(readFileSync(new URL(file, directory), 'utf8'));
-const polygonArea = (poly) =>
+const load = (file: string): TemplateDocument =>
+  JSON.parse(readFileSync(new URL(file, directory), 'utf8'));
+const polygonArea = (poly: Pair[]): number =>
   Math.abs(
-    poly.reduce((sum, [x, y], index) => {
+    poly.reduce((sum: number, [x, y], index) => {
       const [nx, ny] = poly[(index + 1) % poly.length];
       return sum + x * ny - nx * y;
     }, 0),
@@ -48,9 +57,9 @@ for (const file of files) {
     assert.equal(template.id, id);
     assert.equal(template.nameKey, `ui.template.${id.replaceAll('-', '.')}`);
     assert.equal(template.descriptionKey, `${template.nameKey}.description`);
-    assert.ok(template.tags.every((tag) => /^[a-z0-9-]+(:\d+)?$/.test(tag)));
+    assert.ok(template.tags.every((tag: string) => /^[a-z0-9-]+(:\d+)?$/.test(tag)));
     assert.ok(template.tags.includes('apartment') || template.tags.includes('house'));
-    assert.equal(template.tags.filter((tag) => /^bedrooms:\d+$/.test(tag)).length, 1);
+    assert.equal(template.tags.filter((tag: string) => /^bedrooms:\d+$/.test(tag)).length, 1);
     assert.ok(english[template.nameKey]?.trim());
     assert.match(english[template.descriptionKey] || '', /\d+ m²/);
   });
@@ -60,8 +69,11 @@ for (const file of files) {
     assert.doesNotThrow(() => validateProject(project));
     assert.equal(project.layoutType, 'empty');
     const floors = levelProjects(project).map((floor) => floor.project);
-    const rooms = floors.flatMap((floor) => floor.architecture.rooms);
-    const settings = Object.assign({}, ...floors.map((floor) => floor.rooms));
+    const rooms = floors.flatMap((floor) => floor.architecture!.rooms!);
+    const settings: Record<string, RoomSettings> = Object.assign(
+      {},
+      ...floors.map((floor) => floor.rooms),
+    );
     assert.ok(rooms.length >= 4);
     for (const room of rooms) {
       assert.ok(room.name?.trim(), `${room.id} needs a name`);
@@ -69,12 +81,12 @@ for (const file of files) {
       assert.ok(settings[room.id].use, `${room.id} needs a use`);
     }
     const total = rooms.reduce((sum, room) => sum + polygonArea(room.poly), 0);
-    const described = Number(english[template.descriptionKey].match(/(\d+) m²/)[1]);
+    const described = Number(english[template.descriptionKey].match(/(\d+) m²/)![1]);
     assert.ok(
       Math.abs(total - described) <= described * 0.15,
       `${total.toFixed(1)} m² is not within 15% of ${described} m²`,
     );
-    const bedrooms = Number(template.tags.find((tag) => tag.startsWith('bedrooms:')).slice(9));
+    const bedrooms = Number(template.tags.find((tag) => tag.startsWith('bedrooms:'))!.slice(9));
     assert.equal(Object.values(settings).filter((room) => room.use === 'bedroom').length, bedrooms);
     const walls = floors.flatMap((floor) => projectWalls(floor));
     const furniture = floors.flatMap((floor) => floor.furniture);
@@ -87,11 +99,14 @@ for (const file of files) {
         `${opening.id} must sit on a wall`,
       );
     for (const window of openings.filter((item) => item.type.startsWith('window')))
-      assert.equal(walls.find((wall) => wall.id === window.wallId).type, 'exterior');
+      assert.equal(walls.find((wall) => wall.id === window.wallId)!.type, 'exterior');
     const furnishings = furniture.filter((item) => !openings.includes(item));
     assert.ok(furnishings.length >= 20);
     for (const item of furnishings)
-      assert.ok(resolveCatalogItem(catalog, item.catalogItemId), `${item.id} needs a catalog item`);
+      assert.ok(
+        resolveCatalogItem(catalog, item.catalogItemId!),
+        `${item.id} needs a catalog item`,
+      );
   });
 
   test(`${id} has no suggestion warnings`, () => {

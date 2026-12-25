@@ -9,7 +9,8 @@ import {
 } from '../src/services/designStudio.ts';
 import { formatCurrency } from '../src/i18n/currency.ts';
 import { createDesignVersions } from '../src/services/designVersions.ts';
-const project = {
+import type { Furniture, Project } from '../src/types/project.ts';
+const project: Project = {
   rooms: { r: { name: 'Living Room', mat: 'wood' } },
   architecture: {
     rooms: [
@@ -25,9 +26,9 @@ const project = {
     ],
   },
   furniture: [{ id: 'f', type: 'sofa', name: 'Sofa', cx: 500, cy: 500 }],
-};
+} as never;
 test('area in square meters and materials estimate', () => {
-  assert.equal(polygonArea(project.architecture.rooms[0].poly), 6);
+  assert.equal(polygonArea(project.architecture!.rooms![0].poly), 6);
   const e = calculateEstimate(project);
   assert.equal(e.area, 6);
   assert.equal(e.rows.length, 2);
@@ -37,7 +38,7 @@ test('area in square meters and materials estimate', () => {
 });
 test('different plans compare consistently', () => {
   const next = plainSnapshot(project);
-  next.furniture.push({ id: '2', type: 'table', name: 'Table' });
+  next.furniture.push({ id: '2', type: 'table', name: 'Table' } as Furniture);
   assert.equal(compareDesigns(project, next).furnitureB, 2);
   assert.equal(compareDesigns(project, next).delta, null);
 });
@@ -61,12 +62,15 @@ test('language changes only formatting, never the currency or amount', () => {
   assert.equal(formatCurrency(null, 'en', 'USD'), '—');
 });
 test('versions save immutable project and restore', () => {
-  const data = new Map(),
-    storage = { getItem: (k) => data.get(k) || null, setItem: (k, v) => data.set(k, v) };
+  const data = new Map<string, string>(),
+    storage: Storage = {
+      getItem: (k: string) => data.get(k) || null,
+      setItem: (k: string, v: string) => data.set(k, v),
+    } as never;
   const versions = createDesignVersions(storage);
   const r = versions.save('A', project);
   project.furniture[0].cx = 900;
-  assert.equal(versions.get(r.id).furniture[0].cx, 500);
+  assert.equal(versions.get(r.id)!.furniture[0].cx, 500);
   assert.equal(versions.list().length, 1);
   versions.remove(r.id);
   assert.equal(versions.list().length, 0);

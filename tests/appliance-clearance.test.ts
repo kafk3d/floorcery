@@ -6,8 +6,9 @@ import {
   checkOpeningClearance,
 } from '../src/insights/openingClearance.ts';
 import { collectInsights } from '../src/insights/insightEngine.ts';
+import type { Furniture, LegacyDoor, Project, Wall } from '../src/types/project.ts';
 
-const dishwasher = {
+const dishwasher: Furniture = {
   id: 'dishwasher-fern',
   type: 'dishwasher',
   name: 'Dishwasher',
@@ -19,7 +20,7 @@ const dishwasher = {
   rot: 0,
   frontClearance: 700,
 };
-const island = {
+const island: Furniture = {
   id: 'island-pine',
   name: 'Island',
   type: 'island',
@@ -35,12 +36,13 @@ const wall = {
   height: 2800,
   thickness: 100,
   type: 'partition',
-};
-const plan = (furniture, walls = []) => ({
-  furniture,
-  rooms: {},
-  architecture: { walls: [], angledWalls: walls, rooms: [] },
-});
+} as Wall;
+const plan = (furniture: Furniture[], walls: Wall[] = []): Project =>
+  ({
+    furniture,
+    rooms: {},
+    architecture: { walls: [], angledWalls: walls, rooms: [] },
+  }) as Project;
 
 test('the clearance starts at the front face and flags an island without a footprint collision', () => {
   const project = plan([dishwasher, island]);
@@ -58,7 +60,7 @@ test('the clearance starts at the front face and flags an island without a footp
   const warning = collectInsights(project).insights.find(
     ({ rule }) => rule === 'access.applianceClearance',
   );
-  assert.deepEqual(warning.furnitureIds, [dishwasher.id, island.id]);
+  assert.deepEqual(warning!.furnitureIds, [dishwasher.id, island.id]);
   assert.equal(checkApplianceClearance(project, dishwasher.id, 400).status, 'clear');
   assert.equal(dishwasher.frontClearance, 700);
 });
@@ -89,7 +91,7 @@ test('the result preserves an unknown requirement and ignores a full opening thr
     frontClearance: undefined,
   };
   const project = plan([fridge], [wall]);
-  project.architecture.doors = [{ rect: [650, -450, 750, 450], len: 900 }];
+  project.architecture!.doors = [{ rect: [650, -450, 750, 450], len: 900 }] as LegacyDoor[];
   assert.equal(checkApplianceClearance(project, fridge.id).status, 'unknown');
   const result = checkApplianceClearance(project, fridge.id, 700);
   assert.equal(result.status, 'clear');
@@ -122,7 +124,7 @@ test('drawer extension uses the cabinet front and ignores objects above the cabi
 });
 
 test('a sash checks the room side at its sill height and identifies the tap', () => {
-  const window = {
+  const window: Furniture = {
     id: 'window-elm',
     type: 'window',
     cx: 0,
@@ -133,8 +135,16 @@ test('a sash checks the room side at its sill height and identifies the tap', ()
     sashHinge: 'left',
     sashWidth: 700,
   };
-  const sink = { id: 'sink-alder', type: 'ksink', cx: 0, cy: 570, w: 800, d: 600, rot: 0 };
-  const hostWall = {
+  const sink: Furniture = {
+    id: 'sink-alder',
+    type: 'ksink',
+    cx: 0,
+    cy: 570,
+    w: 800,
+    d: 600,
+    rot: 0,
+  };
+  const hostWall: Wall = {
     ...wall,
     id: 'wall-birch',
     start: { x: -2000, y: 0 },
@@ -143,7 +153,7 @@ test('a sash checks the room side at its sill height and identifies the tap', ()
   };
   const project = plan([window, sink], [hostWall]);
   assert.equal(checkOpeningClearance(project, window.id).missing, 'side');
-  project.architecture.rooms = [
+  project.architecture!.rooms = [
     {
       id: 'kitchen',
       name: 'Kitchen',
@@ -166,7 +176,7 @@ test('a sash checks the room side at its sill height and identifies the tap', ()
     [[sink.id, 'tap']],
   );
   assert.ok(collectInsights(project).insights.some(({ rule }) => rule === 'access.windowSwing'));
-  for (const patch of [{ sillHeight: 1250 }, { sashSide: 'back' }])
+  for (const patch of [{ sillHeight: 1250 }, { sashSide: 'back' }] as Partial<Furniture>[])
     assert.equal(openingClearance(project, { ...window, ...patch }).status, 'clear');
   assert.equal(openingClearance(project, { ...window, sashWidth: 1100 }).missing, 'width');
 });

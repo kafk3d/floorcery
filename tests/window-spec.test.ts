@@ -7,6 +7,7 @@ import {
   sillBoardRects,
   subtractIntervals,
 } from '../src/architecture/core/windowSpec.ts';
+import type { LegacyWall } from '../src/types/project.ts';
 
 test('window defaults match the previous hard-coded renderer values', () => {
   assert.deepEqual(windowSpec({ type: 'windowbuilt' }), {
@@ -42,7 +43,7 @@ test('sill height, window height, sections and sill board are configurable', () 
 test('invalid window values fall back to safe defaults', () => {
   const s = windowSpec({
     type: 'windowbuilt',
-    sillHeight: 'x',
+    sillHeight: 'x' as never,
     windowHeight: -5,
     sections: 0,
     sillProjection: -20,
@@ -70,7 +71,7 @@ test('subtractIntervals returns uncovered parts', () => {
 });
 
 test('a window sitting in a gap between two exterior walls gets masonry infill', () => {
-  const walls = [
+  const walls: LegacyWall[] = [
     [0, -400, 3620, 0, 'e'],
     [5000, -400, 5200, 0, 'e'],
   ];
@@ -78,23 +79,23 @@ test('a window sitting in a gap between two exterior walls gets masonry infill',
     { type: 'windowbuilt', cx: 4310, cy: -200, w: 1380, d: 400, rot: 0 },
     walls,
   );
-  assert.equal(info.horiz, true);
-  assert.deepEqual(info.cross, [-400, 0]);
-  assert.deepEqual(info.spans, [[3620, 5000]]);
+  assert.equal(info!.horiz, true);
+  assert.deepEqual(info!.cross, [-400, 0]);
+  assert.deepEqual(info!.spans, [[3620, 5000]]);
 });
 
 test('vertical gap window and fully hosted window', () => {
-  const walls = [
+  const walls: LegacyWall[] = [
     [-400, -400, 0, 1710, 'e'],
     [-400, 3980, 0, 5750, 'e'],
   ];
   const f = { type: 'windowbuilt', cx: -200, cy: 2845, w: 2270, d: 400, rot: 90 };
   const info = windowInfill(f, walls);
-  assert.equal(info.horiz, false);
-  assert.deepEqual(info.cross, [-400, 0]);
-  assert.deepEqual(info.spans, [[1710, 3980]]);
+  assert.equal(info!.horiz, false);
+  assert.deepEqual(info!.cross, [-400, 0]);
+  assert.deepEqual(info!.spans, [[1710, 3980]]);
   const hosted = windowInfill(f, [[-400, -400, 0, 5750, 'e']], [[1710, 3980]]);
-  assert.deepEqual(hosted.spans, []);
+  assert.deepEqual(hosted!.spans, []);
 });
 
 test('a freestanding window does not create walls', () => {
@@ -113,7 +114,7 @@ test('a freestanding window does not create walls', () => {
 });
 
 test('sill board is placed on the interior side', () => {
-  const inside = (x, y) => x > 0 && y > 0;
+  const inside = (x: number, y: number): boolean => x > 0 && y > 0;
   const f = { type: 'windowbuilt', cx: -200, cy: 2845, w: 2270, d: 400, rot: 90 };
   const spec = windowSpec({ ...f, sillProjection: 60, sillExtend: 50 });
   const sign = interiorSign(f, inside, false, 200);
@@ -137,8 +138,8 @@ test('a thin window frame uses the actual neighboring wall thickness for gap inf
     [0, -400, 3620, 0, 'e'],
     [5000, -400, 5200, 0, 'e'],
   ]);
-  assert.deepEqual(info.cross, [-400, 0]);
-  assert.deepEqual(info.spans, [[3620, 5000]]);
+  assert.deepEqual(info!.cross, [-400, 0]);
+  assert.deepEqual(info!.spans, [[3620, 5000]]);
 });
 
 test('angled windows do not generate axis-aligned infill', () => {

@@ -1,9 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { builtinExtras, builtinExtrasKey, edgeDistance } from '../src/models/builtinExtras.ts';
+import type { Furniture } from '../src/types/project.ts';
 
 const table = { id: 't', type: 'table', cx: 3000, cy: 2000, w: 1400, d: 800, rot: 0 };
-const chair = (id, cx, cy, rot = 0) => ({ id, type: 'chair', cx, cy, w: 500, d: 500, rot });
+const chair = (
+  id: string,
+  cx: number,
+  cy: number,
+  rot: number = 0,
+): Pick<Furniture, 'id' | 'type' | 'cx' | 'cy' | 'w' | 'd' | 'rot'> => ({
+  id,
+  type: 'chair',
+  cx,
+  cy,
+  w: 500,
+  d: 500,
+  rot,
+});
 const stand = { id: 's', type: 'tvstand', cx: 3600, cy: 1600, w: 1800, d: 400, rot: 270 };
 const tv = { id: 'tv', type: 'tv', cx: 3460, cy: 1600, w: 1230, d: 80, rot: 270 };
 
@@ -57,7 +71,7 @@ test('a dresser loses its built-in stool only when a seat stands in front of it'
 
 test('other item types have no built-in extras to decide', () => {
   assert.deepEqual(builtinExtras({ type: 'desk', w: 1, d: 1, cx: 0, cy: 0 }, []), {});
-  assert.deepEqual(builtinExtras(null, []), {});
+  assert.deepEqual(builtinExtras(null as never, []), {});
 });
 
 test('the extras key changes only when a decision flips', () => {

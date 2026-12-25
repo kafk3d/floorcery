@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateProject } from '../src/services/projectValidation.ts';
 import { prepareBatch } from '../src/editor/editorApi.ts';
+import type { BatchInput } from '../src/editor/editorApi.ts';
 import { catalog, MATS } from '../src/services/catalogIndex.ts';
 const item = { id: 'chair-1', type: 'chair', cx: 300, cy: 400, w: 500, d: 500 };
 test('project validation preserves legacy extensions and rejects duplicate objects and invalid dimensions', () => {
@@ -13,7 +14,7 @@ test('project validation preserves legacy extensions and rejects duplicate objec
 });
 test('browser and hosted commands prepare the same atomic batch without mutating their input', () => {
   const project = { furniture: [item], rooms: {} };
-  const input = {
+  const input: BatchInput = {
     requestId: 'shared-command',
     expectedRevision: 0,
     operations: [{ type: 'updateFurniture', id: item.id, patch: { cx: 600 } }],

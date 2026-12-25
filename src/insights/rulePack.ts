@@ -3,7 +3,7 @@ import type { Furniture } from '../types/project.ts';
 export const defaultRulePack = Object.freeze({
   id: 'general',
   label: 'General residential planning guidance',
-  tolerance: 20,
+  tolerance: 20 as number,
   bedSideAccess: 500,
   doubleBedWidth: 1400,
   bedHeadZone: 600,

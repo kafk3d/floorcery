@@ -9,7 +9,7 @@ test('bridge requires credentials, rejects foreign origins and routes requests o
   const bridge = await createBridge({ port: 0, persist: false });
   const base = `http://127.0.0.1:${bridge.config.port}`,
     headers = { Authorization: `Bearer ${bridge.config.token}` };
-  const clients = [];
+  const clients: WebSocket[] = [];
   try {
     assert.equal((await fetch(`${base}/sessions`)).status, 401);
     assert.equal(
@@ -17,7 +17,7 @@ test('bridge requires credentials, rejects foreign origins and routes requests o
         .status,
       403,
     );
-    const rebinding = await new Promise((resolve, reject) => {
+    const rebinding = await new Promise<number | undefined>((resolve, reject) => {
       const request = http.get(
         `${base}/sessions`,
         { headers: { ...headers, Host: 'evil.example' } },
@@ -38,13 +38,15 @@ test('bridge requires credentials, rejects foreign origins and routes requests o
       );
       await once(ws, 'message');
       ws.on('message', (raw) => {
-        const message = JSON.parse(raw);
+        const message = JSON.parse(raw as unknown as string);
         ws.send(
           JSON.stringify({ id: message.id, result: { session: id, method: message.method } }),
         );
       });
     }
-    const list = await (await fetch(`${base}/sessions`, { headers })).json();
+    const list: { sessions: { id: string }[] } = await (
+      await fetch(`${base}/sessions`, { headers })
+    ).json();
     assert.deepEqual(
       list.sessions.map((s) => s.id),
       ['one', 'two'],

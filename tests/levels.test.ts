@@ -17,9 +17,19 @@ import {
 } from '../src/architecture/core/levels.ts';
 import { convexIntersection, polygonArea } from '../src/architecture/core/polygonClip.ts';
 import { projectWalls, saveWalls } from '../src/editor/projectGeometry.ts';
-import { syncStair } from '../src/furniture/models/stairSpec.ts';
+import { type StairFurniture, syncStair } from '../src/furniture/models/stairSpec.ts';
+import type { InsightsResult } from '../src/insights/insightEngine.ts';
+import type { LevelRow } from '../src/architecture/core/levels.ts';
+import type { Polygon, Project, Wall, WallType } from '../src/types/project.ts';
 
-const wall = (id, x0, y0, x1, y1, type = 'exterior') => ({
+const wall = (
+  id: string,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  type: WallType = 'exterior',
+): Wall => ({
   id,
   start: { x: x0, y: y0 },
   end: { x: x1, y: y1 },
@@ -28,10 +38,17 @@ const wall = (id, x0, y0, x1, y1, type = 'exterior') => ({
   type,
   loadBearing: false,
 });
-function house() {
-  const project = {
+function house(): Project {
+  const project: Project = {
     furniture: [
-      syncStair({ id: 'st', type: 'stair-straight', cx: 1000, cy: 2000, rot: 0, rise: 2950 }),
+      syncStair({
+        id: 'st',
+        type: 'stair-straight',
+        cx: 1000,
+        cy: 2000,
+        rot: 0,
+        rise: 2950,
+      } as StairFurniture),
       { id: 'sofa', type: 'sofa', cx: 3000, cy: 2000, w: 2000, d: 900 },
     ],
     rooms: { living: { name: 'Living', mat: 'wood' } },
@@ -92,7 +109,7 @@ test('adding a level above copies the outer walls with fresh IDs and links stair
       .sort(),
     ['up-e', 'up-n', 'up-s', 'up-w'],
   );
-  assert.equal(upper.architecture.ceilingHeight, 2700);
+  assert.equal(upper.architecture!.ceilingHeight, 2700);
   assert.equal(project.furniture[0].toLevel, 'up');
   assert.deepEqual(
     levelStack(project).map(({ id, elevation }) => [id, elevation]),
@@ -107,7 +124,7 @@ test('elevations derive from the datum in both directions', () => {
   const project = house();
   addLevel(project, { level: { id: 'up', slab: 300 } });
   addLevel(project, { level: { id: 'base' }, position: 'below' });
-  withLevel(project, 'base', (value) => (value.architecture.ceilingHeight = 2400));
+  withLevel(project, 'base', (value) => (value.architecture!.ceilingHeight = 2400));
   assert.deepEqual(
     levelStack(project).map(({ id, elevation }) => [id, elevation]),
     [
@@ -118,7 +135,7 @@ test('elevations derive from the datum in both directions', () => {
   );
   updateLevel(project, { id: 'up', patch: { elevation: 10000, name: 'Top' } });
   assert.equal(levelStack(project)[1].elevation, 10000 - 300 - 2700);
-  assert.equal(project.levels.find((value) => value.id === 'up').name, 'Top');
+  assert.equal(project.levels!.find((value) => value.id === 'up')!.name, 'Top');
 });
 
 test('swapping keeps every level intact and restores exactly', () => {
@@ -129,8 +146,11 @@ test('swapping keeps every level intact and restores exactly', () => {
   assert.equal(project.activeLevelId, 'up');
   assert.equal(project.furniture.length, 2);
   assert.ok(project.furniture.every((item) => item.id.startsWith('up-')));
-  assert.equal(project.furniture.find((item) => item.type === 'stair-straight').toLevel, undefined);
-  assert.equal(levelContent(project, 'level-1').furniture[1].id, 'sofa');
+  assert.equal(
+    project.furniture.find((item) => item.type === 'stair-straight')!.toLevel,
+    undefined,
+  );
+  assert.equal(levelContent(project, 'level-1').furniture![1].id, 'sofa');
   assert.ok(project.site);
   swapActiveLevel(project, 'level-1');
   assert.deepEqual(JSON.parse(JSON.stringify(project)), JSON.parse(before));
@@ -149,7 +169,7 @@ test('swapping keeps every level intact and restores exactly', () => {
 test('linked stairs follow the level heights and drop links to missing levels', () => {
   const project = house();
   addLevel(project, { level: { id: 'up' } });
-  project.architecture.ceilingHeight = 3000;
+  project.architecture!.ceilingHeight = 3000;
   const anchor = {
     x: project.furniture[0].cx,
     y: project.furniture[0].cy + project.furniture[0].d / 2,
@@ -190,7 +210,7 @@ test('level projects expose each floor with project-wide fields for older reader
     floors.map((floor) => floor.id),
     ['level-1', 'up'],
   );
-  assert.equal(floors[1].project.site.timeZone, 'Europe/Warsaw');
+  assert.equal(floors[1].project.site!.timeZone, 'Europe/Warsaw');
   assert.deepEqual(floors[1].project.furniture, []);
   assert.equal(floors[1].project.levels, undefined);
 });
@@ -206,7 +226,7 @@ test('removing the active level switches to a neighbour and the last level stays
 });
 
 test('convex clipping measures overlap for concave rooms', () => {
-  const room = [
+  const room: Polygon = [
     [0, 0],
     [4000, 0],
     [4000, 1000],
@@ -214,7 +234,7 @@ test('convex clipping measures overlap for concave rooms', () => {
     [1000, 4000],
     [0, 4000],
   ];
-  const clip = [
+  const clip: Polygon = [
     [500, 500],
     [2500, 500],
     [2500, 2500],
@@ -235,29 +255,29 @@ const levelApi = async () => {
   const { createEditorApi } = await import('../src/editor/editorApi.ts');
   const { catalog } = await import('../src/services/catalogIndex.ts');
   const { MATS } = await import('../src/data/catalog.ts');
-  let state = { furniture: [], rooms: {}, architecture: { wallSegments: [] } },
+  let state: Project = { furniture: [], rooms: {}, architecture: { wallSegments: [] } } as Project,
     revision = 0;
   const api = createEditorApi({
     getState: () => state,
     getRevision: () => revision,
     getCatalog: () => catalog,
     materials: MATS,
-    transact(next) {
+    transact(next: Project) {
       state = next;
       revision++;
       return true;
     },
     undo() {},
-    setView: async (mode, { levelId } = {}) => {
+    setView: async (mode: unknown, { levelId }: { levelId?: string } = {}) => {
       if (levelId) {
         state = swapActiveLevel(JSON.parse(JSON.stringify(state)), levelId);
         revision++;
       }
     },
-  });
+  } as never);
   return { api, state: () => state, revision: () => revision, catalog };
 };
-const box = (prefix, ceilingHeight = 2700) => ({
+const box = (prefix: string, ceilingHeight: number = 2700) => ({
   ceilingHeight,
   walls: [
     wall(`${prefix}n`, 0, 0, 8000, 0),
@@ -283,7 +303,7 @@ const box = (prefix, ceilingHeight = 2700) => ({
 
 test('agents build a three-storey house with linked stairs in one batch', async () => {
   const { api, state, catalog } = await levelApi();
-  const stairId = catalog.find((item) => item.type === 'stair-straight').id;
+  const stairId = catalog.find((item) => item.type === 'stair-straight')!.id;
   const result = await api.apply_batch({
     requestId: 'house',
     expectedRevision: 0,
@@ -305,7 +325,9 @@ test('agents build a three-storey house with linked stairs in one batch', async 
     ],
   });
   assert.equal(result.changed, true);
-  const project = api.get_project();
+  const project = api.get_project() as {
+    levels: (LevelRow & { walls: number; objects: number })[];
+  };
   assert.deepEqual(
     project.levels.map(({ id, elevation, height, walls, objects }) => [
       id,
@@ -322,22 +344,24 @@ test('agents build a three-storey house with linked stairs in one batch', async 
   );
   assert.equal(state().furniture[0].toLevel, 'l1');
   assert.equal(state().furniture[0].rise, 2950);
-  const upper = levelContent(state(), 'l1').furniture[0];
+  const upper = levelContent(state(), 'l1').furniture![0];
   assert.equal(upper.toLevel, 'l2');
   assert.equal(upper.rise, 2900);
   assert.equal(upper.cx, 6000);
-  const first = api.get_project({ levelId: 'l1' });
-  assert.equal(first.project.architecture.ceilingHeight, 2600);
+  const first = api.get_project({ levelId: 'l1' }) as { project: Project };
+  assert.equal(first.project.architecture!.ceilingHeight, 2600);
   assert.equal(first.project.levels, undefined);
   assert.equal(
-    api.get_insights({ levelId: 'l1' }).insights.every((value) => value.levelId !== 'level-1'),
+    (api.get_insights({ levelId: 'l1' }) as InsightsResult).insights.every(
+      (value) => value.levelId !== 'level-1',
+    ),
     true,
   );
 });
 
 test('IDs stay unique across levels and unknown levels are rejected', async () => {
   const { api, catalog } = await levelApi();
-  const sofa = catalog.find((item) => item.type === 'sofa').id;
+  const sofa = catalog.find((item) => item.type === 'sofa')!.id;
   await api.apply_batch({
     requestId: 'a',
     expectedRevision: 0,
@@ -371,7 +395,7 @@ test('IDs stay unique across levels and unknown levels are rejected', async () =
 
 test('switching levels bumps the revision and proposals keep their level', async () => {
   const { api, state, revision, catalog } = await levelApi();
-  const sofa = catalog.find((item) => item.type === 'sofa').id;
+  const sofa = catalog.find((item) => item.type === 'sofa')!.id;
   await api.apply_batch({
     requestId: 'a',
     expectedRevision: 0,
@@ -395,8 +419,10 @@ test('switching levels bumps the revision and proposals keep their level', async
 
 test('whole-house readers add up every level of the two-storey template', async () => {
   const { readFileSync } = await import('node:fs');
-  const { project } = JSON.parse(
-    readFileSync(new URL('../src/templates/two-storey-townhouse.json', import.meta.url)),
+  const { project }: { project: Project } = JSON.parse(
+    readFileSync(
+      new URL('../src/templates/two-storey-townhouse.json', import.meta.url),
+    ) as unknown as string,
   );
   const { validateProject } = await import('../src/services/projectValidation.ts');
   const { createProjectQuote } = await import('../src/estimates/quoteEngine.ts');
@@ -404,21 +430,23 @@ test('whole-house readers add up every level of the two-storey template', async 
   const { contractorBill } = await import('../src/estimates/contractorBill.ts');
   const { shareableProject } = await import('../src/export/contractorPackage.ts');
   const { describeSystems } = await import('../src/editor/systemOperations.ts');
-  const { projectArea } = await import('../src/services/planSession.ts').catch(() => ({}));
+  const { projectArea } = (await import('../src/services/planSession.ts').catch(() => ({}))) as {
+    projectArea?: (project: Project) => number;
+  };
   validateProject(project);
-  const stair = project.furniture.find((item) => item.type === 'stair-straight');
+  const stair = project.furniture.find((item) => item.type === 'stair-straight')!;
   assert.equal(stair.toLevel, 'level-2');
   assert.equal(stair.rise, 2850);
   const quote = createProjectQuote(project, { renovation: true });
   const opening = levelVoids(project, 'level-2')[0];
-  const landing = levelContent(project, 'level-2').architecture.rooms.find(
+  const landing = levelContent(project, 'level-2').architecture!.rooms!.find(
     (room) => room.id === 'l2-landing',
-  );
-  const wood = quote.rows.find((row) => row.id === 'floor:wood');
+  )!;
+  const wood = quote.rows.find((row) => row.id === 'floor:wood')!;
   assert.deepEqual(wood.levelIds, ['level-2']);
-  assert.ok(wood.roomIds.includes('l2-landing'));
+  assert.ok(wood.roomIds!.includes('l2-landing'));
   const full = levelContent(project, 'level-2')
-    .architecture.rooms.filter((room) => room.mat === 'wood')
+    .architecture!.rooms!.filter((room) => room.mat === 'wood')
     .reduce((sum, room) => sum + polygonArea(room.poly), 0);
   assert.ok(
     Math.abs(
@@ -429,16 +457,16 @@ test('whole-house readers add up every level of the two-storey template', async 
     quote.rows.filter((row) => row.category === 'Furniture').every((row) => row.levelId),
     true,
   );
-  assert.ok(quote.renovation.rooms.some((room) => room.levelId === 'level-2'));
+  assert.ok(quote.renovation!.rooms.some((room) => room.levelId === 'level-2'));
   const plan = createWorkPlan(project);
   assert.ok(plan.rooms.some((room) => room.id === 'l2-bathroom' && room.levelId === 'level-2'));
-  assert.ok(plan.packages.find((item) => item.id === 'tiling').rooms.includes('l2-bathroom'));
+  assert.ok(plan.packages.find((item) => item.id === 'tiling')!.rooms.includes('l2-bathroom'));
   const { lines } = contractorBill(project);
   assert.ok(lines.some((line) => /First floor · Bathroom/.test(line.rooms)));
   const shared = shareableProject(project);
   assert.equal(
-    shared.levels[1].content.furniture.length,
-    levelContent(project, 'level-2').furniture.length,
+    shared.levels![1].content!.furniture!.length,
+    levelContent(project, 'level-2').furniture!.length,
   );
   assert.ok(describeSystems(project));
   if (projectArea) assert.ok(projectArea(project) > 100);
@@ -449,7 +477,7 @@ test('furniture standing over a stair opening is flagged on its level', async ()
   const project = house();
   addLevel(project, { level: { id: 'up' } });
   const stair = project.furniture[0];
-  levelContent(project, 'up').furniture.push({
+  levelContent(project, 'up').furniture!.push({
     id: 'up-chair',
     type: 'chair',
     name: 'Chair',

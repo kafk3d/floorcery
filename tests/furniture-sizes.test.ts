@@ -4,6 +4,7 @@ import { catalog, MATS, searchCatalog } from '../src/services/catalogIndex.ts';
 import { prepareBatch } from '../src/editor/editorApi.ts';
 import { furniturePropertyFields } from '../src/models/furnitureSpec.ts';
 import { isSizePreset, sizePresetCategory } from '../src/data/furnitureSizePresets.ts';
+import type { Furniture } from '../src/types/project.ts';
 
 test('planning sizes have unique dimensions and stable planning identities', () => {
   const items = catalog.filter((item) => item.category === sizePresetCategory);
@@ -20,11 +21,12 @@ test('planning sizes have unique dimensions and stable planning identities', () 
     assert.equal(item.representation, 'procedural');
     assert.equal(item.product, undefined);
     assert.ok(item.rooms.length);
-    assert.ok([item.w, item.d, item.h].every((value) => Number.isInteger(value) && value > 0));
-    const height = furniturePropertyFields({ ...item, catalogItemId: item.id }).find(
-      (field) => field.key === 'h',
-    );
-    assert.equal(height.value, item.h, item.id);
+    assert.ok([item.w, item.d, item.h!].every((value) => Number.isInteger(value) && value > 0));
+    const height = furniturePropertyFields({
+      ...item,
+      catalogItemId: item.id,
+    } as unknown as Furniture).find((field) => field.key === 'h');
+    assert.equal(height!.value, item.h, item.id);
   }
 });
 

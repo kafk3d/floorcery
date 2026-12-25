@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { indexLibraryItem, searchLibrary } from '../src/services/librarySearch.ts';
 import { catalog, searchCatalog } from '../src/services/catalogIndex.ts';
+import type { CatalogItem } from '../src/types/catalog.ts';
 
 const items = [
   {
@@ -25,7 +26,7 @@ const items = [
     identity: 'manufacturer',
     product: { brand: 'IKEA', series: 'BILLY', articleNumber: '002.638.50' },
   },
-];
+] as CatalogItem[];
 
 test('fit accepts either footprint orientation including exact boundaries', () => {
   assert.deepEqual(searchLibrary(items, { maxWidth: 400, maxDepth: 1200 }), items);
@@ -75,9 +76,9 @@ test('missing height is excluded only when a maximum height is requested', () =>
 });
 
 test('MCP catalog search shares rotation and article matching with the library', () => {
-  const product = catalog.find((item) => item.product?.brand === 'IKEA' && item.w > item.d);
+  const product = catalog.find((item) => item.product?.brand === 'IKEA' && item.w > item.d)!;
   const options = {
-    query: product.product.articleNumber.replaceAll('.', '-'),
+    query: product.product!.articleNumber!.replaceAll('.', '-'),
     maxWidth: product.d,
     maxDepth: product.w,
   };

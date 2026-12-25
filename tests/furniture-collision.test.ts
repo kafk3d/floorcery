@@ -6,7 +6,23 @@ import {
   polygonForFurniture,
   polygonForWall,
 } from '../src/furniture/core/collisionEngine.ts';
-const f = (id, cx, cy, rot = 0, type = 'sofa') => ({ id, cx, cy, w: 800, d: 600, rot, type });
+import type { PlanWall } from '../src/furniture/core/collisionEngine.ts';
+import type { Furniture } from '../src/types/project.ts';
+const f = (
+  id: string,
+  cx: number,
+  cy: number,
+  rot: number = 0,
+  type: string = 'sofa',
+): Pick<Furniture, 'id' | 'cx' | 'cy' | 'w' | 'd' | 'rot' | 'type'> => ({
+  id,
+  cx,
+  cy,
+  w: 800,
+  d: 600,
+  rot,
+  type,
+});
 test('separated furniture has no collision', () =>
   assert.deepEqual(
     checkFurnitureCollision(f('a', 0, 0), [f('b', 3000, 0)], [], { clearance: 600 }),
@@ -34,18 +50,17 @@ test('wall rectangle penetration detected', () =>
   ));
 test('angled wall penetration detected', () =>
   assert.equal(
-    checkFurnitureCollision(
-      f('a', 0, 0),
-      [],
-      [{ start: { x: -1000, y: -1000 }, end: { x: 1000, y: 1000 }, thickness: 200 }],
-    )[0].severity,
+    checkFurnitureCollision(f('a', 0, 0), [], [
+      { start: { x: -1000, y: -1000 }, end: { x: 1000, y: 1000 }, thickness: 200 },
+    ] as PlanWall[])[0].severity,
     'collision',
   ));
 test('window and doors excluded', () =>
   assert.deepEqual(checkFurnitureCollision(f('a', 0, 0), [f('b', 0, 0, 0, 'dooropen')], []), []));
 test('wall polygon uses thickness', () =>
   assert.equal(
-    polygonForWall({ start: { x: 0, y: 0 }, end: { x: 1000, y: 0 }, thickness: 200 })[0].y,
+    polygonForWall({ start: { x: 0, y: 0 }, end: { x: 1000, y: 0 }, thickness: 200 } as PlanWall)[0]
+      .y,
     100,
   ));
 test('contact is not collision', () =>
@@ -60,7 +75,7 @@ const partition = {
   end: { x: 2000, y: 0 },
   thickness: 100,
   type: 'partition',
-};
+} as PlanWall;
 const doorway = { id: 'door', type: 'dooropen', cx: 0, cy: 0, w: 800, d: 100, rot: 0 };
 const wardrobe = { id: 'wardrobe', type: 'wardrobe', cx: 0, cy: -350, w: 800, d: 600, rot: 0 };
 const sofa = { id: 'sofa', type: 'sofa', cx: 0, cy: 350, w: 800, d: 600, rot: 0 };
@@ -97,7 +112,14 @@ test('overlap through a wall is still a collision', () =>
     'collision',
   ));
 
-const unit = (id, cx, cy, w = 400, type = 'basecabinet', d = 600) => ({
+const unit = (
+  id: string,
+  cx: number,
+  cy: number,
+  w: number = 400,
+  type: string = 'basecabinet',
+  d: number = 600,
+): Pick<Furniture, 'id' | 'type' | 'cx' | 'cy' | 'w' | 'd' | 'rot'> => ({
   id,
   type,
   cx,

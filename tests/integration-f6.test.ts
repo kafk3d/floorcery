@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { Furniture } from '../src/types/project.ts';
+import type { PlanWall } from '../src/furniture/core/collisionEngine.ts';
 import {
   furnitureBounds,
   alignFurniture,
@@ -14,7 +16,7 @@ import {
   clearFurnitureGroup,
 } from '../src/furniture/core/groupEngine.ts';
 
-const fixture = () => [
+const fixture = (): Furniture[] => [
   { id: 'sofa', type: 'sofa', cx: 0, cy: 0, w: 1200, d: 600, rot: 0 },
   { id: 'chairA', type: 'chair', cx: 2000, cy: 300, w: 600, d: 600, rot: 0 },
   { id: 'chairB', type: 'chair', cx: 4500, cy: 600, w: 600, d: 600, rot: 0 },
@@ -26,13 +28,13 @@ test('F6 furniture group alignment rotation and undo snapshot remain compatible'
   const aligned = alignFurniture(original, 'centerY');
   for (const change of aligned)
     Object.assign(
-      original.find((f) => f.id === change.id),
+      original.find((f) => f.id === change.id)!,
       change,
     );
   const rotated = rotateFurnitureSet(original, 30);
   for (const change of rotated)
     Object.assign(
-      original.find((f) => f.id === change.id),
+      original.find((f) => f.id === change.id)!,
       change,
     );
   assert.equal(rotated.length, 3);
@@ -58,7 +60,7 @@ test('F6 rotated furniture collision reports wall intersections', () => {
   const sofa = { id: 'x', type: 'sofa', cx: 500, cy: 500, w: 1200, d: 600, rot: 45 };
   const walls = [
     { id: 'wall1', start: { x: 600, y: -500 }, end: { x: 600, y: 1500 }, thickness: 160 },
-  ];
+  ] as PlanWall[];
   const issues = checkFurnitureCollision(sofa, [], walls);
   assert(issues.some((x) => x.type === 'wall' && x.severity === 'collision'));
 });

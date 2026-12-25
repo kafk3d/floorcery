@@ -5,7 +5,9 @@ import {
   chooseIssueSummary,
   makeDimensionLabel,
 } from '../src/editor/planDiagnostics.ts';
-const f = (id, cx, cy, w = 400, d = 400) => ({
+import type { PlanWall } from '../src/furniture/core/collisionEngine.ts';
+import type { Furniture } from '../src/types/project.ts';
+const f = (id: string, cx: number, cy: number, w = 400, d = 400): Furniture => ({
   id,
   type: 'chair',
   name: `Chair ${id}`,
@@ -43,7 +45,11 @@ test('dimensions convert correctly', () => {
 });
 
 test('narrow passage is not reported across a wall', () => {
-  const wall = { start: { x: 550, y: -1000 }, end: { x: 550, y: 1000 }, thickness: 100 };
+  const wall = {
+    start: { x: 550, y: -1000 },
+    end: { x: 550, y: 1000 },
+    thickness: 100,
+  } as PlanWall;
   assert.equal(
     collectPlanIssues([f('a', 0, 0), f('b', 1100, 0)], [wall]).filter((x) => x.kind === 'walkway')
       .length,
@@ -51,8 +57,12 @@ test('narrow passage is not reported across a wall', () => {
   );
 });
 test('wardrobe and sofa either side of a partition raise no clearance issue', () => {
-  const partition = { start: { x: -2000, y: 0 }, end: { x: 2000, y: 0 }, thickness: 100 };
-  const wardrobe = {
+  const partition = {
+    start: { x: -2000, y: 0 },
+    end: { x: 2000, y: 0 },
+    thickness: 100,
+  } as PlanWall;
+  const wardrobe: Furniture = {
     id: 'w',
     type: 'wardrobe',
     name: 'Wardrobe',
@@ -62,6 +72,15 @@ test('wardrobe and sofa either side of a partition raise no clearance issue', ()
     d: 600,
     rot: 0,
   };
-  const sofa = { id: 's', type: 'sofa', name: 'Sofa', cx: 0, cy: 350, w: 2200, d: 600, rot: 0 };
+  const sofa: Furniture = {
+    id: 's',
+    type: 'sofa',
+    name: 'Sofa',
+    cx: 0,
+    cy: 350,
+    w: 2200,
+    d: 600,
+    rot: 0,
+  };
   assert.deepEqual(collectPlanIssues([wardrobe, sofa], [partition]), []);
 });
