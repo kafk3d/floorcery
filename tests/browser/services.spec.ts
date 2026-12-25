@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 test('service points come from the library and print on their own schedule sheet', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
@@ -22,7 +22,7 @@ test('service points come from the library and print on their own schedule sheet
   await page.evaluate(async () => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     const { catalog } = await import('/src/services/catalogIndex.ts');
-    const id = (type) => catalog.find((item) => item.type === type).id;
+    const id = (type: string) => catalog.find((item) => item.type === type)!.id;
     await host.applyBatch({
       requestId: 'more-points',
       expectedRevision: host.getRevision(),
@@ -46,7 +46,7 @@ test('service points come from the library and print on their own schedule sheet
 test('agents mount a socket on a wall by corner distance and height, in 2D and 3D', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
@@ -110,14 +110,14 @@ test('agents mount a socket on a wall by corner distance and height, in 2D and 3
         },
         {
           type: 'addFurniture',
-          catalogId: catalog.find((item) => item.name === 'Double Socket').id,
+          catalogId: catalog.find((item) => item.name === 'Double Socket')!.id,
           id: 'wall-socket',
           wall: { id: 's', from: 'start', distance: 150, height: 600 },
           properties: { finish: 'anthracite' },
         },
       ],
     });
-    return host.getProject().furniture.find((item) => item.id === 'wall-socket');
+    return host.getProject().furniture.find((item) => item.id === 'wall-socket')!;
   });
   expect([socket.cx, socket.cy, socket.rot, socket.elev, socket.wallId]).toEqual([
     250,
@@ -129,10 +129,12 @@ test('agents mount a socket on a wall by corner distance and height, in 2D and 3
   const symbol = page.locator('#gFurn [data-fid="wall-socket"]');
   await expect(symbol.locator('.svc[data-service="socket"]')).toHaveCount(1);
   await expect(symbol).toHaveAttribute('transform', 'translate(250 2880) rotate(180)');
-  const wallFace = await symbol.evaluate((node) => {
-    const { y, height } = node.querySelector('.svc').getBBox();
-    return { y, height };
-  });
+  const wallFace = await symbol.evaluate<{ y: number; height: number }, void, SVGGElement>(
+    (node) => {
+      const { y, height } = node.querySelector<SVGGraphicsElement>('.svc')!.getBBox();
+      return { y, height };
+    },
+  );
   expect(wallFace.y).toBeCloseTo(-20, 0);
   expect(wallFace.y + wallFace.height).toBeGreaterThan(200);
   await page.evaluate(async () => {
@@ -150,7 +152,7 @@ test('agents mount a socket on a wall by corner distance and height, in 2D and 3
   await panel.locator('[data-service-wall="left"]').press('Enter');
   const moved = await page.evaluate(async () => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
-    return host.getProject().furniture.find((item) => item.id === 'wall-socket');
+    return host.getProject().furniture.find((item) => item.id === 'wall-socket')!;
   });
   expect([moved.cx, moved.cy, moved.elev]).toEqual([2900, 2880, 1060]);
   await panel.locator('[data-furniture-property="socketLayout"]').selectOption('vertical');
@@ -164,7 +166,7 @@ test('agents mount a socket on a wall by corner distance and height, in 2D and 3
         {
           type: 'addFurniture',
           id: 'stacked-switch',
-          catalogId: catalog.find((item) => item.type === 'switch').id,
+          catalogId: catalog.find((item) => item.type === 'switch')!.id,
           wall: { id: 's', room: 'room', from: 'end', distance: 1000, height: 1500 },
         },
       ],
@@ -186,9 +188,9 @@ test('agents mount a socket on a wall by corner distance and height, in 2D and 3
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     await host.setView('3d');
     const { sceneController } = await import('/src/services/sceneController.ts');
-    return sceneController.serviceModels();
+    return sceneController!.serviceModels();
   });
-  const model = models.find((item) => item.id === 'wall-socket');
+  const model = models.find((item) => item.id === 'wall-socket')!;
   expect(model.type).toBe('socket');
   expect(model.service).toMatchObject({
     gangs: 2,
@@ -204,7 +206,7 @@ test('agents mount a socket on a wall by corner distance and height, in 2D and 3
 });
 
 test('the contractor package downloads from the file menu and the studio', async ({ page }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
@@ -249,7 +251,7 @@ test('the contractor package downloads from the file menu and the studio', async
         { type: 'captureBaseline' },
         {
           type: 'addFurniture',
-          catalogId: catalog.find((item) => item.type === 'waterpoint').id,
+          catalogId: catalog.find((item) => item.type === 'waterpoint')!.id,
           cx: 3000,
           cy: 2500,
         },

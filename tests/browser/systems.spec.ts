@@ -3,6 +3,19 @@ import { resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { choose } from './selectMenu.ts';
+import type { Page } from '@playwright/test';
+import type { Furniture, NoteTarget, Point, Project } from '../../src/types/project.ts';
+
+type ToolText = { text: string };
+type SystemsResult = {
+  revision: number;
+  systems: {
+    label: string;
+    location: string;
+    points: { type: string; room?: { name: string }; wall: { id: string } }[];
+  }[];
+  unconnected: { water: { id: string }[] };
+};
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -11,14 +24,20 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function kitchen(page) {
+async function kitchen(page: Page): Promise<void> {
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
   await page.evaluate(async () => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     const { catalog } = await import('/src/services/catalogIndex.ts');
-    const id = (type) => catalog.find((item) => item.type === type).id;
-    const wall = (wallId, start, end) => ({ id: wallId, start, end, thickness: 200, height: 2600 });
+    const id = (type: string) => catalog.find((item) => item.type === type)!.id;
+    const wall = (wallId: string, start: Point, end: Point) => ({
+      id: wallId,
+      start,
+      end,
+      thickness: 200,
+      height: 2600,
+    });
     await host.applyBatch({
       requestId: 'systems-kitchen',
       expectedRevision: host.getRevision(),
@@ -72,16 +91,17 @@ async function kitchen(page) {
     });
   });
 }
-const project = (page) =>
+const project = (page: Page): Promise<Project> =>
   page.evaluate(async () =>
     (await (await import('/src/services/editorHost.ts')).getEditorHost()).getProject(),
   );
-const point = async (page, id) => (await project(page)).furniture.find((item) => item.id === id);
+const point = async (page: Page, id: string): Promise<Furniture> =>
+  (await project(page)).furniture.find((item) => item.id === id)!;
 
 test('homeowners record a circuit, connect sockets, find them and print the schedule', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await kitchen(page);
   await page.locator('#gFurn [data-fid="s1"]').click({ force: true });
@@ -91,7 +111,7 @@ test('homeowners record a circuit, connect sockets, find them and print the sche
   await page.locator('#fSystemName').fill('Kitchen sockets');
   await page.getByRole('button', { name: 'Create and connect' }).click();
   await expect(field.getByRole('combobox')).toContainText('C1 · Kitchen sockets');
-  const circuit = (await project(page)).systems[0];
+  const circuit = (await project(page)).systems![0];
   expect(circuit).toMatchObject({ kind: 'circuit', name: 'Kitchen sockets', label: 'C1' });
 
   await page.locator('#gFurn [data-fid="s2"]').click({ force: true });
@@ -121,7 +141,7 @@ test('homeowners record a circuit, connect sockets, find them and print the sche
   await systems.getByRole('button', { name: 'Edit' }).click();
   await systems.locator('input[type="number"]').fill('32');
   await systems.getByTestId('system-save').click();
-  expect((await project(page)).systems[0].rating).toBe(32);
+  expect((await project(page)).systems![0].rating).toBe(32);
 
   await page.getByRole('button', { name: 'View', exact: true }).click();
   await page.locator('#layers [data-layer="circuitLabels"]').click();
@@ -151,12 +171,12 @@ test('homeowners record a circuit, connect sockets, find them and print the sche
 });
 
 test('dragging a wall carries its sockets along in one undo step', async ({ page }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await kitchen(page);
   const before = await point(page, 's1');
   const tap = await point(page, 'tap');
-  await page.evaluate(async (wallId) => {
+  await page.evaluate(async (wallId: string) => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     await host.applyBatch({
       requestId: 'wall-note',
@@ -172,17 +192,17 @@ test('dragging a wall carries its sockets along in one undo step', async ({ page
         },
       ],
     });
-  }, before.wallId);
+  }, before.wallId!);
   await page.locator('#tools [data-tool="wallMove"]').click();
   const north = await page.evaluate(() => {
-    const rect = [...document.querySelectorAll('#gWalls [data-wall]')].find(
+    const rect = [...document.querySelectorAll<SVGRectElement>('#gWalls [data-wall]')].find(
       (node) => Number(node.getAttribute('y')) < 0 && Number(node.getAttribute('width')) > 4000,
-    );
+    )!;
     const box = rect.getBoundingClientRect();
     return { x: box.x + box.width * 0.75, y: box.y + box.height / 2 };
   });
   const scale = await page.evaluate(() => {
-    const svg = document.getElementById('plan');
+    const svg = document.getElementById('plan') as unknown as SVGSVGElement;
     return svg.clientWidth / svg.viewBox.baseVal.width;
   });
   await page.mouse.move(north.x, north.y);
@@ -194,11 +214,16 @@ test('dragging a wall carries its sockets along in one undo step', async ({ page
   expect(after.cx).toBe(before.cx);
   expect(after.cy).toBeCloseTo(before.cy + 300, 0);
   expect(after.rot).toBe(before.rot);
-  const walls = (await project(page)).architecture.wallSegments;
+  const walls = (await project(page)).architecture!.wallSegments!;
   expect(walls.some((wall) => wall.id === after.wallId)).toBe(true);
-  expect((await project(page)).notes.find((note) => note.id === 'wall-note').target.id).toBe(
-    after.wallId,
-  );
+  expect(
+    (
+      (await project(page)).notes!.find((note) => note.id === 'wall-note')!.target as Extract<
+        NoteTarget,
+        { id: string }
+      >
+    ).id,
+  ).toBe(after.wallId);
   expect((await point(page, 's2')).cy).toBeCloseTo(after.cy, 3);
   expect(await point(page, 'tap')).toEqual(tap);
   await page.keyboard.press('ControlOrMeta+z');
@@ -207,7 +232,7 @@ test('dragging a wall carries its sockets along in one undo step', async ({ page
 });
 
 test('agents read circuits and unconnected points with get_systems over MCP', async ({ page }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await kitchen(page);
   await page.getByRole('button', { name: 'Connect agents', exact: true }).click();
@@ -221,17 +246,20 @@ test('agents read circuits and unconnected points with get_systems over MCP', as
       env: { FLOORCERY_BRIDGE_CONFIG: resolve('.floorcery/test-bridge.json') },
     }),
   );
-  const call = async (name, args = {}) => {
+  const call = async <T = unknown>(
+    name: string,
+    args: Record<string, unknown> = {},
+  ): Promise<T> => {
     const response = await client.callTool({ name, arguments: args });
     if (response.isError) throw Error(JSON.stringify(response));
-    return JSON.parse(response.content[0].text);
+    return JSON.parse((response.content as ToolText[])[0].text) as T;
   };
   try {
     const { tools } = await client.listTools();
-    expect(tools.find((tool) => tool.name === 'get_systems').annotations.readOnlyHint).toBe(true);
-    const { sessions } = await call('list_sessions');
-    const sessionId = sessions.at(-1).id;
-    const { revision } = await call('get_project', { sessionId });
+    expect(tools.find((tool) => tool.name === 'get_systems')!.annotations!.readOnlyHint).toBe(true);
+    const { sessions } = await call<{ sessions: { id: string }[] }>('list_sessions');
+    const sessionId = sessions.at(-1)!.id;
+    const { revision } = await call<{ revision: number }>('get_project', { sessionId });
     await call('apply_batch', {
       sessionId,
       requestId: 'agent-circuit',
@@ -252,10 +280,10 @@ test('agents read circuits and unconnected points with get_systems over MCP', as
         },
       ],
     });
-    const result = await call('get_systems', { sessionId });
+    const result = await call<SystemsResult>('get_systems', { sessionId });
     const kitchenCircuit = result.systems.find((system) =>
       system.points.some((item) => item.room?.name === 'Kitchen' && item.type === 'socket'),
-    );
+    )!;
     expect([kitchenCircuit.label, kitchenCircuit.location]).toEqual([
       'C12',
       'Consumer unit in hallway cupboard',
@@ -272,7 +300,7 @@ test('agents read circuits and unconnected points with get_systems over MCP', as
       },
     });
     expect(rejected.isError).toBe(true);
-    expect(rejected.content[0].text).toContain('INVALID_SYSTEM');
+    expect((rejected.content as ToolText[])[0].text).toContain('INVALID_SYSTEM');
   } finally {
     await client.close();
   }
