@@ -2,37 +2,48 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { catalog, MATS } from '../src/services/catalogIndex.ts';
-import { prepareBatch } from '../src/editor/editorApi.ts';
+import { prepareBatch, type BatchInput } from '../src/editor/editorApi.ts';
 import { normalizeProjectGeometry } from '../src/editor/projectGeometry.ts';
 import { collectInsights } from '../src/insights/insightEngine.ts';
+import type { Fix } from '../src/insights/context.ts';
 import { createProjectQuote } from '../src/estimates/quoteEngine.ts';
 import { createWorkPlan } from '../src/estimates/workPlan.ts';
-import { buildPrintSheet } from '../src/print/printSheet.ts';
+import { buildPrintSheet, type PrintOptions, type PrintSource } from '../src/print/printSheet.ts';
 import { serviceTypes } from '../src/furniture/models/serviceTypes.ts';
+import type { CatalogItem } from '../src/types/catalog.ts';
+import type { Translate } from '../src/types/editor.ts';
+import type { EstimateSettings, Furniture, Project, Wall } from '../src/types/project.ts';
 
-const preset = () =>
-  JSON.parse(readFileSync(new URL('../src/layouts/TwoBedroom.json', import.meta.url)));
-const variant = (type) => catalog.find((item) => item.type === type);
-const place = (project, operations) =>
+type Operation = BatchInput['operations'][number];
+type SetFloorPlanOperation = Extract<Operation, { type: 'setFloorPlan' }>;
+type CodedError = { code?: string; message?: string };
+
+const preset = (): Project =>
+  JSON.parse(
+    readFileSync(new URL('../src/layouts/TwoBedroom.json', import.meta.url), 'utf8'),
+  ) as Project;
+const variant = (type: string): CatalogItem => catalog.find((item) => item.type === type)!;
+const place = (project: Project, operations: Operation[]): Project =>
   prepareBatch({ requestId: 'services', expectedRevision: 0, operations }, project, catalog, MATS)
     .next;
-const add = (type, cx, cy, extra = {}) => ({
-  type: 'addFurniture',
-  catalogId: variant(type).id,
-  cx,
-  cy,
-  ...extra,
-});
-const rules = (project) =>
+const add = (type: string, cx: number, cy: number, extra = {}): Operation =>
+  ({
+    type: 'addFurniture',
+    catalogId: variant(type).id,
+    cx,
+    cy,
+    ...extra,
+  }) as Operation;
+const rules = (project: Project): string[] =>
   collectInsights(project, { catalog }).insights.map((insight) => insight.rule);
 
 test('service points are catalog items with mounting heights that never collide', () => {
   assert.equal(new Set(serviceTypes).size, 8);
   for (const type of serviceTypes) assert.ok(variant(type), type);
   const project = place(preset(), [add('socket', 5800, 150), add('ceilinglight', 5800, 1120)]);
-  const [socket, light] = project.furniture.slice(-2);
+  const [socket, light] = project.furniture!.slice(-2) as [Furniture, Furniture];
   assert.deepEqual([socket.elev, socket.h], [260, 80]);
-  assert.equal(socket.elev + socket.h / 2, 300);
+  assert.equal(socket.elev! + socket.h! / 2, 300);
   assert.deepEqual([light.elev, light.h], [2650, 150]);
   assert.ok(!rules(project).includes('layout.overlap'));
 });
@@ -43,10 +54,12 @@ test('service suggestions stay quiet until the plan has service points', () => {
   assert.ok(!rules(baseline).some((rule) => rule.startsWith('services.')));
   const project = place(baseline, [add('switch', 3000, 2500)]);
   const found = collectInsights(project, { catalog }).insights;
-  const bed = found.find((insight) => insight.rule === 'services.bedSocket');
-  assert.ok(bed.fix.operations[0].catalogId === variant('socket').id);
+  const bed = found.find((insight) => insight.rule === 'services.bedSocket')!;
+  assert.ok(
+    ((bed.fix as Fix).operations[0] as { catalogId: string }).catalogId === variant('socket').id,
+  );
   assert.ok(found.some((insight) => insight.rule === 'services.kitchenSockets'));
-  const fixed = place(project, bed.fix.operations);
+  const fixed = place(project, (bed.fix as Fix).operations as Operation[]);
   const remaining = collectInsights(fixed, { catalog }).insights.filter(
     (insight) => insight.rule === 'services.bedSocket',
   );
@@ -57,12 +70,15 @@ test('windowless bathrooms are fixed by adding an extractor fan point', () => {
   const project = preset();
   const vent = collectInsights(project, { catalog }).insights.find(
     (insight) => insight.id === 'bathroom.ventilation:bath',
+  )!;
+  assert.equal(
+    ((vent.fix as Fix).operations[0] as { catalogId: string }).catalogId,
+    variant('extractorfan').id,
   );
-  assert.equal(vent.fix.operations[0].catalogId, variant('extractorfan').id);
   assert.ok(
-    !collectInsights(place(project, vent.fix.operations), { catalog }).insights.some(
-      (insight) => insight.id === 'bathroom.ventilation:bath',
-    ),
+    !collectInsights(place(project, (vent.fix as Fix).operations as Operation[]), {
+      catalog,
+    }).insights.some((insight) => insight.id === 'bathroom.ventilation:bath'),
   );
 });
 
@@ -83,16 +99,16 @@ test('estimates price service points per type and the work plan counts them', ()
         source: { kind: 'manual', label: 'Electrician' },
       },
     ],
-  };
+  } as EstimateSettings;
   const quote = createProjectQuote(project, { catalog });
-  const sockets = quote.rows.find((row) => row.id === 'services:socket');
+  const sockets = quote.rows.find((row) => row.id === 'services:socket')!;
   assert.equal(sockets.purchaseQuantity, 3);
   assert.equal(sockets.amountMinor, 13500);
   assert.equal(sockets.labelKey, 'ui.catalog.services.socket');
   assert.ok(!quote.rows.some((row) => row.id.startsWith('furniture:') && row.name === 'Socket'));
   const services = createWorkPlan(project, { catalog }).packages.find(
     (item) => item.id === 'services',
-  );
+  )!;
   assert.deepEqual(services.quantity, { value: 4, unit: 'points' });
   assert.equal(services.cost.knownMinor, 13500);
 });
@@ -108,7 +124,7 @@ test('the electrical and plumbing sheet shows only service points and their sche
       schedule: [['Socket', '3']],
       total: '3',
     },
-  };
+  } as PrintSource;
   const labels = {
     drawing: 'Drawing',
     services: 'Electrical and plumbing plan',
@@ -124,74 +140,78 @@ test('the electrical and plumbing sheet shows only service points and their sche
     schedule: true,
     furniture: true,
     date: 'today',
-  }).svg;
+  } as PrintOptions).svg;
   assert.ok(sheet.includes('service-point') && sheet.includes('class="wall"'));
   assert.ok(!sheet.includes('class="sofa"'));
   assert.ok(sheet.includes('Points schedule') && sheet.includes('Electrical and plumbing plan'));
 });
 
-const box = (extra = []) => ({
-  type: 'setFloorPlan',
-  preserveFurniture: false,
-  floorPlan: {
-    ceilingHeight: 2600,
-    walls: [
-      { id: 'n', start: { x: 0, y: 0 }, end: { x: 4000, y: 0 }, thickness: 200, height: 2600 },
-      {
-        id: 'e',
-        start: { x: 4000, y: 0 },
-        end: { x: 4000, y: 3000 },
-        thickness: 200,
-        height: 2600,
-      },
-      {
-        id: 's',
-        start: { x: 4000, y: 3000 },
-        end: { x: 0, y: 3000 },
-        thickness: 200,
-        height: 2600,
-      },
-      { id: 'w', start: { x: 0, y: 3000 }, end: { x: 0, y: 0 }, thickness: 200, height: 2600 },
-      {
-        id: 'diag',
-        start: { x: 6000, y: 0 },
-        end: { x: 8000, y: 2000 },
-        thickness: 240,
-        height: 2600,
-      },
-      ...extra,
-    ],
-    rooms: [
-      {
-        id: 'room',
-        name: 'Room',
-        mat: 'wood',
-        poly: [
-          [100, 100],
-          [3900, 100],
-          [3900, 2900],
-          [100, 2900],
-        ],
-      },
-    ],
-    openings: [{ id: 'door', wallId: 'n', offset: 2000, width: 900, type: 'door' }],
-  },
-});
-const socketId = () => variant('socket').id;
-const plan = (operations, base = { rooms: {}, furniture: [] }) =>
+const box = (extra: Wall[] = []): SetFloorPlanOperation =>
+  ({
+    type: 'setFloorPlan',
+    preserveFurniture: false,
+    floorPlan: {
+      ceilingHeight: 2600,
+      walls: [
+        { id: 'n', start: { x: 0, y: 0 }, end: { x: 4000, y: 0 }, thickness: 200, height: 2600 },
+        {
+          id: 'e',
+          start: { x: 4000, y: 0 },
+          end: { x: 4000, y: 3000 },
+          thickness: 200,
+          height: 2600,
+        },
+        {
+          id: 's',
+          start: { x: 4000, y: 3000 },
+          end: { x: 0, y: 3000 },
+          thickness: 200,
+          height: 2600,
+        },
+        { id: 'w', start: { x: 0, y: 3000 }, end: { x: 0, y: 0 }, thickness: 200, height: 2600 },
+        {
+          id: 'diag',
+          start: { x: 6000, y: 0 },
+          end: { x: 8000, y: 2000 },
+          thickness: 240,
+          height: 2600,
+        },
+        ...extra,
+      ],
+      rooms: [
+        {
+          id: 'room',
+          name: 'Room',
+          mat: 'wood',
+          poly: [
+            [100, 100],
+            [3900, 100],
+            [3900, 2900],
+            [100, 2900],
+          ],
+        },
+      ],
+      openings: [{ id: 'door', wallId: 'n', offset: 2000, width: 900, type: 'door' }],
+    },
+  }) as SetFloorPlanOperation;
+const socketId = (): string => variant('socket').id;
+const plan = (operations: Operation[], base: Project = { rooms: {}, furniture: [] } as Project) =>
   prepareBatch({ requestId: 'wall', expectedRevision: 0, operations }, base, catalog, MATS).next;
-const mount = (wall, extra = {}) => ({
-  type: 'addFurniture',
-  catalogId: socketId(),
-  id: 'p',
-  wall,
-  ...extra,
-});
-const point = (project) => project.furniture.find((item) => item.id === 'p');
-const rejects = (operations, pattern) =>
+const mount = (wall: Record<string, unknown>, extra: Record<string, unknown> = {}): Operation =>
+  ({
+    type: 'addFurniture',
+    catalogId: socketId(),
+    id: 'p',
+    wall,
+    ...extra,
+  }) as Operation;
+const point = (project: Project): Furniture => project.furniture!.find((item) => item.id === 'p')!;
+const rejects = (operations: Operation[], pattern: RegExp): void =>
   assert.throws(
     () => plan([box(), ...operations]),
-    (error) => error.code === 'INVALID_PLACEMENT' && pattern.test(error.message),
+    (error) =>
+      (error as CodedError).code === 'INVALID_PLACEMENT' &&
+      pattern.test((error as CodedError).message!),
   );
 
 test('wall placement mounts a socket flush, facing the room, from either corner', () => {
@@ -231,9 +251,9 @@ test('changing a socket plate layout preserves wall position and centre height',
     ),
   ];
   const project = plan(operations);
-  const mounted = point(validateProject(project));
+  const mounted = point(validateProject(project) as Project);
   assert.deepEqual(
-    [mounted.w, mounted.h, mounted.cx, mounted.cy, mounted.elev + mounted.h / 2],
+    [mounted.w, mounted.h, mounted.cx, mounted.cy, mounted.elev! + mounted.h! / 2],
     [80, 151, 600, 120, 899.5],
   );
   assert.deepEqual(
@@ -245,7 +265,13 @@ test('changing a socket plate layout preserves wall position and centre height',
   );
   const grid = point(
     plan(
-      [{ type: 'updateFurniture', id: 'p', patch: { gangs: 4, socketLayout: 'grid' } }],
+      [
+        {
+          type: 'updateFurniture',
+          id: 'p',
+          patch: { gangs: 4, socketLayout: 'grid' },
+        } as Operation,
+      ],
       project,
     ),
   );
@@ -273,19 +299,26 @@ test('overlapping wall service points group by physical face and sort by height'
 
 test('wall placement follows rotated walls and moved walls', () => {
   const angled = point(plan([box(), mount({ id: 'diag', side: 'left', distance: 1000 })]));
-  assert.ok(Math.abs(angled.cx - (6000 + 707.1 + 0.70711 * 140)) < 0.2, angled.cx);
-  assert.ok(Math.abs(angled.cy - (707.1 - 0.70711 * 140)) < 0.2, angled.cy);
+  assert.ok(
+    Math.abs(angled.cx - (6000 + 707.1 + 0.70711 * 140)) < 0.2,
+    String(angled.cx),
+  );
+  assert.ok(Math.abs(angled.cy - (707.1 - 0.70711 * 140)) < 0.2, String(angled.cy));
   assert.equal(angled.rot, 225);
   const moved = plan([
     box(),
     mount({ id: 'n', distance: 150, height: 600 }),
-    { type: 'updateWall', id: 'n', patch: { start: { x: 0, y: 100 }, end: { x: 4000, y: 100 } } },
+    {
+      type: 'updateWall',
+      id: 'n',
+      patch: { start: { x: 0, y: 100 }, end: { x: 4000, y: 100 } },
+    } as Operation,
   ]);
   assert.deepEqual([point(moved).cx, point(moved).cy, point(moved).wallId], [250, 220, 'n']);
   const removed = plan([
     box(),
     mount({ id: 'diag', side: 'right', distance: 900 }),
-    { type: 'removeWall', id: 'diag' },
+    { type: 'removeWall', id: 'diag' } as Operation,
   ]);
   assert.equal(point(removed).wallId, undefined);
 });
@@ -293,16 +326,19 @@ test('wall placement follows rotated walls and moved walls', () => {
 test('wall placement updates height and distance and keeps the face', () => {
   const project = plan([box(), mount({ id: 's', distance: 500 })]);
   const raised = point(
-    plan([{ type: 'updateFurniture', id: 'p', wall: { height: 1100 } }], project),
+    plan([{ type: 'updateFurniture', id: 'p', wall: { height: 1100 } } as Operation], project),
   );
   assert.deepEqual([raised.cx, raised.cy, raised.elev], [3400, 2880, 1060]);
   const slid = point(
-    plan([{ type: 'updateFurniture', id: 'p', wall: { from: 'end', distance: 250 } }], project),
+    plan(
+      [{ type: 'updateFurniture', id: 'p', wall: { from: 'end', distance: 250 } } as Operation],
+      project,
+    ),
   );
   assert.deepEqual([slid.cx, slid.cy, slid.rot], [350, 2880, 180]);
   assert.throws(
-    () => plan([{ type: 'updateFurniture', id: 'p', wall: { id: 'n' } }], project),
-    (error) => error.code === 'INVALID_PLACEMENT',
+    () => plan([{ type: 'updateFurniture', id: 'p', wall: { id: 'n' } } as Operation], project),
+    (error) => (error as CodedError).code === 'INVALID_PLACEMENT',
   );
 });
 
@@ -318,14 +354,14 @@ test('wall placement validates distance, height, openings and type', () => {
         type: 'addFurniture',
         catalogId: variant('ceilinglight').id,
         wall: { id: 'n', distance: 500 },
-      },
+      } as Operation,
     ],
     /not wall-mounted/,
   );
   rejects([mount({ id: 'n', distance: 150, height: 600 }, { properties: { elev: 100 } })], /once/);
   assert.throws(
-    () => plan([box(), { type: 'addFurniture', catalogId: socketId() }]),
-    (error) => error.code === 'INVALID_PLACEMENT',
+    () => plan([box(), { type: 'addFurniture', catalogId: socketId() } as Operation]),
+    (error) => (error as CodedError).code === 'INVALID_PLACEMENT',
   );
   const above = point(plan([box(), mount({ id: 'n', distance: 1900, height: 2300 })]));
   assert.equal(above.elev, 2260);
@@ -339,7 +375,7 @@ test('partitions need a side or room, and rooms pick the right wall segment', ()
       end: { x: 2000, y: 2900 },
       thickness: 100,
       height: 2600,
-    },
+    } as Wall,
   ]);
   split.floorPlan.rooms = [
     {
@@ -369,8 +405,8 @@ test('partitions need a side or room, and rooms pick the right wall segment', ()
   assert.throws(
     () => plan([split, mount({ id: 'part', distance: 500 })]),
     (error) =>
-      error.code === 'INVALID_PLACEMENT' &&
-      /room east on its left and room west on its right/.test(error.message),
+      (error as CodedError).code === 'INVALID_PLACEMENT' &&
+      /room east on its left and room west on its right/.test((error as CodedError).message!),
   );
   const east = point(plan([split, mount({ id: 'part', room: 'east', distance: 500 })]));
   assert.deepEqual([east.cx, east.cy, east.rot], [2070, 600, 270]);
@@ -389,28 +425,39 @@ test('service properties have defaults, validate, resize plates and keep centre 
   );
   assert.equal(serviceSpec({ type: 'socket', w: 80, color: '#112233' }).finish, 'custom');
   assert.equal(serviceSpec({ type: 'waterpoint', w: 100 }).finish, 'chrome');
-  const keys = furniturePropertyFields(legacy).map((field) => field.key);
+  const keys = furniturePropertyFields(legacy as Furniture).map((field) => field.key);
   for (const key of ['standard', 'gangs', 'usb', 'finish', 'mountingHeight'])
     assert.ok(keys.includes(key), key);
   const uk = { ...legacy };
-  applyFurnitureProperties(uk, { standard: 'uk', gangs: 2, finish: 'brass' });
+  applyFurnitureProperties(uk as Furniture, { standard: 'uk', gangs: 2, finish: 'brass' });
   assert.deepEqual([uk.w, uk.h, uk.elev + uk.h / 2], [146, 86, 340]);
-  applyFurnitureProperties(uk, { mountingHeight: 450 });
+  applyFurnitureProperties(
+    uk as Furniture,
+    {
+      mountingHeight: 450,
+    } as unknown as Partial<Furniture>,
+  );
   assert.equal(uk.elev, 407);
-  assert.throws(() => applyFurnitureProperties(uk, { finish: 'gold' }), /must be one of/);
-  assert.throws(() => applyFurnitureProperties(uk, { lightKind: 'pendant' }), /not available/);
+  assert.throws(
+    () => applyFurnitureProperties(uk as Furniture, { finish: 'gold' }),
+    /must be one of/,
+  );
+  assert.throws(
+    () => applyFurnitureProperties(uk as Furniture, { lightKind: 'pendant' }),
+    /not available/,
+  );
   const light = { type: 'ceilinglight', w: 300, d: 300, h: 150, elev: 2450 };
-  applyFurnitureProperties(light, { lightKind: 'pendant' });
+  applyFurnitureProperties(light as Furniture, { lightKind: 'pendant' });
   assert.deepEqual([light.w, light.h, light.elev + light.h], [320, 800, 2600]);
   const drain = { type: 'drain', w: 110, d: 110, h: 20, elev: 0 };
-  applyFurnitureProperties(drain, { drainKind: 'wall', diameter: 40 });
+  applyFurnitureProperties(drain as Furniture, { drainKind: 'wall', diameter: 40 });
   assert.deepEqual([drain.w, drain.h, drain.elev + drain.h / 2], [80, 80, 500]);
-  assert.equal(serviceGroup(drain).key, 'services:drain:wall:d40');
+  assert.equal(serviceGroup(drain as Furniture)!.key, 'services:drain:wall:d40');
   assert.throws(() =>
     plan([
       box(),
       mount({ id: 'n', distance: 150 }),
-      { type: 'updateFurniture', id: 'p', patch: { finish: 'gold' } },
+      { type: 'updateFurniture', id: 'p', patch: { finish: 'gold' } } as never,
     ]),
   );
   const styled = point(
@@ -440,7 +487,7 @@ test('quotes group service points by variant and properties with translated labe
         source: { kind: 'manual', label: 'Electrician' },
       },
     ],
-  };
+  } as EstimateSettings;
   const rows = createProjectQuote(project, { catalog }).rows.filter(
     (row) => row.category === 'Services',
   );
@@ -451,17 +498,17 @@ test('quotes group service points by variant and properties with translated labe
       ['services:socket:2-gang:usb:brass', 1, 4000],
     ],
   );
-  assert.equal(rows[1].name, 'Socket · 2-gang · with USB · brass');
-  const t = (key, params) =>
-    key === 'ui.service.gangs' ? `${params.count}x` : key.split('.').at(-1);
-  assert.equal(quoteRowName(rows[1], t), 'socket · 2x · usb · brass');
+  assert.equal(rows[1]!.name, 'Socket · 2-gang · with USB · brass');
+  const t: Translate = (key, params) =>
+    key === 'ui.service.gangs' ? `${params!.count}x` : key.split('.').at(-1)!;
+  assert.equal(quoteRowName(rows[1]!, t), 'socket · 2x · usb · brass');
 });
 
 test('IEC plan symbols render every option against the wall face and survive print view', async () => {
   const { servicesPlanSymbol, serviceHeightText } =
     await import('../src/furniture/models/servicesSymbols.ts');
   const { printViewCss } = await import('../src/print/printSheet.ts');
-  const options = {
+  const options: Record<string, Record<string, unknown>[]> = {
     socket: [{}, { gangs: 2 }, { gangs: 3, usb: true }],
     switch: [{}, { gangs: 2 }, { gangs: 3 }, { switchKind: 'twoWay' }, { switchKind: 'dimmer' }],
     dataoutlet: [{ outletKind: 'data' }, { outletKind: 'tv' }, {}],
@@ -473,13 +520,13 @@ test('IEC plan symbols render every option against the wall face and survive pri
   };
   for (const [type, list] of Object.entries(options))
     for (const value of list) {
-      const symbol = servicesPlanSymbol(type, 80, 40, false, { type, ...value });
+      const symbol = servicesPlanSymbol(type, 80, 40, false, { type, ...value })!;
       assert.match(symbol, /class="svc"/);
       assert.doesNotMatch(symbol, /NaN|undefined/);
     }
-  assert.match(servicesPlanSymbol('socket', 80, 40, false, { type: 'socket' }), /M0 -20V/);
+  assert.match(servicesPlanSymbol('socket', 80, 40, false, { type: 'socket' })!, /M0 -20V/);
   assert.match(
-    servicesPlanSymbol('waterpoint', 100, 60, false, { type: 'waterpoint', water: 'hot' }),
+    servicesPlanSymbol('waterpoint', 100, 60, false, { type: 'waterpoint', water: 'hot' })!,
     /#c2412d/,
   );
   assert.equal(serviceHeightText({ type: 'socket', elev: 260, h: 80 }), '+300');
@@ -521,7 +568,7 @@ test('3D service models carry their options and sit flush on the wall face', asy
     { type: 'drain', w: 90, d: 60, h: 90, elev: 455, drainKind: 'wall' },
   ];
   for (const f of cases) {
-    const model = buildServicesFurniture(f),
+    const model = buildServicesFurniture(f as Furniture)!,
       bounds = new THREE.Box3().setFromObject(model);
     assert.equal(model.userData.serviceType, f.type);
     assert.ok(Math.abs(bounds.min.z + f.d / 2000) < 0.0012, `${f.type} back ${bounds.min.z}`);
@@ -530,22 +577,30 @@ test('3D service models carry their options and sit flush on the wall face', asy
       f.type,
     );
     let meshes = 0;
-    model.traverse((node) => (meshes += node.isMesh ? 1 : 0));
+    model.traverse((node) => (meshes += (node as { isMesh?: boolean }).isMesh ? 1 : 0));
     assert.ok(meshes >= 4, `${f.type} has ${meshes} meshes`);
   }
 });
 
 test('the bedside socket fix mounts the socket on the wall behind the bed', () => {
-  const bed = catalog.find((item) => item.type === 'bed');
+  const bed = catalog.find((item) => item.type === 'bed')!;
   const project = plan([
     box(),
-    { type: 'addFurniture', catalogId: bed.id, id: 'bed', cx: 2600, cy: 100 + bed.d / 2 },
+    {
+      type: 'addFurniture',
+      catalogId: bed.id,
+      id: 'bed',
+      cx: 2600,
+      cy: 100 + bed.d / 2,
+    } as Operation,
     mount({ id: 's', distance: 500 }),
   ]);
-  const fix = collectInsights(project, { catalog }).insights.find(
-    (insight) => insight.rule === 'services.bedSocket',
-  ).fix.operations[0];
-  assert.equal(fix.wall.id, 'n');
-  const socket = plan([fix], project).furniture.at(-1);
+  const fix = (
+    collectInsights(project, { catalog }).insights.find(
+      (insight) => insight.rule === 'services.bedSocket',
+    )!.fix as Fix
+  ).operations[0]!;
+  assert.equal((fix as { wall?: { id: string } }).wall!.id, 'n');
+  const socket = plan([fix as Operation], project).furniture!.at(-1)!;
   assert.deepEqual([socket.cy, socket.rot, socket.wallId], [120, 0, 'n']);
 });

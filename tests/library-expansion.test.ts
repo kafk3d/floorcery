@@ -25,11 +25,18 @@ import bundledAssets from '../src/catalog/bundledAssets.json' with { type: 'json
 import bundledMaterials from '../src/catalog/bundledMaterials.json' with { type: 'json' };
 import { checkFurnitureCollision } from '../src/furniture/core/collisionEngine.ts';
 import { defaultFinishes } from '../src/materials/projectFinishes.ts';
+import type { BatchInput } from '../src/editor/editorApi.ts';
+import type { Furniture, Project } from '../src/types/project.ts';
+
+type Disposable = THREE.Object3D & {
+  geometry?: THREE.BufferGeometry;
+  material?: THREE.Material | THREE.Material[];
+};
 const originalGenericItems = catalog.filter(
   (item) => item.identity === 'generic' && !isSizePreset(item.id),
 );
 const added = originalGenericItems.filter((item) => item.defaults.h);
-const near = (actual, expected) =>
+const near = (actual: number, expected: number): void =>
   assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
 test('expanded catalog has 127 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
   assert.equal(added.length, 127);
@@ -53,44 +60,49 @@ test('expanded catalog has 127 dimensioned expansion variants, distinct renderer
   );
   assert.equal(new Set(catalog.map((item) => item.id)).size, catalog.length);
   for (const item of added) {
-    validateFurnitureProperties({ ...item, ...placementProperties(item) }, item.defaults);
+    validateFurnitureProperties(
+      { ...item, ...placementProperties(item) } as Furniture,
+      item.defaults,
+    );
     assert.ok(
-      furniturePropertyFields({ ...item, ...item.defaults }).some((field) => field.key === 'h'),
+      furniturePropertyFields({ ...item, ...item.defaults } as Furniture).some(
+        (field) => field.key === 'h',
+      ),
     );
   }
 });
 test('all expanded procedural types render nonempty geometry and plan symbols at their declared dimensions', () => {
   assert.equal(expandedTypes.length, 71);
   for (const type of expandedTypes) {
-    const item = added.find((item) => item.type === type),
-      f = { ...item, ...placementProperties(item) };
-    const model = buildExpandedFurniture(f),
+    const item = added.find((item) => item.type === type)!,
+      f = { ...item, ...placementProperties(item) } as Furniture;
+    const model = buildExpandedFurniture(f)!,
       bounds = new THREE.Box3().setFromObject(model),
       size = bounds.getSize(new THREE.Vector3());
     if (isServicePoint(f)) {
       for (const [actual, limit] of [
         [size.x, item.w],
-        [size.y, item.h],
+        [size.y, item.h!],
         [size.z, item.d],
       ])
         assert.ok(actual > 0.002 && actual <= limit / 1000 + 0.003, `${type} ${actual} > ${limit}`);
       assert.ok(bounds.min.y >= (f.elev || 0) / 1000 - 0.003, type);
-      assert.ok(bounds.max.y <= (f.elev + f.h) / 1000 + 0.003, type);
+      assert.ok(bounds.max.y <= (f.elev! + f.h!) / 1000 + 0.003, type);
     } else if (item.section === 'stairs') {
       assert.ok(size.x >= item.w / 1000 - 0.01 && size.x <= item.w / 1000 + 0.06, type);
       assert.ok(size.z >= item.d / 1000 - 0.01 && size.z <= item.d / 1000 + 0.06, type);
-      assert.ok(size.y >= item.h / 1000 && size.y <= item.h / 1000 + 1.1, type);
+      assert.ok(size.y >= item.h! / 1000 && size.y <= item.h! / 1000 + 1.1, type);
       near(bounds.min.y, 0);
     } else {
       near(size.x, item.w / 1000);
       near(size.z, item.d / 1000);
-      near(size.y, item.h / 1000);
+      near(size.y, item.h! / 1000);
       near(bounds.min.y, (f.elev || 0) / 1000);
     }
-    const symbol = expandedPlanSymbol(type, f.w, f.d, f.color);
+    const symbol = expandedPlanSymbol(type, f.w, f.d, f.color!)!;
     assert.match(symbol, /<(rect|path|ellipse|polygon)/);
     assert.doesNotMatch(symbol, /NaN|undefined/);
-    model.traverse((node) => {
+    model.traverse((node: Disposable) => {
       node.geometry?.dispose();
       for (const material of [node.material].flat()) material?.dispose();
     });
@@ -113,7 +125,7 @@ test('model fitting preserves pivots, dimensions, elevation and rotated placemen
   assert.throws(() => fitFurnitureModel(new THREE.Group(), { w: 600, d: 400, h: 900 }));
 });
 test('new placement carries preset properties and immutable mesh identity through validation and roundtrip', () => {
-  const project = { rooms: {}, furniture: [] };
+  const project: Project = { rooms: {}, furniture: [] };
   const items = searchCatalog(catalog, { representation: 'mesh', limit: 100 });
   const { next } = prepareBatch(
     {
@@ -134,7 +146,7 @@ test('new placement carries preset properties and immutable mesh identity throug
   const loaded = JSON.parse(JSON.stringify(next));
   for (const [index, f] of loaded.furniture.entries()) {
     assert.equal(f.h, items[index].h);
-    assert.equal(bundledVariant(f).id, items[index].id);
+    assert.equal(bundledVariant(f)!.id, items[index].id);
     assert.equal(bundledVariant({ ...f, type: 'untrusted' }), undefined);
     assert.equal(bundledVariant({ ...f, representationId: 'arbitrary-url' }), undefined);
   }
@@ -155,16 +167,17 @@ test('bundled GLBs validate, match hashes and budgets and contain no external re
       document = JSON.parse(bytes.subarray(20, 20 + length).toString());
     assert.ok(
       document.images.every(
-        (image) => image.uri === undefined && Number.isInteger(image.bufferView),
+        (image: { uri?: string; bufferView?: number }) =>
+          image.uri === undefined && Number.isInteger(image.bufferView),
       ),
     );
-    assert.ok(document.buffers.every((buffer) => buffer.uri === undefined));
+    assert.ok(document.buffers.every((buffer: { uri?: string }) => buffer.uri === undefined));
     assert.match(document.asset.copyright, /CC0-1.0/);
   }
 });
 test('bundled material maps retain source hashes and color/normal/roughness channels', () => {
   for (const material of Object.values(bundledMaterials))
-    for (const channel of ['diff', 'nor_gl', 'arm']) {
+    for (const channel of ['diff', 'nor_gl', 'arm'] as const) {
       const map = material.maps[channel],
         bytes = readFileSync(new URL('../public/' + map.file, import.meta.url));
       assert.equal(createHash('sha256').update(bytes).digest('hex'), map.sha256);
@@ -192,7 +205,7 @@ test('mounted kitchen modules do not collide with base units but overlapping upp
   );
 });
 test('paint finishes use an atomic validated operation and preserve the original project on failure', () => {
-  const project = { rooms: {}, furniture: [] };
+  const project: Project = { rooms: {}, furniture: [] };
   const input = {
     requestId: 'paint',
     expectedRevision: 0,
@@ -203,7 +216,10 @@ test('paint finishes use an atomic validated operation and preserve the original
       },
     ],
   };
-  assert.equal(prepareBatch(input, project, catalog, MATS).next.finishes.wallColor, '#b5c1ac');
+  assert.equal(
+    prepareBatch(input as BatchInput, project, catalog, MATS).next.finishes!.wallColor,
+    '#b5c1ac',
+  );
   assert.equal(project.finishes, undefined);
   assert.throws(() =>
     prepareBatch(
@@ -227,7 +243,7 @@ test('textured assets use furniture-only plan footprints without decorative grou
   for (const item of catalog.filter((value) => value.representation === 'mesh')) {
     const symbol = texturedPlanSymbol(item.type, item.w, item.d, item.color, {
       catalogItemId: item.id,
-    });
+    })!;
     assert.match(symbol, /<(rect|path|ellipse|polygon)/);
     assert.doesNotMatch(symbol, /<g[ >]|NaN|undefined/);
   }
@@ -239,7 +255,7 @@ test('textured assets use furniture-only plan footprints without decorative grou
 
 test('leisure variants have permanent unique identities, localized labels and distinct symbols in both styles', () => {
   const symbols = new Set();
-  const project = { rooms: {}, furniture: [] };
+  const project: Project = { rooms: {}, furniture: [] };
   const items = leisureTypes.map((type, index) => {
     const matches = catalog.filter((item) => item.type === type);
     assert.equal(matches.length, 1);
@@ -248,14 +264,14 @@ test('leisure variants have permanent unique identities, localized labels and di
     assert.equal(item.category, 'Study & Leisure');
     assert.equal(item.identity, 'generic');
     assert.equal(item.dimensionSource, 'planning_preset');
-    assert.ok(item.clearances.front >= 500);
+    assert.ok(item.clearances.front! >= 500);
     assert.ok(item.tags.includes('leisure'));
-    for (const locale of JSON.parse(readFileSync('src/i18n/locales.json'))) {
-      const dictionary = JSON.parse(readFileSync(`src/i18n/${locale.code}.json`));
-      assert.ok(dictionary[item.labelKey], `${locale.code}: ${item.labelKey}`);
+    for (const locale of JSON.parse(readFileSync('src/i18n/locales.json', 'utf8'))) {
+      const dictionary = JSON.parse(readFileSync(`src/i18n/${locale.code}.json`, 'utf8'));
+      assert.ok(dictionary[item.labelKey!], `${locale.code}: ${item.labelKey}`);
     }
     for (const handDrawn of [false, true]) {
-      const symbol = expandedPlanSymbol(type, item.w, item.d, item.color, handDrawn);
+      const symbol = expandedPlanSymbol(type, item.w, item.d, item.color, handDrawn)!;
       assert.doesNotMatch(symbol, /NaN|undefined/);
       assert.match(symbol, handDrawn ? /#665b4e/ : /#59665c/);
       symbols.add(symbol);
@@ -296,7 +312,7 @@ test('brand logos preserve the pinned paths and identify listed brands', () => {
   };
   for (const [brand, hash] of Object.entries(hashes)) {
     const logo = brandLogos[brand];
-    assert.equal(createHash('sha256').update(logo.path).digest('hex'), hash);
+    assert.equal(createHash('sha256').update(logo.path!).digest('hex'), hash);
     assert.match(logo.viewBox, /^0 [\d.]+ 24 [\d.]+$/);
   }
   assert.equal(brandLogos.Unknown, undefined);
@@ -325,15 +341,15 @@ test('everyday variants keep reserved identities, translated labels, separate cl
     assert.equal(item.rightsId, 'floorcery:rights:builtin-mit');
     assert.ok(item.tags.length >= 3);
     assert.deepEqual(Object.keys(item.clearances).sort(), ['back', 'front', 'left', 'right']);
-    assert.ok(item.clearances.front >= 300);
-    for (const locale of JSON.parse(readFileSync('src/i18n/locales.json'))) {
-      const dictionary = JSON.parse(readFileSync(`src/i18n/${locale.code}.json`));
-      assert.ok(dictionary[item.labelKey], `${locale.code}: ${item.labelKey}`);
+    assert.ok(item.clearances.front! >= 300);
+    for (const locale of JSON.parse(readFileSync('src/i18n/locales.json', 'utf8'))) {
+      const dictionary = JSON.parse(readFileSync(`src/i18n/${locale.code}.json`, 'utf8'));
+      assert.ok(dictionary[item.labelKey!], `${locale.code}: ${item.labelKey}`);
       for (const group of ['outdoor', 'nursery', 'fitness', 'pets'])
         assert.ok(dictionary[`ui.catalog.group.${group}`]);
     }
     for (const handDrawn of [false, true]) {
-      const symbol = expandedPlanSymbol(type, item.w, item.d, item.color, handDrawn);
+      const symbol = expandedPlanSymbol(type, item.w, item.d, item.color, handDrawn)!;
       assert.doesNotMatch(symbol, /NaN|undefined/);
       assert.match(symbol, handDrawn ? /#665b4e/ : /#59665c/);
       symbols.add(symbol);
@@ -343,7 +359,7 @@ test('everyday variants keep reserved identities, translated labels, separate cl
   assert.equal(items.length, 29);
   assert.equal(symbols.size, items.length * 2);
   assert.equal(catalog.filter((item) => item.name === 'Garden Bench').length, 1);
-  const project = { rooms: {}, furniture: [] };
+  const project: Project = { rooms: {}, furniture: [] };
   const { next } = prepareBatch(
     {
       requestId: 'place-everyday',
@@ -367,7 +383,7 @@ test('everyday variants keep reserved identities, translated labels, separate cl
     assert.equal(f.d, items[index].d);
     assert.equal(f.catalogItemId, items[index].id);
     assert.equal(f.representationId, items[index].representationId);
-    const model = buildExpandedFurniture(f);
+    const model = buildExpandedFurniture(f)!;
     model.rotation.y = Math.PI / 2;
     const bounds = new THREE.Box3().setFromObject(model),
       size = bounds.getSize(new THREE.Vector3()),
@@ -377,7 +393,7 @@ test('everyday variants keep reserved identities, translated labels, separate cl
     near(bounds.min.y, 0);
     near(center.x, 0);
     near(center.z, 0);
-    model.traverse((node) => {
+    model.traverse((node: Disposable) => {
       node.geometry?.dispose();
       for (const material of [node.material].flat()) material?.dispose();
     });
@@ -387,7 +403,7 @@ test('everyday variants keep reserved identities, translated labels, separate cl
 });
 
 test('thin yoga mats keep editable realistic heights through the command boundary', () => {
-  const item = catalog.find((item) => item.type === 'yogamat');
+  const item = catalog.find((item) => item.type === 'yogamat')!;
   const { next } = prepareBatch(
     {
       requestId: 'thin-yoga-mat',
@@ -402,5 +418,5 @@ test('thin yoga mats keep editable realistic heights through the command boundar
     MATS,
   );
   assert.equal(next.furniture[0].h, 5);
-  assert.throws(() => validateFurnitureProperties({ type: 'standingdesk' }, { h: 5 }));
+  assert.throws(() => validateFurnitureProperties({ type: 'standingdesk' } as never, { h: 5 }));
 });

@@ -1,30 +1,46 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createEditorApi } from '../src/editor/editorApi.ts';
+import { createEditorApi, type BatchInput } from '../src/editor/editorApi.ts';
 import { createHistoryManager } from '../src/editor/historyManager.ts';
 import { readFileSync } from 'node:fs';
-const floorPlan = JSON.parse(
-  readFileSync(new URL('./fixtures/agent-floor-plan.json', import.meta.url)),
-);
+import type { CatalogItem } from '../src/types/catalog.ts';
+import type { Project } from '../src/types/project.ts';
 
-function fixture({ flush = async () => {} } = {}) {
+type Operation = BatchInput['operations'][number];
+type CodedError = { code?: string; name?: string };
+type CatalogEntry = { properties: { key: string; min?: number }[] };
+type Proposal = { id: string; status: string; author: string | null; rationale: string };
+type Insights = { revision: number; advisory: string[]; proposals: Proposal[] };
+type FloorPlanFixture = {
+  walls: unknown[];
+  rooms: { poly: number[][] }[];
+  openings: { wallId: string; offset: number }[];
+  [key: string]: unknown;
+};
+
+const floorPlan = JSON.parse(
+  readFileSync(new URL('./fixtures/agent-floor-plan.json', import.meta.url), 'utf8'),
+) as FloorPlanFixture;
+
+function fixture({ flush = async () => {} }: { flush?: () => Promise<void> } = {}) {
   let state = {
       furniture: [],
       rooms: { living: { name: 'Living', mat: 'wood' } },
       architecture: { wallSegments: [] },
-    },
+    } as Project,
     revision = 0,
     busy = false;
   const history = createHistoryManager();
   const api = createEditorApi({
     getState: () => state,
     getRevision: () => revision,
-    getCatalog: () => [
-      { id: 'builtin:1:0', type: 'sofa', name: 'Sofa', w: 2200, d: 900, color: '#eeeeee' },
-      { id: 'builtin:2:0', type: 'counter', name: 'Counter', w: 1800, d: 600, color: '#eeeeee' },
-    ],
-    materials: { wood: {}, tile: {} },
-    transact(next) {
+    getCatalog: () =>
+      [
+        { id: 'builtin:1:0', type: 'sofa', name: 'Sofa', w: 2200, d: 900, color: '#eeeeee' },
+        { id: 'builtin:2:0', type: 'counter', name: 'Counter', w: 1800, d: 600, color: '#eeeeee' },
+      ] as CatalogItem[],
+    materials: { wood: {}, tile: {} } as never,
+    transact(next: Project) {
       const before = history.snapshot(state);
       state = next;
       const changed = history.record(before, state);
@@ -32,13 +48,13 @@ function fixture({ flush = async () => {} } = {}) {
       return changed;
     },
     undo() {
-      state = history.undo(state);
+      state = history.undo(state) as Project;
       revision++;
     },
     isBusy: () => busy,
     flush,
-  });
-  const batch = (operations, requestId = 'batch-1') => ({
+  } as never);
+  const batch = (operations: Operation[], requestId = 'batch-1') => ({
     requestId,
     expectedRevision: revision,
     operations,
@@ -47,41 +63,50 @@ function fixture({ flush = async () => {} } = {}) {
     api,
     batch,
     history,
-    state: () => state,
+    state: (): Project => state,
     manualEdit() {
-      state.rooms.living.name = 'Manual';
+      state.rooms!.living!.name = 'Manual';
       revision++;
     },
-    setBusy(value) {
+    setBusy(value: boolean) {
       busy = value;
     },
   };
 }
-const add = { type: 'addFurniture', catalogId: 'builtin:1:0', id: 'sofa-1', cx: 2000, cy: 1800 };
+const add = {
+  type: 'addFurniture',
+  catalogId: 'builtin:1:0',
+  id: 'sofa-1',
+  cx: 2000,
+  cy: 1800,
+} as Operation;
 
 test('agent catalog exposes property limits and applies detailed furniture options atomically', async () => {
   const c = fixture();
-  const [counter] = c.api.search_catalog({ query: 'counter' });
-  assert.equal(counter.properties.find((field) => field.key === 'h').min, 400);
+  const [counter] = c.api.search_catalog({ query: 'counter' }) as CatalogEntry[];
+  assert.equal(counter!.properties.find((field) => field.key === 'h')!.min, 400);
   await c.api.apply_batch(
     c.batch([
-      { ...add, catalogId: 'builtin:2:0', id: 'counter-1' },
+      { ...add, catalogId: 'builtin:2:0', id: 'counter-1' } as Operation,
       {
         type: 'updateFurniture',
         id: 'counter-1',
         patch: { h: 900, uppers: false, fixtures: false, topColor: '#fffafa' },
-      },
+      } as Operation,
     ]),
   );
-  assert.equal(c.state().furniture[0].h, 900);
-  assert.equal(c.state().furniture[0].fixtures, false);
+  assert.equal(c.state().furniture![0]!.h, 900);
+  assert.equal(c.state().furniture![0]!.fixtures, false);
   const before = structuredClone(c.state());
   assert.throws(
     () =>
       c.api.apply_batch(
-        c.batch([{ type: 'updateFurniture', id: 'counter-1', patch: { h: 50 } }], 'bad-height'),
+        c.batch(
+          [{ type: 'updateFurniture', id: 'counter-1', patch: { h: 50 } } as Operation],
+          'bad-height',
+        ),
       ),
-    (error) => error.code === 'INVALID_PROPERTY',
+    (error) => (error as CodedError).code === 'INVALID_PROPERTY',
   );
   assert.deepEqual(c.state(), before);
   assert.equal(c.history.undoCount, 1);
@@ -92,14 +117,14 @@ test('agent batch creates and edits furniture and finishes atomically as one und
   const result = await c.api.apply_batch(
     c.batch([
       add,
-      { type: 'updateFurniture', id: 'sofa-1', patch: { rot: 90 } },
-      { type: 'updateRoom', id: 'living', patch: { mat: 'tile' } },
+      { type: 'updateFurniture', id: 'sofa-1', patch: { rot: 90 } } as Operation,
+      { type: 'updateRoom', id: 'living', patch: { mat: 'tile' } } as Operation,
     ]),
   );
   assert.equal(result.persistence, 'saved');
   assert.deepEqual(result.created, ['sofa-1']);
-  assert.equal(c.state().furniture[0].rot, 90);
-  assert.equal(c.state().rooms.living.mat, 'tile');
+  assert.equal(c.state().furniture![0]!.rot, 90);
+  assert.equal(c.state().rooms!.living!.mat, 'tile');
   assert.equal(c.history.undoCount, 1);
   await c.api.undo_agent_batch({ expectedRevision: result.revision });
   assert.deepEqual(c.state(), before);
@@ -108,7 +133,8 @@ test('a later invalid operation leaves state, history and revision untouched', (
   const c = fixture(),
     before = c.api.get_project();
   assert.throws(
-    () => c.api.apply_batch(c.batch([add, { type: 'removeFurniture', id: 'missing' }])),
+    () =>
+      c.api.apply_batch(c.batch([add, { type: 'removeFurniture', id: 'missing' } as Operation])),
     { code: 'NOT_FOUND' },
   );
   assert.deepEqual(c.api.get_project(), before);
@@ -121,7 +147,7 @@ test('stale revisions and manual interactions are rejected before mutating', () 
   assert.throws(() => c.api.apply_batch(batch), { code: 'REVISION_CONFLICT' });
   c.setBusy(true);
   assert.throws(() => c.api.apply_batch(c.batch([add])), { code: 'BUSY' });
-  assert.equal(c.state().furniture.length, 0);
+  assert.equal(c.state().furniture!.length, 0);
 });
 test('identical retries create furniture once and return the original result', async () => {
   const c = fixture(),
@@ -129,9 +155,9 @@ test('identical retries create furniture once and return the original result', a
   const first = await c.api.apply_batch(batch);
   c.manualEdit();
   assert.deepEqual(await c.api.apply_batch(batch), first);
-  assert.equal(c.state().furniture.length, 1);
+  assert.equal(c.state().furniture!.length, 1);
   assert.equal(c.history.undoCount, 1);
-  assert.throws(() => c.api.apply_batch({ ...batch, label: 'different' }), {
+  assert.throws(() => c.api.apply_batch({ ...batch, label: 'different' } as never), {
     code: 'REQUEST_ID_REUSED',
   });
 });
@@ -141,19 +167,22 @@ test('invalid dimensions, unknown fields and materials cannot change the documen
     { type: 'updateFurniture', id: 'x', patch: { w: -1 } },
     { ...add, url: 'https://example.com' },
     { type: 'updateRoom', id: 'living', patch: { mat: 'missing' } },
-  ])
+  ] as Operation[])
     assert.throws(() => c.api.apply_batch(c.batch([operation])));
   assert.equal(c.history.undoCount, 0);
-  assert.equal(c.state().furniture.length, 0);
+  assert.equal(c.state().furniture!.length, 0);
 });
 test('agent undo cannot erase an intervening manual edit', async () => {
   const c = fixture();
   await c.api.apply_batch(c.batch([add]));
   c.manualEdit();
-  await assert.rejects(c.api.undo_agent_batch({ expectedRevision: c.api.get_project().revision }), {
-    code: 'UNDO_CONFLICT',
-  });
-  assert.equal(c.state().rooms.living.name, 'Manual');
+  await assert.rejects(
+    c.api.undo_agent_batch({ expectedRevision: c.api.get_project().revision as number }),
+    {
+      code: 'UNDO_CONFLICT',
+    },
+  );
+  assert.equal(c.state().rooms!.living!.name, 'Manual');
 });
 test('persistence failure reports committed edits without replaying them', async () => {
   const c = fixture({
@@ -179,8 +208,8 @@ test('agents build a complete floor plan and discover its full schema with a sin
   ];
   const before = structuredClone(c.state());
   const schema = c.api.get_project_schema();
-  assert.ok(schema.floorPlan.properties.walls);
-  assert.ok(schema.batch.properties.operations);
+  assert.ok(schema.floorPlan.properties!.walls);
+  assert.ok(schema.batch.properties!.operations);
   const command = {
     requestId: 'build-apartment',
     expectedRevision: 0,
@@ -190,11 +219,11 @@ test('agents build a complete floor plan and discover its full schema with a sin
   const result = await c.api.set_floor_plan(command);
   assert.equal(result.persistence, 'saved');
   assert.equal(c.state().areaMeasurements, undefined);
-  assert.equal(c.state().architecture.wallSegments.length, 5);
-  assert.equal(c.state().architecture.rooms.length, 2);
-  assert.equal(c.state().architecture.ceilingHeight, 2500);
-  assert.equal(c.state().furniture.find((f) => f.id === 'bedroom-door').cx, 4000);
-  assert.equal(c.state().furniture.find((f) => f.id === 'living-window').sections, 3);
+  assert.equal(c.state().architecture!.wallSegments!.length, 5);
+  assert.equal(c.state().architecture!.rooms!.length, 2);
+  assert.equal(c.state().architecture!.ceilingHeight, 2500);
+  assert.equal(c.state().furniture!.find((f) => f.id === 'bedroom-door')!.cx, 4000);
+  assert.equal(c.state().furniture!.find((f) => f.id === 'living-window')!.sections, 3);
   assert.deepEqual(await c.api.set_floor_plan(command), result);
   assert.equal(c.history.undoCount, 1);
   await c.api.undo_agent_batch({ expectedRevision: result.revision });
@@ -246,29 +275,32 @@ test('architecture batches edit rooms, angled walls, openings and measurements a
         { type: 'updateArchitecture', patch: { ceilingHeight: 2600 } },
         { type: 'setMeasurements', measurements: [{ a: { x: 0, y: 0 }, b: { x: 8000, y: 0 } }] },
         { type: 'setAreaMeasurements', areas },
-      ],
+      ] as Operation[],
       'edit-architecture',
     ),
   );
-  const door = c.state().furniture.find((f) => f.id === 'bedroom-door');
+  const door = c.state().furniture!.find((f) => f.id === 'bedroom-door')!;
   assert.equal(door.cx, 4200);
   assert.equal(door.cy, 3500);
   assert.equal(door.w, 1000);
-  assert.equal(c.state().architecture.rooms.find((r) => r.id === 'bedroom').poly[0][0], 4300);
-  assert.equal(c.state().architecture.rooms.find((r) => r.id === 'bedroom').mat, 'tile');
-  assert.ok(c.state().architecture.angledWalls.some((w) => w.id === 'angled'));
-  assert.equal(c.state().measures.length, 1);
-  assert.deepEqual(c.api.get_project().project.areaMeasurements, areas);
+  assert.equal(c.state().architecture!.rooms!.find((r) => r.id === 'bedroom')!.poly![0]![0], 4300);
+  assert.equal(c.state().architecture!.rooms!.find((r) => r.id === 'bedroom')!.mat, 'tile');
+  assert.ok(c.state().architecture!.angledWalls!.some((w) => w.id === 'angled'));
+  assert.equal(c.state().measures!.length, 1);
+  assert.deepEqual((c.api.get_project() as { project: Project }).project.areaMeasurements, areas);
   const before = structuredClone(c.state());
   assert.throws(
-    () => c.api.apply_batch(c.batch([{ type: 'removeWall', id: 'partition' }], 'bad-remove')),
+    () =>
+      c.api.apply_batch(
+        c.batch([{ type: 'removeWall', id: 'partition' } as Operation], 'bad-remove'),
+      ),
     /attached openings/,
   );
   assert.throws(
     () =>
       c.api.apply_batch(
         c.batch(
-          [{ type: 'updateWall', id: 'north', patch: { end: { x: 100, y: 0 } } }],
+          [{ type: 'updateWall', id: 'north', patch: { end: { x: 100, y: 0 } } } as Operation],
           'bad-short',
         ),
       ),
@@ -280,12 +312,12 @@ test('architecture batches edit rooms, angled walls, openings and measurements a
       [
         { type: 'removeWall', id: 'partition', removeOpenings: true },
         { type: 'removeRoom', id: 'bedroom' },
-      ],
+      ] as Operation[],
       'remove-architecture',
     ),
   );
-  assert.ok(!c.state().furniture.some((f) => f.id === 'bedroom-door'));
-  assert.ok(!Object.hasOwn(c.state().rooms, 'bedroom'));
+  assert.ok(!c.state().furniture!.some((f) => f.id === 'bedroom-door'));
+  assert.ok(!Object.hasOwn(c.state().rooms!, 'bedroom'));
 });
 test('project replacement preserves native content, rejects malformed geometry and respects conflicts', async () => {
   const c = fixture();
@@ -294,10 +326,10 @@ test('project replacement preserves native content, rejects malformed geometry a
   project.furniture = [];
   const request = { requestId: 'replace', expectedRevision: 1, project };
   const result = await c.api.replace_project(request);
-  assert.equal(c.state().furniture.length, 0);
+  assert.equal(c.state().furniture!.length, 0);
   assert.deepEqual(await c.api.replace_project(request), result);
   const invalid = structuredClone(project);
-  invalid.architecture.wallSegments[0].start.x = 'bad';
+  invalid.architecture!.wallSegments![0]!.start.x = 'bad' as never;
   assert.throws(() =>
     c.api.replace_project({
       ...request,
@@ -310,7 +342,7 @@ test('project replacement preserves native content, rejects malformed geometry a
     code: 'REVISION_CONFLICT',
   });
   await c.api.undo_agent_batch({ expectedRevision: result.revision });
-  assert.equal(c.state().furniture.length, 2);
+  assert.equal(c.state().furniture!.length, 2);
 });
 test('invalid polygons, duplicate IDs and invalid openings leave the entire floor plan unchanged', () => {
   const c = fixture(),
@@ -332,7 +364,7 @@ test('invalid polygons, duplicate IDs and invalid openings leave the entire floo
     },
     { ...floorPlan, openings: [{ ...floorPlan.openings[0], wallId: 'missing' }] },
     { ...floorPlan, openings: [{ ...floorPlan.openings[0], offset: 50 }] },
-  ])
+  ] as FloorPlanFixture[])
     assert.throws(() =>
       c.api.set_floor_plan({ requestId: 'invalid-plan', expectedRevision: 0, floorPlan: plan }),
     );
@@ -343,53 +375,55 @@ test('agent proposals are validated, wait for approval and commit as one undoabl
   assert.throws(
     () =>
       c.api.propose_batch({
-        ...c.batch([{ type: 'removeFurniture', id: 'missing' }], 'bad-proposal'),
+        ...c.batch([{ type: 'removeFurniture', id: 'missing' } as Operation], 'bad-proposal'),
         rationale: 'Remove clutter',
       }),
     { code: 'NOT_FOUND' },
   );
   const input = { ...c.batch([add], 'proposal-1'), rationale: 'Adds seating for guests' };
-  const proposal = c.api.propose_batch(input);
+  const proposal = c.api.propose_batch(input) as Proposal;
   assert.equal(proposal.status, 'pending');
   assert.equal(proposal.author, null);
   const authored = c.api.propose_batch(
     { ...c.batch([add], 'proposal-authored'), rationale: 'Adds seating' },
     { author: 'Studio assistant' },
-  );
+  ) as Proposal;
   assert.equal(authored.author, 'Studio assistant');
   await c.api.review_proposal({ id: authored.id, decision: 'reject' });
   assert.deepEqual(c.api.propose_batch(input), proposal);
-  assert.equal(c.state().furniture.length, 0);
+  assert.equal(c.state().furniture!.length, 0);
   assert.equal(c.history.undoCount, 0);
   assert.deepEqual(
-    c.api
-      .get_insights()
-      .proposals.filter((value) => value.status === 'pending')
+    (c.api.get_insights() as Insights).proposals
+      .filter((value) => value.status === 'pending')
       .map((value) => [value.id, value.rationale]),
     [[proposal.id, 'Adds seating for guests']],
   );
   const approved = await c.api.review_proposal({ id: proposal.id, decision: 'approve' });
   assert.equal(approved.status, 'approved');
   assert.equal(approved.persistence, 'saved');
-  assert.equal(c.state().furniture.length, 1);
+  assert.equal(c.state().furniture!.length, 1);
   assert.equal(c.history.undoCount, 1);
   await assert.rejects(c.api.review_proposal({ id: proposal.id, decision: 'approve' }), {
     code: 'PROPOSAL_CLOSED',
   });
-  await c.api.undo_agent_batch({ expectedRevision: approved.revision });
-  assert.equal(c.state().furniture.length, 0);
+  await c.api.undo_agent_batch({ expectedRevision: approved.revision! });
+  assert.equal(c.state().furniture!.length, 0);
 });
 test('stale, rejected and excess proposals never change the project', async () => {
   const c = fixture();
-  const rename = { type: 'updateRoom', id: 'living', patch: { name: 'Lounge' } };
-  const stale = c.api.propose_batch({ ...c.batch([rename], 'stale'), rationale: 'Clearer name' });
+  const rename = { type: 'updateRoom', id: 'living', patch: { name: 'Lounge' } } as Operation;
+  const stale = c.api.propose_batch({
+    ...c.batch([rename], 'stale'),
+    rationale: 'Clearer name',
+  }) as Proposal;
   const independent = c.api.propose_batch({
     ...c.batch([add], 'independent'),
     rationale: 'Adds seating',
-  });
+  }) as Proposal;
   c.manualEdit();
   const statuses = Object.fromEntries(
-    c.api.get_insights().proposals.map((value) => [value.id, value.status]),
+    (c.api.get_insights() as Insights).proposals.map((value) => [value.id, value.status]),
   );
   assert.equal(statuses[stale.id], 'stale');
   assert.equal(statuses[independent.id], 'pending');
@@ -398,66 +432,93 @@ test('stale, rejected and excess proposals never change the project', async () =
     code: 'PROPOSAL_CLOSED',
   });
   assert.throws(
-    () => c.api.propose_batch({ ...c.batch([rename], 'stale'), rationale: 'Different reason' }),
+    () =>
+      c.api.propose_batch({
+        ...c.batch([rename], 'stale'),
+        rationale: 'Different reason',
+      }),
     { code: 'REQUEST_ID_REUSED' },
   );
-  const open = Array.from({ length: 5 }, (_, index) =>
-    c.api.propose_batch({ ...c.batch([add], `open-${index}`), rationale: 'Adds seating' }),
+  const open = Array.from(
+    { length: 5 },
+    (_, index) =>
+      c.api.propose_batch({
+        ...c.batch([add], `open-${index}`),
+        rationale: 'Adds seating',
+      }) as Proposal,
   );
   assert.throws(
     () => c.api.propose_batch({ ...c.batch([add], 'open-5'), rationale: 'Adds seating' }),
     { code: 'PROPOSAL_LIMIT' },
   );
-  const rejected = await c.api.review_proposal({ id: open[0].id, decision: 'reject' });
+  const rejected = await c.api.review_proposal({ id: open[0]!.id, decision: 'reject' });
   assert.equal(rejected.status, 'rejected');
   c.api.propose_batch({ ...c.batch([add], 'open-5'), rationale: 'Adds seating' });
-  assert.equal(c.state().furniture.length, 0);
+  assert.equal(c.state().furniture!.length, 0);
   assert.equal(c.history.undoCount, 0);
 });
 test('room types and dismissed suggestions are validated project edits', async () => {
   const c = fixture();
   await c.api.apply_batch(
-    c.batch([{ type: 'updateRoom', id: 'living', patch: { use: 'office' } }], 'room-use'),
+    c.batch(
+      [{ type: 'updateRoom', id: 'living', patch: { use: 'office' } } as Operation],
+      'room-use',
+    ),
   );
-  assert.equal(c.state().rooms.living.use, 'office');
+  assert.equal(c.state().rooms!.living!.use, 'office');
   assert.throws(
     () =>
       c.api.apply_batch(
-        c.batch([{ type: 'updateRoom', id: 'living', patch: { use: 'garage' } }], 'bad-use'),
+        c.batch(
+          [{ type: 'updateRoom', id: 'living', patch: { use: 'garage' } } as never],
+          'bad-use',
+        ),
       ),
-    (error) => error.name === 'ZodError',
+    (error) => (error as CodedError).name === 'ZodError',
   );
   await c.api.apply_batch(
-    c.batch([{ type: 'updateRoom', id: 'living', patch: { use: null } }], 'auto-use'),
+    c.batch([{ type: 'updateRoom', id: 'living', patch: { use: null } } as Operation], 'auto-use'),
   );
-  assert.equal(Object.hasOwn(c.state().rooms.living, 'use'), false);
+  assert.equal(Object.hasOwn(c.state().rooms!.living!, 'use'), false);
   await c.api.apply_batch(
-    c.batch([{ type: 'setDismissedInsights', ids: ['bathroom.ventilation:bath'] }], 'dismiss'),
+    c.batch(
+      [{ type: 'setDismissedInsights', ids: ['bathroom.ventilation:bath'] } as Operation],
+      'dismiss',
+    ),
   );
-  assert.deepEqual(c.state().insights.dismissed, ['bathroom.ventilation:bath']);
-  const insights = c.api.get_insights();
+  assert.deepEqual(c.state().insights!.dismissed, ['bathroom.ventilation:bath']);
+  const insights = c.api.get_insights() as Insights;
   assert.equal(insights.revision, 3);
   assert.equal(insights.advisory.includes('building-code'), true);
 });
 test('approving one proposal leaves proposals that touch other objects approvable', async () => {
   const c = fixture();
-  const seating = c.api.propose_batch({ ...c.batch([add], 'seating'), rationale: 'Adds seating' });
+  const seating = c.api.propose_batch({
+    ...c.batch([add], 'seating'),
+    rationale: 'Adds seating',
+  }) as Proposal;
   const floor = c.api.propose_batch({
-    ...c.batch([{ type: 'updateRoom', id: 'living', patch: { mat: 'tile' } }], 'floor'),
+    ...c.batch(
+      [{ type: 'updateRoom', id: 'living', patch: { mat: 'tile' } } as Operation],
+      'floor',
+    ),
     rationale: 'Easier to clean',
-  });
+  }) as Proposal;
   const rename = c.api.propose_batch({
-    ...c.batch([{ type: 'updateRoom', id: 'living', patch: { name: 'Lounge' } }], 'rename'),
+    ...c.batch(
+      [{ type: 'updateRoom', id: 'living', patch: { name: 'Lounge' } } as Operation],
+      'rename',
+    ),
     rationale: 'Clearer name',
-  });
+  }) as Proposal;
   await c.api.review_proposal({ id: seating.id, decision: 'approve' });
   const approved = await c.api.review_proposal({ id: floor.id, decision: 'approve' });
   assert.equal(approved.status, 'approved');
-  assert.equal(c.state().furniture.length, 1);
-  assert.equal(c.state().rooms.living.mat, 'tile');
+  assert.equal(c.state().furniture!.length, 1);
+  assert.equal(c.state().rooms!.living!.mat, 'tile');
   assert.equal(c.history.undoCount, 2);
   assert.equal(
-    c.api.get_insights().proposals.find((value) => value.id === rename.id).status,
+    (c.api.get_insights() as Insights).proposals.find((value) => value.id === rename.id)!.status,
     'stale',
   );
 });
