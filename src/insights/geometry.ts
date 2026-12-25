@@ -82,7 +82,10 @@ export function projectRooms(project: Project): ProjectRoom[] {
     .map((room) => ({
       id: room.id,
       name: project.rooms?.[room.id]?.name || room.name || room.id,
-      settings: project.rooms?.[room.id] || {},
+      settings: {
+        ...project.rooms?.[room.id],
+        ...(room.counted === false && { counted: false }),
+      },
       poly: room.poly,
       polygon: toPoints(room.poly),
     }));

@@ -3537,7 +3537,7 @@ function buildFurniture(f: Furniture, furniture: Furniture[] = []) {
     model.position.x += wx(f.cx);
     model.position.z += wz(f.cy);
   } else model.position.set(wx(f.cx), bayCushionHeightOffset(f), wz(f.cy));
-  model.rotation.y = (-f.rot! * Math.PI) / 180;
+  model.rotation.y = (-(f.rot || 0) * Math.PI) / 180;
   model.userData.fid = f.id;
   attachHandDrawnEdges(model);
   return model;
@@ -4620,7 +4620,7 @@ function buildFurn() {
         const holder = new THREE.Group();
         holder.userData.fid = f.id;
         holder.position.set(wx(f.cx), 0, wz(f.cy));
-        holder.rotation.y = (-f.rot! * Math.PI) / 180;
+        holder.rotation.y = (-(f.rot || 0) * Math.PI) / 180;
         furnG.add(holder);
         const sourceGroup = furnG;
         const assetReady = (bundledVariant(f) ? loadBundledFurniture(f) : loadCustomFurniture(f))
@@ -4668,7 +4668,7 @@ function buildFurn() {
         );
       g.add(hit);
       g.position.set(wx(f.cx), 1.2, wz(f.cy));
-      g.rotation.y = (-f.rot! * Math.PI) / 180;
+      g.rotation.y = (-(f.rot || 0) * Math.PI) / 180;
       g.userData.fid = f.id;
       furnG.add(g);
     });

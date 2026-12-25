@@ -411,9 +411,8 @@ export function pickRenderRoom(
   }: { levelId?: string; roomId?: string; selectedRoomId?: string | null } = {},
 ): ProjectRoom | null {
   const level = levelId || activeLevelId(project);
-  const rooms = projectRooms(levelProject(project, level)).filter(
-    (room) => room.settings?.counted !== false,
-  );
+  const all = projectRooms(levelProject(project, level));
+  const rooms = all.filter((room) => room.settings.counted !== false);
   const area = (room: ProjectRoom): number =>
     Math.abs(
       room.poly.reduce((sum, [x, y], i) => {
@@ -422,8 +421,8 @@ export function pickRenderRoom(
       }, 0) / 2,
     );
   return (
-    rooms.find((room) => room.id === roomId) ||
-    rooms.find((room) => room.id === selectedRoomId) ||
+    all.find((room) => room.id === roomId) ||
+    all.find((room) => room.id === selectedRoomId) ||
     rooms.sort((a, b) => area(b) - area(a))[0] ||
     null
   );

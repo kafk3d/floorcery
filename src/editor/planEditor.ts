@@ -4129,7 +4129,7 @@ function bindAngledWallPanel(index: number): void {
       w.thickness = Math.max(50, +$<HTMLInputElement>('#at').value || 180);
       w.height = Math.max(100, +$<HTMLInputElement>('#ah').value || 2800);
       carryWallServices(services, liveWalls());
-      state.archVersion!++;
+      state.archVersion = (state.archVersion || 0) + 1;
     });
   };
   ['ax0', 'ay0', 'ax1', 'ay1', 'at', 'ah'].forEach((id) => ($('#' + id).onchange = edit));
@@ -4633,8 +4633,9 @@ function duplicateSel() {
     mutate(() => state.furniture.push(...copies));
     return;
   }
-  const f = getF(ui.sel.id)!,
-    n = { ...f, id: freshId(f.type), cx: f.cx + 200, cy: f.cy + 200, groupId: null };
+  const f = getF(ui.sel.id);
+  if (!f) return;
+  const n = { ...f, id: freshId(f.type), cx: f.cx + 200, cy: f.cy + 200, groupId: null };
   ui.sel = { kind: 'furn', id: n.id };
   mutate(() => state.furniture.push(n));
 }
@@ -4926,7 +4927,7 @@ function applyFloorOutline() {
   mutate(() => {
     room.poly = poly;
     room.at = [x, y];
-    state.archVersion!++;
+    state.archVersion = (state.archVersion || 0) + 1;
   }, 'edit-floor-outline');
 }
 
@@ -5647,7 +5648,7 @@ function endDrag(cancel: boolean): void {
       return;
     }
     if (d.moved) {
-      state.archVersion!++;
+      state.archVersion = (state.archVersion || 0) + 1;
       commit(d.before, d.kind);
     }
     return;
@@ -6137,7 +6138,7 @@ const onEditorPointerMove = (e: PointerEvent): void => {
     let a = (Math.atan2(p.y - f.cy, p.x - f.cx) * 180) / Math.PI + 90;
     f.rot = norm(e.shiftKey ? a : Math.round(a / 15) * 15);
   } else if (drag.kind === 'size') {
-    const a = (f.rot! * Math.PI) / 180,
+    const a = ((f.rot || 0) * Math.PI) / 180,
       c = Math.cos(a),
       s = Math.sin(a);
     const dx = p.x - f.cx,
@@ -7337,7 +7338,7 @@ function setLang(l: string): void {
   if (!readOnly) buildLib();
   renderOpenings();
   renderAll();
-  $('#tip').textContent = TIPS()[viewMode as '2d' | '3d'];
+  $('#tip').textContent = TIPS()[viewMode === 'split' ? '2d' : viewMode];
   sceneController?.relang();
 }
 window.addEventListener('floorplan:locale-changed', (e) => {

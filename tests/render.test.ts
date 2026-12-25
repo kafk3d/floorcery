@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { aabb } from '../src/editor/planMetrics.ts';
 import { readFileSync } from 'node:fs';
 import { frameRoom, pickView, rayDepth, roomInView } from '../src/render/renderCamera.ts';
 import {
@@ -185,6 +186,19 @@ test('colour names read like paint names', () => {
   assert.equal(colorName('#1d1d1f'), 'black');
   assert.equal(colorName('#e0e5e3'), 'off-white');
   assert.equal(colorName('nope'), '');
+});
+
+test('a room left out of the floor area is framed only when it is asked for', () => {
+  const project = template('one-bed-open-plan');
+  const living = project.architecture!.rooms!.find((room) => room.id === 'living')!;
+  living.counted = false;
+  assert.notEqual(pickRenderRoom(project, {})!.id, 'living');
+  assert.equal(pickRenderRoom(project, { roomId: 'living' })!.id, 'living');
+  assert.equal(pickRenderRoom(project, { selectedRoomId: 'living' })!.id, 'living');
+});
+
+test('furniture saved without a rotation keeps finite bounds', () => {
+  assert.deepEqual(aabb({ w: 800, d: 600 }), { hw: 400, hh: 300 });
 });
 
 test('the brief describes the framed room, its finishes and only the visible furniture', () => {
