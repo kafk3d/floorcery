@@ -1,4 +1,3 @@
-import type { Component } from 'vue';
 import type { NoteTarget, Pair, Project, Site } from './project.ts';
 
 export type TranslateParams = Record<string, string | number>;
@@ -11,9 +10,7 @@ export type Selection =
   | { kind: 'wall'; index: number }
   | { kind: 'angledWall'; index: number }
   | { kind: 'door'; index: number }
-  | { kind: 'slide'; index: number }
-  | { kind: 'measure'; index: number }
-  | { kind: 'areaMeasurement'; index: number };
+  | { kind: 'window'; index: number };
 
 export type ViewInset = { left?: number; right?: number; top?: number; bottom?: number };
 export type FocusOptions = {
@@ -34,7 +31,7 @@ export type ViewState = {
   site: Site | null;
   readOnly: boolean;
 };
-export type HostActions = { share: Component | null; render: Component | null };
+export type HostActions = { share: (() => void) | null; render: (() => void) | null };
 export type FocusNote = (
   target: NoteTarget | undefined,
   inset?: ViewInset,
