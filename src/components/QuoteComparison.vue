@@ -496,21 +496,38 @@ import {
 import { formatMoney } from '../catalog/contracts.ts';
 import { authorizeExport } from '../services/exportAccess.ts';
 import { localeState, t } from '../i18n/index.ts';
+import type { PropType } from 'vue';
+import type { Bid } from '../estimates/bids.ts';
+import type { BillLine } from '../estimates/contractorBill.ts';
+import type {
+  BidQuestion,
+  BidSummary,
+  CompareCell,
+  CompareTotals,
+} from '../estimates/bidComparison.ts';
+
+type TotalRow = {
+  key: keyof CompareTotals;
+  label: string;
+  strong?: boolean;
+  optional?: boolean;
+};
+type BidChip = { id: string; text: string; warn?: boolean };
 
 const open = defineModel('open', { type: Boolean, default: false });
 const props = defineProps({
-  bill: { type: Array, default: () => [] },
-  bids: { type: Array, default: () => [] },
-  projectCurrency: { type: String, default: null },
+  bill: { type: Array as PropType<BillLine[]>, default: () => [] },
+  bids: { type: Array as PropType<Bid[]>, default: () => [] },
+  projectCurrency: { type: String as PropType<string | null>, default: null },
   title: { type: String, default: '' },
 });
 const titleId = useId();
-const dialog = ref(null),
+const dialog = ref<HTMLElement | null>(null),
   fillGaps = ref(true),
-  copied = ref(null),
+  copied = ref<string | null>(null),
   showUnquoted = ref(false);
-let returnFocus = null,
-  copyTimer = null;
+let returnFocus: HTMLElement | null = null,
+  copyTimer: ReturnType<typeof setTimeout> | null = null;
 const comparison = computed(() =>
   compareBids({
     bill: props.bill,
@@ -520,25 +537,29 @@ const comparison = computed(() =>
   }),
 );
 const totals = computed(() =>
-  [
-    { key: 'linesMinor', label: 'ui.bids.total.lines' },
-    { key: 'lumpSumsMinor', label: 'ui.bids.total.lumps' },
-    { key: 'extrasMinor', label: 'ui.bids.total.extras' },
-    { key: 'quotedMinor', label: 'ui.bids.total.quoted', strong: true },
-    { key: 'removedMinor', label: 'ui.bids.total.removed', optional: true },
-    { key: 'estimatedMinor', label: 'ui.bids.total.estimated', optional: true },
-    { key: 'comparableMinor', label: 'ui.bids.total.comparable', strong: true },
-  ].filter(
+  (
+    [
+      { key: 'linesMinor', label: 'ui.bids.total.lines' },
+      { key: 'lumpSumsMinor', label: 'ui.bids.total.lumps' },
+      { key: 'extrasMinor', label: 'ui.bids.total.extras' },
+      { key: 'quotedMinor', label: 'ui.bids.total.quoted', strong: true },
+      { key: 'removedMinor', label: 'ui.bids.total.removed', optional: true },
+      { key: 'estimatedMinor', label: 'ui.bids.total.estimated', optional: true },
+      { key: 'comparableMinor', label: 'ui.bids.total.comparable', strong: true },
+    ] as TotalRow[]
+  ).filter(
     (total) => !total.optional || comparison.value.bids.some((bid) => bid.totals[total.key]),
   ),
 );
-const money = (value, currency) =>
-  value === null || value === undefined ? '—' : formatMoney(value, currency, localeState.locale);
-const day = (value) =>
+const money = (value: number | null | undefined, currency: string | null) =>
+  value === null || value === undefined
+    ? '—'
+    : formatMoney(value, currency as string, localeState.locale);
+const day = (value: string | null) =>
   value ? new Date(`${value}T12:00:00Z`).toLocaleDateString(localeState.locale) : '';
-const gap = (cell) => cell.gap;
-const questionsFor = (bid) => comparison.value.questions[bid.id] || [];
-function totalText(bid, key) {
+const gap = (cell: CompareCell) => cell.gap;
+const questionsFor = (bid: BidSummary): BidQuestion[] => comparison.value.questions[bid.id] || [];
+function totalText(bid: BidSummary, key: keyof CompareTotals): string {
   if (key === 'comparableMinor' && !bid.comparable) return '—';
   const value = bid.totals[key];
   if (key === 'removedMinor' && value) return `− ${money(value, bid.currency)}`;
@@ -547,7 +568,7 @@ function totalText(bid, key) {
     return `≈ ${money(value, bid.currency)}`;
   return money(value, bid.currency);
 }
-function caption(bid) {
+function caption(bid: BidSummary): string {
   if (!bid.comparable) return t('ui.bids.caption.currency', { currency: bid.currency });
   const gaps = bid.gaps.length;
   if (!gaps) return t('ui.bids.caption.complete');
@@ -556,7 +577,7 @@ function caption(bid) {
     return t('ui.bids.caption.unknown', { count: gaps, unknown: bid.totals.unknownGaps });
   return t('ui.bids.caption.estimated', { count: gaps });
 }
-function chips(bid) {
+function chips(bid: BidSummary): BidChip[] {
   const counts = bid.counts;
   return [
     counts.excluded && {
@@ -587,10 +608,10 @@ function chips(bid) {
         text: t('ui.bids.chip.valid', { date: day(bid.validUntil) }),
       },
     !bid.validUntil && { id: 'validity', text: t('ui.bids.chip.novalidity') },
-  ].filter(Boolean);
+  ].filter(Boolean) as BidChip[];
 }
 const warnings = computed(() => {
-  const list = [];
+  const list: string[] = [];
   const other = comparison.value.bids.filter((bid) => !bid.comparable);
   if (other.length)
     list.push(
@@ -626,7 +647,7 @@ function print() {
     comparisonHtml(comparison.value, { t, locale: localeState.locale, title: props.title }),
   );
 }
-async function copy(bid) {
+async function copy(bid: BidSummary) {
   const text = questionLetter(bid, questionsFor(bid), { t, locale: localeState.locale });
   try {
     await navigator.clipboard.writeText(text);
@@ -640,10 +661,10 @@ async function copy(bid) {
     area.remove();
   }
   copied.value = bid.id;
-  clearTimeout(copyTimer);
+  clearTimeout(copyTimer as ReturnType<typeof setTimeout>);
   copyTimer = setTimeout(() => (copied.value = null), 2000);
 }
-function trap(event) {
+function trap(event: KeyboardEvent) {
   trapFocus(event, dialog.value);
 }
 function close() {
@@ -654,8 +675,8 @@ watch(open, async (value) => {
     returnFocus?.focus?.();
     return;
   }
-  returnFocus = document.activeElement;
+  returnFocus = document.activeElement as HTMLElement | null;
   await nextTick();
-  dialog.value?.querySelector('header button')?.focus();
+  dialog.value?.querySelector<HTMLElement>('header button')?.focus();
 });
 </script>

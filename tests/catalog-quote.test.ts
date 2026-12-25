@@ -11,18 +11,33 @@ import {
 } from '../src/catalog/contracts.ts';
 import { createProjectQuote, purchaseQuantity, paintLiters } from '../src/estimates/quoteEngine.ts';
 import { createEditorApi, prepareBatch } from '../src/editor/editorApi.ts';
+import type { EditorApiOptions } from '../src/editor/editorApi.ts';
 import { validateProject } from '../src/services/projectValidation.ts';
 import { compareDesigns, serializeCsv } from '../src/services/designStudio.ts';
+import type { EstimateSettings, Furniture, Project, Room } from '../src/types/project.ts';
+import type { CatalogItem } from '../src/types/catalog.ts';
+
+type Rate = EstimateSettings['rates'][number];
+type RateUnit = Rate['unit'];
+type BatchInput = Parameters<typeof prepareBatch>[0];
+type OwnedFurniture = Furniture & { owned?: boolean };
 const rights = rightsRecords['floorcery:rights:builtin-mit'];
 const asOf = '2026-12-06T12:00:00.000Z';
-const rate = (targetId, amountMinor, unit = 'item', currency = 'USD', extra = {}) => ({
-  targetId,
-  money: { amountMinor, currency },
-  unit,
-  source: { kind: 'manual', label: 'User-entered price' },
-  ...extra,
-});
-const room = (id, x = 0) => ({
+const rate = (
+  targetId: string,
+  amountMinor: number,
+  unit: RateUnit = 'item',
+  currency: string = 'USD',
+  extra: Partial<Rate> = {},
+): Rate =>
+  ({
+    targetId,
+    money: { amountMinor, currency },
+    unit,
+    source: { kind: 'manual', label: 'User-entered price' },
+    ...extra,
+  }) as Rate;
+const room = (id: string, x: number = 0): Room => ({
   id,
   name: id,
   mat: 'wood',
@@ -33,12 +48,12 @@ const room = (id, x = 0) => ({
     [x, 5000],
   ],
 });
-function fixture() {
+function fixture(): Project {
   return {
     rooms: { a: { mat: 'wood' }, b: { mat: 'wood' } },
     architecture: { rooms: [room('a'), room('b', 4000)] },
     furniture: [{ id: 'desk', type: 'desk', name: 'Desk', cx: 2000, cy: 1000, w: 1400, d: 600 }],
-  };
+  } as Project;
 }
 test('canonical identity survives reorder and rename; historical IDs still place the canonical variant', () => {
   const shuffled = structuredClone(LIB).reverse();
@@ -48,17 +63,18 @@ test('canonical identity survives reorder and rename; historical IDs still place
   }
   const rebuilt = buildCatalog(shuffled);
   for (const item of catalog) {
-    assert.equal(resolveCatalogItem(rebuilt, item.id).id, item.id);
-    for (const alias of item.aliases) assert.equal(resolveCatalogItem(rebuilt, alias).id, item.id);
+    assert.equal(resolveCatalogItem(rebuilt, item.id)!.id, item.id);
+    for (const alias of item.aliases!)
+      assert.equal(resolveCatalogItem(rebuilt, alias)!.id, item.id);
   }
-  const item = resolveCatalogItem(catalog, 'builtin:1:0');
+  const item = resolveCatalogItem(catalog, 'builtin:1:0')!;
   const { next } = prepareBatch(
     {
       requestId: 'place',
       expectedRevision: 0,
       operations: [{ type: 'addFurniture', catalogId: 'builtin:1:0', cx: 1000, cy: 1000 }],
     },
-    { rooms: {}, furniture: [] },
+    { rooms: {}, furniture: [] } as Project,
     catalog,
     MATS,
   );
@@ -104,7 +120,7 @@ test('whole packs round after aggregating rooms; paint uses coats and coverage',
   const project = fixture();
   project.estimateSettings = {
     rates: [rate('floor:wood', 1000, 'pack', 'USD', { coveragePerPack: 2.2 })],
-  };
+  } as EstimateSettings;
   const q = createProjectQuote(project, { asOf });
   assert.equal(q.rows[0].purchaseQuantity, 20);
   assert.equal(q.rows[0].amountMinor, 20000);
@@ -121,26 +137,33 @@ test('unknown is never zero, manual zero is valid, foreign money is never conver
   project.estimateSettings = {
     currency: 'JPY',
     rates: [rate('furniture:desk', 0, 'item', 'JPY'), rate('floor:wood', 100, 'm2', 'USD')],
-  };
+  } as EstimateSettings;
   const q = createProjectQuote(project);
   assert.equal(q.rows[1].amountMinor, 0);
   assert.equal(q.rows[0].reason, 'currency_mismatch');
   assert.equal(q.totals.totalMinor, null);
-  project.furniture[0].owned = true;
+  (project.furniture[0] as OwnedFurniture).owned = true;
   assert.equal(createProjectQuote(project).rows[1].status, 'owned');
   project.furniture[0].estimatePrice = Number.NaN;
-  project.estimateSettings = {};
+  project.estimateSettings = {} as EstimateSettings;
   assert.doesNotThrow(() => createProjectQuote(project));
 });
 test('regional offers require rights, exact variant, availability, currency and freshness', () => {
-  const item = { ...catalog[0], h: 500, fidelity: 'manufacturer' };
+  const item: CatalogItem = { ...catalog[0]!, h: 500, fidelity: 'manufacturer' };
   const project = {
     rooms: {},
     furniture: [
-      { ...item, id: 'bed', catalogItemId: item.id, catalogVersion: item.version, cx: 0, cy: 0 },
+      {
+        ...item,
+        id: 'bed',
+        catalogItemId: item.id,
+        catalogVersion: item.version,
+        cx: 0,
+        cy: 0,
+      } as Furniture,
     ],
     estimateSettings: { currency: 'USD', market: 'US' },
-  };
+  } as Project;
   const offer = {
     id: 'seller:bed-us',
     rightsId: rights.id,
@@ -179,23 +202,23 @@ test('regional offers require rights, exact variant, availability, currency and 
 test('quotes share the validated command boundary, snapshot final batch, deduplicate and undo', async () => {
   let project = fixture(),
     revision = 0,
-    previous;
+    previous!: Project;
   const api = createEditorApi({
     getState: () => project,
     getRevision: () => revision,
     getCatalog: () => catalog,
     materials: MATS,
-    transact: (next) => {
+    transact: ((next: Project): boolean => {
       previous = project;
       project = next;
       revision++;
       return true;
-    },
+    }) as EditorApiOptions['transact'],
     undo: () => {
       project = previous;
       revision++;
     },
-  });
+  } as EditorApiOptions);
   const before = JSON.stringify(project);
   assert.equal(api.get_estimate().projectRevision, 0);
   assert.equal(JSON.stringify(project), before);
@@ -214,11 +237,11 @@ test('quotes share the validated command boundary, snapshot final batch, dedupli
         },
       },
     ],
-  };
+  } satisfies BatchInput;
   const result = await api.apply_batch(input);
   assert.deepEqual(await api.apply_batch(input), result);
-  assert.equal(project.quoteSnapshots.length, 1);
-  const snapshot = structuredClone(project.quoteSnapshots[0]);
+  assert.equal(project.quoteSnapshots!.length, 1);
+  const snapshot = structuredClone(project.quoteSnapshots![0]);
   assert.equal(snapshot.quote.totals.totalMinor, 25000);
   assert.equal(snapshot.quote.projectRevision, null);
   assert.equal(snapshot.baseRevision, 0);
@@ -228,7 +251,7 @@ test('quotes share the validated command boundary, snapshot final batch, dedupli
     expectedRevision: 1,
     operations: [{ type: 'setEstimateSettings', settings: { rates: [] } }],
   });
-  assert.deepEqual(project.quoteSnapshots[0], snapshot);
+  assert.deepEqual(project.quoteSnapshots![0], snapshot);
   assert.equal(api.get_estimate().totals.totalMinor, null);
   await api.undo_agent_batch({ expectedRevision: 2 });
   assert.equal(api.get_estimate().totals.totalMinor, 25000);
@@ -245,7 +268,7 @@ test('quotes share the validated command boundary, snapshot final batch, dedupli
       ),
     /at most one/,
   );
-  assert.equal(api.get_catalog_item({ id: 'builtin:1:0' }).rights.id, rights.id);
+  assert.equal((api.get_catalog_item({ id: 'builtin:1:0' }).rights as typeof rights).id, rights.id);
 });
 test('legacy prices stay TWD and comparisons use one current pricing context', () => {
   const a = fixture();
@@ -253,8 +276,10 @@ test('legacy prices stay TWD and comparisons use one current pricing context', (
   assert.equal(createProjectQuote(a, { currency: 'TWD' }).rows[1].amountMinor, 25000);
   assert.equal(createProjectQuote(a, { currency: 'USD' }).rows[1].reason, 'currency_mismatch');
   const b = structuredClone(a);
-  b.estimateSettings = { rates: [rate('floor:wood', 100, 'm2'), rate('furniture:desk', 200)] };
-  a.estimateSettings = { currency: 'EUR' };
+  b.estimateSettings = {
+    rates: [rate('floor:wood', 100, 'm2'), rate('furniture:desk', 200)],
+  } as EstimateSettings;
+  a.estimateSettings = { currency: 'EUR' } as EstimateSettings;
   assert.equal(compareDesigns(a, b).delta, 0);
   const csv = serializeCsv(createProjectQuote(b).rows, 'USD');
   assert.match(csv, /User-entered price/);
@@ -272,12 +297,15 @@ test('oversized quotes, incomplete settings writes and non-web sources cannot po
         settings: { rates: [rate('floor:wood', Number.MAX_SAFE_INTEGER, 'm2')] },
       },
     ],
-  };
+  } satisfies BatchInput;
   assert.throws(() => prepareBatch(input, project, catalog, MATS), /precision/);
   assert.equal(project.estimateSettings, undefined);
   assert.throws(() =>
     prepareBatch(
-      { ...input, operations: [{ type: 'setEstimateSettings', settings: { currency: 'EUR' } }] },
+      {
+        ...input,
+        operations: [{ type: 'setEstimateSettings', settings: { currency: 'EUR' } as never }],
+      },
       project,
       catalog,
       MATS,
@@ -304,8 +332,10 @@ test('pinned ISO minor units and decimal strings survive browser formatting diff
   assert.equal(localizedPriceToMinor('39,99', 'EUR', 'de'), 3999);
   assert.throws(() => localizedPriceToMinor('1,234.56', 'USD', 'en'));
   assert.equal(
-    createProjectQuote({ rooms: {}, furniture: [{ id: 'old', type: 'chair', estimatePrice: 250 }] })
-      .currency,
+    createProjectQuote({
+      rooms: {},
+      furniture: [{ id: 'old', type: 'chair', estimatePrice: 250 }],
+    } as Project).currency,
     'TWD',
   );
 });

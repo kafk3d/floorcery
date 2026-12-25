@@ -238,12 +238,20 @@ import SelectMenu from './SelectMenu.vue';
 import { getEditorHost } from '../services/editorHost.ts';
 import ToolButton from './ToolButton.vue';
 import { t, localeState } from '../i18n/index.ts';
+import type { PropType } from 'vue';
 import {
   buildPrintSheet,
   papers,
   printDocument,
   printLabels,
   scales,
+} from '../print/printSheet.ts';
+import type {
+  Orientation,
+  PaperName,
+  PrintOptions,
+  PrintPhase,
+  PrintSheet,
 } from '../print/printSheet.ts';
 import {
   btnClass,
@@ -254,14 +262,34 @@ import {
   labelClass,
 } from './ui.ts';
 
+type EditorPrintSource = ReturnType<typeof import('../editor/planEditor.ts').printSource>;
+type PrintForm = {
+  paper: PaperName;
+  orientation: Orientation | 'auto';
+  scale: string;
+  furniture: boolean;
+  dimensions: boolean;
+  roomLabels: boolean;
+  schedule: boolean;
+  north: boolean;
+  phase: PrintPhase;
+  level: string;
+  title: string;
+  subtitle: string;
+};
+type PrintToggle = {
+  key: 'furniture' | 'dimensions' | 'roomLabels' | 'schedule' | 'north';
+  label: string;
+};
+
 const open = ref(false),
   page = ref(0),
-  source = shallowRef(null),
-  sources = shallowRef([]);
+  source = shallowRef<EditorPrintSource | null>(null),
+  sources = shallowRef<{ id: string; source: EditorPrintSource }[]>([]);
 const letterRegions = ['US', 'CA', 'MX', 'PH'];
 const region = () => (navigator.language || 'en-GB').split('-')[1]?.toUpperCase();
-const options = reactive({
-  paper: letterRegions.includes(region()) ? 'Letter' : 'A4',
+const options = reactive<PrintForm>({
+  paper: letterRegions.includes(region() as string) ? 'Letter' : 'A4',
   orientation: 'auto',
   scale: 'auto',
   furniture: true,
@@ -274,14 +302,17 @@ const options = reactive({
   title: '',
   subtitle: '',
 });
-const toggles = computed(() =>
-  [
-    { key: 'furniture', label: 'ui.print.furniture' },
-    { key: 'dimensions', label: 'ui.print.dimensions' },
-    { key: 'roomLabels', label: 'ui.print.room.labels' },
-    { key: 'schedule', label: 'ui.print.schedule' },
-    source.value?.site && { key: 'north', label: 'ui.print.north' },
-  ].filter(Boolean),
+const toggles = computed(
+  () =>
+    (
+      [
+        { key: 'furniture', label: 'ui.print.furniture' },
+        { key: 'dimensions', label: 'ui.print.dimensions' },
+        { key: 'roomLabels', label: 'ui.print.room.labels' },
+        { key: 'schedule', label: 'ui.print.schedule' },
+        source.value?.site && { key: 'north', label: 'ui.print.north' },
+      ] as const
+    ).filter(Boolean) as PrintToggle[],
 );
 const labels = computed(() => {
   void localeState.locale;
@@ -290,14 +321,14 @@ const labels = computed(() => {
 const levelOptions = computed(() =>
   sources.value.length > 1
     ? [
-        ...sources.value.map((entry) => ({ value: entry.id, label: entry.source.level.name })),
+        ...sources.value.map((entry) => ({ value: entry.id, label: entry.source.level!.name })),
         { value: 'all', label: t('ui.levels.show.all') },
       ]
     : [],
 );
 const sheet = computed(() => {
   if (!source.value) return null;
-  const settings = {
+  const settings: PrintOptions = {
     ...options,
     scale: options.scale === 'auto' ? 'auto' : Number(options.scale),
     date: new Date().toLocaleDateString(localeState.locale),
@@ -354,7 +385,7 @@ function print() {
   document.body.append(frame);
   const remove = () => setTimeout(() => frame.remove(), 1000);
   frame.onload = () => {
-    const view = frame.contentWindow;
+    const view = frame.contentWindow!;
     view.addEventListener('afterprint', remove, { once: true });
     view.focus();
     view.print();
@@ -375,7 +406,7 @@ function downloadSvg() {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 4000);
 }
-function keydown(event) {
+function keydown(event: KeyboardEvent) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'p' && !event.altKey) {
     event.preventDefault();
     if (open.value) print();

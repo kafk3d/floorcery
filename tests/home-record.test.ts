@@ -1,4 +1,5 @@
 import test from 'node:test';
+import type { TranslateParams } from '../src/types/editor.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
@@ -36,7 +37,7 @@ type FindAnswer = { revision: number; total: number; notes: FoundNote[] };
 const english: Record<string, string> = JSON.parse(
   readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'),
 );
-const t = (key: string, params: Record<string, string | number> = {}): string =>
+const t = (key: string, params: TranslateParams = {}): string =>
   (english[key] ?? key).replace(/\{(\w+)\}/g, (_: string, name: string) =>
     String(params[name] ?? `{${name}}`),
   );

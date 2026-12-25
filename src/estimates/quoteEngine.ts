@@ -53,7 +53,7 @@ export type ProjectQuoteRow = {
   name: string;
   category: string;
   netQuantity: number;
-  quantityUnit: string;
+  quantityUnit: 'm2' | 'm' | 'item';
   scopeKey?: string;
   waste?: boolean;
   paintLiters?: number;
@@ -371,7 +371,7 @@ export function createProjectQuote(
         'm2',
         false,
       ],
-    ] as [string, string, string, number, string, boolean][])
+    ] as [string, string, string, number, 'm2' | 'm', boolean][])
       if (quantity > 0)
         rows.push({
           id: `renovation:${key}`,

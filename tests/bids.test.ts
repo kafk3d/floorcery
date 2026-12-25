@@ -31,38 +31,61 @@ import {
 import { bidSchema, sanitizeBids } from '../src/estimates/bids.ts';
 import { sanitizeProjectStrings, validateProject } from '../src/services/projectValidation.ts';
 import { catalog, MATS } from '../src/services/catalogIndex.ts';
+import type { EditorApiOptions } from '../src/editor/editorApi.ts';
+import type { Furniture, Project, EstimateSettings } from '../src/types/project.ts';
+import type { Translate, TranslateParams } from '../src/types/editor.ts';
+import type { BillDraft, BillLine } from '../src/estimates/contractorBill.ts';
+import type { Bid, BidLine } from '../src/estimates/bids.ts';
+import type { QuoteImport } from '../src/estimates/bidImport.ts';
+import type {
+  BidComparison,
+  BidQuestion,
+  BidSummary,
+  CompareRow,
+} from '../src/estimates/bidComparison.ts';
 
-const english = JSON.parse(readFileSync(new URL('../src/i18n/en.json', import.meta.url)));
-const t = (key, params = {}) =>
-  String(english[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ''));
-const german = JSON.parse(readFileSync(new URL('../src/i18n/de.json', import.meta.url)));
-const tGerman = (key, params = {}) =>
-  String(german[key] ?? english[key] ?? key).replace(/\{(\w+)\}/g, (_, name) =>
+type ApiComparison = Pick<BidComparison, 'rows' | 'bids' | 'currency'> & {
+  revision: number;
+  questions: { bidId: string; message: string; questions: (BidQuestion & { text: string })[] }[];
+};
+const english: Record<string, string> = JSON.parse(
+  readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'),
+);
+const t = (key: string, params: TranslateParams = {}): string =>
+  String(english[key] ?? key).replace(/\{(\w+)\}/g, (_: string, name: string) =>
     String(params[name] ?? ''),
   );
-const fixture = (name) =>
+const german: Record<string, string> = JSON.parse(
+  readFileSync(new URL('../src/i18n/de.json', import.meta.url), 'utf8'),
+);
+const tGerman = (key: string, params: TranslateParams = {}): string =>
+  String(german[key] ?? english[key] ?? key).replace(/\{(\w+)\}/g, (_: string, name: string) =>
+    String(params[name] ?? ''),
+  );
+const fixture = (name: string): string =>
   readFileSync(new URL(`./fixtures/quotes/${name}`, import.meta.url), 'utf8');
-const preset = () =>
-  JSON.parse(readFileSync(new URL('../src/layouts/TwoBedroom.json', import.meta.url)));
-function renovated() {
+const preset = (): Project =>
+  JSON.parse(readFileSync(new URL('../src/layouts/TwoBedroom.json', import.meta.url), 'utf8'));
+function renovated(): Project {
   const project = preset();
-  project.estimateSettings = { currency: 'EUR', renovation: true };
+  project.estimateSettings = { currency: 'EUR', renovation: true } as EstimateSettings;
   return project;
 }
-const bill = (project = renovated(), translate = t) =>
+const bill = (project: Project = renovated(), translate: Translate = t): BillLine[] =>
   contractorBill(project, { catalog, t: translate }).lines;
-const line = (lines, ref) => lines.find((item) => item.ref === ref);
-const base = (id, name, extra = {}) => ({
-  id,
-  contractor: { name },
-  receivedAt: '2026-12-01',
-  currency: 'EUR',
-  lines: [],
-  lumpSums: [],
-  extras: [],
-  totalMinor: 0,
-  ...extra,
-});
+const line = (lines: BillLine[], ref: string): BillLine => lines.find((item) => item.ref === ref)!;
+const base = (id: string, name: string, extra: Partial<Bid> = {}): Bid =>
+  ({
+    id,
+    contractor: { name },
+    receivedAt: '2026-12-01',
+    currency: 'EUR',
+    lines: [],
+    lumpSums: [],
+    extras: [],
+    totalMinor: 0,
+    ...extra,
+  }) as Bid;
 
 test('bill refs are readable, stable across locales, dates and unrelated edits', () => {
   const first = bill();
@@ -88,7 +111,7 @@ test('bill refs are readable, stable across locales, dates and unrelated edits',
     cy: 4000,
     w: 2100,
     d: 950,
-  });
+  } as Furniture);
   const later = bill(changed);
   for (const item of first)
     assert.ok(
@@ -102,8 +125,8 @@ test('bill refs are readable, stable across locales, dates and unrelated edits',
   const clashing = assignRefs([
     { key: 'floor:oak-herringbone-natural', category: 'flooring' },
     { key: 'floor:oakherringbonenatural', category: 'flooring' },
-  ]);
-  assert.notEqual(clashing[0].ref, clashing[1].ref);
+  ] as BillDraft[]);
+  assert.notEqual(clashing[0]!.ref, clashing[1]!.ref);
   assert.match(newPackageId(new Date(2026, 11, 11), 'x'), /^FC-261211-[0-9A-Z]{4}$/);
 });
 
@@ -117,15 +140,15 @@ test('the package prints the stable refs, a package ID and its generation time',
     revision: 12,
     date: new Date('2026-12-11T09:30:00Z'),
   });
-  const scope = files.find((file) => file.name === 'scope.csv').content;
-  const html = files.find((file) => file.name === 'quote-request.html').content;
+  const scope = files.find((file) => file.name === 'scope.csv')!.content;
+  const html = files.find((file) => file.name === 'quote-request.html')!.content;
   for (const item of bill(project)) assert.ok(scope.includes(`"${item.ref}"`), item.ref);
   assert.match(scope, /"Package","FC-261211-7K2Q"/);
   assert.match(scope, /"Generated","2026-12-11T09:30:00.000Z"/);
   assert.match(scope, /"Revision",12/);
   assert.match(html, /Package FC-261211-7K2Q/);
   assert.match(html, /keep the Ref column/i);
-  const result = importQuoteCsv(scope, { bill: bill(project), currency: 'EUR' });
+  const result = importQuoteCsv(scope, { bill: bill(project), currency: 'EUR' }) as QuoteImport;
   assert.equal(result.ok, true);
   assert.equal(result.packageId, 'FC-261211-7K2Q');
   assert.equal(result.packageRevision, 12);
@@ -165,7 +188,10 @@ test('CSV parsing copes with quotes, line breaks, BOM and every delimiter', () =
 
 test('a re-saved European spreadsheet imports by ref with decimal commas and currency symbols', () => {
   const lines = bill();
-  const result = importQuoteCsv(fixture('painter-semicolon.csv'), { bill: lines, currency: 'USD' });
+  const result = importQuoteCsv(fixture('painter-semicolon.csv'), {
+    bill: lines,
+    currency: 'USD',
+  }) as QuoteImport;
   assert.equal(result.ok, true);
   assert.equal(result.delimiter, ';');
   assert.equal(result.decimal, ',');
@@ -195,7 +221,10 @@ test('a re-saved European spreadsheet imports by ref with decimal commas and cur
 
 test('reordered and extra columns, unit prices, split rows and legacy refs still map', () => {
   const lines = bill();
-  const result = importQuoteCsv(fixture('builder-reordered.csv'), { bill: lines, currency: 'EUR' });
+  const result = importQuoteCsv(fixture('builder-reordered.csv'), {
+    bill: lines,
+    currency: 'EUR',
+  }) as QuoteImport;
   assert.equal(result.ok, true);
   assert.equal(result.delimiter, ',');
   const byRef = Object.fromEntries(result.lines.map((item) => [item.ref, item]));
@@ -203,15 +232,15 @@ test('reordered and extra columns, unit prices, split rows and legacy refs still
   assert.equal(byRef['PT-CEIL'].amountMinor, 117456 + 20000);
   assert.match(byRef['PT-CEIL'].note, /primer/);
   assert.equal(byRef['TL-WALL'].status, 'question');
-  const legacy = result.unmatched.find((row) => row.ref === 'S04');
+  const legacy = result.unmatched.find((row) => row.ref === 'S04')!;
   assert.equal(legacy.suggestion, 'FL-WOOD');
   assert.equal(legacy.amountMinor, 140000);
   const mapping = defaultMapping(result);
   assert.equal(mapping[legacy.index], 'FL-WOOD');
-  const lump = result.unmatched.find((row) => /electrical/i.test(row.item));
+  const lump = result.unmatched.find((row) => /electrical/i.test(row.item))!;
   mapping[lump.index] = 'lump';
   const draft = draftFromImport(result, mapping, { bill: lines });
-  assert.equal(draft.lines.find((item) => item.ref === 'FL-WOOD').amountMinor, 140000);
+  assert.equal(draft.lines.find((item) => item.ref === 'FL-WOOD')!.amountMinor, 140000);
   assert.deepEqual(draft.lumpSums, [{ label: 'All electrical work', amountMinor: 420000 }]);
   assert.equal(draft.totalMinor, undefined);
 });
@@ -223,7 +252,7 @@ test('a returned file with only a total becomes one lump sum covering every line
     ...lines.map((item) => `${item.ref}\t${item.item}\t${item.quantity}\t`),
     'TOTAL\t\t\t$12,500.00',
   ].join('\n');
-  const result = importQuoteCsv(csv, { bill: lines, currency: 'EUR' });
+  const result = importQuoteCsv(csv, { bill: lines, currency: 'EUR' }) as QuoteImport;
   assert.equal(result.delimiter, '\t');
   assert.equal(result.currency, 'USD');
   assert.equal(result.oneTotal, true);
@@ -274,9 +303,10 @@ const compareBill = [
     unit: 'item',
     unitLabel: 'pcs',
   },
-];
-const priced = (ref, amountMinor, extra = {}) => ({ ref, status: 'priced', amountMinor, ...extra });
-const quotes = () => [
+] as BillLine[];
+const priced = (ref: string, amountMinor: number, extra: Partial<BidLine> = {}): BidLine =>
+  ({ ref, status: 'priced', amountMinor, ...extra }) as BidLine;
+const quotes = (): Bid[] => [
   base('a', 'Anna Build', {
     lines: [
       priced('PT-WALL', 300000),
@@ -310,7 +340,7 @@ const quotes = () => [
 test('the comparison flags lowest prices, outliers and gaps and fills gaps only as labelled estimates', () => {
   const result = compareBids({ bill: compareBill, bids: quotes(), asOf: '2026-12-11' });
   assert.equal(result.currency, 'EUR');
-  const wall = result.rows.find((row) => row.ref === 'PT-WALL');
+  const wall = result.rows.find((row) => row.ref === 'PT-WALL')!;
   assert.equal(wall.medianMinor, 320000);
   assert.deepEqual(
     wall.cells.map((cell) => cell.lowest),
@@ -320,16 +350,16 @@ test('the comparison flags lowest prices, outliers and gaps and fills gaps only 
     wall.cells.map((cell) => cell.outlier),
     [null, null, 'high'],
   );
-  const sockets = result.rows.find((row) => row.ref === 'SV-SOCKET');
+  const sockets = result.rows.find((row) => row.ref === 'SV-SOCKET')!;
   assert.deepEqual(
     sockets.cells.map((cell) => cell.outlier),
     ['high', 'low', null],
   );
   assert.equal(sockets.cells[2].estimateMinor, 45000);
-  const tiles = result.rows.find((row) => row.ref === 'TL-WALL');
-  assert.equal(tiles.cells[1].status, 'excluded');
-  assert.equal(tiles.cells[1].estimateMinor, 210000);
-  const [a, b, c] = result.bids;
+  const tiles = result.rows.find((row) => row.ref === 'TL-WALL')!;
+  assert.equal(tiles.cells[1]!.status, 'excluded');
+  assert.equal(tiles.cells[1]!.estimateMinor, 210000);
+  const [a, b, c] = result.bids as [BidSummary, BidSummary, BidSummary];
   assert.equal(a.totals.comparableMinor, 710000);
   assert.equal(b.totals.estimatedMinor, 210000);
   assert.equal(b.totals.comparableMinor, 720000);
@@ -378,7 +408,7 @@ test('lump sums, removed lines, changed quantities and other currencies are hand
   });
   const a = result.bids[0];
   assert.equal(
-    result.rows.find((row) => row.ref === 'TL-WALL').cells[0].coveredBy,
+    result.rows.find((row) => row.ref === 'TL-WALL')!.cells[0]!.coveredBy,
     'Tiles and floor',
   );
   assert.equal(a.counts['included-elsewhere'], 2);
@@ -386,19 +416,19 @@ test('lump sums, removed lines, changed quantities and other currencies are hand
   assert.equal(a.totals.removedMinor, 50000);
   assert.equal(a.totals.comparableMinor, 730000 - 50000 + 40000);
   assert.equal(a.planChanged, true);
-  assert.deepEqual(result.rows.find((row) => row.ref === 'PT-WALL').cells[0].quantityChange, {
+  assert.deepEqual(result.rows.find((row) => row.ref === 'PT-WALL')!.cells[0]!.quantityChange, {
     was: 80,
     now: 100,
   });
-  const removed = result.groups.at(-1);
+  const removed = result.groups.at(-1)!;
   assert.equal(removed.category, 'removed');
   assert.equal(removed.rows[0].item, 'Old wardrobe');
-  assert.equal(result.bids[1].totals.differenceMinor, 700000 - 730000);
-  assert.equal(result.bids[2].comparable, false);
-  assert.equal(result.bids[2].totals.comparableMinor, null);
-  assert.equal(result.bids[2].expired, true);
-  assert.equal(result.rows.find((row) => row.ref === 'PT-WALL').cells[2].lowest, false);
-  const kinds = (id) => result.questions[id].map((question) => question.kind);
+  assert.equal(result.bids[1]!.totals.differenceMinor, 700000 - 730000);
+  assert.equal(result.bids[2]!.comparable, false);
+  assert.equal(result.bids[2]!.totals.comparableMinor, null);
+  assert.equal(result.bids[2]!.expired, true);
+  assert.equal(result.rows.find((row) => row.ref === 'PT-WALL')!.cells[2]!.lowest, false);
+  const kinds = (id: string): string[] => result.questions[id]!.map((question) => question.kind);
   assert.deepEqual(kinds('a'), ['missing', 'quantity', 'removed', 'validity']);
   assert.deepEqual(kinds('b'), ['lump', 'arithmetic', 'extras', 'validity']);
   assert.deepEqual(kinds('c'), ['missing', 'expired']);
@@ -417,17 +447,17 @@ test('questions read as plain sentences and assemble into a message', () => {
     'You left out Wall tiling (TL-WALL). Is that work you do not do, or could you price it?',
   );
   assert.match(text[1], /^Your price for Socket \(SV-SOCKET\) is well below/);
-  const unclear = result.questions.c.find((question) => question.kind === 'unclear');
+  const unclear = result.questions.c!.find((question) => question.kind === 'unclear')!;
   assert.match(
     questionText(unclear, { t, currency: 'EUR' }),
     /Socket \(SV-SOCKET\): Depends on cable runs/,
   );
-  const letter = questionLetter(result.bids[1], questions, { t });
+  const letter = questionLetter(result.bids[1]!, questions, { t });
   assert.match(letter, /^Hello Bruno & Sons,\n\nThank you for your quote\./);
   assert.match(letter, /\n1\. You left out/);
   assert.match(letter, /\n3\. How long is your price valid\?/);
   const many = questionText(
-    { kind: 'missing', items: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] },
+    { kind: 'missing', items: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] } as BidQuestion,
     { t, currency: 'EUR' },
   );
   assert.match(many, /a, b, c, d, e, f, and 2 more/);
@@ -466,13 +496,13 @@ test('bids validate, old projects stay valid and broken bids are dropped on load
   assert.throws(() => validateProject({ ...project, bids: [good, good] }), /Quote IDs/);
   const loaded = sanitizeProjectStrings({
     ...project,
-    bids: [good, { ...good, id: 'bid-2', totalMinor: 'lots' }],
+    bids: [good, { ...good, id: 'bid-2', totalMinor: 'lots' as never }],
   });
   assert.deepEqual(
-    loaded.bids.map((bid) => bid.id),
+    loaded.bids!.map((bid) => bid.id),
     ['bid-1'],
   );
-  assert.equal(sanitizeBids({ bids: 'nope' }).bids, undefined);
+  assert.equal(sanitizeBids({ bids: 'nope' as never }).bids, undefined);
 });
 
 test('addBid, updateBid and removeBid run through the validated batch boundary', () => {
@@ -500,8 +530,8 @@ test('addBid, updateBid and removeBid run through the validated batch boundary',
     MATS,
   );
   assert.deepEqual(add.created, ['bid-anna']);
-  assert.equal(add.next.bids[0].totalMinor, 330000);
-  assert.deepEqual(add.next.bids[0].lumpSums, []);
+  assert.equal(add.next.bids![0]!.totalMinor, 330000);
+  assert.deepEqual(add.next.bids![0]!.lumpSums, []);
   const update = prepareBatch(
     {
       requestId: 'update',
@@ -518,8 +548,8 @@ test('addBid, updateBid and removeBid run through the validated batch boundary',
     catalog,
     MATS,
   );
-  assert.equal(update.next.bids[0].totalMinor, 340000);
-  assert.equal(update.next.bids[0].validUntil, '2027-01-15');
+  assert.equal(update.next.bids![0]!.totalMinor, 340000);
+  assert.equal(update.next.bids![0]!.validUntil, '2027-01-15');
   const quoted = prepareBatch(
     {
       requestId: 'quoted',
@@ -532,8 +562,8 @@ test('addBid, updateBid and removeBid run through the validated batch boundary',
     catalog,
     MATS,
   ).next;
-  assert.equal(quoted.bids[0].totalMinor, 345000);
-  assert.equal('validUntil' in quoted.bids[0], false);
+  assert.equal(quoted.bids![0]!.totalMinor, 345000);
+  assert.equal('validUntil' in quoted.bids![0]!, false);
   assert.equal(
     prepareBatch(
       {
@@ -546,7 +576,7 @@ test('addBid, updateBid and removeBid run through the validated batch boundary',
       quoted,
       catalog,
       MATS,
-    ).next.bids[0].totalMinor,
+    ).next.bids![0]!.totalMinor,
     345000,
   );
   const removed = prepareBatch(
@@ -577,7 +607,7 @@ test('addBid, updateBid and removeBid run through the validated batch boundary',
       id: 'bid-anna',
       bid: { contractor: { name: 'X' }, receivedAt: '2026-12-02', currency: 'EUR' },
     },
-  ])
+  ] as never[])
     assert.throws(() =>
       prepareBatch(
         { requestId: 'bad', expectedRevision: 1, operations: [operation] },
@@ -595,25 +625,25 @@ test('addBid, updateBid and removeBid run through the validated batch boundary',
 test('the editor API records quotes as one undo step and answers compare_bids', async () => {
   let state = renovated(),
     revision = 0;
-  const history = createHistoryManager();
+  const history = createHistoryManager<Project>();
   const api = createEditorApi({
     getState: () => state,
     getRevision: () => revision,
     getCatalog: () => catalog,
     materials: MATS,
     translate: t,
-    transact(next) {
+    transact(next: Project): boolean {
       const before = history.snapshot(state);
       state = next;
       if (history.record(before, state)) revision++;
       return true;
     },
-    undo() {
-      state = history.undo(state);
+    undo(): void {
+      state = history.undo(state)!;
       revision++;
     },
-  });
-  assert.equal(api.compare_bids().bids.length, 0);
+  } as Partial<EditorApiOptions> as EditorApiOptions);
+  assert.equal((api.compare_bids() as ApiComparison).bids.length, 0);
   const result = await api.apply_batch({
     requestId: 'quotes',
     expectedRevision: 0,
@@ -648,24 +678,24 @@ test('the editor API records quotes as one undo step and answers compare_bids', 
   });
   assert.deepEqual(result.created, ['anna', 'ben']);
   assert.equal(history.undoEntries.length, 1);
-  const comparison = api.compare_bids({});
+  const comparison = api.compare_bids({}) as ApiComparison;
   assert.equal(comparison.revision, 1);
   assert.equal(comparison.currency, 'EUR');
-  const wall = comparison.rows.find((row) => row.ref === 'PT-WALL');
+  const wall = comparison.rows.find((row) => row.ref === 'PT-WALL')!;
   assert.equal(wall.item, 'Wall painting');
   assert.deepEqual(
     wall.cells.map((cell) => cell.outlier),
     ['low', 'high'],
   );
-  const ben = comparison.questions.find((entry) => entry.bidId === 'ben');
+  const ben = comparison.questions.find((entry) => entry.bidId === 'ben')!;
   assert.ok(ben.questions.some((question) => question.kind === 'excluded'));
   assert.match(ben.message, /^Hello Ben,/);
   assert.match(
-    ben.questions.find((question) => question.kind === 'excluded').text,
+    ben.questions.find((question) => question.kind === 'excluded')!.text,
     /Wall tiling \(TL-WALL\)/,
   );
-  assert.equal(comparison.bids[1].totals.estimatedMinor, 250000);
+  assert.equal(comparison.bids[1]!.totals.estimatedMinor, 250000);
   assert.throws(() => api.compare_bids({ currency: 'nope' }));
-  state = history.undo(state);
+  state = history.undo(state)!;
   assert.equal(state.bids, undefined);
 });

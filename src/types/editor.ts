@@ -1,6 +1,6 @@
 import type { HomeNote, NoteTarget, Pair, Project, Site } from './project.ts';
 
-export type TranslateParams = Record<string, string | number>;
+export type TranslateParams = Record<string, string | number | null | undefined>;
 export type Translate = (key: string, params?: TranslateParams) => string;
 export type ViewMode = '2d' | '3d' | 'split';
 

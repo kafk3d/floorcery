@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the work plan schedules packages, keeps statuses and survives reload', async ({ page }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();

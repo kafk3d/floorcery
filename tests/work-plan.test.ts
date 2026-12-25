@@ -5,10 +5,19 @@ import { addWorkingDays, createWorkPlan, workPackageIds } from '../src/estimates
 import { createEditorApi, prepareBatch } from '../src/editor/editorApi.ts';
 import { validateProject } from '../src/services/projectValidation.ts';
 import { MATS } from '../src/services/catalogIndex.ts';
+import type { Project, EstimateSettings } from '../src/types/project.ts';
+import type { EditorApiOptions } from '../src/editor/editorApi.ts';
+import type { WorkPlan } from '../src/estimates/workPlan.ts';
+import type { CatalogItem } from '../src/types/catalog.ts';
 
-const preset = () =>
-  JSON.parse(readFileSync(new URL('../src/layouts/TwoBedroom.json', import.meta.url)));
-const batch = (project, operations) =>
+const preset = (): Project =>
+  JSON.parse(
+    readFileSync(new URL('../src/layouts/TwoBedroom.json', import.meta.url), 'utf8'),
+  ) as Project;
+const batch = (
+  project: Project,
+  operations: Parameters<typeof prepareBatch>[0]['operations'],
+): Project =>
   prepareBatch({ requestId: 'work', expectedRevision: 0, operations }, project, [], MATS).next;
 
 test('packages follow trade order and run one after another in half days', () => {
@@ -22,11 +31,11 @@ test('packages follow trade order and run one after another in half days', () =>
   let end = 0;
   for (const item of plan.packages) {
     assert.equal(item.durationDays * 2, Math.round(item.durationDays * 2));
-    assert.ok(item.startDay >= Math.floor(end) + 1 - 1);
+    assert.ok(item.startDay! >= Math.floor(end) + 1 - 1);
     end += item.durationDays;
   }
   assert.equal(plan.totalDays, end);
-  const services = plan.packages.find((item) => item.id === 'services');
+  const services = plan.packages.find((item) => item.id === 'services')!;
   assert.deepEqual(services.quantity, { value: 3, unit: 'rooms' });
   assert.deepEqual(services.rooms.sort(), ['bath', 'kitchen', 'mbath']);
 });
@@ -55,7 +64,7 @@ test('an existing condition adds demolition and new walls near the affected room
   assert.ok(!demolition.rooms.includes('master'));
   assert.equal(partitions.id, 'partitions');
   assert.deepEqual(partitions.rooms, ['living']);
-  assert.ok(partitions.materials.drywallSheets > 0);
+  assert.ok(partitions.materials!.drywallSheets > 0);
 });
 
 test('excluded packages take no time and rooms outside the work stay usable', () => {
@@ -65,10 +74,10 @@ test('excluded packages take no time and rooms outside the work stay usable', ()
     startDate: '2026-12-11',
   };
   const plan = createWorkPlan(project);
-  const tiling = plan.packages.find((item) => item.id === 'tiling');
+  const tiling = plan.packages.find((item) => item.id === 'tiling')!;
   assert.equal(tiling.startDay, 1);
   assert.equal(plan.totalDays, tiling.durationDays);
-  assert.equal(plan.packages.find((item) => item.id === 'painting').durationDays, 0);
+  assert.equal(plan.packages.find((item) => item.id === 'painting')!.durationDays, 0);
   const rooms = Object.fromEntries(plan.rooms.map((room) => [room.id, room]));
   assert.equal(rooms.bath.fromDay, 1);
   assert.equal(rooms.living.fromDay, null);
@@ -95,8 +104,8 @@ test('package costs come from the estimate and stay partial until every line is 
         source: { kind: 'manual', label: 'Painter' },
       },
     ],
-  };
-  const painting = createWorkPlan(project).packages.find((item) => item.id === 'painting');
+  } as EstimateSettings;
+  const painting = createWorkPlan(project).packages.find((item) => item.id === 'painting')!;
   assert.ok(painting.cost.knownMinor > 0);
   assert.equal(painting.cost.complete, false);
   assert.equal(painting.cost.currency, 'EUR');
@@ -116,19 +125,19 @@ test('agents read the plan and update dates, exclusions and statuses through bat
     excluded: ['furnishing'],
   });
   project = batch(project, [{ type: 'updateWorkPlan', patch: { startDate: null } }]);
-  assert.equal(project.workPlan.startDate, undefined);
+  assert.equal(project.workPlan!.startDate, undefined);
   assert.throws(() =>
-    batch(project, [{ type: 'updateWorkPlan', patch: { excluded: ['plumbing'] } }]),
+    batch(project, [{ type: 'updateWorkPlan', patch: { excluded: ['plumbing'] as never } }]),
   );
   assert.throws(() => validateProject({ ...project, workPlan: { startDate: 'soon' } }));
   const api = createEditorApi({
     getState: () => project,
     getRevision: () => 7,
-    getCatalog: () => [],
+    getCatalog: (): CatalogItem[] => [],
     materials: MATS,
-  });
-  const plan = api.get_work_plan();
+  } as EditorApiOptions);
+  const plan = api.get_work_plan() as WorkPlan & { revision: number };
   assert.equal(plan.revision, 7);
-  assert.equal(plan.packages.find((item) => item.id === 'tiling').status, 'doing');
-  assert.equal(plan.packages.find((item) => item.id === 'furnishing').included, false);
+  assert.equal(plan.packages.find((item) => item.id === 'tiling')!.status, 'doing');
+  assert.equal(plan.packages.find((item) => item.id === 'furnishing')!.included, false);
 });

@@ -476,7 +476,10 @@ export function questionLetter(
     t('ui.bids.letter.closing'),
   ].join('\n');
 }
-export function statusText(cell: CompareCell, t: Translate): string {
+export function statusText(
+  cell: { status: string; coveredBy?: string | null },
+  t: Translate,
+): string {
   if (cell.status === 'included-elsewhere')
     return cell.coveredBy
       ? t('ui.bids.status.in', { label: cell.coveredBy })

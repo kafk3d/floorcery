@@ -9,22 +9,44 @@ import { csvCell, toCsv } from '../src/export/csv.ts';
 import { buildContractorPackage, shareableProject } from '../src/export/contractorPackage.ts';
 import { prepareBatch } from '../src/editor/editorApi.ts';
 import { catalog, MATS } from '../src/services/catalogIndex.ts';
+import type { PackageFile } from '../src/export/contractorPackage.ts';
+import type { TranslateParams } from '../src/types/editor.ts';
+import type {
+  Furniture,
+  Project,
+  RoomSettings,
+  Site,
+  EstimateSettings,
+} from '../src/types/project.ts';
 
-const en = JSON.parse(readFileSync(new URL('../src/i18n/en.json', import.meta.url)));
-const t = (key, params = {}) =>
-  String(en[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => params[name] ?? '');
-const preset = () =>
-  JSON.parse(readFileSync(new URL('../src/layouts/TwoBedroom.json', import.meta.url)));
+type FixtureFurniture = Furniture & {
+  supplier?: { name: string; price: number };
+  procurement?: { merchant: string; amount: number };
+};
+type FixtureRoom = RoomSettings & { underlay?: { url: string } };
 
-function renovated() {
-  const socket = catalog.find((item) => item.type === 'socket');
+const en = JSON.parse(
+  readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'),
+) as Record<string, string>;
+const t = (key: string, params: TranslateParams = {}): string =>
+  String(en[key] ?? key).replace(
+    /\{(\w+)\}/g,
+    (_: string, name: string) => (params[name] ?? '') as string,
+  );
+const preset = (): Project =>
+  JSON.parse(
+    readFileSync(new URL('../src/layouts/TwoBedroom.json', import.meta.url), 'utf8'),
+  ) as Project;
+
+function renovated(): Project {
+  const socket = catalog.find((item) => item.type === 'socket')!;
   const project = prepareBatch(
     { requestId: 'base', expectedRevision: 0, operations: [{ type: 'captureBaseline' }] },
     preset(),
     catalog,
     MATS,
   ).next;
-  project.baseline.walls[3].type = 'structural';
+  project.baseline!.walls[3]!.type = 'structural';
   const next = prepareBatch(
     {
       requestId: 'socket',
@@ -35,13 +57,13 @@ function renovated() {
     catalog,
     MATS,
   ).next;
-  next.furniture[0].estimatePrice = 98765;
-  next.furniture[0].supplier = { name: 'Vendor X', price: 2400 };
-  next.furniture[0].procurement = { merchant: 'Vendor Y', amount: 2400 };
+  next.furniture[0]!.estimatePrice = 98765;
+  (next.furniture[0] as FixtureFurniture).supplier = { name: 'Vendor X', price: 2400 };
+  (next.furniture[0] as FixtureFurniture).procurement = { merchant: 'Vendor Y', amount: 2400 };
   next.rooms['owners-suite'] = { name: 'Owners suite', mat: 'wood' };
-  next.rooms.living.name += '\uD800';
-  next.rooms.living.underlay = { url: 'https://example.com/scan.png' };
-  next.site = { label: 'Secret Street 1', lat: 52.1, lng: 4.3 };
+  next.rooms.living!.name += '\uD800';
+  (next.rooms.living as FixtureRoom).underlay = { url: 'https://example.com/scan.png' };
+  next.site = { label: 'Secret Street 1', lat: 52.1, lng: 4.3 } as never;
   next.estimateSettings = {
     currency: 'EUR',
     renovation: true,
@@ -53,11 +75,12 @@ function renovated() {
         source: { kind: 'manual', label: 'Painter Quote Ltd' },
       },
     ],
-  };
-  next.rooms.living.name = '=HYPERLINK("http://x")<script>';
+  } as EstimateSettings;
+  next.rooms.living!.name = '=HYPERLINK("http://x")<script>';
   return next;
 }
-const read = (files, name) => files.find((file) => file.name === name)?.content;
+const read = (files: PackageFile[], name: string): string =>
+  files.find((file) => file.name === name)?.content as string;
 
 test('the ZIP writer produces archives that unzip verifies', () => {
   assert.equal(crc32(new TextEncoder().encode('123456789')), 0xcbf43926);
@@ -74,11 +97,11 @@ test('the ZIP writer produces archives that unzip verifies', () => {
       new Date(2026, 11, 10, 9, 30, 4),
     ),
   );
-  let output;
+  let output: string;
   try {
     output = execFileSync('unzip', ['-t', path], { encoding: 'utf8' });
   } catch (error) {
-    if (error.code === 'ENOENT') return;
+    if ((error as { code?: string }).code === 'ENOENT') return;
     throw error;
   }
   assert.match(output, /No errors detected/);
@@ -136,7 +159,10 @@ test('the contractor package carries the scope without prices or location', () =
   const html = read(files, 'quote-request.html');
   assert.equal(html.includes('<script>'), false);
   assert.match(html, /&lt;script&gt;/);
-  assert.equal(html.match(/<img alt="[a-z]+" src="data:image\/svg\+xml;charset=utf-8,/g).length, 2);
+  assert.equal(
+    html.match(/<img alt="[a-z]+" src="data:image\/svg\+xml;charset=utf-8,/g)!.length,
+    2,
+  );
   assert.doesNotMatch(read(files, 'drawings/01-proposed-plan.svg'), /&nbsp;/);
   assert.match(html, /plan revision 7/);
   assert.doesNotMatch(html, /demolition and new work drawings are not included/);
@@ -145,7 +171,7 @@ test('the contractor package carries the scope without prices or location', () =
   assert.match(scope, /Wall demolition/);
   assert.match(scope, /"'=HYPERLINK/);
   assert.match(scope, /"Toilet · 400 × 700 mm","Guest Bathroom, Master Bath",2,"pcs"/);
-  assert.equal(scope.match(/"Toilet/g).length, 1);
+  assert.equal(scope.match(/"Toilet/g)!.length, 1);
   assert.match(read(files, 'services.csv'), /"E01"/);
   assert.equal(read(files, 'project.floorcery.json'), undefined);
 });
@@ -173,11 +199,11 @@ test('flooring in the work plan matches the counted floor area', async () => {
   const { createWorkPlan } = await import('../src/estimates/workPlan.ts');
   const { createProjectQuote } = await import('../src/estimates/quoteEngine.ts');
   const project = JSON.parse(
-    readFileSync(new URL('../src/layouts/ThreeBedroom.json', import.meta.url)),
-  );
+    readFileSync(new URL('../src/layouts/ThreeBedroom.json', import.meta.url), 'utf8'),
+  ) as Project;
   const floor = createProjectQuote(project, { catalog })
     .rows.filter((row) => row.category === 'Flooring')
     .reduce((sum, row) => sum + row.netQuantity, 0);
   const flooring = createWorkPlan(project, { catalog }).packages.find((p) => p.id === 'flooring');
-  assert.ok(Math.abs(flooring.quantity.value - floor) < 0.01);
+  assert.ok(Math.abs(flooring!.quantity.value - floor) < 0.01);
 });
