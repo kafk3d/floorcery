@@ -72,7 +72,7 @@
           {{
             $t('ui.wall.photo.measurement', {
               offset: note.wallPhoto.reference.offsetMm,
-              height: note.wallPhoto.reference.heightMm,
+              height: note.wallPhoto.reference.heightMm as number,
             })
           }}
         </span>
@@ -199,16 +199,21 @@
 </template>
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
+import type { PropType } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import AttachmentTile from './AttachmentTile.vue';
 import { btnClass } from './ui.ts';
 import { kindIcons, recordFiles, sourceIcons } from '../homeRecord/recordStore.ts';
 import { localeState, t } from '../i18n/index.ts';
+import type { Attachment, HomeNote } from '../types/project.ts';
+import type { TargetView } from '../homeRecord/notes.ts';
+
+type FileView = Attachment | { id: string; name: string; missing: true; type?: undefined };
 
 const props = defineProps({
-  note: { type: Object, required: true },
-  object: { type: Object, default: () => ({ exists: true }) },
+  note: { type: Object as PropType<HomeNote>, required: true },
+  object: { type: Object as PropType<TargetView>, default: () => ({ exists: true }) },
   showObject: { type: Boolean, default: false },
   grouped: { type: Boolean, default: false },
   editable: { type: Boolean, default: true },
@@ -216,13 +221,13 @@ const props = defineProps({
 defineEmits(['edit', 'remove', 'focus']);
 const expanded = ref(false),
   confirming = ref(false),
-  confirmButton = ref(null);
-const statusClass = {
+  confirmButton = ref<HTMLButtonElement | null>(null);
+const statusClass: Record<string, string> = {
   proposed: 'bg-amber-50 text-amber-700',
   installed: 'bg-sage-50 text-sage-700',
   outdated: 'bg-sheet text-faint line-through',
 };
-const files = computed(() =>
+const files = computed<FileView[]>(() =>
   (props.note.attachments || []).map(
     (id) => recordFiles.value.get(id) || { id, name: id, missing: true },
   ),
@@ -241,7 +246,7 @@ const objectLabel = computed(() => {
   const room = !props.grouped && object.kind !== 'room' && object.room?.name;
   return room ? `${name} · ${room}` : name;
 });
-function formatDate(value) {
+function formatDate(value: string): string {
   const date = new Date(`${value}T00:00:00Z`);
   return Number.isNaN(date.getTime())
     ? value

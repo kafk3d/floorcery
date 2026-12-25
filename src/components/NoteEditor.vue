@@ -158,6 +158,7 @@
 </template>
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import type { PropType } from 'vue';
 import AppIcon from './AppIcon.vue';
 import ToolButton from './ToolButton.vue';
 import SelectMenu from './SelectMenu.vue';
@@ -171,6 +172,7 @@ import {
   noteSources,
   noteStatuses,
 } from '../homeRecord/notes.ts';
+import type { AttachmentOperation, NoteError, NoteOperation } from '../homeRecord/notes.ts';
 import {
   AttachmentError,
   forgetAttachment,
@@ -179,12 +181,17 @@ import {
   storeAttachment,
 } from '../homeRecord/attachmentStore.ts';
 import { wallPhotoGeometry, wallPhotoReferenceSchema } from '../homeRecord/wallPhotos.ts';
+import type { WallPhotoReference } from '../homeRecord/wallPhotos.ts';
 import { recordFiles, recordProject, runNoteBatch } from '../homeRecord/recordStore.ts';
 import { t } from '../i18n/index.ts';
+import type { Attachment, HomeNote, NoteTarget } from '../types/project.ts';
+
+type FileView = Attachment | { id: string; name: string; missing: true; type?: undefined };
+type FileDraft = { meta: FileView; staged: boolean };
 
 const props = defineProps({
-  note: { type: Object, default: null },
-  target: { type: Object, default: null },
+  note: { type: Object as PropType<HomeNote>, default: null },
+  target: { type: Object as PropType<NoteTarget>, default: null },
   kind: { type: String, default: 'note' },
   pickOnOpen: { type: Boolean, default: false },
 });
@@ -193,9 +200,9 @@ const fieldClass = 'flex min-w-0 flex-col gap-1';
 const labelTextClass = 'text-[11.5px] leading-tight text-mute';
 const limit = noteLimits.text,
   maxFiles = noteLimits.attachmentsPerNote;
-const form = ref(null),
-  textInput = ref(null),
-  fileInput = ref(null),
+const form = ref<HTMLFormElement | null>(null),
+  textInput = ref<HTMLTextAreaElement | null>(null),
+  fileInput = ref<HTMLInputElement | null>(null),
   busy = ref(false),
   saving = ref(false),
   error = ref('');
@@ -209,17 +216,24 @@ const draft = reactive({
 const wallPhoto = computed(() => draft.kind === 'wallphoto');
 const geometry = computed(() =>
   wallPhoto.value && props.target && recordProject.value
-    ? wallPhotoGeometry(recordProject.value, props.target.id)
+    ? wallPhotoGeometry(
+        recordProject.value,
+        (props.target as Extract<NoteTarget, { kind: 'wall' }>).id,
+      )
     : null,
 );
 const geometryAtOpen = geometry.value;
-const reference = ref({ face: '', offset: '', height: '' });
+const reference = ref<{ face: string; offset: string; height: string }>({
+  face: '',
+  offset: '',
+  height: '',
+});
 const imageTypes = [
   ...attachmentTypes.filter((value) => value.startsWith('image/')),
   '.heic',
   '.heif',
 ].join(',');
-const files = ref(
+const files = ref<FileDraft[]>(
   (props.note?.attachments || []).map((id) => ({
     meta: recordFiles.value.get(id) || { id, name: id, missing: true },
     staged: false,
@@ -237,14 +251,14 @@ const statusOptions = computed(() => [
   { value: '', label: t('ui.notes.status.none') },
   ...noteStatuses.map((value) => ({ value, label: t(`ui.notes.status.${value}`) })),
 ]);
-const message = (failure) =>
+const message = (failure: unknown): string =>
   failure instanceof AttachmentError ? t(failure.key, failure.params) : t('ui.notes.error.save');
 function pick() {
   fileInput.value?.click();
 }
-async function picked(event) {
-  const chosen = [...(event.target.files || [])];
-  event.target.value = '';
+async function picked(event: Event): Promise<void> {
+  const chosen = [...((event.target as HTMLInputElement).files || [])];
+  (event.target as HTMLInputElement).value = '';
   if (!chosen.length) return;
   busy.value = true;
   error.value = '';
@@ -283,14 +297,14 @@ async function picked(event) {
     busy.value = false;
   }
 }
-function detach(file) {
+function detach(file: FileDraft): void {
   files.value = files.value.filter((value) => value !== file);
   if (file.staged) forgetAttachment(file.meta.id);
 }
-async function save() {
+async function save(): Promise<void> {
   if (busy.value || saving.value) return;
   error.value = '';
-  let wallReference;
+  let wallReference: WallPhotoReference | undefined;
   if (wallPhoto.value) {
     if (
       !draft.date ||
@@ -324,9 +338,12 @@ async function save() {
     return;
   }
   const attachments = files.value.map((file) => file.meta.id);
-  const operations = files.value
+  const operations: (NoteOperation | AttachmentOperation)[] = files.value
     .filter((file) => file.staged)
-    .map((file) => ({ type: 'addAttachment', attachment: file.meta }));
+    .map((file): AttachmentOperation => ({
+      type: 'addAttachment',
+      attachment: file.meta as Attachment,
+    }));
   if (props.note)
     operations.push({
       type: 'updateNote',
@@ -360,20 +377,20 @@ async function save() {
   } catch (failure) {
     console.warn('Could not save note', failure);
     error.value =
-      failure?.code === 'BUSY'
+      (failure as NoteError | null | undefined)?.code === 'BUSY'
         ? t('ui.notes.error.busy')
-        : failure?.code === 'INVALID_WALL_PHOTO'
+        : (failure as NoteError | null | undefined)?.code === 'INVALID_WALL_PHOTO'
           ? t('ui.wall.photo.error')
           : message(failure);
   } finally {
     saving.value = false;
   }
 }
-function discardStaged() {
+function discardStaged(): void {
   for (const file of files.value) if (file.staged) forgetAttachment(file.meta.id);
   files.value = files.value.filter((file) => !file.staged);
 }
-function cancel() {
+function cancel(): void {
   discardStaged();
   emit('done', false);
 }

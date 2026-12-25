@@ -2,21 +2,22 @@ import { computed, shallowRef } from 'vue';
 import { getEditorHost, type EditorHost } from '../services/editorHost.ts';
 import { translateName } from '../i18n/index.ts';
 import { createTargetResolver } from './notes.ts';
-import type { NoteOperation, WallPhotoRecord } from './notes.ts';
+import type { AttachmentOperation, NoteOperation, WallPhotoRecord } from './notes.ts';
 import type { Attachment, HomeNote, NoteTarget, Project } from '../types/project.ts';
+import type { ViewInset } from '../types/editor.ts';
 
 type RecordEditor = EditorHost & {
   applyBatch(batch: {
     requestId: string;
     expectedRevision: string | number;
     label: string;
-    operations: NoteOperation[];
+    operations: (NoteOperation | AttachmentOperation)[];
   }): Promise<unknown>;
   getRevision(): string | number;
-  focusNote?(target: NoteTarget, inset?: boolean, wallPhoto?: WallPhotoRecord): unknown;
+  focusNote?(target: NoteTarget, inset?: ViewInset, wallPhoto?: WallPhotoRecord): unknown;
 };
 
-export const kindIcons = {
+export const kindIcons: Record<string, string> = {
   note: 'sticky-note',
   model: 'barcode',
   manual: 'file-text',
@@ -29,7 +30,7 @@ export const kindIcons = {
   keep: 'recycle',
   maintenance: 'wrench',
 };
-export const sourceIcons = {
+export const sourceIcons: Record<string, string> = {
   measured: 'ruler',
   document: 'file-text',
   installer: 'wrench',
@@ -66,7 +67,10 @@ export function startRecord(): Promise<RecordEditor> {
     });
   return started;
 }
-export async function runNoteBatch(label: string, operations: NoteOperation[]): Promise<unknown> {
+export async function runNoteBatch(
+  label: string,
+  operations: (NoteOperation | AttachmentOperation)[],
+): Promise<unknown> {
   const editor = await startRecord();
   const result = await editor.applyBatch({
     requestId: `note-${crypto.randomUUID()}`,
@@ -77,7 +81,7 @@ export async function runNoteBatch(label: string, operations: NoteOperation[]): 
   refresh();
   return result;
 }
-export async function focusNote(note: HomeNote, inset?: boolean): Promise<unknown> {
+export async function focusNote(note: HomeNote, inset?: ViewInset): Promise<unknown> {
   const editor = await startRecord();
   return editor.focusNote?.(note.target, inset, note.wallPhoto);
 }

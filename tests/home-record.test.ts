@@ -10,8 +10,13 @@ import {
   proposalFootprint,
 } from '../src/editor/editorApi.ts';
 import { createHistoryManager } from '../src/editor/historyManager.ts';
+import type { BatchInput, EditorApiOptions } from '../src/editor/editorApi.ts';
+import type { z } from 'zod';
 import { sanitizeProjectStrings, validateProject } from '../src/services/projectValidation.ts';
 import { findNotes, noteAnchors, noteSummary } from '../src/homeRecord/notes.ts';
+import type { FoundNote, attachmentOperation } from '../src/homeRecord/notes.ts';
+import type { Material, Materials } from '../src/types/catalog.ts';
+import type { Project } from '../src/types/project.ts';
 import {
   archiveReadme,
   attachmentPath,
@@ -22,9 +27,19 @@ import {
 } from '../src/homeRecord/archive.ts';
 import { crc32, createZip, readZip } from '../src/export/zip.ts';
 
-const english = JSON.parse(readFileSync(new URL('../src/i18n/en.json', import.meta.url)));
-const t = (key, params = {}) =>
-  (english[key] ?? key).replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? `{${name}}`));
+type EditorOperation =
+  | z.input<typeof editorBatchSchema>['operations'][number]
+  | z.input<typeof attachmentOperation>;
+type EditorOperations = EditorOperation[];
+type FindAnswer = { revision: number; total: number; notes: FoundNote[] };
+
+const english: Record<string, string> = JSON.parse(
+  readFileSync(new URL('../src/i18n/en.json', import.meta.url)) as unknown as string,
+);
+const t = (key: string, params: Record<string, string | number> = {}): string =>
+  (english[key] ?? key).replace(/\{(\w+)\}/g, (_: string, name: string) =>
+    String(params[name] ?? `{${name}}`),
+  );
 
 test('current note search omits proposals, outdated notes and removed objects', () => {
   const note = {
@@ -42,7 +57,7 @@ test('current note search omits proposals, outdated notes and removed objects', 
       { ...note, id: 'outdated', status: 'outdated' },
       { ...note, id: 'removed', target: { kind: 'furniture', id: 'removed' } },
     ],
-  };
+  } as Project;
   const all = findNotes(project, { query: 'paint code' });
   const current = findNotes(project, { query: 'paint code', mode: 'current' });
   assert.equal(all.total, 5);
@@ -53,7 +68,7 @@ test('current note search omits proposals, outdated notes and removed objects', 
   );
 });
 
-const materials = { wood: {}, tile: {} };
+const materials: Materials = { wood: {} as Material, tile: {} as Material };
 const now = '2026-12-01T10:00:00.000Z';
 const photo = {
   id: 'att-photo',
@@ -62,7 +77,7 @@ const photo = {
   size: 4,
   createdAt: now,
 };
-function home() {
+function home(): Project {
   return {
     furniture: [
       {
@@ -117,15 +132,19 @@ function home() {
         },
       ],
     },
-  };
+  } as unknown as Project;
 }
-const batch = (operations, requestId = 'notes-1') => ({
-  requestId,
-  expectedRevision: 0,
-  operations,
-});
-const apply = (project, operations, options = {}) =>
-  prepareBatch(batch(operations), project, [], materials, { now, ...options }).next;
+const batch = (operations: EditorOperations, requestId = 'notes-1'): BatchInput =>
+  ({
+    requestId,
+    expectedRevision: 0,
+    operations,
+  }) as BatchInput;
+const apply = (
+  project: Project,
+  operations: EditorOperations,
+  options: { editor?: boolean; now?: string } = {},
+): Project => prepareBatch(batch(operations), project, [], materials, { now, ...options }).next;
 
 test('projects without notes stay valid and stored notes are validated', () => {
   assert.doesNotThrow(() => validateProject(home()));
@@ -139,24 +158,26 @@ test('projects without notes stay valid and stored notes are validated', () => {
       source: 'document',
     },
   ]);
-  assert.equal(validateProject(project).notes[0].source, 'document');
-  assert.throws(() => validateProject({ ...project, notes: [{ ...project.notes[0], kind: 'x' }] }));
+  assert.equal(validateProject(project).notes![0].source, 'document');
+  assert.throws(() =>
+    validateProject({ ...project, notes: [{ ...project.notes![0], kind: 'x' }] }),
+  );
   assert.throws(
-    () => validateProject({ ...project, notes: [project.notes[0], project.notes[0]] }),
+    () => validateProject({ ...project, notes: [project.notes![0], project.notes![0]] }),
     /Note IDs must be unique/,
   );
   assert.throws(() =>
     validateProject({
       ...project,
-      notes: [{ ...project.notes[0], text: 'x'.repeat(4001) }],
+      notes: [{ ...project.notes![0], text: 'x'.repeat(4001) }],
     }),
   );
   const imported = sanitizeProjectStrings({
     ...project,
-    notes: [{ ...project.notes[0], kind: 'future-kind', source: 'rumour', status: 'maybe' }],
+    notes: [{ ...project.notes![0], kind: 'future-kind', source: 'rumour', status: 'maybe' }],
   });
   assert.deepEqual(
-    [imported.notes[0].kind, imported.notes[0].source, imported.notes[0].status],
+    [imported.notes![0].kind, imported.notes![0].source, imported.notes![0].status],
     ['note', 'inferred', undefined],
   );
   assert.doesNotThrow(() => validateProject(imported));
@@ -184,7 +205,7 @@ test('note operations are validated, keep stable IDs and detach instead of disap
     },
   ]);
   assert.deepEqual(
-    project.notes.map((note) => [note.id, note.createdAt, note.updatedAt]),
+    project.notes!.map((note) => [note.id, note.createdAt, note.updatedAt]),
     [
       ['note-wall', now, now],
       ['note-room', now, now],
@@ -195,7 +216,7 @@ test('note operations are validated, keep stable IDs and detach instead of disap
     target: { kind: 'furniture', id: 'nope' },
     text: 'x',
     source: 'occupant',
-  };
+  } as const;
   assert.throws(() => apply(project, [missing]), { code: 'NOT_FOUND' });
   assert.throws(
     () => apply(project, [{ type: 'addNote', target: { kind: 'project' }, source: 'occupant' }]),
@@ -205,7 +226,7 @@ test('note operations are validated, keep stable IDs and detach instead of disap
     apply(project, [{ ...missing, target: { kind: 'project' }, date: '2026-02-30' }]),
   );
   assert.throws(
-    () => apply(project, [{ type: 'addNote', target: { kind: 'project' }, text: 'x' }]),
+    () => apply(project, [{ type: 'addNote', target: { kind: 'project' }, text: 'x' }] as never),
     /source/,
   );
   const later = prepareBatch(
@@ -221,27 +242,27 @@ test('note operations are validated, keep stable IDs and detach instead of disap
     materials,
     { now: '2026-12-02T00:00:00.000Z' },
   ).next;
-  const room = later.notes.find((note) => note.id === 'note-room');
-  assert.equal(room.status, undefined);
-  assert.equal(room.date, '2026-11-11');
-  assert.equal(room.createdAt, now);
-  assert.equal(room.updatedAt, '2026-12-02T00:00:00.000Z');
+  const room = later.notes!.find((note) => note.id === 'note-room');
+  assert.equal(room!.status, undefined);
+  assert.equal(room!.date, '2026-11-11');
+  assert.equal(room!.createdAt, now);
+  assert.equal(room!.updatedAt, '2026-12-02T00:00:00.000Z');
   const withoutWall = apply(later, [{ type: 'removeWall', id: 'wall-k' }]);
-  assert.equal(withoutWall.notes.length, 2);
+  assert.equal(withoutWall.notes!.length, 2);
   const found = findNotes(withoutWall, { detached: true });
   assert.deepEqual(
     found.notes.map((row) => [row.note.id, row.object.exists]),
     [['note-wall', false]],
   );
   assert.equal(noteSummary(withoutWall).detached, 1);
-  assert.equal(apply(withoutWall, [{ type: 'removeNote', id: 'note-wall' }]).notes.length, 1);
+  assert.equal(apply(withoutWall, [{ type: 'removeNote', id: 'note-wall' }]).notes!.length, 1);
   assert.throws(() => apply(withoutWall, [{ type: 'removeNote', id: 'note-gone' }]), {
     code: 'NOT_FOUND',
   });
 });
 
 test('agents reference attachments but only the editor can register uploaded files', () => {
-  const upload = { type: 'addAttachment', attachment: photo };
+  const upload = { type: 'addAttachment', attachment: photo } as const;
   assert.throws(() => batchSchema.parse(batch([upload])));
   assert.doesNotThrow(() => editorBatchSchema.parse(batch([upload])));
   const project = apply(
@@ -270,7 +291,7 @@ test('agents reference attachments but only the editor can register uploaded fil
       attachments: ['att-photo'],
     },
   ]);
-  assert.equal(linked.notes[1].attachments[0], 'att-photo');
+  assert.equal(linked.notes![1].attachments[0], 'att-photo');
   assert.throws(
     () =>
       apply(project, [
@@ -289,30 +310,30 @@ test('agents reference attachments but only the editor can register uploaded fil
   assert.equal(removed.notes, undefined);
   assert.equal(
     proposalFootprint(project, [{ type: 'removeNote', id: 'note-plate' }]),
-    JSON.stringify([project.notes[0]]),
+    JSON.stringify([project.notes![0]]),
   );
 });
 
 test('the editor API applies note batches as one undo step and answers find_notes', async () => {
   let state = home(),
     revision = 0;
-  const history = createHistoryManager();
+  const history = createHistoryManager<Project>();
   const api = createEditorApi({
     getState: () => state,
     getRevision: () => revision,
     getCatalog: () => [],
     materials,
-    transact(next) {
+    transact(next: Project) {
       const before = history.snapshot(state);
       state = next;
       if (history.record(before, state)) revision++;
       return true;
     },
     undo() {
-      state = history.undo(state);
+      state = history.undo(state) as Project;
       revision++;
     },
-  });
+  } as unknown as EditorApiOptions);
   const result = await api.apply_batch(
     batch([
       {
@@ -350,7 +371,9 @@ test('the editor API applies note batches as one undo step and answers find_note
       expectedRevision: 1,
     }),
   );
-  const answer = api.find_notes({ query: 'which filter does the ventilation unit take?' });
+  const answer = api.find_notes({
+    query: 'which filter does the ventilation unit take?',
+  }) as FindAnswer;
   assert.equal(answer.revision, 1);
   assert.equal(answer.notes[0].note.id, 'note-vent');
   assert.deepEqual(answer.notes[0].object, {
@@ -363,17 +386,19 @@ test('the editor API applies note batches as one undo step and answers find_note
     position: { x: 1000, y: 1000 },
   });
   assert.deepEqual(
-    api
-      .find_notes({ roomId: 'kitchen', kind: ['finish', 'issue'] })
-      .notes.map((row) => row.note.id)
+    (api.find_notes({ roomId: 'kitchen', kind: ['finish', 'issue'] }) as FindAnswer).notes
+      .map((row) => row.note.id)
       .sort(),
     ['note-paint', 'note-socket'],
   );
-  assert.equal(api.find_notes({ source: 'inferred' }).total, 1);
-  assert.equal(api.find_notes({ query: 'faceplate' }).notes[0].object.name, 'Double Socket');
-  assert.equal(api.find_notes({ query: 'zzz' }).total, 0);
+  assert.equal((api.find_notes({ source: 'inferred' }) as FindAnswer).total, 1);
+  assert.equal(
+    (api.find_notes({ query: 'faceplate' }) as FindAnswer).notes[0].object.name,
+    'Double Socket',
+  );
+  assert.equal((api.find_notes({ query: 'zzz' }) as FindAnswer).total, 0);
   assert.throws(() => api.find_notes({ kind: 'gossip' }));
-  assert.ok(api.get_project().project.notes.length === 3);
+  assert.ok((api.get_project() as { project: Project }).project.notes!.length === 3);
   assert.ok(api.get_project_schema().capabilities.includes('notes'));
   const anchors = noteAnchors(state);
   assert.deepEqual(
@@ -444,7 +469,7 @@ test('README and CSV describe the home record in plain language', () => {
     /- \*\*Ventilation unit\*\* · Model & serial · Source: Document · 2025-04-01/,
   );
   assert.match(readme, /\n {2}Serial 42\n/);
-  const path = attachmentPath(project.attachments[0]);
+  const path = attachmentPath(project.attachments![0]);
   assert.equal(path, 'attachments/att-photo-rating-plate-1.jpg');
   assert.ok(readme.includes(`(${path})`));
   assert.match(
@@ -465,11 +490,11 @@ test('README escapes Markdown in names written by the user', () => {
   assert.equal(markdownText('**Loft** [x](y)\n#1'), '\\*\\*Loft\\*\\* \\[x\\](y) \\#1');
   const project = sample();
   project.rooms.kitchen = { ...project.rooms.kitchen, name: 'Kitchen | Pantry\\' };
-  project.attachments[0].name = 'plate`]x.jpg';
+  project.attachments![0].name = 'plate`]x.jpg';
   const readme = archiveReadme(project, { t, missing: new Set() });
   assert.match(readme, /\| Kitchen \\\| Pantry\\\\ \| 9\.0 m² \|/);
   assert.ok(readme.includes('[plate\\`\\]x.jpg]('));
-  assert.ok(!attachmentPath(project.attachments[0]).includes('`'));
+  assert.ok(!attachmentPath(project.attachments![0]).includes('`'));
 });
 test('home archives round-trip the project and its files through a zip', async () => {
   const project = sample();
@@ -477,7 +502,7 @@ test('home archives round-trip the project and its files through a zip', async (
   const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
     .map((value) => value.toString(16).padStart(2, '0'))
     .join('');
-  project.attachments[0].sha256 = digest;
+  project.attachments![0].sha256 = digest;
   const entries = buildHomeArchive({
     project,
     files: new Map([['att-photo', bytes]]),
@@ -552,7 +577,7 @@ test('the zip reader inflates deflated entries and rejects damaged ones', async 
 });
 
 test('wall photo evidence keeps its dated face and measured reference through edits and archive export', () => {
-  const operation = {
+  const operation: Extract<EditorOperation, { type: 'addNote' }> = {
     type: 'addNote',
     id: 'note-before-drywall',
     target: { kind: 'wall', id: 'wall-k' },
@@ -585,8 +610,8 @@ test('wall photo evidence keeps its dated face and measured reference through ed
   const [entry] = findNotes(original, { kind: 'wallphoto', query: 'before drywall' }).notes;
   assert.equal(entry.note.date, '2026-10-14');
   assert.equal(entry.note.source, 'installer');
-  assert.equal(entry.note.wallPhoto.geometry.levelId, 'level-1');
-  assert.equal(entry.note.wallPhoto.recordedRoom.id, 'kitchen');
+  assert.equal(entry.note.wallPhoto!.geometry.levelId, 'level-1');
+  assert.equal(entry.note.wallPhoto!.recordedRoom!.id, 'kitchen');
   assert.equal(entry.object.wallPhotoState, 'matched');
   assert.deepEqual(entry.object.position, { x: 1600, y: 100 });
   assert.equal(findNotes(original, { kind: 'wallphoto', roomId: 'bath' }).total, 0);
@@ -596,7 +621,7 @@ test('wall photo evidence keeps its dated face and measured reference through ed
       apply(original, [
         {
           type: 'updateNote',
-          id: operation.id,
+          id: operation.id!,
           patch: { target: { kind: 'room', id: 'kitchen' } },
         },
       ]),
@@ -604,14 +629,14 @@ test('wall photo evidence keeps its dated face and measured reference through ed
   );
 
   const changed = structuredClone(original);
-  changed.architecture.wallSegments[0].start.y = -100;
-  changed.architecture.wallSegments[0].end.y = -100;
+  changed.architecture!.wallSegments![0].start.y = -100;
+  changed.architecture!.wallSegments![0].end.y = -100;
   const [old] = findNotes(changed, { roomId: 'kitchen', kind: 'wallphoto' }).notes;
   assert.equal(old.object.wallPhotoState, 'changed');
   assert.deepEqual(old.note.wallPhoto, entry.note.wallPhoto);
   assert.match(notesCsv(changed), /offset_from_wall_start_mm/);
   assert.match(archiveReadme(changed, { t }), /1600 mm from wall start, 800 mm above floor/);
-  changed.architecture.wallSegments = [];
+  changed.architecture!.wallSegments = [];
   const [detached] = findNotes(changed, { detached: true, kind: 'wallphoto' }).notes;
   assert.equal(detached.object.wallPhotoState, 'detached');
   assert.equal(detached.note.attachments[0], photo.id);

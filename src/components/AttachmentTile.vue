@@ -68,16 +68,20 @@
 </template>
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import type { PropType } from 'vue';
 import AppIcon from './AppIcon.vue';
 import { attachmentUrl } from '../homeRecord/attachmentStore.ts';
+import type { Attachment } from '../types/project.ts';
+
+type TileMeta = Attachment | { id: string; name: string; missing: true; type?: undefined };
 
 const props = defineProps({
-  meta: { type: Object, required: true },
+  meta: { type: Object as PropType<TileMeta>, required: true },
   removable: { type: Boolean, default: false },
   wide: { type: Boolean, default: false },
 });
 defineEmits(['remove']);
-const url = ref(null),
+const url = ref<string | null>(null),
   loading = ref(true);
 const image = computed(() => String(props.meta.type || '').startsWith('image/'));
 const extension = computed(
@@ -85,7 +89,7 @@ const extension = computed(
 );
 watch(
   () => props.meta.id,
-  async (id) => {
+  async (id: string) => {
     loading.value = true;
     url.value = null;
     const value = props.meta.missing ? null : await attachmentUrl(id);

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -11,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-async function addSocket(page) {
+async function addSocket(page: Page): Promise<void> {
   await page.evaluate(async () => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     const { catalog } = await import('/src/services/catalogIndex.ts');
@@ -22,26 +23,26 @@ async function addSocket(page) {
       operations: [
         {
           type: 'addFurniture',
-          catalogId: catalog.find((item) => item.name === 'Double Socket').id,
+          catalogId: catalog.find((item) => item.name === 'Double Socket')!.id,
           id: 'record-socket',
-          cx: fridge.cx + 700,
-          cy: fridge.cy,
+          cx: fridge!.cx + 700,
+          cy: fridge!.cy,
         },
       ],
     });
   });
 }
-const focusSocket = (page) =>
+const focusSocket = (page: Page): Promise<void> =>
   page.evaluate(async () => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     await host.focus({ furnitureIds: ['record-socket'] });
   });
-async function photo(page) {
+async function photo(page: Page): Promise<{ name: string; mimeType: string; buffer: Buffer }> {
   const data = await page.evaluate(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 3000;
     canvas.height = 2000;
-    const context = canvas.getContext('2d');
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
     context.fillStyle = '#7a8b7f';
     context.fillRect(0, 0, 3000, 2000);
     context.fillStyle = '#ffffff';
@@ -54,7 +55,7 @@ async function photo(page) {
 test('a note with a photo on a socket survives reload, is searchable and travels in a home archive', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
@@ -79,11 +80,11 @@ test('a note with a photo on a socket survives reload, is searchable and travels
   const stored = await page.evaluate(async () => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     const project = host.getProject();
-    return { note: project.notes[0], file: project.attachments[0] };
+    return { note: project.notes![0], file: project.attachments![0] };
   });
   expect(stored.note.target).toEqual({ kind: 'furniture', id: 'record-socket' });
   expect(stored.file.type).toBe('image/jpeg');
-  expect(Math.max(stored.file.width, stored.file.height)).toBe(2400);
+  expect(Math.max(stored.file.width as number, stored.file.height as number)).toBe(2400);
   expect(stored.file.sha256).toMatch(/^[0-9a-f]{64}$/);
 
   await page.locator('#undo').click();
@@ -98,9 +99,11 @@ test('a note with a photo on a socket survives reload, is searchable and travels
   await expect(section.getByTestId('note')).toContainText('circuit 7');
   const thumbnail = section.locator('[data-attachment] img');
   await expect(thumbnail).toBeVisible();
-  expect(await thumbnail.evaluate((image) => image.decode().then(() => image.naturalWidth))).toBe(
-    2400,
-  );
+  expect(
+    await thumbnail.evaluate<number, void, HTMLImageElement>((image) =>
+      image.decode().then(() => image.naturalWidth),
+    ),
+  ).toBe(2400);
 
   await page.locator('#homeRecordToggle').click();
   const panel = page.getByTestId('home-record-panel');
@@ -132,7 +135,7 @@ test('a note with a photo on a socket survives reload, is searchable and travels
   await page.evaluate(async () => {
     const { attachmentUrl, forgetAttachment } = await import('/src/homeRecord/attachmentStore.ts');
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
-    const id = host.getProject().attachments[0].id;
+    const id = host.getProject().attachments![0].id;
     await attachmentUrl(id);
     await forgetAttachment(id);
   });
@@ -152,7 +155,7 @@ test('a note with a photo on a socket survives reload, is searchable and travels
 });
 
 test('agents find and record home notes over MCP with honest provenance', async ({ page }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
@@ -168,15 +171,19 @@ test('agents find and record home notes over MCP with honest provenance', async 
       env: { FLOORCERY_BRIDGE_CONFIG: resolve('.floorcery/test-bridge.json') },
     }),
   );
-  const raw = (name, args = {}) => client.callTool({ name, arguments: args });
-  const call = async (name, args = {}) => {
+  const raw = (name: string, args: Record<string, unknown> = {}) =>
+    client.callTool({ name, arguments: args }) as Promise<{
+      isError?: boolean;
+      content: { text: string }[];
+    }>;
+  const call = async (name: string, args: Record<string, unknown> = {}) => {
     const response = await raw(name, args);
     if (response.isError) throw Error(JSON.stringify(response));
     return JSON.parse(response.content[0].text);
   };
   try {
     const { tools } = await client.listTools();
-    expect(tools.find((tool) => tool.name === 'find_notes').annotations.readOnlyHint).toBe(true);
+    expect(tools.find((tool) => tool.name === 'find_notes')!.annotations!.readOnlyHint).toBe(true);
     const { sessions } = await call('list_sessions');
     const sessionId = sessions.at(-1).id;
     const project = await call('get_project', { sessionId });
@@ -186,12 +193,15 @@ test('agents find and record home notes over MCP with honest provenance', async 
       options: [{ width: 600 }, { width: 595 }],
     });
     expect(fit.revision).toBe(project.revision);
-    expect(fit.options.map((option) => option.status)).toEqual(['short', 'check']);
+    expect(fit.options.map((option: { status: string }) => option.status)).toEqual([
+      'short',
+      'check',
+    ]);
     expect(fit.options[0].rows[0]).toMatchObject({ id: 'width', margin: -2 });
     expect(fit.options[1].rows[1].missing).toEqual(['opening', 'requirement']);
-    const kitchen = Object.entries(project.project.rooms).find(([, room]) =>
+    const kitchen = Object.entries<{ name: string }>(project.project.rooms).find(([, room]) =>
       /kitchen/i.test(room.name),
-    )[0];
+    )![0];
     const result = await call('apply_batch', {
       sessionId,
       requestId: 'agent-notes',
@@ -250,7 +260,9 @@ test('agents find and record home notes over MCP with honest provenance', async 
     });
     expect(found.notes[0].object.room.id).toBeTruthy();
     const finishes = await call('find_notes', { sessionId, kind: 'finish', roomId: kitchen });
-    expect(finishes.notes.map((row) => row.note.source)).toEqual(['inferred']);
+    expect(finishes.notes.map((row: { note: { source: string } }) => row.note.source)).toEqual([
+      'inferred',
+    ]);
     await expect(page.locator('#gNotes circle')).toHaveCount(2);
     await page.locator('#homeRecordToggle').click();
     await expect(page.getByTestId('home-record-panel').getByTestId('note')).toHaveCount(2);
@@ -269,11 +281,11 @@ test('pin a dated wall photo, reopen it from Home record, and retain the origina
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     const wall = host
       .getProject()
-      .architecture.wallSegments.find(
+      .architecture!.wallSegments!.find(
         ({ start, end }) => Math.hypot(end.x - start.x, end.y - start.y) >= 1000,
       );
-    await host.focusNote({ kind: 'wall', id: wall.id });
-    return wall.id;
+    await host.focusNote({ kind: 'wall', id: wall!.id });
+    return wall!.id;
   });
   const section = page.getByTestId('notes-section');
   await section.getByRole('button', { name: 'Pin a wall photo' }).click();
@@ -302,11 +314,11 @@ test('pin a dated wall photo, reopen it from Home record, and retain the origina
 
   await page.evaluate(async (id) => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
-    const wall = host.getProject().architecture.wallSegments.find((item) => item.id === id);
+    const wall = host.getProject().architecture!.wallSegments!.find((item) => item.id === id);
     await host.applyBatch({
       requestId: 'adjust-wall-after-photo',
       expectedRevision: host.getRevision(),
-      operations: [{ type: 'updateWall', id, patch: { height: wall.height - 100 } }],
+      operations: [{ type: 'updateWall', id, patch: { height: wall!.height - 100 } }],
     });
     await host.focusNote({ kind: 'wall', id });
   }, wallId);
