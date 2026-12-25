@@ -558,7 +558,7 @@ async function onFile(event: Event): Promise<void> {
         pdfPages.value = pdf.numPages;
         pdfPage.value = 1;
       } finally {
-        if (pdfDocument.value !== pdf) await pdf.destroy();
+        if (pdfDocument.value !== pdf) await pdf.loadingTask.destroy();
       }
     } else {
       if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Unsupported underlay file');
@@ -579,7 +579,7 @@ async function onFile(event: Event): Promise<void> {
   }
 }
 function releasePdf(): void {
-  pdfDocument.value?.destroy().catch(() => {});
+  pdfDocument.value?.loadingTask.destroy().catch(() => {});
   pdfDocument.value = null;
 }
 async function detect(): Promise<void> {

@@ -69,7 +69,7 @@ export function enclosedRoomRules(context: InsightContext): Finding[] {
           summary: `${room.name} is closed by walls on every side and has no door or opening to another room.`,
           furnitureIds: [],
           roomId: room.id,
-          at,
+          at: [at.x, at.y],
         }),
       ];
     });
