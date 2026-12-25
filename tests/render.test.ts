@@ -11,11 +11,18 @@ import {
 import { renderRequestSchema } from '../src/render/renderRequest.ts';
 import { createRenderCapture } from '../src/services/renderCapture.ts';
 import { createEditorApi } from '../src/editor/editorApi.ts';
+import type { Pair, Polygon, Project } from '../src/types/project.ts';
+import type { RoomShape } from '../src/render/renderCamera.ts';
+import type { RenderShotOptions, SceneController } from '../src/services/sceneController.ts';
+import type { CatalogItem } from '../src/types/catalog.ts';
+import type { RenderRequest } from '../src/render/renderRequest.ts';
 
-const template = (name) =>
-  JSON.parse(readFileSync(new URL(`../src/templates/${name}.json`, import.meta.url))).project;
+const template = (name: string): Project =>
+  JSON.parse(
+    readFileSync(new URL(`../src/templates/${name}.json`, import.meta.url)) as unknown as string,
+  ).project;
 
-const inside = ([x, y], poly) => {
+const inside = ([x, y]: Pair, poly: Polygon): boolean => {
   let result = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const [ax, ay] = poly[i],
@@ -25,7 +32,7 @@ const inside = ([x, y], poly) => {
   return result;
 };
 
-const room = {
+const room: RoomShape & { poly: Polygon } = {
   poly: [
     [0, 0],
     [4000, 0],
@@ -63,7 +70,7 @@ test('auto framing places an eye-level camera inside the room and clear of tall 
     const [x, y] = view.position;
     assert.ok(Math.abs(x - wardrobe.cx) > 560 || Math.abs(y - wardrobe.cy) > 860);
   }
-  assert.ok(views[0].score >= views.at(-1).score);
+  assert.ok(views[0].score >= views.at(-1)!.score);
   assert.deepEqual(pickView(views, views.length), views[0]);
   assert.deepEqual(pickView(views, -1), views.at(-1));
   assert.equal(pickView([], 0), null);
@@ -82,7 +89,7 @@ test('auto framing looks across the room rather than into a nearby wall', () => 
 });
 
 test('auto framing skips reflex corners of an L-shaped room', () => {
-  const shape = {
+  const shape: RoomShape & { poly: Polygon } = {
     poly: [
       [0, 0],
       [6000, 0],
@@ -142,8 +149,8 @@ test('colour names keep the hue of saturated and mid-tone colours', () => {
 });
 
 test('every paint preset gets a paint name and keeps its family', () => {
-  const presets = JSON.parse(
-    readFileSync(new URL('../src/data/paintPresets.json', import.meta.url)),
+  const presets: { id: string; color: string }[] = JSON.parse(
+    readFileSync(new URL('../src/data/paintPresets.json', import.meta.url)) as unknown as string,
   );
   const names = Object.fromEntries(presets.map((preset) => [preset.id, colorName(preset.color)]));
   assert.deepEqual(names, {
@@ -184,10 +191,10 @@ test('colour names read like paint names', () => {
 test('the brief describes the framed room, its finishes and only the visible furniture', () => {
   const project = template('one-bed-open-plan');
   const picked = pickRenderRoom(project, {});
-  assert.equal(picked.id, 'living');
-  assert.equal(pickRenderRoom(project, { selectedRoomId: 'bedroom' }).id, 'bedroom');
+  assert.equal(picked!.id, 'living');
+  assert.equal(pickRenderRoom(project, { selectedRoomId: 'bedroom' })!.id, 'bedroom');
   assert.equal(
-    pickRenderRoom(project, { roomId: 'bathroom', selectedRoomId: 'bedroom' }).id,
+    pickRenderRoom(project, { roomId: 'bathroom', selectedRoomId: 'bedroom' })!.id,
     'bathroom',
   );
   const brief = buildRenderBrief(project, {
@@ -196,9 +203,9 @@ test('the brief describes the framed room, its finishes and only the visible fur
     camera: { eyeMm: 1350, hfovDeg: 84 },
     materials: { oakwhite: { name: 'Whitewashed Oak', pattern: 'wood', sw: '#e7e1d5' } },
   });
-  assert.equal(brief.room.id, 'bedroom');
-  assert.equal(brief.room.ceilingMm, 2700);
-  assert.match(brief.finishes.floor, /^Whitewashed Oak planks/);
+  assert.equal(brief.room!.id, 'bedroom');
+  assert.equal(brief.room!.ceilingMm, 2700);
+  assert.match(brief.finishes.floor!, /^Whitewashed Oak planks/);
   assert.equal(brief.finishes.walls, 'warm white (#f4eee5)');
   assert.deepEqual(
     brief.furniture.map((item) => item.id),
@@ -209,7 +216,7 @@ test('the brief describes the framed room, its finishes and only the visible fur
 
 test('custom view requests need a pose inside the allowed ranges', () => {
   const pose = { x: 2000, y: 2000, yawDeg: 90, eyeMm: 1400, hfovDeg: 70 };
-  assert.equal(renderRequestSchema.parse({ camera: 'custom', view: pose }).view.pitchDeg, 0);
+  assert.equal(renderRequestSchema.parse({ camera: 'custom', view: pose }).view!.pitchDeg, 0);
   assert.ok(renderRequestSchema.shape.view);
   assert.throws(() => renderRequestSchema.parse({ camera: 'custom' }));
   assert.throws(() => renderRequestSchema.parse({ view: pose }));
@@ -227,7 +234,7 @@ test('custom view requests need a pose inside the allowed ranges', () => {
 });
 
 test('a camera outside every room looks at the room in front of it', () => {
-  const rooms = [
+  const rooms: { id: string; poly: Polygon }[] = [
     {
       id: 'a',
       poly: [
@@ -247,16 +254,16 @@ test('a camera outside every room looks at the room in front of it', () => {
       ],
     },
   ];
-  assert.equal(roomInView(rooms, { x: 2000, y: 2000 }, 0).id, 'a');
-  assert.equal(roomInView(rooms, { x: 5000, y: 2000 }, 0).id, 'b');
-  assert.equal(roomInView(rooms, { x: 5000, y: 2000 }, 180).id, 'a');
-  assert.equal(roomInView(rooms, { x: 7500, y: -1000 }, 90).id, 'b');
+  assert.equal(roomInView(rooms, { x: 2000, y: 2000 }, 0)!.id, 'a');
+  assert.equal(roomInView(rooms, { x: 5000, y: 2000 }, 0)!.id, 'b');
+  assert.equal(roomInView(rooms, { x: 5000, y: 2000 }, 180)!.id, 'a');
+  assert.equal(roomInView(rooms, { x: 7500, y: -1000 }, 90)!.id, 'b');
   assert.equal(roomInView(rooms, { x: 7500, y: -1000 }, 270), null);
   assert.equal(roomInView(rooms, { x: 5000, y: 2000 }, 90), null);
 });
 
 test('the brief lists visible furniture grouped, with colour, frame position and partial flags', () => {
-  const chair = (id, cx) => ({
+  const chair = (id: string, cx: number) => ({
     id,
     type: 'chair',
     name: 'Dining Chair',
@@ -301,7 +308,7 @@ test('the brief lists visible furniture grouped, with colour, frame position and
       ],
       wallSegments: [],
     },
-  };
+  } as unknown as Project;
   const brief = buildRenderBrief(project, {
     roomId: 'r',
     camera: { positionMm: [500, 2000] },
@@ -314,18 +321,18 @@ test('the brief lists visible furniture grouped, with colour, frame position and
     ],
   });
   assert.deepEqual(brief.furniture.map((item) => item.label).sort(), ['4 Dining Chairs', 'Sofa']);
-  const chairs = brief.furniture.find((item) => item.count === 4);
+  const chairs = brief.furniture.find((item) => item.count === 4)!;
   assert.equal(chairs.count, 4);
   assert.deepEqual(chairs.ids, ['chair-1', 'chair-2', 'chair-3', 'chair-4']);
   assert.equal(chairs.partial, true);
   assert.equal(chairs.colorHex, '#ca896b');
   assert.equal(chairs.color, 'terracotta');
   assert.deepEqual(chairs.sizeMm, [500, 500, 900]);
-  assert.match(chairs.position, /^(left|centre|right) (foreground|middle|background)$/);
+  assert.match(chairs.position!, /^(left|centre|right) (foreground|middle|background)$/);
   assert.equal(chairs.text, '4 Dining Chairs, terracotta (#ca896b)');
-  const sofa = brief.furniture.find((item) => item.name === 'Sofa');
+  const sofa = brief.furniture.find((item) => item.name === 'Sofa')!;
   assert.equal(sofa.partial, true);
-  assert.match(sofa.position, /^right /);
+  assert.match(sofa.position!, /^right /);
   assert.ok(brief.furniture.every((item) => item.id !== 'hidden' && !item.ids?.includes('hidden')));
   assert.ok(brief.furniture.every((item) => !/\d\.\d+ m|\d m\b/.test(item.text)));
 });
@@ -348,7 +355,7 @@ test('an object with no plan colour takes its colour from the sampled pixels', (
       ],
       wallSegments: [],
     },
-  };
+  } as unknown as Project;
   const [rug] = buildRenderBrief(project, {
     roomId: 'r',
     observed: [
@@ -391,7 +398,7 @@ test('branded products are named by brand and series', () => {
       ],
       wallSegments: [],
     },
-  };
+  } as unknown as Project;
   const brief = buildRenderBrief(project, {
     roomId: 'r',
     catalog: [
@@ -399,7 +406,7 @@ test('branded products are named by brand and series', () => {
         id: 'floorcery:product:ikea-60615557',
         type: 'bed',
         product: { brand: 'IKEA', series: 'STORKLINTA', variant: 'white, Standard Double' },
-      },
+      } as CatalogItem,
     ],
   });
   assert.equal(
@@ -409,7 +416,7 @@ test('branded products are named by brand and series', () => {
   assert.deepEqual(brief.furniture[0].sizeMm, [1440, 1990]);
 });
 
-function neutralMeasure(views) {
+function neutralMeasure(views: readonly unknown[]) {
   return views.map(() => ({
     classes: { wall: 0.3, floor: 0.2, ceiling: 0.1, glass: 0.05, other: 0, empty: 0 },
     objects: [
@@ -425,12 +432,15 @@ function neutralMeasure(views) {
   }));
 }
 
-function captureFixture({ active = false, project = template('one-bed-open-plan') } = {}) {
-  const shots = [];
+function captureFixture({
+  active = false,
+  project = template('one-bed-open-plan'),
+}: { active?: boolean; project?: Project } = {}) {
+  const shots: RenderShotOptions[] = [];
   const controller = {
     active: () => active,
-    measureViews: async (views) => neutralMeasure(views),
-    renderShot: async (options) => {
+    measureViews: async (views: readonly unknown[]) => neutralMeasure(views),
+    renderShot: async (options: RenderShotOptions) => {
       shots.push(options);
       return {
         mode: options.view ? 'auto' : 'current',
@@ -445,7 +455,7 @@ function captureFixture({ active = false, project = template('one-bed-open-plan'
         },
       };
     },
-  };
+  } as unknown as SceneController;
   const prepare = createRenderCapture({
     getProject: () => project,
     scene: async () => controller,
@@ -457,15 +467,15 @@ test('render capture frames the chosen room and describes what the camera sees',
   const { prepare, shots } = captureFixture();
   const result = await prepare({ roomId: 'bedroom', angle: 1 });
   assert.equal(shots.length, 1);
-  assert.ok(shots[0].view.position);
+  assert.ok(shots[0].view!.position);
   assert.deepEqual(shots[0].reference, { width: 512, height: 384 });
   assert.equal(result.request.roomId, 'bedroom');
   assert.equal(result.request.camera, 'auto');
   assert.equal(result.request.angle, 1 % result.angles);
   assert.ok(result.angles >= 1);
   assert.equal(result.reference.dataUrl, 'data:image/png;base64,cmVmZXJlbmNl');
-  assert.equal(result.brief.room.id, 'bedroom');
-  assert.equal(result.brief.camera.mode, 'auto');
+  assert.equal(result.brief.room!.id, 'bedroom');
+  assert.equal(result.brief.camera!.mode, 'auto');
   assert.equal('prompt' in result, false);
 });
 
@@ -513,18 +523,19 @@ test('render capture waits for a 3D transition or drag to finish', async () => {
       if (waits === 2) busy = false;
       if (waits === 4) animating = false;
     },
-    scene: async () => ({
-      active: () => false,
-      animating: () => animating,
-      measureViews: async (views) => neutralMeasure(views),
-      renderShot: async ({ view }) => ({
-        mode: 'auto',
-        preview: 'data:image/jpeg;base64,AA==',
-        reference: 'data:image/png;base64,AA==',
-        visibleIds: [],
-        camera: { positionMm: view.position, eyeMm: 1350, vfovDeg: 55, hfovDeg: 70 },
-      }),
-    }),
+    scene: async () =>
+      ({
+        active: () => false,
+        animating: () => animating,
+        measureViews: async (views: readonly unknown[]) => neutralMeasure(views),
+        renderShot: async ({ view }: RenderShotOptions) => ({
+          mode: 'auto',
+          preview: 'data:image/jpeg;base64,AA==',
+          reference: 'data:image/png;base64,AA==',
+          visibleIds: [],
+          camera: { positionMm: view!.position, eyeMm: 1350, vfovDeg: 55, hfovDeg: 70 },
+        }),
+      }) as unknown as SceneController,
   });
   const result = await prepare({});
   assert.equal(waits, 4);
@@ -534,33 +545,34 @@ test('render capture waits for a 3D transition or drag to finish', async () => {
     isBusy: () => true,
     settleMs: 300,
     pause: async () => {},
-    scene: async () => ({}),
+    scene: async () => ({}) as unknown as SceneController,
   });
   await assert.rejects(stuck({}), { code: 'BUSY' });
 });
 
 test('render captures run one at a time', async () => {
-  const order = [];
-  let release;
+  const order: string[] = [];
+  let release!: (value?: unknown) => void;
   const gate = new Promise((resolve) => (release = resolve));
   const prepare = createRenderCapture({
     getProject: () => template('studio-flat'),
-    scene: async () => ({
-      active: () => false,
-      measureViews: async (views) => neutralMeasure(views),
-      renderShot: async ({ view }) => {
-        order.push(`start:${view.position}`);
-        if (order.length === 1) await gate;
-        order.push('end');
-        return {
-          mode: 'auto',
-          preview: 'data:image/jpeg;base64,AA==',
-          reference: 'data:image/png;base64,AA==',
-          visibleIds: [],
-          camera: { positionMm: view.position, eyeMm: 1350, vfovDeg: 55, hfovDeg: 70 },
-        };
-      },
-    }),
+    scene: async () =>
+      ({
+        active: () => false,
+        measureViews: async (views: readonly unknown[]) => neutralMeasure(views),
+        renderShot: async ({ view }: RenderShotOptions) => {
+          order.push(`start:${view!.position}`);
+          if (order.length === 1) await gate;
+          order.push('end');
+          return {
+            mode: 'auto',
+            preview: 'data:image/jpeg;base64,AA==',
+            reference: 'data:image/png;base64,AA==',
+            visibleIds: [],
+            camera: { positionMm: view!.position, eyeMm: 1350, vfovDeg: 55, hfovDeg: 70 },
+          };
+        },
+      }) as unknown as SceneController,
   });
   const first = prepare({ angle: 0 }),
     second = prepare({ angle: 1 });
@@ -583,12 +595,12 @@ test('prepare_render returns the reference image with the brief', async () => {
     transact() {},
     undo() {},
   };
-  const without = createEditorApi(base);
+  const without = createEditorApi(base as never);
   await assert.rejects(without.prepare_render({}), { code: 'UNAVAILABLE' });
-  const calls = [];
+  const calls: unknown[] = [];
   const api = createEditorApi({
     ...base,
-    prepareRender: async (input) => {
+    prepareRender: async (input: RenderRequest) => {
       calls.push(input);
       return {
         request: { ...input, roomId: 'living' },
@@ -598,7 +610,7 @@ test('prepare_render returns the reference image with the brief', async () => {
         brief: { version: 1 },
       };
     },
-  });
+  } as never);
   const result = await api.prepare_render({ roomId: 'living' });
   assert.deepEqual(calls[0], { roomId: 'living', camera: 'auto', angle: 0 });
   assert.equal(result.mimeType, 'image/png');

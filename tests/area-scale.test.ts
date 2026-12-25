@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-const ocrFixtures = JSON.parse(
-  readFileSync(new URL('./fixtures/ocr-labels.json', import.meta.url)),
+type OcrFixtures = { input0: string; input1: string; input2: string; input3: string };
+const ocrFixtures: OcrFixtures = JSON.parse(
+  readFileSync(new URL('./fixtures/ocr-labels.json', import.meta.url)) as unknown as string,
 );
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -59,6 +60,6 @@ test('estimate from a synthetic building-shaped raster', () => {
     { squareMetres: 9 },
     { squareMetres: 11 },
   ]);
-  assert.ok(r?.mmPerPixel > 0);
-  assert.equal(r.estimated, true);
+  assert.ok(r?.mmPerPixel! > 0);
+  assert.equal(r!.estimated, true);
 });

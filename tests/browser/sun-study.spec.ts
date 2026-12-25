@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 test('the sunlight button opens the sun study on the plan and sunlight falls through the windows', async ({
   page,
 }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
@@ -23,7 +23,7 @@ test('the sunlight button opens the sun study on the plan and sunlight falls thr
   await expect(panel).toBeVisible();
   await panel.getByLabel('Date', { exact: true }).fill('2026-06-21');
   await panel.getByLabel('Date', { exact: true }).dispatchEvent('change');
-  const lit = async (minutes) => {
+  const lit = async (minutes: number) => {
     await panel.getByRole('slider', { name: 'Time of day' }).fill(String(minutes));
     return page.locator('#gSun [data-sun-patch]').count();
   };

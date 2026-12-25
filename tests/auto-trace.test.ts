@@ -1,7 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { detectWallLines, convertDetectedWalls } from '../src/services/autoTraceEngine.ts';
-function raster(w, h, lines) {
+import type { TraceLine } from '../src/services/autoTraceEngine.ts';
+import type { Raster } from '../src/services/areaScaleEngine.ts';
+function raster(w: number, h: number, lines: [number, number, number, number][]): Raster {
   const data = new Uint8ClampedArray(w * h * 4);
   for (let i = 0; i < data.length; i += 4) {
     data[i] = data[i + 1] = data[i + 2] = 255;
@@ -35,7 +37,7 @@ test('detects vertical walls', () => {
 });
 test('maps image coordinates to calibrated plan units', () => {
   const out = convertDetectedWalls(
-    [{ x1: 0, y1: 0, x2: 200, y2: 0 }],
+    [{ x1: 0, y1: 0, x2: 200, y2: 0 } as TraceLine],
     { x: 100, y: 200, width: 4000, height: 2000 },
     200,
     100,

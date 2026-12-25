@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sunPatches, sunRay } from '../src/architecture/core/sunPatches.ts';
 import { polygonArea } from '../src/architecture/core/polygonClip.ts';
+import type { SunPatch, SunShadow } from '../src/architecture/core/sunPatches.ts';
+import type { Polygon, Room } from '../src/types/project.ts';
 
-const room = {
+const room: Pick<Room, 'id' | 'poly'> = {
   id: 'living',
   poly: [
     [0, 0],
@@ -23,7 +25,7 @@ const southWindow = {
   sillHeight: 900,
   windowHeight: 1200,
 };
-const sun = (azimuthDegrees, altitudeDegrees) => ({
+const sun = (azimuthDegrees: number, altitudeDegrees: number) => ({
   azimuth: (azimuthDegrees * Math.PI) / 180,
   altitude: (altitudeDegrees * Math.PI) / 180,
 });
@@ -40,7 +42,7 @@ test('a south window lights a floor patch that grows as the sun drops', () => {
   const [high] = sunPatches({ furniture: [southWindow], rooms: [room] }, sun(180, 60));
   const [low] = sunPatches({ furniture: [southWindow], rooms: [room] }, sun(180, 25));
   assert.equal(high.roomId, 'living');
-  const depth = (patch) => 4000 - Math.min(...patch.poly.map((p) => p[1]));
+  const depth = (patch: SunPatch) => 4000 - Math.min(...patch.poly.map((p) => p[1]));
   assert.ok(Math.abs(depth(high) - 2100 / Math.tan(Math.PI / 3)) < 1);
   assert.ok(depth(low) > depth(high));
   assert.ok(polygonArea(low.poly) > polygonArea(high.poly));
@@ -84,7 +86,7 @@ test('tall furniture and inner walls cast shadows sized by their height; low fur
     },
     position,
   );
-  const reach = (shadow, y) => y - Math.min(...shadow.poly.map((p) => p[1]));
+  const reach = (shadow: SunShadow, y: number) => y - Math.min(...shadow.poly.map((p) => p[1]));
   assert.equal(wardrobe.id, 'wardrobe');
   assert.ok(Math.abs(reach(wardrobe, 3300) - (600 + 2200)) < 1);
   assert.deepEqual(rest, []);
@@ -108,7 +110,7 @@ test('tall furniture and inner walls cast shadows sized by their height; low fur
 
 test('the light path starts at the window even when the floor patch lands further in', () => {
   const [patch] = sunPatches({ furniture: [southWindow], rooms: [room] }, sun(180, 15));
-  const nearest = (poly) => Math.max(...poly.map((p) => p[1]));
+  const nearest = (poly: Polygon) => Math.max(...poly.map((p) => p[1]));
   assert.ok(Math.abs(nearest(patch.beam) - 4000) < 1);
   assert.ok(nearest(patch.poly) < 4000 - 900 / Math.tan((15 * Math.PI) / 180) + 1);
 });

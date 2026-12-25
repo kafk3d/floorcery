@@ -12,13 +12,26 @@ import {
   scoreMeasurement,
   viewLimit,
 } from '../src/render/renderViews.ts';
+import type {
+  MeasuredObject,
+  MeasuredView,
+  ProposedView,
+  ViewProposal,
+} from '../src/render/renderViews.ts';
+import type { RoomShape } from '../src/render/renderCamera.ts';
+import type { Point } from '../src/types/project.ts';
 
 const sofa = { id: 'sofa', type: 'sofa', cx: 3000, cy: 2000, w: 2200, d: 900, rot: 0, h: 850 };
 const door = { id: 'door', type: 'dooropen', cx: 0, cy: 3000, w: 800, d: 100, rot: 90 };
 const bed = { id: 'bed', type: 'bed', cx: 1000, cy: 1500, w: 1500, d: 2000, rot: 270, h: 550 };
 const items = describeItems([sofa, door, bed]);
 
-const obj = (id, share, bbox = [0.3, 0.3, 0.7, 0.7], facing = 1) => ({
+const obj = (
+  id: string,
+  share: number,
+  bbox: MeasuredObject['bbox'] = [0.3, 0.3, 0.7, 0.7],
+  facing: number | null = 1,
+) => ({
   id,
   share,
   bbox,
@@ -26,7 +39,10 @@ const obj = (id, share, bbox = [0.3, 0.3, 0.7, 0.7], facing = 1) => ({
   distance: 2,
 });
 
-const balanced = (objects, overrides = {}) => ({
+const balanced = (
+  objects: MeasuredObject[],
+  overrides: Record<string, number> = {},
+): MeasuredView => ({
   classes: { wall: 0.3, floor: 0.2, ceiling: 0.1, glass: 0.05, other: 0, empty: 0, ...overrides },
   objects,
 });
@@ -109,7 +125,7 @@ test('a window adds to the score', () => {
 });
 
 test('chooseRoomViews always returns at least one view, even when every view is bad', () => {
-  const proposal = { candidates: [candidate(0, 0), candidate(3000, 0)], items };
+  const proposal = { candidates: [candidate(0, 0), candidate(3000, 0)], items } as ViewProposal;
   const measured = [
     { classes: { wall: 0.95 }, objects: [] },
     { classes: { wall: 0.95 }, objects: [] },
@@ -128,7 +144,7 @@ test('chooseRoomViews returns clearly different good views only, at most six', (
         ? balanced([obj('bed', 0.18)])
         : balanced([obj('sofa', 0.05)], { wall: 0.6 }),
   );
-  const picked = chooseRoomViews({ candidates, items }, measured);
+  const picked = chooseRoomViews({ candidates, items } as ViewProposal, measured);
   assert.ok(picked.length >= 2 && picked.length <= pickLimit);
   for (const view of picked) assert.equal(view.verdict, 'good');
   for (let i = 0; i < picked.length; i++)
@@ -144,7 +160,7 @@ test('chooseRoomViews returns clearly different good views only, at most six', (
 test('chooseRoomViews drops near-identical measurements even when they are far apart', () => {
   const candidates = [candidate(0, 0), candidate(3000, 0)];
   const same = balanced([obj('sofa', 0.18)]);
-  const picked = chooseRoomViews({ candidates, items }, [same, same]);
+  const picked = chooseRoomViews({ candidates, items } as ViewProposal, [same, same]);
   assert.equal(picked.length, 1);
 });
 
@@ -156,10 +172,10 @@ test('field of view follows the short side, with 90 degrees only for very narrow
 });
 
 test('eye height follows the room furniture between 1150 and 1450 mm', () => {
-  assert.equal(eyeHeightFor([{ type: 'bathtub', h: 500 }]), 1150);
-  assert.equal(eyeHeightFor([{ type: 'bed', h: 550 }]), 1250);
-  assert.equal(eyeHeightFor([{ type: 'sofa', h: 850 }]), 1350);
-  assert.equal(eyeHeightFor([{ type: 'wardrobe', h: 2100 }]), 1450);
+  assert.equal(eyeHeightFor([{ type: 'bathtub', h: 500 } as never]), 1150);
+  assert.equal(eyeHeightFor([{ type: 'bed', h: 550 } as never]), 1250);
+  assert.equal(eyeHeightFor([{ type: 'sofa', h: 850 } as never]), 1350);
+  assert.equal(eyeHeightFor([{ type: 'wardrobe', h: 2100 } as never]), 1450);
 });
 
 test('a bed front faces its foot end, and a rotated sofa front follows its rotation', () => {
@@ -168,7 +184,7 @@ test('a bed front faces its foot end, and a rotated sofa front follows its rotat
 });
 
 test('proposeViews keeps candidates inside the room, within the view limit and with the room eye height', () => {
-  const room = {
+  const room: RoomShape = {
     poly: [
       [0, 0],
       [3300, 0],
@@ -193,11 +209,11 @@ test('proposeViews returns nothing for a degenerate room', () => {
   assert.deepEqual(proposeViews({ poly: [] }, []).candidates, []);
 });
 
-function roundVector(v) {
+function roundVector(v: Point): Point {
   return { x: Math.round(v.x * 1000) / 1000 || 0, y: Math.round(v.y * 1000) / 1000 || 0 };
 }
 
-function candidate(x, yawDeg) {
+function candidate(x: number, yawDeg: number): ProposedView {
   return {
     kind: 'corner',
     position: [x + 500, 500],

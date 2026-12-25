@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { newPlan } from './plans.ts';
+import type { Pair } from '../../src/types/project.ts';
 
 function samplePdf() {
   const stream = '0.12 G 5 w 40 50 320 200 re S';
@@ -39,7 +40,7 @@ test('a calibrated reference previews selected walls and imports them as one und
     const canvas = document.createElement('canvas');
     canvas.width = 400;
     canvas.height = 300;
-    const context = canvas.getContext('2d');
+    const context = canvas.getContext('2d') as CanvasRenderingContext2D;
     context.fillStyle = 'white';
     context.fillRect(0, 0, 400, 300);
     context.strokeStyle = '#202020';
@@ -65,13 +66,13 @@ test('a calibrated reference previews selected walls and imports them as one und
   await expect(detect).toBeDisabled();
   await dialog.getByRole('button', { name: 'Pick Two Points' }).click();
   const preview = dialog.locator('svg:has(> image)');
-  const [a, b] = await preview.evaluate((svg) => {
+  const [a, b] = await preview.evaluate((svg: SVGSVGElement) => {
     const { x, y, width, height } = svg.viewBox.baseVal;
     return [0.1, 0.9].map((fraction) => {
       const point = new DOMPoint(x + width * fraction, y + height / 6).matrixTransform(
-        svg.getScreenCTM(),
+        svg.getScreenCTM()!,
       );
-      return [point.x, point.y];
+      return [point.x, point.y] as Pair;
     });
   });
   await page.mouse.click(...a);
@@ -133,6 +134,6 @@ test('a PDF reference can start a new plan on mobile', async ({ page }) => {
   await expect(dialog.locator('svg > image')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Detect walls' })).toBeDisabled();
   const bounds = await dialog.boundingBox();
-  expect(bounds.x).toBeGreaterThanOrEqual(0);
-  expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390);
 });

@@ -6,6 +6,7 @@ import {
   dimensionCandidate,
   extractDimensionScales,
 } from '../src/services/autoScaleEngine.ts';
+import type { ScaleCandidate } from '../src/services/autoScaleEngine.ts';
 test('dimension parsing accepts mm with common OCR substitutions', () => {
   assert.equal(parseMillimetres('3,600'), 3600);
   assert.equal(parseMillimetres('1200mm'), 1200);
@@ -14,22 +15,22 @@ test('dimension parsing accepts mm with common OCR substitutions', () => {
   assert.equal(parseMillimetres('door'), null);
 });
 test('scale consensus requires multiple agreeing anchors', () => {
-  const one = scaleConsensus([{ mmPerPixel: 10, weight: 1 }]);
-  assert.equal(one.confident, false);
+  const one = scaleConsensus([{ mmPerPixel: 10, weight: 1 } as ScaleCandidate]);
+  assert.equal(one!.confident, false);
   const result = scaleConsensus([
-    { mmPerPixel: 10, weight: 1 },
-    { mmPerPixel: 10.2, weight: 0.9 },
-    { mmPerPixel: 35, weight: 0.1 },
+    { mmPerPixel: 10, weight: 1 } as ScaleCandidate,
+    { mmPerPixel: 10.2, weight: 0.9 } as ScaleCandidate,
+    { mmPerPixel: 35, weight: 0.1 } as ScaleCandidate,
   ]);
-  assert.equal(result.confident, true);
-  assert.ok(result.mmPerPixel > 10 && result.mmPerPixel < 10.3);
+  assert.equal(result!.confident, true);
+  assert.ok(result!.mmPerPixel > 10 && result!.mmPerPixel < 10.3);
 });
 test('scale consensus rejects inconsistent dimension matches', () => {
   const r = scaleConsensus([
-    { mmPerPixel: 9, weight: 1 },
-    { mmPerPixel: 11, weight: 1 },
+    { mmPerPixel: 9, weight: 1 } as ScaleCandidate,
+    { mmPerPixel: 11, weight: 1 } as ScaleCandidate,
   ]);
-  assert.equal(r.confident, false);
+  assert.equal(r!.confident, false);
 });
 test('dimension candidate does not fabricate scale from empty image', () => {
   const data = new Uint8ClampedArray(320 * 160 * 4).fill(255);

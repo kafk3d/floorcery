@@ -19,13 +19,13 @@ test('furnished view uses overhead textures while print uses vector symbols', as
       operations: [
         {
           type: 'addFurniture',
-          catalogId: table.id,
+          catalogId: table!.id,
           id: 'texture-sample',
           cx: 5000,
           cy: 4000,
           rot: 90,
         },
-        { type: 'addFurniture', catalogId: desk.id, id: 'desk-sample', cx: 6500, cy: 4000 },
+        { type: 'addFurniture', catalogId: desk!.id, id: 'desk-sample', cx: 6500, cy: 4000 },
       ],
     });
   });
@@ -34,7 +34,9 @@ test('furnished view uses overhead textures while print uses vector symbols', as
   await page.getByRole('searchbox', { name: 'Search furniture' }).fill('textured wooden table');
   const thumbnail = page.locator('#lib .item-preview img');
   await expect(thumbnail).toHaveAttribute('src', /catalog\/previews\/wooden_table_02\.webp$/);
-  await expect.poll(() => thumbnail.evaluate((image) => image.naturalWidth)).toBe(256);
+  await expect
+    .poll(() => thumbnail.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBe(256);
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('button', { name: /^Furnished/ }).click();
   await page.keyboard.press('Escape');

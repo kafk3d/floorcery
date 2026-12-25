@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+import type { Architecture, LegacyWall, Project, Room } from '../../src/types/project.ts';
+
+type PlanFixture = Project & {
+  architecture: Architecture & { walls: LegacyWall[]; rooms: Room[] };
+};
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -8,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-const shift = (value, dx, dy, key = '') => {
+const shift = (value: unknown, dx: number, dy: number, key = ''): unknown => {
   if (Array.isArray(value)) {
     if (value.length === 2 && value.every(Number.isFinite)) return [value[0] + dx, value[1] + dy];
     if (value.length >= 4 && value.slice(0, 4).every(Number.isFinite))
@@ -16,7 +22,7 @@ const shift = (value, dx, dy, key = '') => {
     return value.map((entry) => shift(entry, dx, dy));
   }
   if (value && typeof value === 'object') {
-    const next = {};
+    const next: Record<string, unknown> = {};
     for (const [name, entry] of Object.entries(value)) {
       if (Number.isFinite(entry) && ['x', 'cx'].includes(name)) next[name] = entry + dx;
       else if (Number.isFinite(entry) && ['y', 'cy'].includes(name)) next[name] = entry + dy;
@@ -27,11 +33,11 @@ const shift = (value, dx, dy, key = '') => {
   return value;
 };
 
-const template = (name) =>
+const template = (name: string): PlanFixture =>
   JSON.parse(readFileSync(new URL(`../../src/templates/${name}.json`, import.meta.url), 'utf8'))
     .project;
-const farPlan = shift(template('one-bed-open-plan'), 24000, 16000);
-const wideRoom = (base, id, x0, x1) => ({
+const farPlan = shift(template('one-bed-open-plan'), 24000, 16000) as PlanFixture;
+const wideRoom = (base: Room, id: string, x0: number, x1: number): Room => ({
   ...base,
   id,
   poly: [
@@ -41,10 +47,10 @@ const wideRoom = (base, id, x0, x1) => ({
     [x0, 5200],
   ],
 });
-const widePlan = (() => {
+const widePlan: PlanFixture = (() => {
   const studio = template('studio-flat');
   const living = studio.rooms.living;
-  const walls = [
+  const walls: LegacyWall[] = [
     [-125, -125, 25125, 0, 'e'],
     [-125, 5200, 25125, 5325, 'e'],
     [-125, 0, 0, 5200, 'e'],
@@ -70,23 +76,23 @@ const widePlan = (() => {
   };
 })();
 
-const cameraState = (page) =>
+const cameraState = (page: Page) =>
   page.evaluate(async () => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     const render = await host.prepareRender({ camera: 'current' });
     return {
       visible: render.brief.furniture.length,
-      position: render.brief.camera.positionMm,
+      position: render.brief.camera!.positionMm,
       roomId: render.request.roomId ?? null,
     };
   });
 
 test('the 3D camera frames a plan far from the origin in every mode', async ({ page }) => {
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
-  await page.evaluate(async (project) => {
+  await page.evaluate(async (project: PlanFixture) => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     host.openProject(project);
     await host.setView('3d');
@@ -102,10 +108,10 @@ test('the 3D camera frames a plan far from the origin in every mode', async ({ p
   await page.locator('#modes3d [data-mode="walk"]').click();
   await expect.poll(async () => (await cameraState(page)).visible).toBeGreaterThan(0);
   const walk = await cameraState(page);
-  expect(walk.position[0]).toBeGreaterThanOrEqual(24000);
-  expect(walk.position[0]).toBeLessThanOrEqual(32100);
-  expect(walk.position[1]).toBeGreaterThanOrEqual(14500);
-  expect(walk.position[1]).toBeLessThanOrEqual(21600);
+  expect(walk.position![0]).toBeGreaterThanOrEqual(24000);
+  expect(walk.position![0]).toBeLessThanOrEqual(32100);
+  expect(walk.position![1]).toBeGreaterThanOrEqual(14500);
+  expect(walk.position![1]).toBeLessThanOrEqual(21600);
 
   await page.locator('#modes3d [data-mode="orbit"]').click();
   await expect.poll(async () => (await cameraState(page)).visible).toBeGreaterThan(0);
@@ -118,7 +124,7 @@ test('walking starts in the focused room and resumes where the walker left off',
 }) => {
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
-  await page.evaluate(async (project) => {
+  await page.evaluate(async (project: PlanFixture) => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     host.openProject(project);
     await host.setView('3d');
@@ -131,7 +137,7 @@ test('walking starts in the focused room and resumes where the walker left off',
 
   await page.evaluate(async () => {
     const scene = (await import('/src/services/sceneController.ts')).sceneController;
-    scene.walkTo(27800, 20000);
+    scene!.walkTo(27800, 20000);
   });
   await expect.poll(async () => (await cameraState(page)).position).toEqual([27800, 20000]);
 
@@ -142,13 +148,13 @@ test('walking starts in the focused room and resumes where the walker left off',
   await expect.poll(async () => (await cameraState(page)).position).toEqual([27800, 20000]);
 });
 
-const matrices = (page) =>
+const matrices = (page: Page) =>
   page.evaluate(async () => {
     const { sceneController } = await import('/src/services/sceneController.ts');
-    return sceneController.cameraMatrices();
+    return sceneController!.cameraMatrices();
   });
 
-const settledMatrices = async (page) => {
+const settledMatrices = async (page: Page) => {
   let previous = await matrices(page);
   for (let attempt = 0; attempt < 25; attempt++) {
     await page.waitForTimeout(200);
@@ -159,25 +165,28 @@ const settledMatrices = async (page) => {
   throw new Error('the 3D camera did not settle');
 };
 
-const apply = (m, v) =>
+const apply = (m: number[], v: number[]): number[] =>
   [0, 1, 2, 3].map((i) => m[i] * v[0] + m[i + 4] * v[1] + m[i + 8] * v[2] + m[i + 12] * v[3]);
 
-const projectToPane = ({ view, projection }, [x, h, y]) => {
+const projectToPane = (
+  { view, projection }: { view: number[]; projection: number[] },
+  [x, h, y]: number[],
+) => {
   const eye = apply(view, [(x - 6000) / 1000, h / 1000, (y - 5300) / 1000, 1]);
   const clip = apply(projection, eye);
   return { x: clip[0] / clip[3], y: clip[1] / clip[3], inFront: clip[3] > 0 };
 };
 
-const outerCorners = (project) => {
+const outerCorners = (project: PlanFixture): number[][] => {
   const ceiling = project.architecture.ceilingHeight ?? 2800;
-  const corners = [];
+  const corners: number[][] = [];
   for (const [x0, y0, x1, y1] of project.architecture.walls)
     for (const x of [x0, x1])
       for (const y of [y0, y1]) for (const h of [0, ceiling]) corners.push([x, h, y]);
   return corners;
 };
 
-const expectCornersInPane = async (page, project, label) => {
+const expectCornersInPane = async (page: Page, project: PlanFixture, label: string) => {
   const camera = await settledMatrices(page);
   const outside = outerCorners(project)
     .map((corner) => ({ corner, ...projectToPane(camera, corner) }))
@@ -185,10 +194,10 @@ const expectCornersInPane = async (page, project, label) => {
   expect(outside, label).toEqual([]);
 };
 
-const openPlan = async (page, project) => {
+const openPlan = async (page: Page, project: PlanFixture) => {
   await page.goto('/');
   await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
-  await page.evaluate(async (value) => {
+  await page.evaluate(async (value: PlanFixture) => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     host.openProject(value);
     await host.setView('3d');
@@ -200,7 +209,7 @@ test('iso and top views keep every outer wall corner, at floor and ceiling heigh
   page,
 }) => {
   test.setTimeout(300000);
-  const plans = {
+  const plans: Record<string, PlanFixture> = {
     'one-bed-open-plan': template('one-bed-open-plan'),
     'custom-far': farPlan,
     'wide-25m': widePlan,
@@ -230,7 +239,7 @@ test('walking starts in the room focused after the last walk, not an older one',
 
   await page.evaluate(async () => {
     const { sceneController } = await import('/src/services/sceneController.ts');
-    sceneController.walkTo(27800, 20000);
+    sceneController!.walkTo(27800, 20000);
   });
   await expect.poll(async () => (await cameraState(page)).roomId).toBe('living');
   await page.locator('#modes3d [data-mode="orbit"]').click();
@@ -246,10 +255,10 @@ test('a walking spot does not carry over to another plan or level', async ({ pag
   await page.locator('#modes3d [data-mode="walk"]').click();
   await page.evaluate(async () => {
     const { sceneController } = await import('/src/services/sceneController.ts');
-    sceneController.walkTo(27800, 20000);
+    sceneController!.walkTo(27800, 20000);
   });
   await page.locator('#modes3d [data-mode="orbit"]').click();
-  await page.evaluate(async (project) => {
+  await page.evaluate(async (project: Project) => {
     const host = await (await import('/src/services/editorHost.ts')).getEditorHost();
     host.openProject(project);
     await host.setView('3d');
@@ -263,7 +272,7 @@ test('a walking spot does not carry over to another plan or level', async ({ pag
   await page.locator('#modes3d [data-mode="walk"]').click();
   await page.evaluate(async () => {
     const { sceneController } = await import('/src/services/sceneController.ts');
-    sceneController.walkTo(4000, 4750);
+    sceneController!.walkTo(4000, 4750);
   });
   await page.locator('#modes3d [data-mode="orbit"]').click();
   await page.locator('[data-level-step="up"]').click();

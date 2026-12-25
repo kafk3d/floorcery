@@ -2,18 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { isoFrame, planBounds, topFrame, walkStart } from '../src/scenes/cameraPoses.ts';
+import type { Frame, Vec3 } from '../src/scenes/cameraPoses.ts';
+import type { Architecture, LegacyWall, Project, Room } from '../src/types/project.ts';
 
-const template = (name) =>
+const template = (name: string): Project & { architecture: Architecture } =>
   JSON.parse(readFileSync(new URL(`../src/templates/${name}.json`, import.meta.url), 'utf8'))
     .project;
-const planInput = (project) => ({
+const planInput = (project: ReturnType<typeof template>) => ({
   rooms: project.architecture.rooms,
   walls: project.architecture.walls,
   angledWalls: project.architecture.angledWalls || [],
   furniture: project.furniture,
   doors: project.architecture.doors || [],
 });
-const square = (id, x0, y0, x1, y1, extra = {}) => ({
+const square = (
+  id: string,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  extra: Partial<Room> = {},
+): Pick<Room, 'id' | 'poly'> => ({
   id,
   poly: [
     [x0, y0],
@@ -23,8 +32,14 @@ const square = (id, x0, y0, x1, y1, extra = {}) => ({
   ],
   ...extra,
 });
-const boxWall = (x0, y0, x1, y1) => [x0, y0, x1, y1, 'e'];
-const inside = (point, room) =>
+const boxWall = (x0: number, y0: number, x1: number, y1: number): LegacyWall => [
+  x0,
+  y0,
+  x1,
+  y1,
+  'e',
+];
+const inside = (point: { x: number; y: number }, room: Pick<Room, 'poly'>) =>
   point.x > Math.min(...room.poly.map((p) => p[0])) &&
   point.x < Math.max(...room.poly.map((p) => p[0])) &&
   point.y > Math.min(...room.poly.map((p) => p[1])) &&
@@ -47,10 +62,10 @@ test('plan bounds come from rooms and fall back to walls', () => {
 });
 
 test('isometric framing targets the plan centre and widens with the plan', () => {
-  const studio = isoFrame(planBounds({ rooms: [square('a', 0, 0, 6000, 5200)] }), {
+  const studio = isoFrame(planBounds({ rooms: [square('a', 0, 0, 6000, 5200)] })!, {
     aspect: 0.95,
   });
-  const wide = isoFrame(planBounds({ rooms: [square('b', 24000, 14500, 49000, 24500)] }), {
+  const wide = isoFrame(planBounds({ rooms: [square('b', 24000, 14500, 49000, 24500)] })!, {
     aspect: 0.95,
   });
   assert.deepEqual(studio.target, { x: 3000, y: 2600, h: 0 });
@@ -60,7 +75,7 @@ test('isometric framing targets the plan centre and widens with the plan', () =>
 });
 
 test('the default two-bed plan keeps about the isometric distance it had before', () => {
-  const bounds = planBounds(planInput(template('two-bed-family')));
+  const bounds = planBounds(planInput(template('two-bed-family')))!;
   const { distance } = isoFrame(bounds, { aspect: 880 / 925 });
   assert.ok(distance > 17000 && distance < 21000, `distance ${distance}`);
 });
@@ -79,7 +94,7 @@ test('top framing keeps the whole footprint in view', () => {
 });
 
 test('walk starts just inside the entry door, facing into the home', () => {
-  const start = walkStart(planInput(template('studio-flat')));
+  const start = walkStart(planInput(template('studio-flat')))!;
   assert.equal(start.source, 'door');
   assert.deepEqual(start.heading, { x: 0, y: -1 });
   assert.equal(start.x, 2900);
@@ -88,19 +103,19 @@ test('walk starts just inside the entry door, facing into the home', () => {
 
 test('walk starts in the focused room before the entry door', () => {
   const project = template('studio-flat');
-  const start = walkStart({ ...planInput(project), focusRoomId: 'shower-room' });
+  const start = walkStart({ ...planInput(project), focusRoomId: 'shower-room' })!;
   assert.equal(start.source, 'room');
   assert.ok(
     inside(
       start,
-      project.architecture.rooms.find((room) => room.id === 'shower-room'),
+      project.architecture.rooms!.find((room) => room.id === 'shower-room')!,
     ),
   );
 });
 
 test('walk without an entry door uses the largest room pole and looks along free space', () => {
   const rooms = [square('small', 0, 0, 2000, 2000), square('large', 3000, 0, 9000, 6000)];
-  const start = walkStart({ rooms, walls: [], furniture: [] });
+  const start = walkStart({ rooms, walls: [], furniture: [] })!;
   assert.equal(start.source, 'room');
   assert.ok(inside(start, rooms[1]));
   assert.ok(
@@ -114,7 +129,7 @@ test('walk without an entry door uses the largest room pole and looks along free
 test('walk never starts inside furniture', () => {
   const room = square('room', 0, 0, 4000, 4000);
   const sofa = { id: 'sofa', type: 'sofa', cx: 2000, cy: 2000, w: 2400, d: 1200, rot: 0 };
-  const start = walkStart({ rooms: [room], walls: [], furniture: [sofa] });
+  const start = walkStart({ rooms: [room], walls: [], furniture: [sofa] })!;
   const inSofa = Math.abs(start.x - 2000) < 1200 + 300 && Math.abs(start.y - 2000) < 600 + 300;
   assert.equal(start.source, 'room');
   assert.equal(inSofa, false, JSON.stringify(start));
@@ -128,7 +143,7 @@ test('a saved walking spot is reused only while it is still inside a room', () =
     source: 'last',
   });
   assert.notEqual(
-    walkStart({ rooms: [room], lastWalk: { x: 9000, y: 1200, heading: { x: 0, y: 1 } } }).source,
+    walkStart({ rooms: [room], lastWalk: { x: 9000, y: 1200, heading: { x: 0, y: 1 } } })!.source,
     'last',
   );
 });
@@ -139,7 +154,7 @@ test('a saved walking spot in another room yields to the focused room', () => {
     rooms,
     lastWalk: { x: 1500, y: 1500, heading: { x: 1, y: 0 } },
     focusRoomId: 'b',
-  });
+  })!;
   assert.equal(start.source, 'room');
   assert.ok(inside(start, rooms[1]));
 });
@@ -150,7 +165,12 @@ test('with no rooms the walk starts at the centre of the walls', () => {
   assert.equal(walkStart({}), null);
 });
 
-const projectCorner = (frame, corner, aspect, fovDeg = 45) => {
+const projectCorner = (
+  frame: Pick<Frame, 'target' | 'position'>,
+  corner: Vec3,
+  aspect: number,
+  fovDeg: number = 45,
+) => {
   const forward = [
     frame.target.x - frame.position.x,
     frame.target.h - frame.position.h,
@@ -158,12 +178,12 @@ const projectCorner = (frame, corner, aspect, fovDeg = 45) => {
   ];
   const length = Math.hypot(...forward);
   const f = forward.map((c) => c / length);
-  const cross = (a, b) => [
+  const cross = (a: Vec3, b: Vec3): Vec3 => [
     a[1] * b[2] - a[2] * b[1],
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0],
   ];
-  const norm = (v) => {
+  const norm = (v: Vec3): Vec3 => {
     const l = Math.hypot(...v);
     return v.map((c) => c / l);
   };
@@ -176,7 +196,7 @@ const projectCorner = (frame, corner, aspect, fovDeg = 45) => {
   ];
   const depth = v[0] * f[0] + v[1] * f[1] + v[2] * f[2];
   const tanV = Math.tan((fovDeg * Math.PI) / 360);
-  const dotv = (a) => v[0] * a[0] + v[1] * a[1] + v[2] * a[2];
+  const dotv = (a: Vec3): number => v[0] * a[0] + v[1] * a[1] + v[2] * a[2];
   return {
     x: dotv(right) / (depth * tanV * aspect),
     y: dotv(up) / (depth * tanV),
@@ -186,7 +206,7 @@ const projectCorner = (frame, corner, aspect, fovDeg = 45) => {
 
 test('isometric and top frames keep every floor and ceiling corner in view at several aspects', () => {
   const bounds = { minX: -125, minY: -125, maxX: 11125, maxY: 6725 };
-  const corners = [];
+  const corners: Vec3[] = [];
   for (const h of [0, 2800])
     for (const x of [bounds.minX, bounds.maxX])
       for (const y of [bounds.minY, bounds.maxY]) corners.push([x, h, y]);

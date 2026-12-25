@@ -4,27 +4,27 @@ import { dayTimes, sunAt, zonedInstant } from '../src/services/solarPosition.ts'
 
 const kyiv = { latitude: 50.4501, longitude: 30.5234, timeZone: 'Europe/Kyiv' };
 const newYork = { latitude: 40.7128, longitude: -74.006, timeZone: 'America/New_York' };
-const near = (actual, expected, tolerance = 4) =>
+const near = (actual: number, expected: number, tolerance = 4): void =>
   assert.ok(
     Math.abs(actual - expected) <= tolerance,
     `${actual} not within ${tolerance} of ${expected}`,
   );
-const degrees = (radians) => (radians * 180) / Math.PI;
+const degrees = (radians: number): number => (radians * 180) / Math.PI;
 
 test('sunrise and sunset match published local times within minutes', () => {
   const summer = dayTimes('2024-06-21', kyiv);
-  near(summer.sunrise, 4 * 60 + 47);
-  near(summer.sunset, 21 * 60 + 13);
+  near(summer.sunrise!, 4 * 60 + 47);
+  near(summer.sunset!, 21 * 60 + 13);
   const winter = dayTimes('2024-12-21', newYork);
-  near(winter.sunrise, 7 * 60 + 16);
-  near(winter.sunset, 16 * 60 + 32);
+  near(winter.sunrise!, 7 * 60 + 16);
+  near(winter.sunset!, 16 * 60 + 32);
 });
 
 test('the sun is overhead at the equator on the equinox and due south at northern noon', () => {
   const equator = sunAt('2024-03-20', 12 * 60 + 7, { latitude: 0, longitude: 0, timeZone: 'UTC' });
   assert.ok(degrees(equator.altitude) > 88);
   const noon = dayTimes('2024-06-21', kyiv).solarNoon;
-  near(degrees(sunAt('2024-06-21', noon, kyiv).azimuth), 180, 1);
+  near(degrees(sunAt('2024-06-21', noon!, kyiv).azimuth), 180, 1);
 });
 
 test('polar day and polar night are reported without sunrise times', () => {
