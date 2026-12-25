@@ -3,7 +3,7 @@ import type { Furniture } from '../types/project.ts';
 export const defaultRulePack = Object.freeze({
   id: 'general',
   label: 'General residential planning guidance',
-  tolerance: 20 as number,
+  tolerance: 20,
   bedSideAccess: 500,
   doubleBedWidth: 1400,
   bedHeadZone: 600,
@@ -19,7 +19,10 @@ export const defaultRulePack = Object.freeze({
   nudgeStep: 25,
   nudgeLimit: 600,
 });
-export type RulePack = typeof defaultRulePack;
+type RuleValues = typeof defaultRulePack;
+export type RulePack = {
+  readonly [K in keyof RuleValues]: RuleValues[K] extends number ? number : string;
+};
 export const companionTypes: [string[], string[]][] = [
   [
     ['counter', 'basecabinet', 'island', 'cabinet', 'tallcabinet'],
