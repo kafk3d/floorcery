@@ -1,4 +1,13 @@
-export const balconyPresets = {
+export type BalconyPresetItem = [
+  type: string,
+  name: string,
+  dx: number,
+  dy: number,
+  width: number,
+  depth: number,
+];
+export type BalconyPreset = { name: string; mat: string; items: BalconyPresetItem[] };
+export const balconyPresets: Record<string, BalconyPreset> = {
   balconyutility: {
     name: 'Laundry Balcony',
     mat: 'antislip',

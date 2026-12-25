@@ -3,6 +3,34 @@ import { createProjectQuote } from '../estimates/quoteEngine.ts';
 import { minorToMajor, minorToDecimal } from '../catalog/contracts.ts';
 import { projectQuoteSettings } from '../estimates/quoteEngine.ts';
 import { catalog } from './catalogIndex.ts';
+import type { Project } from '../types/project.ts';
+import type { ProjectQuote } from '../estimates/quoteEngine.ts';
+
+export type DesignComparison = {
+  roomsA: number;
+  roomsB: number;
+  furnitureA: number;
+  furnitureB: number;
+  areaA: number;
+  areaB: number;
+  totalA: ProjectQuote['totals']['totalMinor'];
+  totalB: ProjectQuote['totals']['totalMinor'];
+  delta: number | null;
+};
+export type CsvRow = {
+  currency?: string;
+  category?: string;
+  name?: string;
+  quantity?: number;
+  unit?: string;
+  unitPrice?: string | number;
+  unitPriceMinor?: number | null;
+  total?: string | number;
+  amountMinor?: number | null;
+  status?: string;
+  source?: { label?: string; referenceUrl?: string; observedAt?: string };
+  reason?: string;
+};
 export { polygonArea } from '../estimates/quoteEngine.ts';
 export const FINISHES = Object.freeze(
   Object.fromEntries(
@@ -14,16 +42,21 @@ export const FINISHES = Object.freeze(
       ]),
   ),
 );
-export function plainSnapshot(source) {
+export function plainSnapshot<T>(source: T): T {
   return JSON.parse(JSON.stringify(source));
 }
-export function calculateEstimate(project, options = {}) {
+export function calculateEstimate(
+  project: Project,
+  options: Parameters<typeof createProjectQuote>[1] = {},
+): ProjectQuote {
   return createProjectQuote(project, { catalog, ...options });
 }
-export function compareDesigns(a, b) {
+export function compareDesigns(a: Project, b: Project): DesignComparison {
   const context = projectQuoteSettings(b);
   const rates = new Map(
-    [...(a.estimateSettings?.rates || []), ...context.rates].map((rate) => [rate.targetId, rate]),
+    [...(a.estimateSettings?.rates || []), ...context.rates].map(
+      (rate) => [rate.targetId, rate] as const,
+    ),
   );
   const settings = { ...context, rates: [...rates.values()] };
   const x = calculateEstimate({ ...a, estimateSettings: settings }),
@@ -43,8 +76,8 @@ export function compareDesigns(a, b) {
         : minorToMajor(y.totals.totalMinor - x.totals.totalMinor, y.currency),
   };
 }
-export function serializeCsv(rows, currency = rows[0]?.currency || 'USD') {
-  const values = [
+export function serializeCsv(rows: CsvRow[], currency = rows[0]?.currency || 'USD'): string {
+  const values: unknown[][] = [
     [
       'Category',
       'Item',
@@ -90,7 +123,7 @@ export function serializeCsv(rows, currency = rows[0]?.currency || 'USD') {
       .join('\r\n')
   );
 }
-export function safeTitle(value) {
+export function safeTitle(value: unknown): string {
   return String(value || 'Design')
     .replace(/[<>\\/:"|?*\x00-\x1f]/g, '_')
     .slice(0, 60);

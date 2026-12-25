@@ -2,6 +2,16 @@ import { z } from 'zod';
 import { projectWalls } from '../editor/projectGeometry.ts';
 import { levelProjects } from '../architecture/core/levels.ts';
 import { projectRooms, roomAt } from '../insights/geometry.ts';
+import type {
+  Attachment,
+  Floor,
+  HomeNote,
+  NoteTarget,
+  Point,
+  Polygon,
+  Project,
+  Wall,
+} from '../types/project.ts';
 import {
   locateWallPhoto,
   wallPhotoGeometry,
@@ -10,6 +20,48 @@ import {
   wallPhotoRooms,
   wallPhotoSchema,
 } from './wallPhotos.ts';
+import type { WallPhotoGeometry, WallPhotoLocation } from './wallPhotos.ts';
+
+type ProjectRoom = ReturnType<typeof projectRooms>[number];
+type IdTarget = Exclude<NoteTarget, { kind: 'project' }>;
+export type WallPhotoRecord = NonNullable<HomeNote['wallPhoto']>;
+export type TargetView = {
+  kind?: string;
+  id?: string;
+  exists: boolean;
+  type?: string;
+  name?: string | null;
+  room?: { id: string; name: string } | null;
+  rooms?: ({ id: string; name: string } | null | undefined)[];
+  position?: Point | null;
+  elevation?: number;
+  wallId?: string;
+  areaM2?: number;
+  wallType?: string;
+  lengthMm?: number;
+  wallPhotoState?: WallPhotoLocation['state'];
+  levelId?: string;
+};
+export type TargetResolver = (
+  target?: NoteTarget | null,
+  wallPhoto?: WallPhotoRecord,
+) => TargetView;
+export type FoundNote = {
+  note: HomeNote;
+  object: TargetView;
+  attachments: (Attachment | { id: string; missing: true })[];
+};
+export type Anchor = {
+  kind: 'furniture' | 'room' | 'wall';
+  id: string;
+  x: number;
+  y: number;
+  inset?: boolean;
+  count: number;
+  issue: boolean;
+};
+export type NoteOperation = z.infer<(typeof noteOperations)[number]>;
+export type AttachmentOperation = z.infer<typeof attachmentOperation>;
 
 export const noteKinds = [
   'note',
@@ -45,7 +97,8 @@ export const noteLimits = {
 };
 
 export class NoteError extends Error {
-  constructor(code, message) {
+  declare code: string;
+  constructor(code: string, message: string) {
     super(message);
     this.code = code;
   }
@@ -191,11 +244,11 @@ export const attachmentOperation = z
   .strict();
 export const noteOperationTypes = new Set(['addNote', 'updateNote', 'removeNote', 'addAttachment']);
 
-export function noteTargetExists(project, target) {
+export function noteTargetExists(project: Project, target: NoteTarget | null | undefined): boolean {
   if (!target || target.kind === 'project') return true;
   return levelProjects(project).some((floor) => floorTargetExists(floor.project, target));
 }
-function floorTargetExists(project, target) {
+function floorTargetExists(project: Floor, target: NoteTarget): boolean {
   if (target.kind === 'furniture')
     return (project.furniture || []).some((item) => item.id === target.id);
   if (target.kind === 'room')
@@ -206,23 +259,25 @@ function floorTargetExists(project, target) {
   if (target.kind === 'wall') return projectWalls(project).some((wall) => wall.id === target.id);
   return false;
 }
-export const sameTarget = (a, b) =>
-  !!a && !!b && a.kind === b.kind && (a.kind === 'project' || a.id === b.id);
-export const targetKey = (target) =>
-  target?.kind === 'project' ? 'project' : `${target?.kind}:${target?.id}`;
+export const sameTarget = (a: NoteTarget | null | undefined, b: NoteTarget | null | undefined) =>
+  !!a && !!b && a.kind === b.kind && (a.kind === 'project' || a.id === (b as IdTarget).id);
+export const targetKey = (target: NoteTarget | null | undefined): string =>
+  target?.kind === 'project'
+    ? 'project'
+    : `${target?.kind}:${(target as IdTarget | null | undefined)?.id}`;
 
-function checkTarget(project, target) {
+function checkTarget(project: Project, target: NoteTarget): void {
   if (!noteTargetExists(project, target))
-    throw new NoteError('NOT_FOUND', `Unknown ${target.kind}: ${target.id}`);
+    throw new NoteError('NOT_FOUND', `Unknown ${target.kind}: ${(target as IdTarget).id}`);
 }
-function checkAttachments(project, ids = []) {
+function checkAttachments(project: Project, ids: string[] = []): void {
   if (new Set(ids).size !== ids.length)
     throw new NoteError('INVALID_NOTE', 'List each attachment once.');
   const known = new Set((project.attachments || []).map((item) => item.id));
   const missing = ids.find((value) => !known.has(value));
   if (missing) throw new NoteError('NOT_FOUND', `Unknown attachment: ${missing}`);
 }
-function checkContent(project, note) {
+function checkContent(project: Project, note: HomeNote): void {
   if (note.kind === 'wallphoto') {
     if (!note.wallPhoto || note.target.kind !== 'wall' || !note.date)
       throw new NoteError('INVALID_WALL_PHOTO', 'Choose a wall face and enter the photo date.');
@@ -241,7 +296,11 @@ function checkContent(project, note) {
   if (!note.text.trim() && !note.attachments.length)
     throw new NoteError('INVALID_NOTE', 'A note needs text or an attachment.');
 }
-export function applyNoteOperation(project, operation, { now = new Date().toISOString() } = {}) {
+export function applyNoteOperation(
+  project: Project,
+  operation: NoteOperation | AttachmentOperation,
+  { now = new Date().toISOString() }: { now?: string } = {},
+): string | null {
   if (operation.type === 'addAttachment') {
     project.attachments ||= [];
     const existing = project.attachments.find((item) => item.id === operation.attachment.id);
@@ -259,7 +318,7 @@ export function applyNoteOperation(project, operation, { now = new Date().toISOS
       throw new NoteError('LIMIT', `A project can hold at most ${noteLimits.notes} notes.`);
     checkTarget(project, operation.target);
     checkAttachments(project, operation.attachments);
-    const note = {
+    const note: HomeNote = {
       id,
       target: operation.target,
       kind: operation.kind,
@@ -311,14 +370,14 @@ export function applyNoteOperation(project, operation, { now = new Date().toISOS
   note.updatedAt = now;
   return null;
 }
-export function pruneAttachments(project) {
+export function pruneAttachments(project: Project): void {
   if (!project.attachments) return;
   const used = new Set((project.notes || []).flatMap((note) => note.attachments || []));
   project.attachments = project.attachments.filter((item) => used.has(item.id));
   if (!project.attachments.length) delete project.attachments;
   if (project.notes && !project.notes.length) delete project.notes;
 }
-export function sanitizeNotes(project) {
+export function sanitizeNotes<T extends Partial<Project>>(project: T): T {
   if (Array.isArray(project.notes)) {
     project.notes = project.notes.filter(
       (note) => note && typeof note === 'object' && note.target && typeof note.id === 'string',
@@ -326,7 +385,7 @@ export function sanitizeNotes(project) {
     for (const note of project.notes) {
       if (!noteKinds.includes(note.kind)) note.kind = 'note';
       if (!noteSources.includes(note.source)) note.source = 'inferred';
-      if ('status' in note && !noteStatuses.includes(note.status)) delete note.status;
+      if ('status' in note && !noteStatuses.includes(note.status as string)) delete note.status;
       if (typeof note.text !== 'string') note.text = String(note.text ?? '');
       note.text = note.text.slice(0, noteLimits.text);
       if (!Array.isArray(note.attachments)) note.attachments = [];
@@ -341,42 +400,51 @@ export function sanitizeNotes(project) {
   return project;
 }
 
-const centroid = (poly) => {
+const centroid = (poly: Polygon): Point => {
   const xs = poly.map((p) => p[0]),
     ys = poly.map((p) => p[1]);
   return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
 };
-const polygonArea = (poly) =>
+const polygonArea = (poly: Polygon): number =>
   Math.abs(
     poly.reduce((sum, p, index) => {
       const q = poly[(index + 1) % poly.length];
       return sum + p[0] * q[1] - q[0] * p[1];
     }, 0),
   ) / 2;
-const round = (value) => Math.round(value);
-export function createTargetResolver(project, options = {}) {
+const round = (value: number): number => Math.round(value);
+export function createTargetResolver(
+  project: Project,
+  options: { label?: (value: string) => string } = {},
+): TargetResolver {
   const floors = levelProjects(project);
-  const resolvers = floors.map((floor) => [
-    floor.id,
-    floorResolver(floor.project, { ...options, levelId: floor.id }),
-  ]);
+  const resolvers = floors.map(
+    (floor) => [floor.id, floorResolver(floor.project, { ...options, levelId: floor.id })] as const,
+  );
   if (resolvers.length < 2) return resolvers[0][1];
   return (target, wallPhoto) => {
     if (!target || target.kind === 'project') return resolvers[0][1](target);
-    let missing = null;
+    let missing: TargetView | null = null;
     for (const [levelId, resolve] of resolvers) {
       const value = resolve(target, wallPhoto);
       if (value.exists) return { ...value, levelId };
       missing = value;
     }
-    return missing;
+    return missing as TargetView;
   };
 }
-function floorResolver(project, { label = (value) => value, levelId } = {}) {
+function floorResolver(
+  project: Floor,
+  {
+    label = (value: string) => value,
+    levelId,
+  }: { label?: (value: string) => string; levelId?: string } = {},
+): TargetResolver {
   const rooms = projectRooms(project);
   const walls = projectWalls(project);
-  const roomView = (room) => (room ? { id: room.id, name: label(room.name) } : null);
-  const facing = (wall) => {
+  const roomView = (room: { id: string; name: string } | null | undefined) =>
+    room ? { id: room.id, name: label(room.name) } : null;
+  const facing = (wall: Wall) => {
     const dx = wall.end.x - wall.start.x,
       dy = wall.end.y - wall.start.y,
       length = Math.hypot(dx, dy) || 1,
@@ -391,10 +459,9 @@ function floorResolver(project, { label = (value) => value, levelId } = {}) {
       length,
       rooms: [
         ...new Map(
-          sides
-            .map((point) => roomAt(rooms, point))
-            .filter(Boolean)
-            .map((room) => [room.id, room]),
+          (sides.map((point) => roomAt(rooms, point)).filter(Boolean) as ProjectRoom[]).map(
+            (room) => [room.id, room] as const,
+          ),
         ).values(),
       ],
     };
@@ -422,7 +489,7 @@ function floorResolver(project, { label = (value) => value, levelId } = {}) {
       const room = rooms.find((value) => value.id === target.id);
       const settings = project.rooms?.[target.id];
       if (!room && !settings) return { ...base, exists: false, room: null, position: null };
-      const at = room?.poly?.length >= 3 ? centroid(room.poly) : null;
+      const at = (room?.poly?.length as number) >= 3 ? centroid(room!.poly) : null;
       return {
         ...base,
         exists: true,
@@ -430,8 +497,8 @@ function floorResolver(project, { label = (value) => value, levelId } = {}) {
         name: label(settings?.name || room?.name || target.id),
         room: { id: target.id, name: label(settings?.name || room?.name || target.id) },
         position: at && { x: round(at.x), y: round(at.y) },
-        ...(room?.poly?.length >= 3
-          ? { areaM2: Math.round(polygonArea(room.poly) / 10000) / 100 }
+        ...((room?.poly?.length as number) >= 3
+          ? { areaM2: Math.round(polygonArea(room!.poly) / 10000) / 100 }
           : {}),
       };
     }
@@ -458,21 +525,23 @@ function floorResolver(project, { label = (value) => value, levelId } = {}) {
     };
   };
 }
-export function noteAnchors(project) {
-  const anchors = new Map();
+export function noteAnchors(project: Project): Anchor[] {
+  const anchors = new Map<string, Anchor>();
   const walls = projectWalls(project);
   const rooms = projectRooms(project);
   for (const note of project.notes || []) {
     const key = targetKey(note.target);
     if (anchors.has(key)) {
-      const anchor = anchors.get(key);
+      const anchor = anchors.get(key)!;
       anchor.count++;
       if (note.kind === 'issue' && note.status !== 'outdated') anchor.issue = true;
       continue;
     }
-    let anchor = null;
+    let anchor: Omit<Anchor, 'count' | 'issue'> | null = null;
     if (note.target.kind === 'furniture') {
-      const item = (project.furniture || []).find((value) => value.id === note.target.id);
+      const item = (project.furniture || []).find(
+        (value) => value.id === (note.target as IdTarget).id,
+      );
       if (item) {
         const angle = ((Number(item.rot) || 0) * Math.PI) / 180,
           x = item.w / 2,
@@ -485,14 +554,14 @@ export function noteAnchors(project) {
         };
       }
     } else if (note.target.kind === 'room') {
-      const room = rooms.find((value) => value.id === note.target.id);
+      const room = rooms.find((value) => value.id === (note.target as IdTarget).id);
       if (room) {
         const xs = room.poly.map((p) => p[0]),
           ys = room.poly.map((p) => p[1]);
         anchor = { kind: 'room', id: room.id, x: Math.max(...xs), y: Math.min(...ys), inset: true };
       }
     } else if (note.target.kind === 'wall') {
-      const wall = walls.find((value) => value.id === note.target.id);
+      const wall = walls.find((value) => value.id === (note.target as IdTarget).id);
       if (wall)
         anchor = {
           kind: 'wall',
@@ -543,12 +612,16 @@ export const findNotesSchema = z
     limit: z.number().int().min(1).max(100).default(20),
   })
   .strict();
-const tokens = (value) =>
+const tokens = (value: unknown): string[] =>
   String(value ?? '')
     .toLowerCase()
     .normalize('NFKC')
     .match(/[\p{L}\p{N}]+/gu) || [];
-export function findNotes(project, input = {}, { label = (value) => value } = {}) {
+export function findNotes(
+  project: Project,
+  input: unknown = {},
+  { label = (value: string) => value }: { label?: (value: string) => string } = {},
+): { total: number; notes: FoundNote[] } {
   const query = findNotesSchema.parse(input);
   const resolve = createTargetResolver(project, { label });
   const attachments = new Map((project.attachments || []).map((item) => [item.id, item]));
@@ -557,7 +630,7 @@ export function findNotes(project, input = {}, { label = (value) => value } = {}
     .map((note) => {
       const object = resolve(note.target, note.wallPhoto);
       const files = (note.attachments || []).map(
-        (id) => attachments.get(id) || { id, missing: true },
+        (id) => attachments.get(id) || { id, missing: true as const },
       );
       return { note, object, attachments: files };
     })
@@ -574,7 +647,7 @@ export function findNotes(project, input = {}, { label = (value) => value } = {}
       if (query.source && note.source !== query.source) return false;
       if (query.status && (note.status || 'recorded') !== query.status) return false;
       if (query.targetKind && note.target.kind !== query.targetKind) return false;
-      if (query.targetId && note.target.id !== query.targetId) return false;
+      if (query.targetId && (note.target as { id?: string }).id !== query.targetId) return false;
       if (query.detached !== undefined && query.detached === object.exists) return false;
       if (
         query.roomId &&
@@ -601,7 +674,7 @@ export function findNotes(project, input = {}, { label = (value) => value } = {}
           object.wallType,
           object.room?.name,
           ...(object.rooms || []).map((room) => room?.name),
-          ...files.map((file) => file.name),
+          ...files.map((file) => (file as Partial<Attachment>).name),
         ].join(' '),
       ).join(' '),
     }));
@@ -610,7 +683,7 @@ export function findNotes(project, input = {}, { label = (value) => value } = {}
         const hits = fields.filter(
           (field) => field.text.includes(word) || field.meta.includes(word),
         ).length;
-        return [word, hits ? Math.log(1 + rows.length / hits) : 0];
+        return [word, hits ? Math.log(1 + rows.length / hits) : 0] as const;
       }),
     );
     scored = fields
@@ -619,14 +692,14 @@ export function findNotes(project, input = {}, { label = (value) => value } = {}
         score: words.reduce(
           (sum, word) =>
             sum +
-            (field.text.includes(word) ? 2 * weight.get(word) : 0) +
-            (field.meta.includes(word) ? weight.get(word) : 0),
+            (field.text.includes(word) ? 2 * weight.get(word)! : 0) +
+            (field.meta.includes(word) ? weight.get(word)! : 0),
           0,
         ),
       }))
       .filter((entry) => entry.score > 0);
   }
-  const evidenceOrder = ({ note }) =>
+  const evidenceOrder = ({ note }: FoundNote) =>
     Number(note.source !== 'inferred') * 2 + Number(note.status === 'installed');
   scored.sort(
     (a, b) =>
@@ -636,10 +709,12 @@ export function findNotes(project, input = {}, { label = (value) => value } = {}
   );
   return {
     total: scored.length,
-    notes: scored.slice(0, query.limit).map(({ row }) => JSON.parse(JSON.stringify(row))),
+    notes: scored
+      .slice(0, query.limit)
+      .map(({ row }) => JSON.parse(JSON.stringify(row)) as FoundNote),
   };
 }
-export function noteSummary(project) {
+export function noteSummary(project: Project): { notes: number; files: number; detached: number } {
   const notes = project.notes || [];
   const resolve = createTargetResolver(project);
   return {

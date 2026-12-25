@@ -8,24 +8,43 @@ import {
   systemTag,
   systemTitle,
 } from '../furniture/models/serviceSystems.ts';
+import type { SystemKind } from '../furniture/models/serviceSystems.ts';
 import { serviceSystemTag } from '../furniture/models/servicesSymbols.ts';
 import { attachedToWall, carryWithWall } from '../furniture/models/serviceWalls.ts';
+import type { WallAttached } from '../furniture/models/serviceWalls.ts';
 import { projectWalls } from './projectGeometry.ts';
 import { serviceWalls } from './serviceEditing.ts';
+import type { Floor, Furniture, Point, Project, Wall } from '../types/project.ts';
+import type { Translate } from '../types/editor.ts';
 
-const escape = (value) =>
+type Draft = { id: string; kind: SystemKind; label: string };
+type CapturedWall = { id: string; start: Point; end: Point; thickness: number };
+export type CapturedServices = {
+  index: number;
+  wall: CapturedWall;
+  points: WallAttached<Furniture>[];
+  moved?: boolean;
+};
+
+const escape = (value: unknown): string =>
   String(value ?? '').replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<
+          string,
+          string
+        >
+      )[c],
   );
-const clean = (value, max) =>
+const clean = (value: unknown, max: number): string =>
   String(value ?? '')
     .replace(/[<>`\\]/g, '')
     .trim()
     .slice(0, max);
-let draft = null;
+let draft: Draft | null = null;
 
-export function systemFieldMarkup(project, f, translate) {
+export function systemFieldMarkup(project: Project, f: Furniture, translate: Translate): string {
   if (!isConnectable(f)) return '';
   const kinds = systemKindsFor(f);
   const systems = (project.systems || [])
@@ -61,14 +80,35 @@ export function systemFieldMarkup(project, f, translate) {
     <button type="button" class="justify-self-start text-[11.5px] text-accent-700 underline-offset-2 hover:underline" id="fSystemManage">${escape(translate('ui.systems.manage'))}</button>
   </div>`;
 }
-export function bindSystemField(f, { project, translate, mutate, getF, refresh }) {
-  const select = document.getElementById('fSystem');
+export function bindSystemField(
+  f: Furniture,
+  {
+    project,
+    translate,
+    mutate,
+    getF,
+    refresh,
+  }: {
+    project: () => Project;
+    translate: Translate;
+    mutate: (change: () => void) => void;
+    getF: (id: string) => Furniture | undefined;
+    refresh: () => void;
+  },
+): void {
+  const select = document.getElementById('fSystem') as HTMLSelectElement | null;
   if (!select) return;
   const create = () => {
     if (!draft || draft.id !== f.id) return;
     const kind = draft.kind;
-    const label = clean(document.getElementById('fSystemLabel')?.value, 24);
-    const typed = clean(document.getElementById('fSystemName')?.value, 80);
+    const label = clean(
+      (document.getElementById('fSystemLabel') as HTMLInputElement | null)?.value,
+      24,
+    );
+    const typed = clean(
+      (document.getElementById('fSystemName') as HTMLInputElement | null)?.value,
+      80,
+    );
     const name = typed || [translate(`ui.systems.kind.${kind}`), label].filter(Boolean).join(' ');
     const id = `system-${globalThis.crypto.randomUUID()}`;
     draft = null;
@@ -85,7 +125,7 @@ export function bindSystemField(f, { project, translate, mutate, getF, refresh }
   select.onchange = () => {
     const value = select.value;
     if (value.startsWith('new:')) {
-      const kind = value.slice(4);
+      const kind = value.slice(4) as SystemKind;
       draft = { id: f.id, kind, label: nextSystemLabel(project().systems, kind) };
       refresh();
       document.getElementById('fSystemName')?.focus();
@@ -122,18 +162,22 @@ export function bindSystemField(f, { project, translate, mutate, getF, refresh }
         }
       };
   }
-  document.getElementById('fSystemManage').onclick = () =>
+  document.getElementById('fSystemManage')!.onclick = () =>
     window.dispatchEvent(new CustomEvent('floorplan:systems', { detail: { id: f.system } }));
 }
-export function clearSystemDraft() {
+export function clearSystemDraft(): void {
   draft = null;
 }
-export function systemTagMarkup(project, f, options) {
+export function systemTagMarkup(
+  project: Project,
+  f: Furniture,
+  options?: Parameters<typeof serviceSystemTag>[2],
+): string {
   if (!f.system) return '';
   const system = project.systems?.find((value) => value.id === f.system);
   return system ? serviceSystemTag(f, systemTag(system), options) : '';
 }
-export function captureWallServices(project) {
+export function captureWallServices(project: Floor): CapturedServices[] {
   const active = serviceWalls(project);
   return projectWalls(project)
     .map((wall, index) => ({
@@ -148,8 +192,9 @@ export function captureWallServices(project) {
     }))
     .filter((entry) => entry.points.length);
 }
-const samePoint = (a, b) => Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01;
-export function carryWallServices(captured, walls) {
+const samePoint = (a: Point, b: Point): boolean =>
+  Math.abs(a.x - b.x) < 0.01 && Math.abs(a.y - b.y) < 0.01;
+export function carryWallServices(captured: CapturedServices[], walls: Wall[]): void {
   for (const entry of captured) {
     const { index, wall, points } = entry,
       now = walls[index];

@@ -1,6 +1,20 @@
 import { z } from 'zod';
 import { describeSystems } from '../editor/systemOperations.ts';
 import { projectRooms } from '../insights/geometry.ts';
+import type { Project, ServiceSystem } from '../types/project.ts';
+
+type Measurements = z.infer<typeof measurements>;
+type FitDimension = (typeof fitDimensions)[number]['id'];
+type FitRow =
+  | { id: FitDimension; status: 'check'; missing: string[] }
+  | { id: FitDimension; margin: number; status: 'short' | 'within' };
+type ServicePointView = ReturnType<typeof describeSystems>['systems'][number]['points'][number];
+export type FitDraft = {
+  example: boolean;
+  roomId: string;
+  opening: { width?: number; height?: number; depth?: number; front?: number | string };
+  options: { width?: number; height?: number; depth?: number; front?: number }[];
+};
 
 const mm = z.number().int().min(1).max(30000);
 const measurements = z.strictObject({
@@ -39,9 +53,9 @@ export const fitDimensions = [
   { id: 'height', label: 'ui.property.height' },
   { id: 'depth', label: 'ui.prop.depth' },
   { id: 'front', label: 'ui.fit.front' },
-];
+] as const;
 
-export function newFitDraft(example = false) {
+export function newFitDraft(example: boolean = false): FitDraft {
   return {
     example,
     roomId: '',
@@ -55,12 +69,15 @@ export function newFitDraft(example = false) {
   };
 }
 
-function isDimension(value) {
-  return Number.isInteger(value) && value > 0 && value <= 30000;
+function isDimension(value: number | undefined): value is number {
+  return Number.isInteger(value) && (value as number) > 0 && (value as number) <= 30000;
 }
 
-export function checkReplacementFit(opening, option) {
-  const rows = fitDimensions.map(({ id }) => {
+export function checkReplacementFit(
+  opening: Measurements,
+  option: Measurements,
+): { status: 'short' | 'check' | 'within'; rows: FitRow[] } {
+  const rows = fitDimensions.map(({ id }): FitRow => {
     const available = opening[id];
     const required = option[id];
     if (!isDimension(available) || !isDimension(required))
@@ -85,9 +102,18 @@ export function checkReplacementFit(opening, option) {
 
 const serviceKinds = new Set(['circuit', 'water', 'drainage']);
 const serviceTypes = new Set(['socket', 'waterpoint', 'drain']);
-export function replacementServices(project, roomId) {
+export function replacementServices(
+  project: Project,
+  roomId: string,
+): {
+  systems: (Pick<ServiceSystem, 'id' | 'kind' | 'name' | 'label'> & {
+    points: ServicePointView[];
+  })[];
+  unconnected: Record<string, ServicePointView[]>;
+} {
   const { systems, unconnected } = describeSystems(project);
-  const inRoom = (point) => point.room?.id === roomId && serviceTypes.has(point.type);
+  const inRoom = (point: ServicePointView): boolean =>
+    point.room?.id === roomId && serviceTypes.has(point.type);
   return {
     systems: systems
       .filter((system) => serviceKinds.has(system.kind))
@@ -96,13 +122,22 @@ export function replacementServices(project, roomId) {
       .map(({ id, kind, name, label, points }) => ({ id, kind, name, label, points })),
     unconnected: Object.fromEntries(
       [...serviceKinds]
-        .map((kind) => [kind, unconnected[kind]?.filter(inRoom) || []])
+        .map((kind) => [kind, unconnected[kind]?.filter(inRoom) || []] as const)
         .filter(([, points]) => points.length),
     ),
   };
 }
 
-export function compareReplacementFit(project, input) {
+export function compareReplacementFit(
+  project: Project,
+  input: unknown,
+): {
+  unit: 'mm';
+  opening: Measurements;
+  options: (Measurements & ReturnType<typeof checkReplacementFit>)[];
+  room: { id: string; name: string } | null;
+  services: ReturnType<typeof replacementServices> | null;
+} {
   const { opening, options, roomId } = replacementFitSchema.parse(input);
   const room = roomId && projectRooms(project).find(({ id }) => id === roomId);
   if (roomId && !room) throw new Error('The comparison room was not found in this plan.');

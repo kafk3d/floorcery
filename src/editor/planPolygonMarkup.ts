@@ -31,7 +31,7 @@ export function areaDraftMarkup(poly: Polygon, cursor: Pair | null, scale: numbe
 
 export function floorOutlineMarkup(
   poly: Polygon,
-  selected: PolygonHandle | null,
+  selected: PolygonHandle | null | undefined,
   scale: number,
   coarse: boolean,
 ): string {

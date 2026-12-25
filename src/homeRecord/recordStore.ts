@@ -1,7 +1,20 @@
 import { computed, shallowRef } from 'vue';
-import { getEditorHost } from '../services/editorHost.ts';
+import { getEditorHost, type EditorHost } from '../services/editorHost.ts';
 import { translateName } from '../i18n/index.ts';
 import { createTargetResolver } from './notes.ts';
+import type { NoteOperation, WallPhotoRecord } from './notes.ts';
+import type { Attachment, HomeNote, NoteTarget, Project } from '../types/project.ts';
+
+type RecordEditor = EditorHost & {
+  applyBatch(batch: {
+    requestId: string;
+    expectedRevision: string | number;
+    label: string;
+    operations: NoteOperation[];
+  }): Promise<unknown>;
+  getRevision(): string | number;
+  focusNote?(target: NoteTarget, inset?: boolean, wallPhoto?: WallPhotoRecord): unknown;
+};
 
 export const kindIcons = {
   note: 'sticky-note',
@@ -23,7 +36,7 @@ export const sourceIcons = {
   occupant: 'house',
   inferred: 'wand',
 };
-export const recordProject = shallowRef(null);
+export const recordProject = shallowRef<Project | null>(null);
 export const recordFiles = computed(
   () => new Map((recordProject.value?.attachments || []).map((meta) => [meta.id, meta])),
 );
@@ -32,18 +45,20 @@ export const recordResolver = computed(() =>
     ? createTargetResolver(recordProject.value, { label: translateName })
     : () => ({ exists: false }),
 );
-let host, started, timer;
-function refresh() {
+let host: RecordEditor | undefined,
+  started: Promise<RecordEditor> | undefined,
+  timer: ReturnType<typeof setTimeout> | undefined;
+function refresh(): void {
   if (host) recordProject.value = host.getProject();
 }
-function schedule() {
+function schedule(): void {
   clearTimeout(timer);
   timer = setTimeout(refresh, 60);
 }
-export function startRecord() {
+export function startRecord(): Promise<RecordEditor> {
   if (!started)
     started = getEditorHost().then((value) => {
-      host = value;
+      host = value as RecordEditor;
       refresh();
       window.addEventListener('floorplan:project-change', schedule);
       window.addEventListener('floorplan:locale-changed', refresh);
@@ -51,7 +66,7 @@ export function startRecord() {
     });
   return started;
 }
-export async function runNoteBatch(label, operations) {
+export async function runNoteBatch(label: string, operations: NoteOperation[]): Promise<unknown> {
   const editor = await startRecord();
   const result = await editor.applyBatch({
     requestId: `note-${crypto.randomUUID()}`,
@@ -62,7 +77,7 @@ export async function runNoteBatch(label, operations) {
   refresh();
   return result;
 }
-export async function focusNote(note, inset) {
+export async function focusNote(note: HomeNote, inset?: boolean): Promise<unknown> {
   const editor = await startRecord();
   return editor.focusNote?.(note.target, inset, note.wallPhoto);
 }

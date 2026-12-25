@@ -35,7 +35,7 @@ function wallId(): string {
 }
 export function legacyWallToSegment(
   w: LegacyWall,
-  previous?: Pick<Wall, 'id' | 'height' | 'materialId'>,
+  previous?: Partial<Pick<Wall, 'id' | 'height' | 'materialId'>>,
   fresh: () => string = wallId,
 ): Wall {
   if (!Array.isArray(w) || w.length < 4 || !w.slice(0, 4).every(Number.isFinite))
@@ -84,7 +84,7 @@ export function segmentToLegacyWall(
 export function synchronizeWallSegments(
   walls: LegacyWall[],
   previous: Wall[] = [],
-  taken: () => string[] = () => [],
+  taken: () => Iterable<string> = () => [],
 ): Wall[] {
   const buckets = new Map<string, Wall[]>();
   let used: Set<string> | undefined;

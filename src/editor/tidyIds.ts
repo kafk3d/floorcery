@@ -1,9 +1,10 @@
 import { levelContent, projectLevels } from '../architecture/core/levels.ts';
 import { isOpaqueId, readableId, usedIds } from '../models/readableIds.ts';
+import type { Architecture, Project } from '../types/project.ts';
 
 const history = new Set(['quoteSnapshots', 'bids']);
 
-export function remapObjectIds(value, rename) {
+export function remapObjectIds(value: unknown, rename: Map<string, string>): unknown {
   if (typeof value === 'string') {
     if (rename.has(value)) return rename.get(value);
     return value
@@ -22,16 +23,17 @@ export function remapObjectIds(value, rename) {
   return value;
 }
 
-export function remapProjectObjectIds(project, rename) {
+export function remapProjectObjectIds(project: Project, rename: Map<string, string>): Project {
   for (const [key, value] of Object.entries(project))
-    if (!history.has(key)) project[key] = remapObjectIds(value, rename);
+    if (!history.has(key))
+      (project as Record<string, unknown>)[key] = remapObjectIds(value, rename);
   return project;
 }
 
-export function tidyIds(project, reserved = []) {
+export function tidyIds(project: Project, reserved: string[] = []): { from: string; to: string }[] {
   const used = new Set([...usedIds(project), ...reserved]),
-    rename = new Map();
-  const take = (id, kind) => {
+    rename = new Map<string, string>();
+  const take = (id: unknown, kind: string): void => {
     const value = String(id);
     if (!isOpaqueId(value) || rename.has(value)) return;
     const next = readableId(kind, used);
@@ -40,7 +42,7 @@ export function tidyIds(project, reserved = []) {
   };
   for (const level of projectLevels(project)) {
     const content = levelContent(project, level.id),
-      architecture = content.architecture || {};
+      architecture: Architecture = content.architecture || {};
     for (const item of content.furniture || []) take(item.id, item.type);
     for (const item of content.baseline?.stairs || []) take(item.id, 'stair');
     for (const wall of [...(architecture.wallSegments || []), ...(architecture.angledWalls || [])])

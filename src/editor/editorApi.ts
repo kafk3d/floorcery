@@ -643,7 +643,7 @@ export type EditorApiOptions = {
   getRevision: () => number;
   getCatalog: () => CatalogItem[];
   materials: Materials;
-  transact: (next: Project, label: string) => boolean;
+  transact: (next: Project, label: string) => boolean | undefined;
   undo: () => void;
   isBusy?: () => boolean;
   flush?: () => Promise<void>;

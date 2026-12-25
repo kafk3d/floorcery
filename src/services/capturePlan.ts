@@ -1,14 +1,14 @@
 import { embedPlanIllustrations } from '../furniture/models/planIllustrations.ts';
 
-export async function capturePlan(svg) {
-  const clone = svg.cloneNode(true),
+export async function capturePlan(svg: SVGSVGElement): Promise<string> {
+  const clone = svg.cloneNode(true) as SVGSVGElement,
     bounds = svg.getBoundingClientRect();
   const scale = Math.min(1, 1600 / Math.max(bounds.width, bounds.height));
   const width = Math.max(1, Math.round(bounds.width * scale)),
     height = Math.max(1, Math.round(bounds.height * scale));
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  clone.setAttribute('width', width);
-  clone.setAttribute('height', height);
+  clone.setAttribute('width', width as unknown as string);
+  clone.setAttribute('height', height as unknown as string);
   clone.querySelector('#planReference')?.remove();
   clone
     .querySelectorAll('#gSel, #gFloorOutline, #gAreaDraft')
@@ -26,7 +26,7 @@ export async function capturePlan(svg) {
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
-    const context = canvas.getContext('2d');
+    const context = canvas.getContext('2d')!;
     context.fillStyle = '#f7f7f8';
     context.fillRect(0, 0, width, height);
     context.drawImage(image, 0, 0, width, height);

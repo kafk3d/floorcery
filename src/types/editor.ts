@@ -1,4 +1,4 @@
-import type { NoteTarget, Pair, Project, Site } from './project.ts';
+import type { HomeNote, NoteTarget, Pair, Project, Site } from './project.ts';
 
 export type TranslateParams = Record<string, string | number>;
 export type Translate = (key: string, params?: TranslateParams) => string;
@@ -35,10 +35,18 @@ export type HostActions = { share: (() => void) | null; render: (() => void) | n
 export type FocusNote = (
   target: NoteTarget | undefined,
   inset?: ViewInset,
-  wallPhoto?: unknown,
+  wallPhoto?: HomeNote['wallPhoto'],
 ) => Promise<void>;
 export type ProjectListener = (
   project: Project,
   previous: Project,
   meta: { revision: number; reason: string },
 ) => void;
+
+export type PlanLabelReport = {
+  rooms: number;
+  shrunk: number;
+  areaDropped: number;
+  unresolved: number;
+  scale: number;
+};

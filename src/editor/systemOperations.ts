@@ -14,9 +14,11 @@ import { activeWalls, wallMetrics } from '../furniture/models/serviceWalls.ts';
 import { projectRooms, roomAt } from '../insights/geometry.ts';
 import { projectWalls } from './projectGeometry.ts';
 import { allFurniture, levelProjects } from '../architecture/core/levels.ts';
+import type { Furniture, Project, ServiceSystem } from '../types/project.ts';
 
 export class SystemOperationError extends Error {
-  constructor(code, message) {
+  declare code: string;
+  constructor(code: string, message: string) {
     super(message);
     this.code = code;
   }
@@ -26,7 +28,7 @@ const systemId = z
   .regex(systemIdPattern)
   .describe('Stable system ID, for example "circuit-kitchen".');
 const fields = systemFields;
-const clearable = (schema) => schema.unwrap().nullable().optional();
+const clearable = (schema: z.ZodOptional<z.ZodType>) => schema.unwrap().nullable().optional();
 export const systemOperations = [
   z
     .object({
@@ -73,13 +75,14 @@ export const systemOperations = [
     })
     .strict(),
 ];
+export type SystemOperation = z.infer<(typeof systemOperations)[number]>;
 export const systemOperationTypes = systemOperations.map((schema) => schema.shape.type.value);
-const findSystem = (project, id) => {
+const findSystem = (project: Project, id: string): ServiceSystem => {
   const system = project.systems?.find((value) => value.id === id);
   if (!system) throw new SystemOperationError('NOT_FOUND', `Unknown system: ${id}`);
   return system;
 };
-export function connectToSystem(project, item, id) {
+export function connectToSystem(project: Project, item: Furniture, id: string | null): void {
   if (id === null) {
     delete item.system;
     return;
@@ -92,7 +95,11 @@ export function connectToSystem(project, item, id) {
     );
   item.system = system.id;
 }
-export function applySystemOperation(project, operation, created) {
+export function applySystemOperation(
+  project: Project,
+  operation: SystemOperation,
+  created: string[],
+): boolean {
   if (!systemOperationTypes.includes(operation.type)) return false;
   if (operation.type === 'addSystem') {
     const id = operation.system.id || `system-${globalThis.crypto.randomUUID()}`;
@@ -102,7 +109,7 @@ export function applySystemOperation(project, operation, created) {
       Object.entries({ ...operation.system, id }).filter(
         ([, value]) => value !== undefined && value !== '',
       ),
-    );
+    ) as ServiceSystem;
     if (system.kind !== 'circuit' && (system.rating !== undefined || system.protection))
       throw new SystemOperationError(
         'INVALID_SYSTEM',
@@ -118,8 +125,8 @@ export function applySystemOperation(project, operation, created) {
   } else if (operation.type === 'updateSystem') {
     const system = findSystem(project, operation.id);
     for (const [key, value] of Object.entries(operation.patch)) {
-      if (value === null || value === '') delete system[key];
-      else system[key] = value;
+      if (value === null || value === '') delete (system as Record<string, unknown>)[key];
+      else (system as Record<string, unknown>)[key] = value;
     }
     if (system.kind !== 'circuit' && (system.rating !== undefined || system.protection))
       throw new SystemOperationError(
@@ -128,13 +135,16 @@ export function applySystemOperation(project, operation, created) {
       );
   } else {
     findSystem(project, operation.id);
-    project.systems = project.systems.filter((system) => system.id !== operation.id);
+    project.systems = project.systems!.filter((system) => system.id !== operation.id);
     if (!project.systems.length) delete project.systems;
     for (const item of allFurniture(project)) if (item.system === operation.id) delete item.system;
   }
   return true;
 }
-export function systemFootprint(project, operation) {
+export function systemFootprint(
+  project: Project,
+  operation: SystemOperation,
+): [ServiceSystem | null, Furniture[] | null] {
   const id = operation.type === 'addSystem' ? operation.system.id : operation.id;
   return [
     project.systems?.find((system) => system.id === id) ?? null,
@@ -143,7 +153,13 @@ export function systemFootprint(project, operation) {
       : null,
   ];
 }
-function describePoint({ item, rooms, walls, levelId }) {
+type PointContext = {
+  item: Furniture;
+  rooms: ReturnType<typeof projectRooms>;
+  walls: ReturnType<typeof activeWalls>;
+  levelId: string | null;
+};
+function describePoint({ item, rooms, walls, levelId }: PointContext) {
   const room = roomAt(rooms, { x: item.cx, y: item.cy });
   const metrics = isWallMounted(item) ? wallMetrics(item, walls) : null;
   return {
@@ -164,7 +180,15 @@ function describePoint({ item, rooms, walls, levelId }) {
     kinds: systemKindsFor(item),
   };
 }
-export function describeSystems(project) {
+export function describeSystems(project: Project): {
+  systems: (ServiceSystem & {
+    pointCount: number;
+    points: ReturnType<typeof describePoint>[];
+  })[];
+  unconnected: Record<string, ReturnType<typeof describePoint>[]>;
+  unconnectedCount: number;
+  connections: Record<string, readonly string[]>;
+} {
   const floors = levelProjects(project);
   const points = floors.flatMap((floor) => {
     const rooms = projectRooms(floor.project),
@@ -174,16 +198,16 @@ export function describeSystems(project) {
       .filter(isConnectable)
       .map((item) => ({ item, rooms, walls, levelId }));
   });
-  const known = new Set((project.systems || []).map((system) => system.id));
+  const known = new Set<string | undefined>((project.systems || []).map((system) => system.id));
   const systems = [...(project.systems || [])].sort(compareSystems).map((system) => {
     const members = points.filter((point) => point.item.system === system.id);
     return {
-      ...JSON.parse(JSON.stringify(system)),
+      ...(JSON.parse(JSON.stringify(system)) as ServiceSystem),
       pointCount: members.length,
       points: members.map(describePoint),
     };
   });
-  const unconnected = {};
+  const unconnected: Record<string, ReturnType<typeof describePoint>[]> = {};
   for (const point of points) {
     if (known.has(point.item.system)) continue;
     const kind = systemKindsFor(point.item)[0];
@@ -194,10 +218,9 @@ export function describeSystems(project) {
     unconnected,
     unconnectedCount: Object.values(unconnected).reduce((sum, list) => sum + list.length, 0),
     connections: Object.fromEntries(
-      [...new Set(points.map((point) => point.item.type))].map((type) => [
-        type,
-        systemKindsFor({ type }),
-      ]),
+      [...new Set(points.map((point) => point.item.type))].map(
+        (type) => [type, systemKindsFor({ type })] as const,
+      ),
     ),
   };
 }

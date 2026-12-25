@@ -11,6 +11,7 @@ import type {
 
 export type LayoutRoom = Room;
 export type LayoutGeometry = {
+  ceilingHeight?: number;
   complete?: boolean;
   height?: number;
   rooms: LayoutRoom[];

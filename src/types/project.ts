@@ -93,6 +93,7 @@ export type Furniture = {
   topColor?: string;
   el?: string;
   groupId?: string | null;
+  zoneId?: string;
   smart?: { clearance?: number };
   wallId?: string;
   vertical?: boolean;

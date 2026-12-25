@@ -13,6 +13,7 @@ export type CaptureLabelReport = {
   shrunk: number;
   skipped: number;
   overlaps: number;
+  drawn?: number;
 } | null;
 export type RenderShotOptions = {
   view?: CameraView | null;
@@ -30,7 +31,7 @@ export type RenderShotResult = {
   mode: 'current' | 'auto';
   preview: string;
   reference: string;
-  masks: HTMLCanvasElement;
+  masks: string;
   observed: ObservedObject[];
   visibleIds: string[];
   camera: {

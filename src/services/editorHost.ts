@@ -1,7 +1,7 @@
 import type { createEditorApi } from '../editor/editorApi.ts';
 import type { levelStack } from '../architecture/core/levels.ts';
 import type { createRenderCapture } from './renderCapture.ts';
-import type { FocusNote, FocusOptions, ViewMode } from '../types/editor.ts';
+import type { FocusNote, FocusOptions, PlanLabelReport, ViewMode } from '../types/editor.ts';
 import type { Project } from '../types/project.ts';
 import type { CaptureLabelReport } from './sceneController.ts';
 
@@ -30,7 +30,7 @@ export type EditorHost = {
   getLevels: () => ReturnType<typeof levelStack>;
   prepareRender: ReturnType<typeof createRenderCapture>;
   frameCapture: (options?: { roomId?: string | null }) => Promise<boolean>;
-  captureLabels: () => Promise<CaptureLabelReport>;
+  captureLabels: () => Promise<CaptureLabelReport | PlanLabelReport | null>;
   capture: () => Promise<string>;
 };
 
