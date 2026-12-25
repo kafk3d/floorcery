@@ -1,4 +1,60 @@
 import { furnitureHeight } from '../models/furnitureSpec.ts';
+import type { Furniture, Pair, Point } from '../types/project.ts';
+import type { RoomShape } from './renderCamera.ts';
+
+export type ItemRole = 'door' | 'window' | 'furniture';
+export type ItemMeta = {
+  id: string;
+  type: string;
+  role: ItemRole;
+  main: boolean;
+  kind: string;
+  weight: number;
+  frontSign: number;
+  cx: number;
+  cy: number;
+  w: number;
+  d: number;
+  front: Point;
+  height: number;
+  flat: boolean;
+  tall: boolean;
+};
+export type OriginKind = 'front' | 'side' | 'corner' | 'doorway' | 'wall' | 'centre' | 'open';
+export type PitchView = { yawDeg: number; pitchDeg: number };
+export type ProposedView = {
+  kind: OriginKind;
+  position: Pair;
+  yawDeg: number;
+  pitchDeg: number;
+  eyeMm: number;
+  hfovDeg: number;
+  depthMm: number;
+};
+export type ViewProposal = {
+  polygon: Point[];
+  candidates: ProposedView[];
+  eyeMm: number;
+  hfovDeg: number;
+  items: Map<string, ItemMeta>;
+  aspect?: number;
+};
+export type MeasuredObject = {
+  id: string;
+  share: number;
+  bbox: [number, number, number, number];
+  facing: number | null;
+  partial?: boolean;
+};
+export type MeasuredView = { classes?: Record<string, number>; objects?: MeasuredObject[] };
+export type Verdict = 'bad' | 'good' | 'usable';
+export type MeasureResult = { score: number; verdict: Verdict; reasons: string[] };
+export type RoomView = Omit<ProposedView, 'depthMm'> & MeasureResult & { target: Pair };
+type Origin = { kind: OriginKind; p: Point; target: Point | null };
+type ScoredObject = MeasuredObject & { item: ItemMeta };
+type ScoredCandidate = ProposedView &
+  MeasureResult & { index: number; measured: MeasuredView; target: Pair };
+
 import {
   edgeDistance,
   footprint,
@@ -24,7 +80,7 @@ const tallHeight = 1700;
 const depthCap = 12000;
 export const goodScore = 3;
 
-export const mainKinds = {
+export const mainKinds: Record<string, string | undefined> = {
   bed: 'bed',
   sofa: 'sofa',
   table: 'table',
@@ -34,35 +90,35 @@ export const mainKinds = {
   bathtub: 'bath',
   shower: 'bath',
 };
-const mainWeight = { bed: 3, sofa: 3, table: 2.5, counter: 2, bath: 2.5 };
-const frontSigns = {};
+const mainWeight: Record<string, number> = { bed: 3, sofa: 3, table: 2.5, counter: 2, bath: 2.5 };
+const frontSigns: Record<string, number> = {};
 
-const toDeg = (rad) => (rad * 180) / Math.PI;
-const normalizeDeg = (deg) => ((deg % 360) + 360) % 360;
-const angleGap = (a, b) => {
+const toDeg = (rad: number): number => (rad * 180) / Math.PI;
+const normalizeDeg = (deg: number): number => ((deg % 360) + 360) % 360;
+const angleGap = (a: number, b: number): number => {
   const gap = Math.abs(normalizeDeg(a) - normalizeDeg(b));
   return Math.min(gap, 360 - gap);
 };
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const dist = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function fieldOfView(shortSideMm) {
+export function fieldOfView(shortSideMm: number): number {
   return shortSideMm < 1900 ? 90 : shortSideMm < 2700 ? 80 : shortSideMm < 3600 ? 75 : 70;
 }
 
-export function eyeHeightFor(furniture = []) {
+export function eyeHeightFor(furniture: readonly Furniture[] = []): number {
   if (furniture.some((item) => !isOpening(item) && heightOf(item) >= tallHeight)) return 1450;
   if (furniture.some((item) => item?.type === 'bathtub')) return 1150;
   if (furniture.some((item) => item?.type === 'bed')) return 1250;
   return 1350;
 }
 
-export function frontOf(item) {
+export function frontOf(item: Pick<Furniture, 'type' | 'rot'>): Point {
   const a = toRad(Number(item.rot) || 0),
     sign = frontSigns[item.type] ?? 1;
   return { x: -Math.sin(a) * sign, y: Math.cos(a) * sign };
 }
 
-function describe(item) {
+function describe(item: Furniture): ItemMeta {
   const type = String(item.type || '');
   const role = isDoor(item) ? 'door' : isWindow(item) ? 'window' : 'furniture';
   const kind = mainKinds[type];
@@ -91,15 +147,20 @@ function describe(item) {
   };
 }
 
-export function describeItems(furniture = []) {
-  return new Map(
+export function describeItems(furniture: readonly Furniture[] = []): Map<string, ItemMeta> {
+  return new Map<string, ItemMeta>(
     furniture
       .filter((item) => item && item.id !== undefined)
-      .map((item) => [String(item.id), describe(item)]),
+      .map((item): [string, ItemMeta] => [String(item.id), describe(item)]),
   );
 }
 
-function frameDepth(origin, yawDeg, polygon, hfovDeg) {
+function frameDepth(
+  origin: Point,
+  yawDeg: number,
+  polygon: readonly Point[],
+  hfovDeg: number,
+): number {
   let total = 0;
   const samples = [-0.4, -0.2, 0, 0.2, 0.4];
   for (const k of samples) {
@@ -109,23 +170,33 @@ function frameDepth(origin, yawDeg, polygon, hfovDeg) {
   return total / samples.length;
 }
 
-function openYaws(origin, polygon) {
-  const rays = [];
+function openYaws(origin: Point, polygon: readonly Point[]): number[] {
+  const rays: { yaw: number; depth: number }[] = [];
   for (let deg = 0; deg < 360; deg += 10) {
     const depth = rayDepth(origin, toRad(deg), polygon);
     rays.push({ yaw: deg, depth: Math.min(Number.isFinite(depth) ? depth : depthCap, depthCap) });
   }
   rays.sort((a, b) => b.depth - a.depth);
-  const picked = [];
+  const picked: { yaw: number; depth: number }[] = [];
   for (const ray of rays)
     if (picked.every((other) => angleGap(other.yaw, ray.yaw) >= 60)) picked.push(ray);
   return picked.slice(0, 3).map((ray) => ray.yaw);
 }
 
-export function proposeViews(room, furniture = [], { aspect = 4 / 3 } = {}) {
+export function proposeViews(
+  room: RoomShape | null | undefined,
+  furniture: readonly Furniture[] = [],
+  { aspect = 4 / 3 }: { aspect?: number } = {},
+): ViewProposal {
   const polygon = (room?.poly || room?.polygon || []).map(point);
   if (polygon.length < 3)
-    return { polygon, candidates: [], eyeMm: 1350, hfovDeg: 70, items: new Map() };
+    return {
+      polygon,
+      candidates: [],
+      eyeMm: 1350,
+      hfovDeg: 70,
+      items: new Map<string, ItemMeta>(),
+    };
   const xs = polygon.map((p) => p.x),
     ys = polygon.map((p) => p.y),
     short = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)),
@@ -145,17 +216,17 @@ export function proposeViews(room, furniture = [], { aspect = 4 / 3 } = {}) {
   const obstacles = roomItems
     .filter((item) => !items.get(String(item.id))?.flat && !isOpening(item))
     .map((item) => footprint(item, obstacleMargin));
-  const clear = (p, clearance = wallClearance) =>
+  const clear = (p: Point, clearance: number = wallClearance): boolean =>
     inside(p, polygon) &&
     edgeDistance(p, polygon) >= clearance &&
     obstacles.every((shape) => !inside(p, shape));
   const mains = roomItems
-    .map((item) => ({ item, meta: items.get(String(item.id)) }))
+    .map((item) => ({ item, meta: items.get(String(item.id))! }))
     .filter(({ meta }) => meta.main)
     .sort((a, b) => b.meta.weight * b.meta.w * b.meta.d - a.meta.weight * a.meta.w * a.meta.d)
     .slice(0, 4);
-  const origins = [];
-  const add = (kind, p, target = null) => {
+  const origins: Origin[] = [];
+  const add = (kind: OriginKind, p: Point, target: Point | null = null): void => {
     if (origins.some((o) => dist(o.p, p) < 250)) return;
     origins.push({ kind, p: { x: Math.round(p.x), y: Math.round(p.y) }, target });
   };
@@ -163,7 +234,7 @@ export function proposeViews(room, furniture = [], { aspect = 4 / 3 } = {}) {
     const frontDeg = toDeg(Math.atan2(meta.front.y, meta.front.x)),
       half = Math.max(meta.w, meta.d) / 2,
       fit = half / Math.tan(toRad(hfovDeg) / 2),
-      ring = [];
+      ring: { p: Point; deg: number }[] = [];
     for (const reach of [400, fit * 0.9, fit * 1.2])
       for (let deg = 0; deg < 360; deg += 30) {
         const a = toRad(deg),
@@ -174,7 +245,7 @@ export function proposeViews(room, furniture = [], { aspect = 4 / 3 } = {}) {
         if (clear(p)) ring.push({ p, deg });
       }
     ring.sort((a, b) => angleGap(a.deg, frontDeg) - angleGap(b.deg, frontDeg));
-    const picked = [];
+    const picked: { p: Point; deg: number }[] = [];
     for (const point of ring)
       if (picked.every((other) => angleGap(other.deg, point.deg) >= 90)) picked.push(point);
     for (const point of picked.slice(0, 2))
@@ -205,7 +276,7 @@ export function proposeViews(room, furniture = [], { aspect = 4 / 3 } = {}) {
     }
   });
   for (const door of openings.filter(isDoor)) {
-    const meta = items.get(String(door.id));
+    const meta = items.get(String(door.id))!;
     for (const sign of [1, -1])
       for (const reach of [800, 1100]) {
         const p = {
@@ -249,7 +320,7 @@ export function proposeViews(room, furniture = [], { aspect = 4 / 3 } = {}) {
   const lowHero = mains.length > 0 && mains[0].meta.height < lowFurnitureHeight;
   const kept = origins.slice(0, originLimit).map((origin) => {
     const aim = origin.target || (mains[0] && { x: mains[0].item.cx, y: mains[0].item.cy });
-    const views = [];
+    const views: PitchView[] = [];
     if (aim) {
       const yawDeg = toDeg(Math.atan2(aim.y - origin.p.y, aim.x - origin.p.x));
       views.push({ yawDeg, pitchDeg: 0 });
@@ -260,7 +331,7 @@ export function proposeViews(room, furniture = [], { aspect = 4 / 3 } = {}) {
         views.push({ yawDeg: yaw, pitchDeg: 0 });
     return { ...origin, views: views.slice(0, 4) };
   });
-  const candidates = [];
+  const candidates: ProposedView[] = [];
   for (let round = 0; round < 4 && candidates.length < viewLimit; round++)
     for (const origin of kept) {
       const option = origin.views[round];
@@ -279,10 +350,13 @@ export function proposeViews(room, furniture = [], { aspect = 4 / 3 } = {}) {
   return { polygon, candidates, eyeMm, hfovDeg, items, aspect };
 }
 
-export function scoreMeasurement(measured, { items, depthMm = 0 }) {
-  const classes = measured.classes || {},
-    objects = (measured.objects || [])
-      .map((o) => ({ ...o, item: items.get(String(o.id)) }))
+export function scoreMeasurement(
+  measured: MeasuredView,
+  { items, depthMm = 0 }: { items: Map<string, ItemMeta>; depthMm?: number },
+): MeasureResult {
+  const classes: Record<string, number> = measured.classes || {},
+    objects: ScoredObject[] = (measured.objects || [])
+      .map((o) => ({ ...o, item: items.get(String(o.id))! }))
       .filter((o) => o.item && o.share >= 0.004),
     wall = classes.wall || 0,
     floor = classes.floor || 0,
@@ -292,9 +366,9 @@ export function scoreMeasurement(measured, { items, depthMm = 0 }) {
     windowShare = glass + sum(objects.filter((o) => o.item.role === 'window')),
     furniture = objects.filter((o) => o.item.role === 'furniture'),
     mains = objects.filter((o) => o.item.main),
-    reasons = [];
+    reasons: string[] = [];
   let score = 0,
-    bad = null,
+    bad: string | null = null,
     frontSeen = 0,
     cutMain = 0;
   const wholeMains = mains.filter(
@@ -376,17 +450,22 @@ export function scoreMeasurement(measured, { items, depthMm = 0 }) {
   };
 }
 
-const sum = (list) => list.reduce((total, o) => total + o.share, 0);
-const behindOnly = (mains, frontSeen) =>
+const sum = (list: readonly { share: number }[]): number =>
+  list.reduce((total, o) => total + o.share, 0);
+const behindOnly = (mains: readonly ScoredObject[], frontSeen: number): boolean =>
   !frontSeen &&
   mains.some(
     (o) =>
       !o.partial && o.facing !== null && o.share >= 0.03 && o.facing * o.item.frontSign < -0.35,
   );
 
-export function chooseRoomViews(proposal, measured, { limit = pickLimit } = {}) {
+export function chooseRoomViews(
+  proposal: ViewProposal,
+  measured: MeasuredView[],
+  { limit = pickLimit }: { limit?: number } = {},
+): RoomView[] {
   const scored = proposal.candidates
-    .map((candidate, index) => {
+    .map((candidate, index): ScoredCandidate => {
       const result = scoreMeasurement(measured[index] || {}, {
         items: proposal.items,
         depthMm: candidate.depthMm,
@@ -403,7 +482,7 @@ export function chooseRoomViews(proposal, measured, { limit = pickLimit } = {}) 
   const good = scored.filter((view) => view.verdict === 'good');
   const usable = scored.filter((view) => view.verdict === 'usable');
   const pool = good.length ? good : usable.length ? usable : scored.slice(0, 1);
-  const picked = [];
+  const picked: ScoredCandidate[] = [];
   for (const view of pool) {
     if (picked.length >= limit) break;
     if (picked.every((other) => clearlyDifferent(other, view))) picked.push(view);
@@ -412,27 +491,29 @@ export function chooseRoomViews(proposal, measured, { limit = pickLimit } = {}) 
   return picked.map(({ index, depthMm, measured: _measured, ...view }) => view);
 }
 
-function clearlyDifferent(a, b) {
+function clearlyDifferent(a: ScoredCandidate, b: ScoredCandidate): boolean {
   const moved =
     dist({ x: a.position[0], y: a.position[1] }, { x: b.position[0], y: b.position[1] }) >= 1500 ||
     angleGap(a.yawDeg, b.yawDeg) >= 60;
   return moved && signatureGap(a.measured, b.measured) >= 0.2;
 }
 
-function signatureGap(a = {}, b = {}) {
-  const ca = a.classes || {},
-    cb = b.classes || {};
+function signatureGap(a: MeasuredView = {}, b: MeasuredView = {}): number {
+  const ca: Record<string, number> = a.classes || {},
+    cb: Record<string, number> = b.classes || {};
   let gap = 0;
   for (const key of new Set([...Object.keys(ca), ...Object.keys(cb)]))
     if (key !== 'empty') gap += Math.abs((ca[key] || 0) - (cb[key] || 0));
-  const oa = new Map((a.objects || []).map((o) => [o.id, o.share])),
-    ob = new Map((b.objects || []).map((o) => [o.id, o.share]));
+  const oa = new Map<string, number>(
+      (a.objects || []).map((o): [string, number] => [o.id, o.share]),
+    ),
+    ob = new Map<string, number>((b.objects || []).map((o): [string, number] => [o.id, o.share]));
   for (const id of new Set([...oa.keys(), ...ob.keys()]))
     gap += Math.abs((oa.get(id) || 0) - (ob.get(id) || 0));
   return gap;
 }
 
-function targetOf(candidate) {
+function targetOf(candidate: ProposedView): Pair {
   const reach = Math.min(candidate.depthMm * 1.2, 6000) * 0.6;
   const rad = toRad(candidate.yawDeg);
   return [

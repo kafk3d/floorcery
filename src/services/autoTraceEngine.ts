@@ -1,11 +1,35 @@
-export function detectWallLines(image, options = {}) {
+import type { Point } from '../types/project.ts';
+import type { Raster } from './areaScaleEngine.ts';
+import type { Underlay } from './underlayState.ts';
+
+export type TraceLine = {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  length: number;
+  angle: number;
+};
+export type TraceResult = TraceLine[];
+export type WallTraceOptions = { minLength?: number; threshold?: number; mergeDistance?: number };
+export type DetectedWall = {
+  start: Point;
+  end: Point;
+  thickness: number;
+  height: number;
+  type: 'partition';
+  loadBearing: boolean;
+  materialId: null;
+};
+
+export function detectWallLines(image: Raster, options: WallTraceOptions = {}): TraceResult {
   const { data, width: w, height: h } = image;
   if (!data || w < 8 || h < 8) throw new Error('Invalid underlay dimensions');
   const minLength = Math.max(24, Number(options.minLength) || Math.round(Math.min(w, h) * 0.12));
   const threshold = Number(options.threshold) || 140;
   const stride = Math.max(1, Math.floor(Math.max(w, h) / 850));
   const dark = new Uint8Array(w * h);
-  const pixels = [];
+  const pixels: { x: number; y: number }[] = [];
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4,
@@ -17,12 +41,12 @@ export function detectWallLines(image, options = {}) {
     }
   if (pixels.length < 12) return [];
 
-  const candidates = [];
+  const candidates: TraceLine[] = [];
   for (const angle of [0, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165]) {
     const theta = (angle * Math.PI) / 180,
       nx = -Math.sin(theta),
       ny = Math.cos(theta);
-    const bins = new Map();
+    const bins = new Map<number, number>();
     for (const p of pixels) {
       const b = Math.round((nx * p.x + ny * p.y) / 3);
       bins.set(b, (bins.get(b) || 0) + 1);
@@ -36,7 +60,7 @@ export function detectWallLines(image, options = {}) {
     const requiredLength = angle % 90 ? minLength * 1.4 : minLength;
     for (const [bin] of peaks) {
       const dist = bin * 3,
-        vals = [];
+        vals: number[] = [];
       for (const p of pixels) {
         if (Math.abs(nx * p.x + ny * p.y - dist) <= 2.8) vals.push(tx * p.x + ty * p.y);
       }
@@ -87,7 +111,7 @@ export function detectWallLines(image, options = {}) {
   }
 
   candidates.sort((a, b) => b.length - a.length);
-  const kept = [];
+  const kept: TraceLine[] = [];
   for (const line of candidates) {
     const ux = (line.x2 - line.x1) / line.length,
       uy = (line.y2 - line.y1) / line.length;
@@ -112,11 +136,17 @@ export function detectWallLines(image, options = {}) {
   return kept;
 }
 
-export function convertDetectedWalls(lines, underlay, imageWidth, imageHeight, thickness = 180) {
+export function convertDetectedWalls(
+  lines: readonly TraceLine[],
+  underlay: Pick<Underlay, 'x' | 'y' | 'width' | 'height'>,
+  imageWidth: number,
+  imageHeight: number,
+  thickness: number = 180,
+): DetectedWall[] {
   const sx = underlay.width / imageWidth,
     sy = underlay.height / imageHeight;
   return lines
-    .map((line) => ({
+    .map((line): DetectedWall => ({
       start: { x: Math.round(underlay.x + line.x1 * sx), y: Math.round(underlay.y + line.y1 * sy) },
       end: { x: Math.round(underlay.x + line.x2 * sx), y: Math.round(underlay.y + line.y2 * sy) },
       thickness: Number(thickness) || 180,

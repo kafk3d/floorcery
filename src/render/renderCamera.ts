@@ -1,4 +1,35 @@
 import { furnitureHeight } from '../models/furnitureSpec.ts';
+import type { Furniture, Pair, Point, Polygon } from '../types/project.ts';
+
+export type ViewKind = 'corner' | 'doorway' | 'centre';
+export type ViewCandidate = {
+  kind: ViewKind;
+  score: number;
+  position: Pair;
+  target: Pair;
+  eyeMm: number;
+  hfovDeg: number;
+  vfovDeg: number;
+};
+export type FrameItem = Furniture & { tall: boolean; flat: boolean; corners: Point[] };
+export type FrameOptions = { aspect?: number; eyeMm?: number };
+export type RoomViewOptions = { reach?: number; step?: number };
+export type RoomShape = { poly?: Polygon; polygon?: Polygon };
+type FootprintItem = Pick<Furniture, 'cx' | 'cy' | 'w' | 'd' | 'rot'>;
+type Item = Pick<Furniture, 'type'>;
+type HeightItem = Pick<Furniture, 'type' | 'h' | 'representationId'>;
+type Candidate = { kind: ViewKind; origin: Point; preferred?: number };
+type ViewContext = {
+  polygon: readonly Point[];
+  items: FrameItem[];
+  windows: Furniture[];
+  hfov: number;
+  diagonal: number;
+  preferred?: number;
+  depthNeeded: number;
+  doors: Furniture[];
+  hero: FrameItem | null;
+};
 
 export const eyeHeightMm = 1350;
 const wallInset = 420;
@@ -11,11 +42,12 @@ const yawStep = 5;
 const minDepth = 1400;
 const minSpacing = 700;
 
-export const toRad = (deg) => (deg * Math.PI) / 180;
-const toDeg = (rad) => (rad * 180) / Math.PI;
-export const point = (value) => (Array.isArray(value) ? { x: value[0], y: value[1] } : value);
+export const toRad = (deg: number): number => (deg * Math.PI) / 180;
+const toDeg = (rad: number): number => (rad * 180) / Math.PI;
+export const point = (value: Pair | Point): Point =>
+  Array.isArray(value) ? { x: value[0], y: value[1] } : value;
 
-export function inside(p, polygon) {
+export function inside(p: Point, polygon: readonly Point[]): boolean {
   let result = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const a = polygon[i],
@@ -26,7 +58,7 @@ export function inside(p, polygon) {
   return result;
 }
 
-export function edgeDistance(p, polygon) {
+export function edgeDistance(p: Point, polygon: readonly Point[]): number {
   let best = Infinity;
   for (let i = 0; i < polygon.length; i++) {
     const a = polygon[i],
@@ -40,7 +72,7 @@ export function edgeDistance(p, polygon) {
   return best;
 }
 
-export function rayDepth(origin, yaw, polygon) {
+export function rayDepth(origin: Point, yaw: number, polygon: readonly Point[]): number {
   const dx = Math.cos(yaw),
     dy = Math.sin(yaw);
   let best = Infinity;
@@ -60,7 +92,7 @@ export function rayDepth(origin, yaw, polygon) {
   return best;
 }
 
-export function footprint(item, margin) {
+export function footprint(item: FootprintItem, margin: number): Point[] {
   const w = Math.max(0, Number(item.w) || 0) / 2 + margin,
     d = Math.max(0, Number(item.d) || 0) / 2 + margin,
     a = toRad(Number(item.rot) || 0),
@@ -74,10 +106,11 @@ export function footprint(item, margin) {
   ].map(([x, y]) => ({ x: item.cx + x * c - y * s, y: item.cy + x * s + y * c }));
 }
 
-export const isOpening = (item) => /^(door|window|win)/.test(String(item.type || ''));
-export const isWindow = (item) => /^(window|win)/.test(String(item.type || ''));
-export const isDoor = (item) => String(item.type || '').startsWith('door');
-export const heightOf = (item) => {
+export const isOpening = (item: Item): boolean =>
+  /^(door|window|win)/.test(String(item.type || ''));
+export const isWindow = (item: Item): boolean => /^(window|win)/.test(String(item.type || ''));
+export const isDoor = (item: Item): boolean => String(item.type || '').startsWith('door');
+export const heightOf = (item: HeightItem): number => {
   try {
     return Number(item.h) || furnitureHeight(item) || 0;
   } catch {
@@ -85,22 +118,22 @@ export const heightOf = (item) => {
   }
 };
 
-export function horizontalFov(polygon) {
+export function horizontalFov(polygon: readonly Point[]): number {
   const xs = polygon.map((p) => p.x),
     ys = polygon.map((p) => p.y),
     short = Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
   return short < 1900 ? 96 : short < 2700 ? 86 : short < 3600 ? 76 : 70;
 }
 
-export const verticalFov = (hfov, aspect) =>
+export const verticalFov = (hfov: number, aspect: number): number =>
   toDeg(2 * Math.atan(Math.tan(toRad(hfov) / 2) / aspect));
 
-function angleBetween(yaw, x, y, origin) {
+function angleBetween(yaw: number, x: number, y: number, origin: Point): number {
   const angle = Math.atan2(y - origin.y, x - origin.x) - yaw;
   return Math.abs(Math.atan2(Math.sin(angle), Math.cos(angle)));
 }
 
-function scoreView(origin, yaw, context) {
+function scoreView(origin: Point, yaw: number, context: ViewContext): number {
   const { polygon, items, windows, hfov, diagonal, preferred, depthNeeded } = context,
     half = toRad(hfov) / 2,
     depth = rayDepth(origin, yaw, polygon);
@@ -152,7 +185,12 @@ function scoreView(origin, yaw, context) {
   return score;
 }
 
-function clear(p, polygon, obstacles, edge = wallInset * 0.6) {
+function clear(
+  p: Point,
+  polygon: readonly Point[],
+  obstacles: Point[][],
+  edge: number = wallInset * 0.6,
+): boolean {
   return (
     inside(p, polygon) &&
     edgeDistance(p, polygon) >= edge &&
@@ -160,8 +198,8 @@ function clear(p, polygon, obstacles, edge = wallInset * 0.6) {
   );
 }
 
-function cornerCandidates(polygon, obstacles) {
-  const found = [];
+function cornerCandidates(polygon: readonly Point[], obstacles: Point[][]): Candidate[] {
+  const found: Candidate[] = [];
   for (let i = 0; i < polygon.length; i++) {
     const v = polygon[i],
       prev = polygon[(i - 1 + polygon.length) % polygon.length],
@@ -190,8 +228,12 @@ function cornerCandidates(polygon, obstacles) {
   return found;
 }
 
-function doorwayCandidates(polygon, doors, obstacles) {
-  const found = [];
+function doorwayCandidates(
+  polygon: readonly Point[],
+  doors: readonly Furniture[],
+  obstacles: Point[][],
+): Candidate[] {
+  const found: Candidate[] = [];
   for (const door of doors) {
     if (edgeDistance({ x: door.cx, y: door.cy }, polygon) > 450) continue;
     const a = toRad(Number(door.rot) || 0),
@@ -214,7 +256,7 @@ function doorwayCandidates(polygon, doors, obstacles) {
   return found;
 }
 
-function centroid(polygon) {
+function centroid(polygon: readonly Point[]): Point {
   let x = 0,
     y = 0;
   for (const p of polygon) {
@@ -224,7 +266,11 @@ function centroid(polygon) {
   return { x: x / polygon.length, y: y / polygon.length };
 }
 
-export function frameRoom(room, furniture = [], { aspect = 4 / 3, eyeMm = eyeHeightMm } = {}) {
+export function frameRoom(
+  room: RoomShape | null | undefined,
+  furniture: readonly Furniture[] = [],
+  { aspect = 4 / 3, eyeMm = eyeHeightMm }: FrameOptions = {},
+): ViewCandidate[] {
   const polygon = (room?.poly || room?.polygon || []).map(point);
   if (polygon.length < 3) return [];
   const inRoom = furniture.filter(
@@ -252,13 +298,16 @@ export function frameRoom(room, furniture = [], { aspect = 4 / 3, eyeMm = eyeHei
   );
   const hero = items
     .filter((item) => !item.flat)
-    .reduce((best, item) => (!best || item.w * item.d > best.w * best.d ? item : best), null);
+    .reduce(
+      (best, item) => (!best || item.w * item.d > best.w * best.d ? item : best),
+      null as FrameItem | null,
+    );
   const xs = polygon.map((p) => p.x),
     ys = polygon.map((p) => p.y),
     diagonal = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)),
     hfov = horizontalFov(polygon),
     vfov = verticalFov(hfov, aspect);
-  const candidates = [
+  const candidates: Candidate[] = [
     ...cornerCandidates(polygon, obstacles),
     ...doorwayCandidates(polygon, doors, obstacles),
   ];
@@ -266,7 +315,7 @@ export function frameRoom(room, furniture = [], { aspect = 4 / 3, eyeMm = eyeHei
     const centre = centroid(polygon);
     if (inside(centre, polygon)) candidates.push({ kind: 'centre', origin: centre });
   }
-  const views = [];
+  const views: ViewCandidate[] = [];
   for (const candidate of candidates) {
     const context = {
       polygon,
@@ -279,7 +328,7 @@ export function frameRoom(room, furniture = [], { aspect = 4 / 3, eyeMm = eyeHei
       doors,
       hero,
     };
-    let best = null;
+    let best: { yaw: number; score: number } | null = null;
     for (let deg = 0; deg < 360; deg += yawStep) {
       const yaw = toRad(deg),
         score = scoreView(candidate.origin, yaw, context);
@@ -302,7 +351,7 @@ export function frameRoom(room, furniture = [], { aspect = 4 / 3, eyeMm = eyeHei
     });
   }
   views.sort((a, b) => b.score - a.score);
-  const distinct = [];
+  const distinct: ViewCandidate[] = [];
   for (const view of views)
     if (
       distinct.every(
@@ -315,14 +364,19 @@ export function frameRoom(room, furniture = [], { aspect = 4 / 3, eyeMm = eyeHei
   return distinct;
 }
 
-export function pickView(views, angle = 0) {
+export function pickView<T>(views: readonly T[], angle: number = 0): T | null {
   if (!views.length) return null;
   return views[((angle % views.length) + views.length) % views.length];
 }
 
-export function roomInView(rooms, origin, yawDeg, { reach = 20000, step = 100 } = {}) {
+export function roomInView<R extends { poly?: Polygon }>(
+  rooms: readonly R[],
+  origin: Point,
+  yawDeg: number,
+  { reach = 20000, step = 100 }: RoomViewOptions = {},
+): R | null {
   const shapes = rooms.map((room) => ({ room, polygon: (room.poly || []).map(point) }));
-  const containing = (p) =>
+  const containing = (p: Point): R | undefined =>
     shapes.find((shape) => shape.polygon.length >= 3 && inside(p, shape.polygon))?.room;
   const here = containing(origin);
   if (here) return here;
@@ -334,6 +388,6 @@ export function roomInView(rooms, origin, yawDeg, { reach = 20000, step = 100 } 
   return null;
 }
 
-export function normalizeYaw(deg) {
+export function normalizeYaw(deg: number): number {
   return Math.round((((deg % 360) + 360) % 360) * 10) / 10;
 }

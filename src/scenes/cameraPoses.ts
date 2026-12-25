@@ -1,4 +1,62 @@
 import { polylabel, pointInPolygon } from '../editor/planAnnotations.ts';
+import type {
+  Furniture,
+  LegacyDoor,
+  LegacyWall,
+  Pair,
+  Point,
+  Polygon,
+  Room,
+  Wall,
+} from '../types/project.ts';
+
+export type Vec3 = number[];
+export type CameraPoint = { x: number; y: number; h: number };
+export type PlanBounds = { minX: number; minY: number; maxX: number; maxY: number };
+export type Frame = { target: CameraPoint; position: CameraPoint; distance: number };
+export type TopFrame = { target: CameraPoint; position: CameraPoint; height: number };
+export type PlanView = { s: number; x0: number; y0: number };
+export type CameraPoseSource = 'last' | 'door' | 'room' | 'walls';
+export type CameraPose = { x: number; y: number; heading: Point; source: CameraPoseSource };
+export type WalkRoom = Pick<Room, 'id' | 'poly'> & { counted?: boolean };
+export type WallLike = Pick<Wall, 'start' | 'end' | 'thickness'>;
+export type FurnitureLike = Pick<Furniture, 'type' | 'cx' | 'cy' | 'rot' | 'w' | 'd'>;
+export type PlanBoundsInput = {
+  rooms?: readonly Pick<Room, 'poly'>[];
+  walls?: readonly LegacyWall[];
+  angledWalls?: readonly WallLike[];
+};
+export type WalkStartInput = {
+  rooms?: readonly WalkRoom[];
+  walls?: readonly LegacyWall[];
+  angledWalls?: readonly WallLike[];
+  furniture?: readonly FurnitureLike[];
+  doors?: readonly LegacyDoor[];
+  focusRoomId?: string | null;
+  lastWalk?: Pick<CameraPose, 'x' | 'y' | 'heading'> | null;
+};
+export type IsoFrameOptions = {
+  aspect?: number;
+  fovDeg?: number;
+  ceilingMm?: number;
+  margin?: number;
+  points?: readonly Vec3[] | null;
+};
+export type TopFrameOptions = {
+  aspect?: number;
+  fovDeg?: number;
+  ceilingMm?: number;
+  margin?: number;
+};
+export type PlanViewOptions = { width: number; height: number; fill?: number };
+type FitOptions = { target: Vec3; dir: Vec3; aspect: number; fovDeg: number; margin: number };
+type ScreenOptions = { target: Vec3; dir: Vec3; distance: number; aspect: number; fovDeg: number };
+type Obstacle =
+  | { kind: 'box'; x0: number; y0: number; x1: number; y1: number }
+  | { kind: 'seg'; a: Point; b: Point; half: number }
+  | { kind: 'obb'; cx: number; cy: number; rot: number; w: number; d: number };
+type DoorEntry = { x: number; y: number; depth: number; axes: Point[] };
+type ClearFn = (p: Point, clearance: number) => boolean;
 
 const CLEARANCE_MM = 300;
 const ENTRY_CLEARANCE_MM = 250;
@@ -10,16 +68,20 @@ const MIN_TOP_HEIGHT_MM = 4000;
 const WALL_HEIGHT_MM = 2800;
 const ISO_DIRECTION = [0.3, 0.82, 0.49];
 
-export function planBounds({ rooms = [], walls = [], angledWalls = [] } = {}) {
+export function planBounds({
+  rooms = [],
+  walls = [],
+  angledWalls = [],
+}: PlanBoundsInput = {}): PlanBounds | null {
   const points = [
     ...rooms.flatMap((room) => room.poly || []),
-    ...walls.flatMap((w) => [
+    ...walls.flatMap((w): Pair[] => [
       [w[0], w[1]],
       [w[2], w[3]],
     ]),
     ...angledWalls
       .filter((w) => w.start && w.end)
-      .flatMap((w) => [
+      .flatMap((w): Pair[] => [
         [w.start.x, w.start.y],
         [w.end.x, w.end.y],
       ]),
@@ -35,33 +97,36 @@ export function planBounds({ rooms = [], walls = [], angledWalls = [] } = {}) {
   };
 }
 
-function boxCorners(bounds, ceilingMm) {
-  const corners = [];
+function boxCorners(bounds: PlanBounds, ceilingMm: number): Vec3[] {
+  const corners: Vec3[] = [];
   for (const h of [0, ceilingMm])
     for (const x of [bounds.minX, bounds.maxX])
       for (const y of [bounds.minY, bounds.maxY]) corners.push([x, h, y]);
   return corners;
 }
 
-const unit = (v) => {
+const unit = (v: Vec3): Vec3 => {
   const length = Math.hypot(...v);
   return v.map((c) => c / length);
 };
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a, b) => [
+const dot = (a: Vec3, b: Vec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: Vec3, b: Vec3): Vec3 => [
   a[1] * b[2] - a[2] * b[1],
   a[2] * b[0] - a[0] * b[2],
   a[0] * b[1] - a[1] * b[0],
 ];
 
-function fitDistance(points, { target, dir, aspect, fovDeg, margin }) {
+function fitDistance(
+  points: readonly Vec3[],
+  { target, dir, aspect, fovDeg, margin }: FitOptions,
+): number {
   const forward = unit(dir.map((c) => -c)),
     right = unit(cross(forward, [0, 1, 0])),
     up = cross(right, forward),
     tanV = Math.tan((fovDeg * Math.PI) / 360),
     tanH = tanV * aspect,
     limit = 1 / margin;
-  const fits = (distance) => {
+  const fits = (distance: number): boolean => {
     const eye = target.map((c, i) => c - forward[i] * distance);
     return points.every((p) => {
       const v = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]],
@@ -84,7 +149,10 @@ function fitDistance(points, { target, dir, aspect, fovDeg, margin }) {
   return high;
 }
 
-function screenCentre(points, { target, dir, distance, aspect, fovDeg }) {
+function screenCentre(
+  points: readonly Vec3[],
+  { target, dir, distance, aspect, fovDeg }: ScreenOptions,
+): Vec3 {
   const forward = unit(dir.map((c) => -c)),
     right = unit(cross(forward, [0, 1, 0])),
     up = cross(right, forward),
@@ -113,12 +181,18 @@ function screenCentre(points, { target, dir, distance, aspect, fovDeg }) {
 }
 
 export function isoFrame(
-  bounds,
-  { aspect = 1, fovDeg = 45, ceilingMm = WALL_HEIGHT_MM, margin = 1.08, points = null } = {},
-) {
+  bounds: PlanBounds,
+  {
+    aspect = 1,
+    fovDeg = 45,
+    ceilingMm = WALL_HEIGHT_MM,
+    margin = 1.08,
+    points = null,
+  }: IsoFrameOptions = {},
+): Frame {
   const dir = unit(ISO_DIRECTION),
     corners = points?.length ? points : null;
-  const fit = (target) =>
+  const fit = (target: Vec3): number =>
     fitDistance(corners || boxCorners(bounds, ceilingMm), {
       target,
       dir,
@@ -145,9 +219,9 @@ export function isoFrame(
 }
 
 export function topFrame(
-  bounds,
-  { aspect = 1, fovDeg = 45, ceilingMm = WALL_HEIGHT_MM, margin = 1.08 } = {},
-) {
+  bounds: PlanBounds,
+  { aspect = 1, fovDeg = 45, ceilingMm = WALL_HEIGHT_MM, margin = 1.08 }: TopFrameOptions = {},
+): TopFrame {
   const cx = (bounds.minX + bounds.maxX) / 2,
     cy = (bounds.minY + bounds.maxY) / 2,
     height = Math.max(
@@ -163,7 +237,10 @@ export function topFrame(
   return { target: { x: cx, y: cy, h: 0 }, position: { x: cx, y: cy + 1, h: height }, height };
 }
 
-export function planViewFor(bounds, { width, height, fill = 0.9 } = {}) {
+export function planViewFor(
+  bounds: PlanBounds,
+  { width, height, fill = 0.9 }: PlanViewOptions = {} as PlanViewOptions,
+): PlanView {
   const spanX = Math.max(1, bounds.maxX - bounds.minX),
     spanY = Math.max(1, bounds.maxY - bounds.minY);
   const s = Math.min((width * fill) / spanX, (height * fill) / spanY);
@@ -172,11 +249,18 @@ export function planViewFor(bounds, { width, height, fill = 0.9 } = {}) {
   return { s, x0: cx - width / (2 * s), y0: cy - height / (2 * s) };
 }
 
-function distancePointBox(px, py, x0, y0, x1, y1) {
+function distancePointBox(
+  px: number,
+  py: number,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+): number {
   return Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(y0 - py, 0, py - y1));
 }
 
-function distancePointSegment(px, py, a, b) {
+function distancePointSegment(px: number, py: number, a: Point, b: Point): number {
   const dx = b.x - a.x,
     dy = b.y - a.y,
     lengthSq = dx * dx + dy * dy || 1,
@@ -184,7 +268,11 @@ function distancePointSegment(px, py, a, b) {
   return Math.hypot(px - a.x - t * dx, py - a.y - t * dy);
 }
 
-function obbLocal(item, px, py) {
+function obbLocal(
+  item: { cx: number; cy: number; rot: number },
+  px: number,
+  py: number,
+): { u: number; v: number; cos: number; sin: number } {
   const angle = ((item.rot || 0) * Math.PI) / 180,
     ux = px - item.cx,
     uy = py - item.cy;
@@ -196,15 +284,23 @@ function obbLocal(item, px, py) {
   };
 }
 
-function isObstacle(item) {
+function isObstacle(item: Pick<Furniture, 'type' | 'cx' | 'cy'>): boolean {
   const type = String(item.type || '');
   return (
     !/^(door|window|win|rug)/.test(type) && Number.isFinite(item.cx) && Number.isFinite(item.cy)
   );
 }
 
-function buildObstacles({ walls, angledWalls, furniture }) {
-  const list = [];
+function buildObstacles({
+  walls,
+  angledWalls,
+  furniture,
+}: {
+  walls: readonly LegacyWall[];
+  angledWalls: readonly WallLike[];
+  furniture: readonly FurnitureLike[];
+}): Obstacle[] {
+  const list: Obstacle[] = [];
   for (const w of walls)
     list.push({
       kind: 'box',
@@ -228,7 +324,7 @@ function buildObstacles({ walls, angledWalls, furniture }) {
   return list;
 }
 
-function distanceTo(obstacle, px, py) {
+function distanceTo(obstacle: Obstacle, px: number, py: number): number {
   if (obstacle.kind === 'box')
     return distancePointBox(px, py, obstacle.x0, obstacle.y0, obstacle.x1, obstacle.y1);
   if (obstacle.kind === 'seg')
@@ -244,7 +340,7 @@ function distanceTo(obstacle, px, py) {
   );
 }
 
-function rayHit(obstacle, px, py, dx, dy) {
+function rayHit(obstacle: Obstacle, px: number, py: number, dx: number, dy: number): number {
   if (obstacle.kind === 'seg') {
     const ex = obstacle.b.x - obstacle.a.x,
       ey = obstacle.b.y - obstacle.a.y,
@@ -273,7 +369,16 @@ function rayHit(obstacle, px, py, dx, dy) {
   );
 }
 
-function slabHit(px, py, dx, dy, x0, y0, x1, y1) {
+function slabHit(
+  px: number,
+  py: number,
+  dx: number,
+  dy: number,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+): number {
   let tMin = 0,
     tMax = Infinity;
   for (const [p, d, lo, hi] of [
@@ -294,7 +399,7 @@ function slabHit(px, py, dx, dy, x0, y0, x1, y1) {
   return tMin;
 }
 
-function polygonArea(poly) {
+function polygonArea(poly: Polygon): number {
   return Math.abs(
     poly.reduce((sum, [x, y], i) => {
       const [nx, ny] = poly[(i + 1) % poly.length];
@@ -303,7 +408,7 @@ function polygonArea(poly) {
   );
 }
 
-function rayToPolygon(px, py, dx, dy, poly) {
+function rayToPolygon(px: number, py: number, dx: number, dy: number, poly: Polygon): number {
   let best = Infinity;
   for (let i = 0; i < poly.length; i++) {
     const [ax, ay] = poly[i],
@@ -328,12 +433,13 @@ export function walkStart({
   doors = [],
   focusRoomId = null,
   lastWalk = null,
-} = {}) {
+}: WalkStartInput = {}): CameraPose | null {
   const counted = rooms.filter((room) => room.counted !== false && room.poly?.length >= 3);
   const candidates = counted.length ? counted : rooms.filter((room) => room.poly?.length >= 3);
   const obstacles = buildObstacles({ walls, angledWalls, furniture });
-  const roomAt = (p) => counted.find((room) => pointInPolygon(p.x, p.y, room.poly)) || null;
-  const clear = (p, clearance) =>
+  const roomAt = (p: Point): WalkRoom | null =>
+    counted.find((room) => pointInPolygon(p.x, p.y, room.poly)) || null;
+  const clear: ClearFn = (p, clearance) =>
     !!roomAt(p) && obstacles.every((obstacle) => distanceTo(obstacle, p.x, p.y) >= clearance);
   const focus = focusRoomId ? rooms.find((room) => room.id === focusRoomId) || null : null;
 
@@ -344,9 +450,9 @@ export function walkStart({
   }
 
   const entries = doorEntries(furniture, doors);
-  const fromDoor = (scope) => {
+  const fromDoor = (scope: WalkRoom | null): CameraPose | null => {
     for (const entry of entries) {
-      const inScope = (candidate) => !scope || roomAt(candidate)?.id === scope.id;
+      const inScope = (candidate: Point): boolean => !scope || roomAt(candidate)?.id === scope.id;
       for (const axis of entry.axes) {
         const p = {
           x: entry.x + axis.x * (entry.depth / 2 + ENTRY_STEP_MM),
@@ -387,13 +493,16 @@ export function walkStart({
   };
 }
 
-function normalise(heading) {
+function normalise(heading: Point): Point {
   const length = Math.hypot(heading.x, heading.y) || 1;
   return { x: heading.x / length, y: heading.y / length };
 }
 
-function doorEntries(furniture, doors) {
-  const entries = [];
+function doorEntries(
+  furniture: readonly FurnitureLike[],
+  doors: readonly LegacyDoor[],
+): DoorEntry[] {
+  const entries: DoorEntry[] = [];
   for (const item of furniture) {
     if (item.type !== 'doorentry' || !Number.isFinite(item.cx) || !Number.isFinite(item.cy))
       continue;
@@ -429,14 +538,19 @@ function doorEntries(furniture, doors) {
   return entries;
 }
 
-function poleStart(room, counted, obstacles, clear) {
+function poleStart(
+  room: WalkRoom,
+  counted: readonly WalkRoom[],
+  obstacles: readonly Obstacle[],
+  clear: ClearFn,
+): CameraPose | null {
   const [px, py] = polylabel(room.poly, 50);
-  const insideRoom = (p) => pointInPolygon(p.x, p.y, room.poly);
+  const insideRoom = (p: Point): boolean => pointInPolygon(p.x, p.y, room.poly);
   let spot = { x: px, y: py };
   if (!clear(spot, CLEARANCE_MM)) {
     const xs = room.poly.map((p) => p[0]),
       ys = room.poly.map((p) => p[1]);
-    let best = null;
+    let best: { x: number; y: number; d: number } | null = null;
     for (let x = Math.min(...xs); x <= Math.max(...xs); x += POLE_GRID_MM)
       for (let y = Math.min(...ys); y <= Math.max(...ys); y += POLE_GRID_MM) {
         const p = { x, y };
@@ -451,8 +565,8 @@ function poleStart(room, counted, obstacles, clear) {
   return { x: spot.x, y: spot.y, heading, source: 'room' };
 }
 
-function longestDirection(spot, room, obstacles) {
-  let best = { length: -1, heading: { x: 1, y: 0 } };
+function longestDirection(spot: Point, room: WalkRoom, obstacles: readonly Obstacle[]): Point {
+  let best: { length: number; heading: Point } = { length: -1, heading: { x: 1, y: 0 } };
   for (let angle = 0; angle < Math.PI * 2 - 1e-9; angle += RAY_STEP) {
     const dx = Math.cos(angle),
       dy = Math.sin(angle);

@@ -2,8 +2,24 @@ import { readDocument, writeDocument, deleteDocument } from './projectStorage.ts
 import { computed, reactive } from 'vue';
 import { planState } from './planSession.ts';
 import { levelState } from '../stores/levelState.ts';
+import type { Point } from '../types/project.ts';
 
-const defaults = {
+export type UnderlayDefaults = {
+  image: string;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  opacity: number;
+  visible: boolean;
+  calibrated: boolean;
+  scaleSource: string | null;
+};
+export type Underlay = UnderlayDefaults & { scope: string | null };
+type SavedUnderlay = Partial<UnderlayDefaults> | null | undefined;
+
+const defaults: UnderlayDefaults = {
   image: '',
   name: '',
   x: 0,
@@ -15,8 +31,8 @@ const defaults = {
   calibrated: false,
   scaleSource: null,
 };
-export const underlay = reactive({ ...defaults, scope: null });
-export const underlayScope = computed(() =>
+export const underlay = reactive<Underlay>({ ...defaults, scope: null });
+export const underlayScope = computed<string>(() =>
   JSON.stringify([
     planState.externalId ? 'external' : 'local',
     planState.externalId ?? planState.currentId,
@@ -24,15 +40,15 @@ export const underlayScope = computed(() =>
   ]),
 );
 export const underlayKey = 'floorplan:underlay:v1';
-const documentId = (scope) => `underlay:${scope}`;
-let underlayWrite = Promise.resolve();
-export async function restoreUnderlay(scope) {
+const documentId = (scope: string | null): string => `underlay:${scope}`;
+let underlayWrite: Promise<unknown> = Promise.resolve();
+export async function restoreUnderlay(scope: string): Promise<void> {
   await underlayWrite.catch(() => {});
   try {
-    let saved = await readDocument(documentId(scope));
+    let saved: SavedUnderlay = (await readDocument(documentId(scope))) as SavedUnderlay;
     if (scope !== underlayScope.value || underlay.scope === scope) return;
     if (!saved && !planState.currentId && !planState.externalId) {
-      saved = await readDocument('underlay:latest');
+      saved = (await readDocument('underlay:latest')) as SavedUnderlay;
       if (!saved) saved = JSON.parse(localStorage.getItem(underlayKey) || 'null');
     }
     if (scope === underlayScope.value && underlay.scope !== scope)
@@ -45,7 +61,7 @@ export async function restoreUnderlay(scope) {
     console.warn('Could not restore underlay', e);
   }
 }
-export function saveUnderlay() {
+export function saveUnderlay(): boolean {
   const snapshot = structuredClone({ ...underlay });
   underlayWrite = underlayWrite
     .catch(() => {})
@@ -61,7 +77,7 @@ export function saveUnderlay() {
   });
   return true;
 }
-export async function clearUnderlay() {
+export async function clearUnderlay(): Promise<void> {
   const { scope } = underlay;
   const clearLegacy = !planState.currentId && !planState.externalId;
   underlayWrite = underlayWrite
@@ -76,7 +92,7 @@ export async function clearUnderlay() {
   await underlayWrite;
   if (underlay.scope === scope) Object.assign(underlay, defaults);
 }
-export function calibrateUnderlay(a, b, millimetres) {
+export function calibrateUnderlay(a: Point, b: Point, millimetres: number): number {
   const measured = Math.hypot(b.x - a.x, b.y - a.y);
   if (!Number.isFinite(millimetres) || millimetres <= 0 || measured < 2)
     throw new Error('Choose two distinct endpoints and enter a positive length');
@@ -90,7 +106,11 @@ export function calibrateUnderlay(a, b, millimetres) {
   return f;
 }
 
-export function calibrateUnderlayFromPixels(mmPerPixel, imageWidth, imageHeight) {
+export function calibrateUnderlayFromPixels(
+  mmPerPixel: number,
+  imageWidth: number,
+  imageHeight: number,
+): void {
   if (
     !Number.isFinite(mmPerPixel) ||
     mmPerPixel <= 0 ||

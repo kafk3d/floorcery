@@ -1,12 +1,31 @@
-export function parseAreaLabels(text) {
+export type AreaLabel = { squareMetres: number; ping: number | null };
+export type Raster = Pick<ImageData, 'data' | 'width' | 'height'>;
+export type LabelWord = { text?: string };
+export type FootprintEstimate = {
+  pixels: number;
+  coverage: number;
+  bounds: { left: number; right: number; top: number; bottom: number };
+  method: 'row-envelope';
+};
+export type ScaleEstimate = {
+  mmPerPixel: number;
+  estimated: true;
+  areas: number;
+  totalSquareMetres: number;
+  footprintPixels: number;
+  coverage: number;
+  uncertainty: string;
+};
+
+export function parseAreaLabels(text: string | null | undefined): AreaLabel[] {
   const s = String(text || '')
     .replace(/\u00a0/g, ' ')
     .replace(/[，]/g, ',')
     .replace(/[Ｏ〇]/g, '0');
-  const out = [];
+  const out: AreaLabel[] = [];
   const re =
     /(\d{1,3}(?:[.,]\d{1,2})?)\s*(?:m\s*[²2]|㎡|m\s*\^\s*2)\s*(?:\/|／|\||\s)*\s*(?:(\d{1,3}(?:[.,]\d{1,2})?)\s*\u576a)?/gi;
-  let match;
+  let match: RegExpExecArray | null;
   while ((match = re.exec(s))) {
     const squareMetres = Number(match[1].replace(',', '.'));
     const ping = match[2] ? Number(match[2].replace(',', '.')) : null;
@@ -17,7 +36,10 @@ export function parseAreaLabels(text) {
   }
   return out;
 }
-export function findAreaLabels(words, rawText = '') {
+export function findAreaLabels(
+  words: readonly LabelWord[] | null | undefined,
+  rawText: string = '',
+): AreaLabel[] {
   const blocks = [String(rawText || '')];
 
   for (const w of words || []) {
@@ -28,14 +50,16 @@ export function findAreaLabels(words, rawText = '') {
   const combined = parseAreaLabels(blocks.slice(1).join(' '));
   return combined.length > fromText.length ? combined : fromText;
 }
-function luminance(r, g, b) {
+function luminance(r: number, g: number, b: number): number {
   return (r * 299 + g * 587 + b * 114) / 1000;
 }
 
-export function estimateFootprintPixels(image) {
+export function estimateFootprintPixels(
+  image: Raster | null | undefined,
+): FootprintEstimate | null {
   if (!image?.data || image.width < 100 || image.height < 100) return null;
   const { width: w, height: h, data } = image;
-  const samples = [];
+  const samples: [number, number, number][] = [];
   for (const [x, y] of [
     [4, 4],
     [w - 5, 4],
@@ -47,7 +71,7 @@ export function estimateFootprintPixels(image) {
     samples.push([data[i], data[i + 1], data[i + 2]]);
   }
   const bg = [0, 1, 2].map((i) => samples.map((s) => s[i]).sort((a, b) => a - b)[2]);
-  const rows = [];
+  const rows: { y: number; left: number; right: number }[] = [];
   let valid = 0;
   for (let y = Math.round(h * 0.035); y < h * 0.94; y += 3) {
     const xs = [];
@@ -88,7 +112,10 @@ export function estimateFootprintPixels(image) {
       }
     : null;
 }
-export function estimateScaleFromRoomAreas(image, labels) {
+export function estimateScaleFromRoomAreas(
+  image: Raster | null | undefined,
+  labels: readonly Pick<AreaLabel, 'squareMetres'>[] | null | undefined,
+): ScaleEstimate | null {
   if (!Array.isArray(labels) || labels.length < 3) return null;
   const area = labels.reduce((sum, l) => sum + l.squareMetres, 0);
   if (area < 12 || area > 1200) return null;

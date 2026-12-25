@@ -1,4 +1,67 @@
-export function parseMillimetres(text) {
+import type { Raster } from './areaScaleEngine.ts';
+
+export type ScaleCandidate = {
+  mmPerPixel: number;
+  weight: number;
+  quality?: number;
+  confidence: number;
+};
+type ScaleCluster = { group: ScaleCandidate[]; weight: number; quality: number };
+export type ScaleConsensus = {
+  mmPerPixel: number;
+  confident: boolean;
+  matched: number;
+  total: number;
+  support: number;
+  candidates: ScaleCandidate[];
+};
+export type OcrBox = { x0: number; y0: number; x1: number; y1: number };
+export type DimensionAxis = 'horizontal' | 'vertical';
+export type DimensionCandidate = {
+  mmPerPixel: number;
+  weight: number;
+  quality: number;
+  text: string;
+  mm: number;
+  pixels: number;
+  left: number;
+  right: number;
+  confidence: number;
+  axis: DimensionAxis;
+};
+export type OcrWord = {
+  text: string;
+  bbox?: OcrBox;
+  box?: OcrBox;
+  confidence?: number;
+  rotated?: boolean;
+};
+type OcrNode = {
+  text?: string;
+  bbox?: OcrBox;
+  confidence?: number;
+  conf?: number;
+  blocks?: OcrNode[];
+  paragraphs?: OcrNode[];
+  lines?: OcrNode[];
+  words?: OcrNode[];
+};
+export type TesseractData = OcrNode & { text: string; tsv?: string };
+export type OcrResult = { words: OcrWord[]; rawText: string };
+type TesseractWorker = {
+  setParameters: (parameters: Record<string, string>) => Promise<unknown>;
+  recognize: (
+    image: HTMLCanvasElement,
+    options: Record<string, never>,
+    output: { text: boolean; blocks: boolean; tsv: boolean },
+  ) => Promise<{ data: TesseractData }>;
+  terminate: () => Promise<unknown>;
+};
+type TesseractHost = {
+  Tesseract?: { createWorker: (language: string) => Promise<TesseractWorker> };
+};
+
+export function parseMillimetres(text: string | null | undefined): number | null {
   const raw = String(text || '')
     .replace(/[Oo]/g, '0')
     .replace(/[Il|]/g, '1')
@@ -11,7 +74,7 @@ export function parseMillimetres(text) {
   else if (unit === 'm') n *= 1000;
   return n >= 300 && n <= 50000 ? n : null;
 }
-export function scaleConsensus(candidates) {
+export function scaleConsensus(candidates: readonly ScaleCandidate[]): ScaleConsensus | null {
   const items = candidates.filter(
     (c) =>
       Number.isFinite(c.mmPerPixel) &&
@@ -21,7 +84,7 @@ export function scaleConsensus(candidates) {
   );
   if (!items.length) return null;
   const sorted = items.slice().sort((a, b) => a.mmPerPixel - b.mmPerPixel);
-  let best = null;
+  let best: ScaleCluster | null = null;
   for (const pivot of sorted) {
     const group = items.filter(
       (c) => Math.abs(c.mmPerPixel - pivot.mmPerPixel) / pivot.mmPerPixel <= 0.07,
@@ -33,51 +96,51 @@ export function scaleConsensus(candidates) {
       best = candidate;
   }
   const total = items.reduce((sum, c) => sum + c.weight, 0);
-  const estimate = best.group.reduce((sum, c) => sum + c.mmPerPixel * c.weight, 0) / best.weight;
-  const confidence = best.weight / total;
-  const highQuality = best.group.some((c) => (c.quality || 0) >= 0.8 && c.confidence >= 75);
+  const estimate = best!.group.reduce((sum, c) => sum + c.mmPerPixel * c.weight, 0) / best!.weight;
+  const confidence = best!.weight / total;
+  const highQuality = best!.group.some((c) => (c.quality || 0) >= 0.8 && c.confidence >= 75);
 
   const confident =
-    (best.group.length >= 2 && confidence >= 0.68) ||
-    (best.group.length === 1 && items.length === 1 && highQuality);
+    (best!.group.length >= 2 && confidence >= 0.68) ||
+    (best!.group.length === 1 && items.length === 1 && highQuality);
   return {
     mmPerPixel: estimate,
     confident,
-    matched: best.group.length,
+    matched: best!.group.length,
     total: items.length,
     support: confidence,
-    candidates: best.group,
+    candidates: best!.group,
   };
 }
-const luminance = (data, w, x, y) => {
+const luminance = (data: Raster['data'], w: number, x: number, y: number): number => {
   const i = (y * w + x) * 4;
   return (data[i] * 299 + data[i + 1] * 587 + data[i + 2] * 114) / 1000;
 };
-function rowInk(image, y, a, b, limit = 170) {
+function rowInk(image: Raster, y: number, a: number, b: number, limit: number = 170): number {
   const w = image.width;
   if (y < 0 || y >= image.height) return 0;
   let dark = 0,
     valid = 0;
   for (let x = Math.max(0, Math.round(a)); x <= Math.min(w - 1, Math.round(b)); x++) {
-    dark += luminance(image.data, w, x, y) < limit;
+    dark += (luminance(image.data, w, x, y) < limit) as unknown as number;
     valid++;
   }
   return valid ? dark / valid : 0;
 }
-function colInk(image, x, a, b, limit = 170) {
+function colInk(image: Raster, x: number, a: number, b: number, limit: number = 170): number {
   const h = image.height,
     w = image.width;
   if (x < 0 || x >= w) return 0;
   let dark = 0,
     valid = 0;
   for (let y = Math.max(0, Math.round(a)); y <= Math.min(h - 1, Math.round(b)); y++) {
-    dark += luminance(image.data, w, x, y) < limit;
+    dark += (luminance(image.data, w, x, y) < limit) as unknown as number;
     valid++;
   }
   return valid ? dark / valid : 0;
 }
-function groups(indices, gap = 3) {
-  const out = [];
+function groups(indices: number[], gap: number = 3): number[] {
+  const out: number[][] = [];
   for (const item of indices) {
     let g = out[out.length - 1];
     if (g && item - g[g.length - 1] <= gap) g.push(item);
@@ -85,7 +148,13 @@ function groups(indices, gap = 3) {
   }
   return out.map((g) => g[Math.floor(g.length / 2)]);
 }
-export function dimensionCandidate(image, box, text, confidence = 50, axis = 'horizontal') {
+export function dimensionCandidate(
+  image: Raster,
+  box: OcrBox | null | undefined,
+  text: string,
+  confidence: number = 50,
+  axis: DimensionAxis = 'horizontal',
+): DimensionCandidate | null {
   const mm = parseMillimetres(text);
   if (!mm || !box) return null;
   const w = image.width,
@@ -103,8 +172,8 @@ export function dimensionCandidate(image, box, text, confidence = 50, axis = 'ho
     transverse = horizontal ? y1 - y0 : x1 - x0;
   const imageLength = horizontal ? w : h;
   const radius = Math.round(Math.min(imageLength * 0.48, Math.max(130, labelSize * 9)));
-  const pre = [],
-    post = [];
+  const pre: number[] = [],
+    post: number[] = [];
   const nearbyA = Math.max(0, Math.round(mid - transverse * 2.1)),
     nearbyB = Math.round(mid + transverse * 2.1);
   for (let p = Math.max(1, start - radius); p <= Math.min(imageLength - 2, end + radius); p++) {
@@ -119,7 +188,7 @@ export function dimensionCandidate(image, box, text, confidence = 50, axis = 'ho
   const a = groups(pre),
     b = groups(post);
   if (!a.length || !b.length) return null;
-  let best = null;
+  let best: DimensionCandidate | null = null;
 
   for (const left of a.slice(-15))
     for (const right of b.slice(0, 15)) {
@@ -167,15 +236,15 @@ export function dimensionCandidate(image, box, text, confidence = 50, axis = 'ho
     }
   return best;
 }
-export function normalizeOCRWords(data) {
-  const words = [];
-  const walk = (obj) => {
+export function normalizeOCRWords(data: OcrNode): OcrWord[] {
+  const words: OcrWord[] = [];
+  const walk = (obj: OcrNode | OcrNode[] | null | undefined): void => {
     if (!obj) return;
     if (Array.isArray(obj)) {
       for (const x of obj) walk(x);
       return;
     }
-    for (const key of ['blocks', 'paragraphs', 'lines', 'words'])
+    for (const key of ['blocks', 'paragraphs', 'lines', 'words'] as const)
       if (Array.isArray(obj[key])) walk(obj[key]);
     if (
       typeof obj.text === 'string' &&
@@ -190,32 +259,35 @@ export function normalizeOCRWords(data) {
   walk(data);
   return words;
 }
-export function extractDimensionScales(image, ocrWords) {
-  const candidates = [];
+export function extractDimensionScales(
+  image: Raster,
+  ocrWords: readonly OcrWord[] | null | undefined,
+): ScaleConsensus | null {
+  const candidates: DimensionCandidate[] = [];
   for (const word of ocrWords || []) {
     const box = word.bbox || word.box;
     if (!box) continue;
 
-    for (const axis of ['horizontal', 'vertical']) {
+    for (const axis of ['horizontal', 'vertical'] as const) {
       const c = dimensionCandidate(image, box, word.text, word.confidence ?? 70, axis);
       if (c) candidates.push(c);
     }
   }
   return scaleConsensus(candidates);
 }
-function makeCanvas(image) {
+function makeCanvas(image: ImageData): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = image.width;
   canvas.height = image.height;
-  canvas.getContext('2d').putImageData(image, 0, 0);
+  (canvas.getContext('2d') as CanvasRenderingContext2D).putImageData(image, 0, 0);
   return canvas;
 }
-export async function recognizeDimensions(imageData) {
-  if (!globalThis.Tesseract) {
-    await new Promise((resolve, reject) => {
+export async function recognizeDimensions(imageData: ImageData): Promise<OcrResult> {
+  if (!(globalThis as TesseractHost).Tesseract) {
+    await new Promise((resolve: (value?: unknown) => void, reject) => {
       const existing = document.querySelector('script[data-floorplan-ocr]');
       if (existing) {
-        if (globalThis.Tesseract) return resolve();
+        if ((globalThis as TesseractHost).Tesseract) return resolve();
         existing.addEventListener('load', resolve, { once: true });
         existing.addEventListener('error', reject, { once: true });
         return;
@@ -228,8 +300,9 @@ export async function recognizeDimensions(imageData) {
       document.head.appendChild(script);
     });
   }
-  if (!globalThis.Tesseract?.createWorker) throw new Error('OCR Could not start');
-  const worker = await globalThis.Tesseract.createWorker('eng');
+  if (!(globalThis as TesseractHost).Tesseract?.createWorker)
+    throw new Error('OCR Could not start');
+  const worker = await (globalThis as TesseractHost).Tesseract!.createWorker('eng');
   try {
     await worker.setParameters({
       tessedit_char_whitelist: '0123456789mMcC.ØΦ²/ping㎡ ',
@@ -258,7 +331,7 @@ export async function recognizeDimensions(imageData) {
     const rotated = document.createElement('canvas');
     rotated.width = canvas.height;
     rotated.height = canvas.width;
-    const rctx = rotated.getContext('2d');
+    const rctx = rotated.getContext('2d') as CanvasRenderingContext2D;
     rctx.translate(rotated.width, 0);
     rctx.rotate(Math.PI / 2);
     rctx.drawImage(canvas, 0, 0);

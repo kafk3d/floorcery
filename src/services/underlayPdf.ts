@@ -1,9 +1,10 @@
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
-export async function readUnderlayPdf(file) {
+export async function readUnderlayPdf(file: Blob): Promise<PDFDocumentProxy> {
   const task = getDocument({ data: new Uint8Array(await file.arrayBuffer()), useWasm: false });
   try {
     return await task.promise;
@@ -13,7 +14,10 @@ export async function readUnderlayPdf(file) {
   }
 }
 
-export async function rasterizeUnderlayPage(pdf, number) {
+export async function rasterizeUnderlayPage(
+  pdf: PDFDocumentProxy,
+  number: number,
+): Promise<HTMLCanvasElement> {
   const page = await pdf.getPage(number);
   const initial = page.getViewport({ scale: 1 });
   const scale = Math.min(2.5, 1800 / Math.max(initial.width, initial.height));
