@@ -1,7 +1,24 @@
 import * as THREE from 'three';
-import { isStair, stairGeometry } from './stairSpec.ts';
+import type { Furniture, Polygon } from '../../types/project.ts';
+import {
+  isStair,
+  stairGeometry,
+  type StairContext,
+  type StairFlight,
+  type StairGeometry,
+  type StairRect,
+  type StairSpec,
+  type StairWedge,
+} from './stairSpec.ts';
 
-const mm = (value) => value / 1000;
+type StairMaterials = {
+  tread: THREE.MeshStandardMaterial;
+  riser: THREE.MeshStandardMaterial;
+  stringer: THREE.MeshStandardMaterial;
+  rail: THREE.MeshStandardMaterial;
+};
+
+const mm = (value: number): number => value / 1000;
 const treadThickness = 0.04;
 const nosing = 0.025;
 const stringerThickness = 0.04;
@@ -10,7 +27,7 @@ const skirt = 0.05;
 const railHeight = 0.9;
 const landingThickness = 0.06;
 
-function materialsFor(f) {
+function materialsFor(f: Pick<Furniture, 'color'>): StairMaterials {
   const body = new THREE.Color(f.color || '#d8bea2');
   return {
     tread: new THREE.MeshStandardMaterial({ color: body, roughness: 0.62 }),
@@ -23,7 +40,11 @@ function materialsFor(f) {
   };
 }
 
-function stringerGeometry(length, bottom, top) {
+function stringerGeometry(
+  length: number,
+  bottom: (u: number) => number,
+  top: (u: number) => number,
+): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape();
   shape.moveTo(0, bottom(0));
   shape.lineTo(length, bottom(length));
@@ -38,7 +59,12 @@ function stringerGeometry(length, bottom, top) {
   return geometry;
 }
 
-function buildFlight(flight, spec, riser, materials) {
+function buildFlight(
+  flight: StairFlight,
+  spec: StairSpec,
+  riser: number,
+  materials: StairMaterials,
+): THREE.Group {
   const group = new THREE.Group(),
     going = mm(spec.going),
     width = mm(flight.width),
@@ -47,7 +73,14 @@ function buildFlight(flight, spec, riser, materials) {
     length = flight.count * going;
   group.position.set(mm(flight.origin.x), 0, mm(flight.origin.y));
   group.rotation.y = Math.atan2(-flight.dir.y, flight.dir.x);
-  const add = (geometry, material, x, y, z, part) => {
+  const add = (
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    x: number,
+    y: number,
+    z: number,
+    part: string,
+  ): THREE.Mesh => {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
     mesh.castShadow = mesh.receiveShadow = true;
@@ -77,14 +110,14 @@ function buildFlight(flight, spec, riser, materials) {
       );
   }
   const slope = riser / going,
-    top = (u) => base + riser + u * slope + skirt,
-    bottom = (u) => Math.max(0, top(u) - stringerDepth);
+    top = (u: number): number => base + riser + u * slope + skirt,
+    bottom = (u: number): number => Math.max(0, top(u) - stringerDepth);
   const geometry = stringerGeometry(length, bottom, top);
   for (const side of [-1, 1])
     add(geometry, materials.stringer, 0, 0, side * (width / 2 - stringerThickness / 2), 'stringer');
   if (spec.handrail !== 'none') {
     const sides = spec.handrail === 'both' ? [-1, 1] : [spec.handrail === 'left' ? -1 : 1];
-    const rail = (u) => base + riser + u * slope + railHeight;
+    const rail = (u: number): number => base + riser + u * slope + railHeight;
     const reach = Math.hypot(length, rail(length) - rail(0));
     for (const side of sides) {
       const z = side * (width / 2 - stringerThickness / 2);
@@ -97,7 +130,7 @@ function buildFlight(flight, spec, riser, materials) {
         'rail',
       );
       bar.rotation.z = Math.atan2(rail(length) - rail(0), length) - Math.PI / 2;
-      const posts = new Set([0, flight.count]);
+      const posts = new Set<number>([0, flight.count]);
       for (let i = 2; i < flight.count; i += 2) posts.add(i);
       for (const index of posts) {
         const u = index * going,
@@ -117,14 +150,26 @@ function buildFlight(flight, spec, riser, materials) {
   return group;
 }
 
-function buildLanding(landing, spec, riser, materials) {
+function buildLanding(
+  landing: StairRect,
+  spec: StairSpec,
+  riser: number,
+  materials: StairMaterials,
+): THREE.Group {
   const group = new THREE.Group(),
     height = landing.level * riser,
     w = mm(landing.x1 - landing.x0),
     d = mm(landing.y1 - landing.y0),
     cx = mm((landing.x0 + landing.x1) / 2),
     cz = mm((landing.y0 + landing.y1) / 2);
-  const add = (geometry, material, x, y, z, part) => {
+  const add = (
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    x: number,
+    y: number,
+    z: number,
+    part: string,
+  ): void => {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
     mesh.castShadow = mesh.receiveShadow = true;
@@ -173,13 +218,19 @@ function buildLanding(landing, spec, riser, materials) {
   return group;
 }
 
-function wedgeShape(poly) {
+function wedgeShape(poly: Polygon): THREE.Shape {
   const shape = new THREE.Shape();
   poly.forEach(([x, y], i) => shape[i ? 'lineTo' : 'moveTo'](mm(x), -mm(y)));
   shape.closePath();
   return shape;
 }
-function slab(poly, bottom, top, material, part) {
+function slab(
+  poly: Polygon,
+  bottom: number,
+  top: number,
+  material: THREE.Material,
+  part: string,
+): THREE.Mesh {
   const geometry = new THREE.ExtrudeGeometry(wedgeShape(poly), {
     depth: Math.max(0.001, top - bottom),
     bevelEnabled: false,
@@ -191,7 +242,12 @@ function slab(poly, bottom, top, material, part) {
   mesh.userData.part = part;
   return mesh;
 }
-function buildWinders(geometry, spec, riser, materials) {
+function buildWinders(
+  geometry: StairGeometry,
+  spec: StairSpec,
+  riser: number,
+  materials: StairMaterials,
+): THREE.Group {
   const group = new THREE.Group();
   for (const wedge of geometry.wedges) {
     const top = wedge.level * riser;
@@ -201,7 +257,12 @@ function buildWinders(geometry, spec, riser, materials) {
   }
   return group;
 }
-function buildSpiral(geometry, spec, riser, materials) {
+function buildSpiral(
+  geometry: StairGeometry,
+  spec: StairSpec,
+  riser: number,
+  materials: StairMaterials,
+): THREE.Group {
   const group = new THREE.Group(),
     radius = mm(geometry.w / 2),
     side = spec.turn === 'left' ? -1 : 1,
@@ -219,10 +280,10 @@ function buildSpiral(geometry, spec, riser, materials) {
   pole.userData.part = 'pole';
   group.add(pole);
   if (spec.handrail === 'none') return group;
-  const angle = geometry.sweep / Math.max(1, geometry.wedges.length),
+  const angle = geometry.sweep! / Math.max(1, geometry.wedges.length),
     start = Math.PI / 2,
     rail = radius - 0.04,
-    points = [];
+    points: THREE.Vector3[] = [];
   for (let i = 0; i <= geometry.wedges.length; i++) {
     const a = start + i * angle;
     points.push(
@@ -239,7 +300,7 @@ function buildSpiral(geometry, spec, riser, materials) {
   );
   handrail.userData.part = 'rail';
   group.add(handrail);
-  geometry.wedges.forEach((wedge, i) => {
+  geometry.wedges.forEach((wedge: StairWedge, i: number) => {
     const a = start + (i + 0.5) * angle,
       low = wedge.level * riser,
       post = new THREE.Mesh(
@@ -252,7 +313,7 @@ function buildSpiral(geometry, spec, riser, materials) {
   });
   return group;
 }
-export function buildStairFurniture(f, context = {}) {
+export function buildStairFurniture(f: Furniture, context: StairContext = {}): THREE.Group | null {
   if (!isStair(f)) return null;
   const geometry = stairGeometry(f, context),
     { spec } = geometry,

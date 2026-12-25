@@ -1,13 +1,28 @@
 import { buildPrintSheet, printLabels } from '../print/printSheet.ts';
+import type { Orientation, PaperName } from '../print/printSheet.ts';
 import { t } from '../i18n/index.ts';
 
-const candidates = [
+export type PrintPlanResult = {
+  paper: PaperName;
+  scale: number;
+  orientation: Orientation;
+  width: number;
+  height: number;
+  pages: string[];
+  title: string;
+  level: string | null;
+};
+
+const candidates: { paper: PaperName; scale: number }[] = [
   { paper: 'A4', scale: 50 },
   { paper: 'A3', scale: 50 },
   { paper: 'A3', scale: 100 },
 ];
 
-export async function printPlanSheets({ levelId, title } = {}) {
+export async function printPlanSheets({
+  levelId,
+  title,
+}: { levelId?: string; title?: string } = {}): Promise<PrintPlanResult | null> {
   const projectTitle = title || null;
   const { printSource } = await import('../editor/planEditor.ts');
   const source = printSource(levelId ? { levelId } : undefined);

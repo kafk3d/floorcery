@@ -1,5 +1,11 @@
 import * as THREE from 'three';
-export function fitFurnitureModel(model, { w, d, h, elev = 0 }) {
+
+export type FitModelOptions = { w: number; d: number; h: number; elev?: number };
+
+export function fitFurnitureModel(
+  model: THREE.Object3D,
+  { w, d, h, elev = 0 }: FitModelOptions,
+): THREE.Group {
   if (![w, d, h].every((value) => Number.isFinite(value) && value > 0) || !Number.isFinite(elev))
     throw new Error('Model dimensions must be finite and positive.');
   const bounds = new THREE.Box3().setFromObject(model),

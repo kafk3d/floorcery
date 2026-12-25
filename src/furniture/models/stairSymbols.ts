@@ -1,28 +1,47 @@
-import { cutHeight, isStair, stairGeometry } from './stairSpec.ts';
+import type { Furniture, Pair, Point, Polygon, Rect } from '../../types/project.ts';
+import {
+  cutHeight,
+  isStair,
+  stairGeometry,
+  type StairContext,
+  type StairFurniture,
+  type StairGeometry,
+  type StairRect,
+} from './stairSpec.ts';
 
-export const stairLabels = { up: 'UP' };
-export const setStairLabels = (labels) => Object.assign(stairLabels, labels);
+export type StairLabels = { up: string };
+export type StairCut = { from: Pair; to: Pair; forward: Point };
 
-const n = (value) => Math.round(value * 10) / 10;
-const points = (list) => list.map(([x, y]) => `${n(x)},${n(y)}`).join(' ');
-const escape = (value) =>
+export const stairLabels: StairLabels = { up: 'UP' };
+export const setStairLabels = (labels: Partial<StairLabels>): StairLabels =>
+  Object.assign(stairLabels, labels);
+
+const n = (value: number): number => Math.round(value * 10) / 10;
+const points = (list: Pair[]): string => list.map(([x, y]) => `${n(x)},${n(y)}`).join(' ');
+const escape = (value: string): string =>
   String(value).replace(
     /[&<>"']/g,
-    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    (c) =>
+      (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' } as Record<
+          string,
+          string
+        >
+      )[c],
   );
 
-function grow(polygon, amount) {
+function grow(polygon: Polygon, amount: number): Pair[] {
   const signed =
     polygon.reduce((sum, [x, y], i) => {
       const [nx, ny] = polygon[(i + 1) % polygon.length];
       return sum + x * ny - nx * y;
     }, 0) / 2;
   const sign = signed > 0 ? 1 : -1;
-  const normal = ([ax, ay], [bx, by]) => {
+  const normal = ([ax, ay]: Pair, [bx, by]: Pair): Pair => {
     const length = Math.hypot(bx - ax, by - ay) || 1;
     return [(sign * (by - ay)) / length, (sign * -(bx - ax)) / length];
   };
-  return polygon.map((point, i) => {
+  return polygon.map((point, i): Pair => {
     const previous = polygon[(i + polygon.length - 1) % polygon.length],
       next = polygon[(i + 1) % polygon.length];
     const a = normal(previous, point),
@@ -31,26 +50,29 @@ function grow(polygon, amount) {
   });
 }
 
-function breakLine(from, to, forward, jag) {
+function breakLine(from: Pair, to: Pair, forward: Point, jag: number): Pair[] {
   const ux = to[0] - from[0],
     uy = to[1] - from[1];
-  const at = (t, offset) => [
+  const at = (t: number, offset: number): Pair => [
     from[0] + ux * t + forward.x * offset,
     from[1] + uy * t + forward.y * offset,
   ];
   return [at(0, 0), at(0.4, 0), at(0.47, jag), at(0.53, -jag), at(0.6, 0), at(1, 0)];
 }
 
-function cutEdge(geometry) {
+function cutEdge(geometry: StairGeometry): StairCut | null {
   const limit = cutHeight;
   for (const flight of geometry.flights) {
     for (let i = 0; i < flight.treads.length; i++) {
-      const tread = flight.treads[i];
+      const tread: StairRect = flight.treads[i];
       if (geometry.heightOf(tread.level) <= limit) continue;
       const along = i * (flight.length / flight.count),
         half = flight.width / 2,
         perp = flight.left;
-      const base = [flight.origin.x + flight.dir.x * along, flight.origin.y + flight.dir.y * along];
+      const base: Pair = [
+        flight.origin.x + flight.dir.x * along,
+        flight.origin.y + flight.dir.y * along,
+      ];
       return {
         from: [base[0] + perp.x * half, base[1] + perp.y * half],
         to: [base[0] - perp.x * half, base[1] - perp.y * half],
@@ -61,7 +83,7 @@ function cutEdge(geometry) {
     if (landing && flight === geometry.flights[0] && geometry.heightOf(landing.level) > limit) {
       const half = flight.width / 2,
         perp = flight.left,
-        base = [
+        base: Pair = [
           flight.origin.x + flight.dir.x * flight.length,
           flight.origin.y + flight.dir.y * flight.length,
         ];
@@ -75,16 +97,24 @@ function cutEdge(geometry) {
   return null;
 }
 
-export function stairPlanSymbol(type, w, d, color, handDrawn = false, f = null, context = {}) {
+export function stairPlanSymbol(
+  type: string,
+  w: number,
+  d: number,
+  color: string,
+  handDrawn: boolean = false,
+  f: Furniture | null = null,
+  context: StairContext = {},
+): string | null {
   if (!isStair({ type })) return null;
-  const item = { ...f, type };
+  const item = { ...f, type } as StairFurniture;
   const geometry = stairGeometry(item, context),
     { spec } = geometry,
     ink = handDrawn ? '#3d3833' : '#59665c',
     line = `stroke="${ink}" stroke-width="0.9" vector-effect="non-scaling-stroke" stroke-linejoin="round"`,
     dash = 'stroke-dasharray="7 5"',
     upright = -Math.round(Number(f?.rot) || 0);
-  const rect = (r, upper) =>
+  const rect = (r: StairRect, upper: boolean): string =>
     `<rect class="stair-line${upper ? ' stair-upper' : ''}" x="${n(r.x0)}" y="${n(r.y0)}" width="${n(r.x1 - r.x0)}" height="${n(r.y1 - r.y0)}" fill="none" ${line} ${upper ? dash : ''}/>`;
   let markup = `<g class="stair" data-stair-type="${escape(type)}">`;
   markup += `<polygon class="stair-body" points="${points(geometry.outline)}" fill="${escape(color || '#d8bea2')}" ${line}/>`;
@@ -122,14 +152,17 @@ export function stairPlanSymbol(type, w, d, color, handDrawn = false, f = null, 
     }
   if (spec.walkLine) {
     const walk = geometry.walk,
-      last = walk.at(-1),
-      previous = walk.at(-2),
+      last = walk.at(-1)!,
+      previous = walk.at(-2)!,
       length = Math.hypot(last[0] - previous[0], last[1] - previous[1]) || 1,
       ux = (last[0] - previous[0]) / length,
       uy = (last[1] - previous[1]) / length,
       head = Math.min(170, spec.width * 0.3, length * 0.8),
       half = head * 0.38;
-    const stem = [...walk.slice(0, -1), [last[0] - ux * head * 0.6, last[1] - uy * head * 0.6]];
+    const stem: Pair[] = [
+      ...walk.slice(0, -1),
+      [last[0] - ux * head * 0.6, last[1] - uy * head * 0.6],
+    ];
     markup += `<polyline class="stair-walk" points="${points(stem)}" fill="none" stroke="${ink}" stroke-width="1.1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
     markup += `<polygon class="stair-walk-head" points="${points([
       last,
@@ -140,7 +173,7 @@ export function stairPlanSymbol(type, w, d, color, handDrawn = false, f = null, 
     markup += `<circle class="stair-walk-start" cx="${n(start[0])}" cy="${n(start[1])}" r="34" fill="${ink}" stroke="none"/>`;
     const first = geometry.flights[0],
       size = Math.min(110, spec.width * 0.2, spec.going * 0.62),
-      label = first
+      label: Pair = first
         ? [
             first.origin.x + first.dir.x * Math.min(first.length * 0.5, spec.going * 1.7),
             first.origin.y + first.dir.y * Math.min(first.length * 0.5, spec.going * 1.7),
@@ -149,7 +182,7 @@ export function stairPlanSymbol(type, w, d, color, handDrawn = false, f = null, 
       [tx, ty] = label;
     markup += `<text class="stair-text" x="${n(tx)}" y="${n(ty)}" transform="rotate(${upright} ${n(tx)} ${n(ty)})" font-size="${n(size)}" font-family="Helvetica, Arial, sans-serif" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${ink}" stroke="#fbf9f4" stroke-width="${n(size * 0.26)}" stroke-linejoin="round" paint-order="stroke" pointer-events="none">${escape(stairLabels.up)} · ${spec.steps}</text>`;
   }
-  const box = [
+  const box: Pair[] = [
     [-geometry.w / 2 - 70, -geometry.d / 2 - 70],
     [geometry.w / 2 + 70, -geometry.d / 2 - 70],
     [geometry.w / 2 + 70, geometry.d / 2 + 70],
@@ -160,7 +193,7 @@ export function stairPlanSymbol(type, w, d, color, handDrawn = false, f = null, 
   return `${markup}</g>`;
 }
 
-export function stairLabelZone(f) {
+export function stairLabelZone(f: StairFurniture): Rect | null {
   if (f.type === 'stair-straight') return null;
   const { landing } = stairGeometry(f);
   return landing ? [landing.x0, landing.y0, landing.x1, landing.y1] : null;

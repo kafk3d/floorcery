@@ -1,8 +1,15 @@
 import { z } from 'zod';
 import { currencySchema } from '../catalog/contracts.ts';
+import type { Project } from '../types/project.ts';
 export const refPattern = /^[A-Za-z0-9][A-Za-z0-9-]{0,47}$/;
 
-export const bidStatuses = ['priced', 'allowance', 'included-elsewhere', 'excluded', 'question'];
+export const bidStatuses = [
+  'priced',
+  'allowance',
+  'included-elsewhere',
+  'excluded',
+  'question',
+] as const;
 export const bidLimits = {
   bids: 20,
   lines: 2000,
@@ -13,7 +20,8 @@ export const bidLimits = {
   notes: 4000,
 };
 export class BidError extends Error {
-  constructor(code, message) {
+  declare code: string;
+  constructor(code: string, message: string) {
     super(message);
     this.code = code;
   }
@@ -23,11 +31,11 @@ const recordId = z
   .min(1)
   .max(120)
   .regex(/^[a-zA-Z0-9:_-]+$/);
-const text = (max) => z.string().max(max);
+const text = (max: number) => z.string().max(max);
 const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .refine((value) => {
+  .refine((value: string) => {
     const date = new Date(`${value}T00:00:00Z`);
     return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
   }, 'Use a real calendar date as YYYY-MM-DD.');
@@ -59,6 +67,7 @@ export const bidLineSchema = z
     note: text(bidLimits.note).optional(),
   })
   .strict();
+export type BidLine = z.infer<typeof bidLineSchema>;
 const lumpSumSchema = z
   .object({
     label: text(bidLimits.label).min(1),
@@ -72,10 +81,12 @@ const lumpSumSchema = z
       ),
   })
   .strict();
+export type BidLumpSum = z.infer<typeof lumpSumSchema>;
 const extraSchema = z
   .object({ label: text(bidLimits.label).min(1), amountMinor: amount })
   .strict()
   .describe('A cost the contractor added that is not on the bill, such as skip hire.');
+export type BidExtra = z.infer<typeof extraSchema>;
 const contractorSchema = z
   .object({
     name: text(120).trim().min(1),
@@ -101,8 +112,9 @@ const fields = {
   notes: text(bidLimits.notes).optional(),
   totalMinor: amount.describe('Total exactly as the contractor quoted it, in minor units.'),
 };
-function checkBid(bid, context) {
-  const seen = new Set();
+type BidShape = z.infer<z.ZodObject<{ id: typeof recordId } & typeof fields>>;
+function checkBid(bid: BidShape, context: z.RefinementCtx) {
+  const seen = new Set<string>();
   bid.lines.forEach((line, index) => {
     const key = line.ref.toUpperCase();
     if (seen.has(key))
@@ -131,6 +143,7 @@ export const bidSchema = z
   .object({ id: recordId, ...fields })
   .strict()
   .superRefine(checkBid);
+export type Bid = z.infer<typeof bidSchema>;
 export const projectBidsSchema = z.array(bidSchema).max(bidLimits.bids);
 const bidInput = z
   .object({
@@ -145,6 +158,7 @@ const bidInput = z
       ),
   })
   .strict();
+export type BidInput = z.input<typeof bidInput>;
 export const bidOperations = [
   z
     .object({
@@ -174,28 +188,41 @@ export const bidOperations = [
   z.object({ type: z.literal('removeBid'), id: recordId }).strict(),
 ];
 export const bidOperationTypes = new Set(['addBid', 'updateBid', 'removeBid']);
-export function bidSum(bid) {
+export type BidOperation = z.infer<(typeof bidOperations)[number]>;
+type BidDraft = Omit<Bid, 'totalMinor' | 'validUntil' | 'packageId' | 'notes'> & {
+  totalMinor?: number;
+  validUntil?: string | null;
+  packageId?: string | null;
+  notes?: string | null;
+};
+export function bidSum(bid: Pick<Bid, 'lines' | 'lumpSums' | 'extras'>): number {
   return (
     bid.lines.reduce(
-      (sum, line) => sum + (Number.isInteger(line.amountMinor) ? line.amountMinor : 0),
+      (sum, line) => sum + (Number.isInteger(line.amountMinor) ? (line.amountMinor as number) : 0),
       0,
     ) +
     bid.lumpSums.reduce((sum, item) => sum + item.amountMinor, 0) +
     bid.extras.reduce((sum, item) => sum + item.amountMinor, 0)
   );
 }
-function normalize(bid) {
+function normalize(bid: BidDraft): Bid {
   for (const line of bid.lines)
     if (line.status !== 'priced' && line.status !== 'allowance') delete line.amountMinor;
   if (!Number.isInteger(bid.totalMinor)) bid.totalMinor = bidSum(bid);
-  for (const key of ['validUntil', 'packageId', 'notes', 'packageRevision', 'packageGeneratedAt'])
+  for (const key of [
+    'validUntil',
+    'packageId',
+    'notes',
+    'packageRevision',
+    'packageGeneratedAt',
+  ] as const)
     if (bid[key] === null || bid[key] === '') delete bid[key];
   const parsed = bidSchema.safeParse(bid);
   if (!parsed.success)
     throw new BidError('INVALID_BID', parsed.error.issues.map((issue) => issue.message).join(' '));
   return parsed.data;
 }
-export function applyBidOperation(project, operation) {
+export function applyBidOperation(project: Project, operation: BidOperation): string | null {
   project.bids ||= [];
   if (operation.type === 'addBid') {
     const id = operation.id || `bid-${globalThis.crypto.randomUUID()}`;
@@ -214,7 +241,7 @@ export function applyBidOperation(project, operation) {
     return null;
   }
   const { totalMinor, ...patch } = structuredClone(operation.patch);
-  const next = { ...project.bids[index], ...patch };
+  const next: BidDraft = { ...project.bids[index], ...patch };
   if (totalMinor !== undefined) next.totalMinor = totalMinor;
   else if (patch.lines || patch.lumpSums || patch.extras) {
     const before = project.bids[index];
@@ -223,7 +250,7 @@ export function applyBidOperation(project, operation) {
   project.bids[index] = normalize(next);
   return null;
 }
-export function sanitizeBids(project) {
+export function sanitizeBids(project: Project): Project {
   if (project.bids !== undefined && !Array.isArray(project.bids)) delete project.bids;
   if (Array.isArray(project.bids))
     project.bids = project.bids.filter((bid) => bidSchema.safeParse(bid).success);

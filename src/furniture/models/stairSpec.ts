@@ -1,5 +1,112 @@
-export const stairTypes = Object.freeze(['stair-straight', 'stair-l', 'stair-u', 'stair-spiral']);
-export const isStair = (item) => stairTypes.includes(item?.type);
+import type { Furniture, FurniturePatch, Pair, Point, Polygon, Rect } from '../../types/project.ts';
+import type { NumberField, PropertyField, SelectField, ToggleField } from '../../types/fields.ts';
+
+export type StairType = 'stair-straight' | 'stair-l' | 'stair-u' | 'stair-spiral';
+export type StairTurn = 'left' | 'right';
+export type StairHandrail = 'none' | 'left' | 'right' | 'both';
+export type StairLandingType = 'landing' | 'winders';
+export type StairComfort = 'low' | 'ok' | 'high';
+export type StairLimit = { min: number; max: number };
+export type StairOptions = {
+  turn: readonly StairTurn[];
+  handrail: readonly StairHandrail[];
+  landingType: readonly StairLandingType[];
+};
+export type StairDefaults = {
+  ceilingHeight: number;
+  going: number;
+  width: number;
+  handrail: StairHandrail;
+  turn: StairTurn;
+  diameter: number;
+};
+export type StairFields = Pick<
+  Furniture,
+  | 'h'
+  | 'w'
+  | 'd'
+  | 'rise'
+  | 'steps'
+  | 'width'
+  | 'going'
+  | 'landing'
+  | 'landingType'
+  | 'diameter'
+  | 'turn'
+  | 'handrail'
+  | 'openRisers'
+  | 'walkLine'
+  | 'openingAbove'
+>;
+export type StairSource = Partial<StairFields> & { type: StairType };
+export type StairFurniture = Furniture & { type: StairType };
+export type StairContext = { ceilingHeight?: number };
+export type LevelOption = { value: string; label: string };
+export type StairPropertyContext = StairContext & { levels?: readonly LevelOption[] };
+export type StairPropertyPatch = FurniturePatch & { stepsAuto?: boolean; matchCeiling?: boolean };
+export type StairPatch = Partial<
+  Pick<Furniture, 'rise' | 'going' | 'width' | 'landing' | 'steps' | 'diameter'>
+>;
+export type StairResize = { patch: StairPatch; w: number; d: number };
+export type StairFix = { steps: number; cx: number; cy: number; w: number; d: number };
+export type StairQuantities = { steps: number; treads: number; rise: number; width: number };
+export type StairSize = { w: number; d: number };
+export type StairCatalogItem = { w: number; d: number; defaults: FurniturePatch };
+
+export type StairSpec = {
+  type: StairType;
+  rise: number;
+  steps: number;
+  stepsAuto: boolean;
+  going: number;
+  width: number;
+  landing: number;
+  diameter: number | null;
+  landingType: StairLandingType;
+  turn: StairTurn;
+  handrail: StairHandrail;
+  openRisers: boolean;
+  walkLine: boolean;
+  openingAbove: boolean;
+  riser: number;
+  sum: number;
+  comfort: StairComfort;
+};
+export type StairRect = { x0: number; y0: number; x1: number; y1: number; level: number };
+export type StairFlight = {
+  origin: Point;
+  dir: Point;
+  count: number;
+  base: number;
+  width: number;
+  length: number;
+  treads: StairRect[];
+  left: Point;
+};
+export type StairWedge = { poly: Polygon; level: number };
+export type StairGeometry = {
+  spec: StairSpec;
+  w: number;
+  d: number;
+  treads: number;
+  flights: StairFlight[];
+  landing: StairRect | null;
+  wedges: StairWedge[];
+  outline: Polygon;
+  walk: Polygon;
+  sweep?: number;
+  heightOf: (level: number) => number;
+  anchor: Point;
+};
+
+export const stairTypes: readonly StairType[] = Object.freeze([
+  'stair-straight',
+  'stair-l',
+  'stair-u',
+  'stair-spiral',
+]);
+export const isStair = (item: Pick<Furniture, 'type'> | null | undefined): item is StairFurniture =>
+  stairTypes.includes(item?.type as StairType);
 
 export const stairLimits = Object.freeze({
   rise: { min: 1200, max: 5000 },
@@ -9,7 +116,7 @@ export const stairLimits = Object.freeze({
   landing: { min: 600, max: 1500 },
   diameter: { min: 1200, max: 2600 },
 });
-export const stairOptions = Object.freeze({
+export const stairOptions: StairOptions = Object.freeze({
   turn: ['left', 'right'],
   handrail: ['none', 'left', 'right', 'both'],
   landingType: ['landing', 'winders'],
@@ -19,10 +126,13 @@ export const targetRiser = 175;
 export const wellGap = 100;
 export const cutHeight = 1200;
 export const spiralPole = 60;
-export const winderCounts = Object.freeze({ 'stair-l': 3, 'stair-u': 6 });
+export const winderCounts: Partial<Record<StairType, number>> = Object.freeze({
+  'stair-l': 3,
+  'stair-u': 6,
+});
 export const comfortRange = Object.freeze({ min: 600, max: 640 });
 export const steepRange = Object.freeze({ min: 550, max: 700, maxRiser: 200 });
-export const stairDefaults = Object.freeze({
+export const stairDefaults: StairDefaults = Object.freeze({
   ceilingHeight: 2600,
   going: 250,
   width: 900,
@@ -31,24 +141,27 @@ export const stairDefaults = Object.freeze({
   diameter: 1600,
 });
 
-const dotted = (value) => value.replace(/[A-Z]/g, (letter) => '.' + letter.toLowerCase());
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-const whole = (value, limits, fallback) => {
+const dotted = (value: string): string =>
+  value.replace(/[A-Z]/g, (letter) => '.' + letter.toLowerCase());
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(max, Math.max(min, value));
+const whole = (value: unknown, limits: StairLimit, fallback: number): number => {
   const number = Number(value);
   return Number.isFinite(number) ? clamp(Math.round(number), limits.min, limits.max) : fallback;
 };
-const pick = (value, options, fallback) => (options.includes(value) ? value : fallback);
+const pick = <T extends string>(value: unknown, options: readonly T[], fallback: T): T =>
+  (options as readonly unknown[]).includes(value) ? (value as T) : fallback;
 
-export const defaultStairRise = (ceilingHeight = stairDefaults.ceilingHeight) =>
+export const defaultStairRise = (ceilingHeight: number = stairDefaults.ceilingHeight): number =>
   whole(
     Number(ceilingHeight) + slabAllowance,
     stairLimits.rise,
     stairDefaults.ceilingHeight + slabAllowance,
   );
-export const autoStairSteps = (rise) =>
+export const autoStairSteps = (rise: number): number =>
   clamp(Math.round(rise / targetRiser), stairLimits.steps.min, stairLimits.steps.max);
 
-export function stairSpec(f, { ceilingHeight } = {}) {
+export function stairSpec(f: StairSource, { ceilingHeight }: StairContext = {}): StairSpec {
   const rise = whole(f?.rise ?? f?.h, stairLimits.rise, defaultStairRise(ceilingHeight));
   const stepsGiven = Number.isInteger(f?.steps);
   const steps = stepsGiven ? whole(f.steps, stairLimits.steps, 0) : autoStairSteps(rise);
@@ -63,7 +176,7 @@ export function stairSpec(f, { ceilingHeight } = {}) {
       ? whole(f?.diameter ?? f?.w, stairLimits.diameter, stairDefaults.diameter)
       : null,
     landingType = winderCounts[f?.type] && f?.landingType === 'winders' ? 'winders' : 'landing';
-  const clear = spiral ? Math.round(diameter / 2 - spiralPole) : width;
+  const clear = spiral ? Math.round(diameter! / 2 - spiralPole) : width;
   const landing =
     landingType === 'winders'
       ? clear
@@ -91,32 +204,34 @@ export function stairSpec(f, { ceilingHeight } = {}) {
   };
 }
 
-const rectOf = (x0, y0, x1, y1, level) => ({
+const rectOf = (x0: number, y0: number, x1: number, y1: number, level: number): StairRect => ({
   x0: Math.min(x0, x1),
   y0: Math.min(y0, y1),
   x1: Math.max(x0, x1),
   y1: Math.max(y0, y1),
   level,
 });
-const round = (value) => Math.round(value * 10) / 10;
+const round = (value: number): number => Math.round(value * 10) / 10;
 
-function layoutCounts(spec) {
+type LayoutCounts = { treads: number; first: number; second: number; turn: number };
+
+function layoutCounts(spec: StairSpec): LayoutCounts {
   const treads = spec.steps - 1;
   if (spec.type === 'stair-straight' || spec.type === 'stair-spiral')
     return { treads, first: treads, second: 0, turn: 0 };
-  const turn = spec.landingType === 'winders' ? winderCounts[spec.type] : 1;
+  const turn = spec.landingType === 'winders' ? winderCounts[spec.type]! : 1;
   const rest = Math.max(0, treads - turn);
   const first = spec.type === 'stair-l' ? Math.floor(rest / 2) : Math.ceil(rest / 2);
   return { treads, first, second: rest - first, turn };
 }
 
-export const spiralAngle = (spec) => {
-  const walk = spiralPole + (spec.diameter / 2 - spiralPole) * 0.6;
+export const spiralAngle = (spec: StairSpec): number => {
+  const walk = spiralPole + (spec.diameter! / 2 - spiralPole) * 0.6;
   return Math.min((40 * Math.PI) / 180, Math.max((18 * Math.PI) / 180, spec.going / walk));
 };
 
-export function stairSize(spec) {
-  if (spec.type === 'stair-spiral') return { w: spec.diameter, d: spec.diameter };
+export function stairSize(spec: StairSpec): StairSize {
+  if (spec.type === 'stair-spiral') return { w: spec.diameter!, d: spec.diameter! };
   const { first, second } = layoutCounts(spec);
   if (spec.type === 'stair-l')
     return { w: spec.width + second * spec.going, d: first * spec.going + spec.landing };
@@ -125,13 +240,20 @@ export function stairSize(spec) {
   return { w: spec.width, d: first * spec.going };
 }
 
-function flightTreads(origin, dir, width, count, base, going) {
-  const treads = [];
+function flightTreads(
+  origin: Point,
+  dir: Point,
+  width: number,
+  count: number,
+  base: number,
+  going: number,
+): StairRect[] {
+  const treads: StairRect[] = [];
   for (let i = 1; i <= count; i++) {
     const a = (i - 1) * going,
       b = i * going,
       half = width / 2;
-    const corners = [
+    const corners: Pair[] = [
       [origin.x + dir.x * a - dir.y * half, origin.y + dir.y * a + dir.x * half],
       [origin.x + dir.x * b + dir.y * half, origin.y + dir.y * b - dir.x * half],
     ];
@@ -140,7 +262,7 @@ function flightTreads(origin, dir, width, count, base, going) {
   return treads;
 }
 
-function exitPoint([x0, y0, x1, y1], [px, py], angle) {
+function exitPoint([x0, y0, x1, y1]: Rect, [px, py]: Pair, angle: number): Pair {
   const dx = Math.cos(angle),
     dy = Math.sin(angle);
   let t = Infinity;
@@ -150,16 +272,24 @@ function exitPoint([x0, y0, x1, y1], [px, py], angle) {
   if (dy < -1e-9) t = Math.min(t, (y0 - py) / dy);
   return [px + dx * t, py + dy * t];
 }
-function fanWedges(rect, pivot, start, sweep, count, level) {
+function fanWedges(
+  rect: Rect,
+  pivot: Pair,
+  start: number,
+  sweep: number,
+  count: number,
+  level: number,
+): StairWedge[] {
   const [x0, y0, x1, y1] = rect,
-    corners = [
+    corners: Pair[] = [
       [x0, y0],
       [x1, y0],
       [x1, y1],
       [x0, y1],
     ],
-    turn = (angle) => (((angle - start) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-  const wedges = [];
+    turn = (angle: number): number =>
+      (((angle - start) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  const wedges: StairWedge[] = [];
   for (let i = 0; i < count; i++) {
     const a0 = start + (sweep * i) / count,
       a1 = start + (sweep * (i + 1)) / count;
@@ -183,17 +313,18 @@ function fanWedges(rect, pivot, start, sweep, count, level) {
   }
   return wedges;
 }
-function spiralGeometry(spec) {
-  const R = spec.diameter / 2,
+type SpiralLayout = { wedges: StairWedge[]; outline: Pair[]; walk: Pair[]; sweep: number };
+function spiralGeometry(spec: StairSpec): SpiralLayout {
+  const R = spec.diameter! / 2,
     angle = spiralAngle(spec),
     treads = spec.steps - 1,
     start = Math.PI / 2,
-    arc = (radius, from, to, segments) =>
-      Array.from({ length: segments + 1 }, (_, i) => {
+    arc = (radius: number, from: number, to: number, segments: number): Pair[] =>
+      Array.from({ length: segments + 1 }, (_, i): Pair => {
         const a = from + ((to - from) * i) / segments;
         return [radius * Math.cos(a), radius * Math.sin(a)];
       });
-  const wedges = [];
+  const wedges: StairWedge[] = [];
   for (let i = 0; i < treads; i++) {
     const a0 = start + i * angle,
       a1 = a0 + angle;
@@ -211,15 +342,16 @@ function spiralGeometry(spec) {
     sweep: treads * angle,
   };
 }
-export function stairGeometry(f, context = {}) {
+export function stairGeometry(f: StairSource, context: StairContext = {}): StairGeometry {
   const spec = stairSpec(f, context);
   if (spec.type === 'stair-spiral') {
     const spiral = spiralGeometry(spec),
-      mirror = (points) => points.map(([x, y]) => [round(spec.turn === 'left' ? -x : x), round(y)]);
+      mirror = (points: Pair[]): Pair[] =>
+        points.map(([x, y]): Pair => [round(spec.turn === 'left' ? -x : x), round(y)]);
     return {
       spec,
-      w: spec.diameter,
-      d: spec.diameter,
+      w: spec.diameter!,
+      d: spec.diameter!,
       treads: spec.steps - 1,
       flights: [],
       landing: null,
@@ -227,7 +359,7 @@ export function stairGeometry(f, context = {}) {
       outline: mirror(spiral.outline),
       walk: mirror(spiral.walk),
       sweep: spiral.sweep,
-      heightOf: (level) => level * spec.riser,
+      heightOf: (level: number): number => level * spec.riser,
       anchor: { x: 0, y: 0 },
     };
   }
@@ -236,13 +368,13 @@ export function stairGeometry(f, context = {}) {
     g = spec.going,
     W = spec.width,
     sx = spec.turn === 'left' ? -1 : 1,
-    mx = (x) => x * sx;
-  const flights = [];
-  let landing = null,
-    wedges = [],
-    outline,
-    walk;
-  const flight = (origin, dir, count, base) => {
+    mx = (x: number): number => x * sx;
+  const flights: StairFlight[] = [];
+  let landing: StairRect | null = null,
+    wedges: StairWedge[] = [],
+    outline: Pair[],
+    walk: Pair[];
+  const flight = (origin: Point, dir: Point, count: number, base: number): void => {
     const o = { x: mx(origin.x), y: origin.y },
       v = { x: mx(dir.x), y: dir.y };
     flights.push({
@@ -322,8 +454,8 @@ export function stairGeometry(f, context = {}) {
       [x2, end],
     ];
   }
-  const mirror = (points) => points.map(([x, y]) => [round(mx(x)), round(y)]);
-  const heightOf = (level) => level * spec.riser;
+  const mirror = (points: Pair[]): Pair[] => points.map(([x, y]): Pair => [round(mx(x)), round(y)]);
+  const heightOf = (level: number): number => level * spec.riser;
   return {
     spec,
     w,
@@ -339,7 +471,7 @@ export function stairGeometry(f, context = {}) {
   };
 }
 
-export function syncStair(f, context = {}) {
+export function syncStair<T extends StairSource>(f: T, context: StairContext = {}): T {
   const geometry = stairGeometry(f, context),
     { spec } = geometry;
   f.rise = spec.rise;
@@ -348,25 +480,30 @@ export function syncStair(f, context = {}) {
   f.width = spec.width;
   f.w = Math.round(geometry.w);
   f.d = Math.round(geometry.d);
-  if (spec.type === 'stair-spiral') f.diameter = spec.diameter;
+  if (spec.type === 'stair-spiral') f.diameter = spec.diameter!;
   else if (spec.type !== 'stair-straight')
     f.landing =
       spec.landingType === 'winders' ? spec.width : Math.max(spec.width, f.landing ?? spec.width);
   return f;
 }
 
-export function mountStair(f, ceilingHeight) {
+export function mountStair<T extends Furniture>(f: T, ceilingHeight?: number): T {
   if (!isStair(f)) return f;
   if (Number.isFinite(ceilingHeight)) f.rise = defaultStairRise(ceilingHeight);
   return syncStair(f, { ceilingHeight });
 }
 
-const rotate = (x, y, degrees) => {
+const rotate = (x: number, y: number, degrees: number | undefined): Point => {
   const a = ((Number(degrees) || 0) * Math.PI) / 180;
   return { x: x * Math.cos(a) - y * Math.sin(a), y: x * Math.sin(a) + y * Math.cos(a) };
 };
 
-export function resizeStair(f, width, depth, context = {}) {
+export function resizeStair(
+  f: StairFurniture,
+  width: number,
+  depth: number,
+  context: StairContext = {},
+): StairResize {
   const spec = stairSpec(f, context);
   if (spec.type === 'stair-spiral') {
     const fitted = syncStair({ ...f, diameter: Math.round(Math.max(width, depth)) }, context);
@@ -405,12 +542,20 @@ export function resizeStair(f, width, depth, context = {}) {
   };
 }
 
-export function stairPropertyFields(f, { ceilingHeight, levels = [] } = {}) {
+export function stairPropertyFields(
+  f: Furniture,
+  { ceilingHeight, levels = [] }: StairPropertyContext = {},
+): PropertyField[] {
   if (!isStair(f)) return [];
   const spec = stairSpec(f, { ceilingHeight }),
     turning = f.type !== 'stair-straight',
     linked = !!f.toLevel;
-  const number = (key, limits, value, step = 10) => ({
+  const number = (
+    key: string,
+    limits: StairLimit,
+    value: number,
+    step: number = 10,
+  ): NumberField => ({
     key,
     type: 'number',
     min: limits.min,
@@ -419,13 +564,13 @@ export function stairPropertyFields(f, { ceilingHeight, levels = [] } = {}) {
     value,
     label: `ui.property.stairs.${dotted(key)}`,
   });
-  const toggle = (key, value) => ({
+  const toggle = (key: string, value: boolean): ToggleField => ({
     key,
     type: 'boolean',
     value,
     label: `ui.property.stairs.${dotted(key)}`,
   });
-  const select = (key, value, options) => ({
+  const select = (key: string, value: string, options: readonly string[]): SelectField => ({
     key,
     type: 'select',
     value,
@@ -435,18 +580,18 @@ export function stairPropertyFields(f, { ceilingHeight, levels = [] } = {}) {
     })),
     label: `ui.property.stairs.${dotted(key)}`,
   });
-  const fields = [
+  const fields: PropertyField[] = [
     ...(levels.length || linked
       ? [
           {
             key: 'toLevel',
-            type: 'select',
+            type: 'select' as const,
             value: f.toLevel || '',
             options: [
               { value: '', label: 'ui.levels.none' },
               ...levels,
               ...(linked && !levels.some((level) => level.value === f.toLevel)
-                ? [{ value: f.toLevel, label: f.toLevel }]
+                ? [{ value: f.toLevel!, label: f.toLevel! }]
                 : []),
             ],
             label: 'ui.property.stairs.to.level',
@@ -459,19 +604,25 @@ export function stairPropertyFields(f, { ceilingHeight, levels = [] } = {}) {
       ? [
           {
             key: 'linkedRise',
-            type: 'readout',
+            type: 'readout' as const,
             value: `${spec.rise} mm`,
             label: 'ui.property.stairs.linked.rise',
           },
         ]
-      : [{ key: 'matchCeiling', type: 'action', label: 'ui.property.stairs.match.ceiling' }]),
+      : [
+          {
+            key: 'matchCeiling',
+            type: 'action' as const,
+            label: 'ui.property.stairs.match.ceiling',
+          },
+        ]),
     toggle('stepsAuto', spec.stepsAuto),
     number('steps', stairLimits.steps, spec.steps, 1),
     number('going', stairLimits.going, spec.going, 5),
   ];
   if (f.type === 'stair-spiral')
     fields.push(
-      number('diameter', stairLimits.diameter, spec.diameter),
+      number('diameter', stairLimits.diameter, spec.diameter!),
       select('turn', spec.turn, stairOptions.turn),
     );
   else fields.push(number('width', stairLimits.width, spec.width));
@@ -509,7 +660,11 @@ export function stairPropertyFields(f, { ceilingHeight, levels = [] } = {}) {
   return fields;
 }
 
-export function applyStairProperties(f, patch, context = {}) {
+export function applyStairProperties<T extends StairFurniture>(
+  f: T,
+  patch: StairPropertyPatch,
+  context: StairContext = {},
+): T {
   const { stepsAuto, matchCeiling, w, d, h, ...rest } = patch;
   if (h !== undefined && !('rise' in rest)) rest.rise = h;
   const before = stairGeometry(f, context).anchor,
@@ -532,9 +687,9 @@ export function applyStairProperties(f, patch, context = {}) {
   return f;
 }
 
-export function stairFix(f, context = {}) {
+export function stairFix(f: StairFurniture, context: StairContext = {}): StairFix | null {
   const spec = stairSpec(f, context);
-  let best = null;
+  let best: { steps: number; score: number } | null = null;
   for (let steps = stairLimits.steps.min; steps <= stairLimits.steps.max; steps++) {
     const riser = spec.rise / steps,
       sum = 2 * riser + spec.going;
@@ -557,13 +712,16 @@ export function stairFix(f, context = {}) {
   };
 }
 
-export function stairQuantities(f, context = {}) {
+export function stairQuantities(f: StairSource, context: StairContext = {}): StairQuantities {
   const spec = stairSpec(f, context);
   return { steps: spec.steps, treads: spec.steps - 1, rise: spec.rise, width: spec.width };
 }
 
-export function stairCatalogItem(type) {
-  const item = syncStair({ type, rise: defaultStairRise(stairDefaults.ceilingHeight) });
+export function stairCatalogItem(type: StairType): StairCatalogItem {
+  const item = syncStair({
+    type,
+    rise: defaultStairRise(stairDefaults.ceilingHeight),
+  } as StairFurniture);
   return {
     w: item.w,
     d: item.d,
@@ -585,7 +743,7 @@ export function stairCatalogItem(type) {
   };
 }
 
-export function stairFootprint(f, context = {}) {
+export function stairFootprint(f: StairFurniture, context: StairContext = {}): Point[] {
   const { outline } = stairGeometry(f, context);
   return outline.map(([x, y]) => {
     const point = rotate(x, y, f.rot);
@@ -593,7 +751,7 @@ export function stairFootprint(f, context = {}) {
   });
 }
 
-const insideOutline = ([x, y], poly) => {
+const insideOutline = ([x, y]: Pair, poly: Polygon): boolean => {
   let hit = false;
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const [ax, ay] = poly[i],
@@ -603,11 +761,15 @@ const insideOutline = ([x, y], poly) => {
   return hit;
 };
 
-export function stairHeightAt(f, point, context = {}) {
+export function stairHeightAt(
+  f: StairFurniture,
+  point: Point,
+  context: StairContext = {},
+): number | null {
   if (!isStair(f)) return null;
   const geometry = stairGeometry(f, context),
     back = rotate(point.x - f.cx, point.y - f.cy, -(Number(f.rot) || 0)),
-    local = [back.x, back.y];
+    local: Pair = [back.x, back.y];
   if (!insideOutline(local, geometry.outline)) return null;
   const walk = geometry.walk;
   let total = 0,

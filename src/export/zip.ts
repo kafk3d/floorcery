@@ -7,12 +7,12 @@ const table = (() => {
   }
   return values;
 })();
-export function crc32(bytes) {
+export function crc32(bytes: Uint8Array): number {
   let crc = 0xffffffff;
   for (const byte of bytes) crc = table[(crc ^ byte) & 0xff] ^ (crc >>> 8);
   return (crc ^ 0xffffffff) >>> 0;
 }
-function dosDateTime(date) {
+function dosDateTime(date: Date): { time: number; date: number } {
   const year = Math.min(2107, Math.max(1980, date.getFullYear()));
   return {
     time: (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2),
@@ -20,7 +20,8 @@ function dosDateTime(date) {
   };
 }
 const encoder = new TextEncoder();
-export function createZip(files, now = new Date()) {
+export type ZipFile = { name: string; content: string | Uint8Array };
+export function createZip(files: ZipFile[], now: Date = new Date()): Uint8Array {
   if (files.length > 0xffff) throw new Error('The package has too many files.');
   const { time, date } = dosDateTime(now);
   const entries = files.map(({ name, content }) => {
@@ -37,19 +38,19 @@ export function createZip(files, now = new Date()) {
   const bytes = new Uint8Array(size),
     view = new DataView(bytes.buffer);
   let offset = 0;
-  const u16 = (value) => {
+  const u16 = (value: number) => {
     view.setUint16(offset, value, true);
     offset += 2;
   };
-  const u32 = (value) => {
+  const u32 = (value: number) => {
     view.setUint32(offset, value, true);
     offset += 4;
   };
-  const put = (value) => {
+  const put = (value: Uint8Array) => {
     bytes.set(value, offset);
     offset += value.length;
   };
-  const offsets = [];
+  const offsets: number[] = [];
   for (const entry of entries) {
     offsets.push(offset);
     u32(0x04034b50);
@@ -99,12 +100,12 @@ export function createZip(files, now = new Date()) {
   return bytes;
 }
 const decoder = new TextDecoder();
-async function inflate(data, limit) {
-  const reader = new Blob([data])
+async function inflate(data: Uint8Array, limit: number): Promise<Uint8Array> {
+  const reader = new Blob([data as Uint8Array<ArrayBuffer>])
     .stream()
     .pipeThrough(new DecompressionStream('deflate-raw'))
     .getReader();
-  const chunks = [];
+  const chunks: Uint8Array[] = [];
   let total = 0;
   for (;;) {
     const { done, value } = await reader.read();
@@ -124,10 +125,15 @@ async function inflate(data, limit) {
   }
   return out;
 }
-export function readZip(input, { maxEntries = 10000, maxEntryBytes = 64 * 1024 * 1024 } = {}) {
+export type ZipEntry = { name: string; size: number; read: () => Promise<Uint8Array> };
+export type ZipLimits = { maxEntries?: number; maxEntryBytes?: number };
+export function readZip(
+  input: ArrayBuffer | Uint8Array,
+  { maxEntries = 10000, maxEntryBytes = 64 * 1024 * 1024 }: ZipLimits = {},
+): ZipEntry[] {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const fail = (message = 'This is not a valid zip archive.') => {
+  const fail = (message: string = 'This is not a valid zip archive.'): never => {
     throw new Error(message);
   };
   let end = -1;
@@ -141,7 +147,7 @@ export function readZip(input, { maxEntries = 10000, maxEntryBytes = 64 * 1024 *
     directory = view.getUint32(end + 16, true);
   if (count === 0xffff || directory === 0xffffffff) fail('ZIP64 archives are not supported.');
   if (count > maxEntries) fail('The archive has too many files.');
-  const entries = [];
+  const entries: ZipEntry[] = [];
   let p = directory;
   for (let index = 0; index < count; index++) {
     if (p + 46 > bytes.length || view.getUint32(p, true) !== 0x02014b50) fail();

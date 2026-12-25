@@ -1,3 +1,5 @@
+import type { Pair, Site } from '../types/project.ts';
+
 export const papers = {
   A4: [210, 297],
   A3: [297, 420],
@@ -7,23 +9,112 @@ export const papers = {
 };
 export const scales = [20, 25, 50, 75, 100, 150, 200, 250, 500, 1000];
 
+export type PaperName = keyof typeof papers;
+export type Orientation = 'portrait' | 'landscape';
+export type PrintPhase = 'proposed' | 'demolition' | 'construction' | 'services';
+export type Box = { x: number; y: number; width: number; height: number };
+export type Frame = {
+  width: number;
+  height: number;
+  inner: Box;
+  side: 'bottom' | 'right';
+  panel: Box;
+  drawing: Box;
+};
+export type SheetCandidate = {
+  orientation: Orientation;
+  frame: Frame;
+  scale: number;
+  fits: boolean;
+};
+export type ScheduleRow = string[];
+export type TitleField = [label: string, value: string, strong?: boolean];
+export type PrintLabels = {
+  project: string;
+  location: string;
+  scale: string;
+  sheet: string;
+  date: string;
+  drawn: string;
+  level: string;
+  schedule: string;
+  area: string;
+  landscape: string;
+  portrait: string;
+  drawing: string;
+  demolition: string;
+  construction: string;
+  legendRemove: string;
+  legendNew: string;
+  services: string;
+  servicesSchedule: string;
+  servicesTotal: string;
+  continued: string;
+  page: string;
+};
+export type PrintSource = {
+  title: string;
+  bounds: Box;
+  layers: {
+    rooms: string;
+    voids?: string;
+    walls: string;
+    openings: string;
+    furniture: string;
+    furnitureOpenings?: string;
+    labels: string;
+    dimensions: string;
+    measures: string;
+  };
+  rooms: ScheduleRow[];
+  total: string;
+  level?: { name: string } | null;
+  site?: Pick<Site, 'north'> | null;
+  phase?: Partial<Record<PrintPhase, string>> | null;
+  services?: { markup: string; schedule: ScheduleRow[]; total: string } | null;
+};
+export type PrintOptions = {
+  paper: PaperName;
+  orientation: Orientation | 'auto';
+  scale: number | 'auto';
+  furniture: boolean;
+  dimensions: boolean;
+  roomLabels: boolean;
+  schedule: boolean;
+  north: boolean;
+  title: string;
+  subtitle: string;
+  phase: PrintPhase;
+  labels: PrintLabels;
+  date: string;
+};
+export type PrintSheet = {
+  svg: string;
+  pages: string[];
+  scale: number;
+  fits: boolean;
+  orientation: Orientation;
+  width: number;
+  height: number;
+};
+
 const MARGIN = 10;
 const GAP = 6;
 
-const esc = (value) =>
+const esc = (value: string | number | null | undefined): string =>
   String(value ?? '')
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
-const fixed = (value) => Number(value.toFixed(2));
+const fixed = (value: number): number => Number(value.toFixed(2));
 
-export function sheetSize(paper, orientation) {
+export function sheetSize(paper: PaperName, orientation: Orientation): Pair {
   const [short, long] = papers[paper] || papers.A4;
   return orientation === 'portrait' ? [short, long] : [long, short];
 }
 
-export function layout(paper, orientation) {
+export function layout(paper: PaperName, orientation: Orientation): Frame {
   const [width, height] = sheetSize(paper, orientation);
   const inner = { x: MARGIN, y: MARGIN, width: width - MARGIN * 2, height: height - MARGIN * 2 };
   if (orientation === 'portrait') {
@@ -58,16 +149,19 @@ export function layout(paper, orientation) {
   };
 }
 
-export function fitsAt(bounds, area, scale) {
+export function fitsAt(bounds: Box, area: Box, scale: number): boolean {
   return bounds.width / scale <= area.width + 0.01 && bounds.height / scale <= area.height + 0.01;
 }
 
-export function pickScale(bounds, area) {
-  return scales.find((scale) => fitsAt(bounds, area, scale)) ?? scales.at(-1);
+export function pickScale(bounds: Box, area: Box): number {
+  return scales.find((scale) => fitsAt(bounds, area, scale)) ?? scales.at(-1)!;
 }
 
-export function resolveSheet(bounds, options) {
-  const orientations =
+export function resolveSheet(
+  bounds: Box,
+  options: Pick<PrintOptions, 'paper' | 'orientation' | 'scale'>,
+): SheetCandidate {
+  const orientations: Orientation[] =
     options.orientation === 'portrait' || options.orientation === 'landscape'
       ? [options.orientation]
       : bounds.width >= bounds.height
@@ -85,7 +179,7 @@ export function resolveSheet(bounds, options) {
   );
 }
 
-function scaleBar(x, y, maxLength, scale) {
+function scaleBar(x: number, y: number, maxLength: number, scale: number): string {
   const metres = [10, 5, 2, 1, 0.5].find((value) => (value * 1000) / scale <= maxLength) ?? 0.5;
   const length = (metres * 1000) / scale,
     parts = 4,
@@ -97,17 +191,23 @@ function scaleBar(x, y, maxLength, scale) {
   return markup;
 }
 
-function northArrow(cx, cy, north) {
+function northArrow(cx: number, cy: number, north: number): string {
   return `<g transform="translate(${fixed(cx)} ${fixed(cy)}) rotate(${fixed(north)})"><circle r="6" fill="none" stroke="#111" stroke-width="0.25"/><path d="M0 -5.2 L2.6 3.4 L0 1.8 L-2.6 3.4 Z" fill="#111"/><text y="-7.2" text-anchor="middle" class="t-label" transform="rotate(${fixed(-north)} 0 -8.4)">N</text></g>`;
 }
 
 const ROW = 4.2;
-const clip = (value, width, size) => {
+const clip = (value: string, width: number, size: number): string => {
   const text = String(value ?? ''),
     max = Math.max(4, Math.floor(width / (size * 0.52)));
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 };
-function scheduleRow(x, y, width, [name, value, kind], rule = true) {
+function scheduleRow(
+  x: number,
+  y: number,
+  width: number,
+  [name, value, kind]: ScheduleRow,
+  rule: boolean = true,
+): string {
   const indent = kind === 'item' ? 2.4 : 0,
     numeric = value ? 10 : 0;
   const size = kind === 'note' ? 2.2 : 2.6,
@@ -121,14 +221,30 @@ function scheduleRow(x, y, width, [name, value, kind], rule = true) {
     markup += `<text x="${fixed(x + width)}" y="${fixed(y)}" class="${kind === 'heading' ? 't-strong' : 't-body'} t-num" text-anchor="end">${esc(value)}</text>`;
   return markup;
 }
-function scheduleTotal(x, y, width, total, labels) {
+function scheduleTotal(
+  x: number,
+  y: number,
+  width: number,
+  total: string,
+  labels: PrintLabels,
+): string {
   return `<line x1="${x}" y1="${fixed(y - 3.4)}" x2="${fixed(x + width)}" y2="${fixed(y - 3.4)}" stroke="#111" stroke-width="0.2"/><text x="${x}" y="${fixed(y)}" class="t-strong">${esc(labels.area)}</text><text x="${fixed(x + width)}" y="${fixed(y)}" class="t-strong t-num" text-anchor="end">${esc(total)}</text>`;
 }
-const opensGroup = (row) => row?.[2] === 'heading' || row?.[2] === 'note';
-export function scheduleCapacity(height) {
+const opensGroup = (row: ScheduleRow | null | undefined): boolean =>
+  row?.[2] === 'heading' || row?.[2] === 'note';
+export function scheduleCapacity(height: number): number {
   return Math.max(0, Math.floor((height - 12) / ROW));
 }
-function schedule(x, y, width, height, rows, total, labels, more = 0) {
+function schedule(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  rows: ScheduleRow[],
+  total: string,
+  labels: PrintLabels,
+  more: number = 0,
+): string {
   const visible = more ? rows : rows.slice(0, scheduleCapacity(height));
   let markup = `<text x="${x}" y="${y + 3}" class="t-label">${esc(labels.schedule)}</text><line x1="${x}" y1="${y + 5}" x2="${fixed(x + width)}" y2="${y + 5}" stroke="#111" stroke-width="0.25"/>`;
   visible.forEach((row, i) => {
@@ -138,13 +254,19 @@ function schedule(x, y, width, height, rows, total, labels, more = 0) {
   markup += more
     ? `<text x="${x}" y="${endY}" class="t-small t-note">${esc(
         `${labels.continued || '…'} → ${String(labels.page || '')
-          .replace('{page}', 2)
-          .replace('{pages}', more + 1)}`,
+          .replace('{page}', 2 as unknown as string)
+          .replace('{pages}', (more + 1) as unknown as string)}`,
       )}</text>`
     : scheduleTotal(x, endY, width, total, labels);
   return markup;
 }
-function continuationSheets(frame, rows, total, labels, title) {
+function continuationSheets(
+  frame: Frame,
+  rows: ScheduleRow[],
+  total: string,
+  labels: PrintLabels,
+  title: string,
+): string[] {
   const pad = 6,
     columnGap = 8,
     top = frame.inner.y + 16;
@@ -158,8 +280,8 @@ function continuationSheets(frame, rows, total, labels, title) {
     Math.floor((frame.inner.y + frame.inner.height - pad - top - 6) / ROW),
   );
   const perPage = perColumn * columns,
-    entries = [...rows, null],
-    pages = [];
+    entries: (ScheduleRow | null)[] = [...rows, null],
+    pages: (ScheduleRow | null)[][] = [];
   for (let start = 0; start < entries.length;) {
     let end = Math.min(entries.length, start + perPage);
     while (end < entries.length && end - start > 1 && opensGroup(entries[end - 1])) end--;
@@ -172,8 +294,8 @@ function continuationSheets(frame, rows, total, labels, title) {
         title,
         labels.continued,
         String(labels.page || '')
-          .replace('{page}', pageIndex + 2)
-          .replace('{pages}', pages.length + 1),
+          .replace('{page}', (pageIndex + 2) as unknown as string)
+          .replace('{pages}', (pages.length + 1) as unknown as string),
       ]
         .filter(Boolean)
         .join(' · '),
@@ -189,7 +311,13 @@ function continuationSheets(frame, rows, total, labels, title) {
     return sheetSvg(frame, markup);
   });
 }
-function titleBlock(x, y, width, height, fields) {
+function titleBlock(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  fields: TitleField[],
+): string {
   const rows = fields.length,
     rowHeight = height / rows;
   let markup = `<rect x="${x}" y="${y}" width="${fixed(width)}" height="${fixed(height)}" fill="#fff" stroke="#111" stroke-width="0.35"/>`;
@@ -270,14 +398,15 @@ export const printViewCss = [
       rule
         .replaceAll(
           /\.fc-plan \.l-(\w+)/g,
-          (_, layer) => `#stage.print-view ${editorLayers[layer]}`,
+          (_: string, layer: keyof typeof editorLayers) =>
+            `#stage.print-view ${editorLayers[layer]}`,
         )
         .replaceAll('.fc-plan *', '#stage.print-view #plan *'),
     ),
   '#stage.print-view,#stage.print-view #plan{background:#fff!important}',
   '#stage.print-view #gGrid{display:none}',
 ].join('\n');
-export function buildPrintSheet(source, options) {
+export function buildPrintSheet(source: PrintSource, options: PrintOptions): PrintSheet {
   const bounds = source.bounds,
     sheet = resolveSheet(bounds, options),
     { frame, scale } = sheet,
@@ -287,13 +416,16 @@ export function buildPrintSheet(source, options) {
   const x = frame.drawing.x + (frame.drawing.width - width) / 2,
     y = frame.drawing.y + (frame.drawing.height - height) / 2;
 
-  const marks = (source.layers.openings || '').match(/<g class="entry-mark">[\s\S]*?<\/g>/g) || [];
+  const marks: string[] =
+    (source.layers.openings || '').match(/<g class="entry-mark">[\s\S]*?<\/g>/g) || [];
   const openings = marks.reduce(
     (markup, mark) => markup.replace(mark, ''),
     source.layers.openings || '',
   );
   const phase =
-    source.phase && ['demolition', 'construction'].includes(options.phase) ? options.phase : null;
+    source.phase && ['demolition', 'construction'].includes(options.phase)
+      ? (options.phase as 'demolition' | 'construction')
+      : null;
   const demolition = phase === 'demolition';
   const services = options.phase === 'services' && source.services ? source.services : null;
   const planClass = [
@@ -308,7 +440,7 @@ export function buildPrintSheet(source, options) {
     ['voids', source.layers.voids],
     ['walls', demolition ? '' : source.layers.walls],
     ['open', demolition ? '' : openings],
-    ['phase', phase ? source.phase[phase] : services ? services.markup : ''],
+    ['phase', phase ? source.phase![phase] : services ? services.markup : ''],
     [
       'furn',
       demolition || services
@@ -326,11 +458,11 @@ export function buildPrintSheet(source, options) {
     .join('');
   const panel = frame.panel,
     pad = 4;
-  const fields = [
+  const fields: TitleField[] = [
     [labels.project, options.title || '—', true],
     [labels.location, options.subtitle || '—'],
-    ...(source.level ? [[labels.level, source.level.name]] : []),
-    ...(phase || services ? [[labels.drawing, labels[phase || 'services']]] : []),
+    ...(source.level ? [[labels.level, source.level.name] as TitleField] : []),
+    ...(phase || services ? [[labels.drawing, labels[phase || 'services']] as TitleField] : []),
     [labels.scale, `1:${scale}`],
     [labels.sheet, `${options.paper} ${labels[sheet.orientation] || ''}`.trim()],
     [labels.date, options.date],
@@ -341,8 +473,8 @@ export function buildPrintSheet(source, options) {
     scheduleLabels = services
       ? { ...labels, schedule: labels.servicesSchedule, area: labels.servicesTotal }
       : labels;
-  let extra = [];
-  const listing = (x, top, width, height) => {
+  let extra: string[] = [];
+  const listing = (x: number, top: number, width: number, height: number): string => {
     const room = scheduleCapacity(height);
     if (rows.length <= room) return schedule(x, top, width, height, rows, total, scheduleLabels);
     let cut = Math.max(0, room - 1);
@@ -419,11 +551,11 @@ export function buildPrintSheet(source, options) {
     height: frame.height,
   };
 }
-function sheetSvg(frame, content) {
+function sheetSvg(frame: Frame, content: string): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" class="fc-sheet" width="${fixed(frame.width)}mm" height="${fixed(frame.height)}mm" viewBox="0 0 ${fixed(frame.width)} ${fixed(frame.height)}"><style>${theme}</style><defs>${hatchPattern}<pattern id="fc-new" patternUnits="userSpaceOnUse" width="120" height="120" patternTransform="rotate(-45)"><rect width="120" height="120" fill="#fff"/><line x1="0" y1="0" x2="0" y2="120" stroke="#111" stroke-width="12"/></pattern><pattern id="fc-new-key" patternUnits="userSpaceOnUse" width="1.2" height="1.2" patternTransform="rotate(-45)"><rect width="1.2" height="1.2" fill="#fff"/><line x1="0" y1="0" x2="0" y2="1.2" stroke="#111" stroke-width="0.25"/></pattern></defs><rect width="${fixed(frame.width)}" height="${fixed(frame.height)}" fill="#fff"/><rect x="${frame.inner.x}" y="${frame.inner.y}" width="${fixed(frame.inner.width)}" height="${fixed(frame.inner.height)}" fill="none" stroke="#111" stroke-width="0.5"/>${content}</svg>`;
 }
 
-export function printLabels(t) {
+export function printLabels(t: (key: string) => string): PrintLabels {
   return {
     project: t('ui.print.field.project'),
     location: t('ui.print.field.location'),
@@ -448,6 +580,6 @@ export function printLabels(t) {
     page: t('ui.print.page'),
   };
 }
-export function printDocument(sheet, title) {
+export function printDocument(sheet: PrintSheet, title: string): string {
   return `<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:${fixed(sheet.width)}mm ${fixed(sheet.height)}mm;margin:0}html,body{margin:0;padding:0;background:#fff}body>svg{display:block;width:${fixed(sheet.width)}mm;height:${fixed(sheet.height)}mm;break-after:page}body>svg:last-child{break-after:auto}</style></head><body>${(sheet.pages || [sheet.svg]).join('')}</body></html>`;
 }
