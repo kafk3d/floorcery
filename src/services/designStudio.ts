@@ -28,8 +28,8 @@ export type CsvRow = {
   total?: string | number | null;
   amountMinor?: number | null;
   status?: string;
-  source?: { label?: string; referenceUrl?: string; observedAt?: string };
-  reason?: string;
+  source?: { label?: string; referenceUrl?: string | null; observedAt?: string } | null;
+  reason?: string | null;
 };
 export { polygonArea } from '../estimates/quoteEngine.ts';
 export const FINISHES = Object.freeze(
