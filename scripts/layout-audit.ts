@@ -25,9 +25,9 @@ const out = args.out || 'test-results/layout-audit';
 const locales: string[] = args.locales
   ? args.locales.split(',')
   : (
-      JSON.parse(
-        readFileSync(new URL('../src/i18n/locales.json', import.meta.url)) as unknown as string,
-      ) as { code: string }[]
+      JSON.parse(readFileSync(new URL('../src/i18n/locales.json', import.meta.url), 'utf8')) as {
+        code: string;
+      }[]
     ).map((locale) => locale.code);
 const viewports: number[][] = (
   args.viewports || '360x780,414x896,768x1024,1024x768,1280x800,1440x900'

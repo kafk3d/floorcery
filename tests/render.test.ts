@@ -18,9 +18,8 @@ import type { CatalogItem } from '../src/types/catalog.ts';
 import type { RenderRequest } from '../src/render/renderRequest.ts';
 
 const template = (name: string): Project =>
-  JSON.parse(
-    readFileSync(new URL(`../src/templates/${name}.json`, import.meta.url)) as unknown as string,
-  ).project;
+  JSON.parse(readFileSync(new URL(`../src/templates/${name}.json`, import.meta.url), 'utf8'))
+    .project;
 
 const inside = ([x, y]: Pair, poly: Polygon): boolean => {
   let result = false;
@@ -150,7 +149,7 @@ test('colour names keep the hue of saturated and mid-tone colours', () => {
 
 test('every paint preset gets a paint name and keeps its family', () => {
   const presets: { id: string; color: string }[] = JSON.parse(
-    readFileSync(new URL('../src/data/paintPresets.json', import.meta.url)) as unknown as string,
+    readFileSync(new URL('../src/data/paintPresets.json', import.meta.url), 'utf8'),
   );
   const names = Object.fromEntries(presets.map((preset) => [preset.id, colorName(preset.color)]));
   assert.deepEqual(names, {

@@ -54,11 +54,11 @@ export async function openModelManager({
         d = Math.round(s.z * 1000),
         h = Math.round(s.y * 1000);
       if (w > 0 && w < 20000)
-        overlay!.querySelector<HTMLInputElement>('.f5-width')!.value = w as unknown as string;
+        overlay!.querySelector<HTMLInputElement>('.f5-width')!.value = String(w);
       if (d > 0 && d < 20000)
-        overlay!.querySelector<HTMLInputElement>('.f5-depth')!.value = d as unknown as string;
+        overlay!.querySelector<HTMLInputElement>('.f5-depth')!.value = String(d);
       if (h > 0 && h < 20000)
-        overlay!.querySelector<HTMLInputElement>('.f5-height')!.value = h as unknown as string;
+        overlay!.querySelector<HTMLInputElement>('.f5-height')!.value = String(h);
       text(status, tr('ui.editor.model.size.identified.please.verify.dimensions'));
     } catch (e) {
       text(status, tr('ui.editor.model.parse.failed') + (e as Error).message);

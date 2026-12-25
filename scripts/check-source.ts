@@ -16,7 +16,7 @@ type TemplateNode = {
 };
 
 const english: Record<string, string> = JSON.parse(
-  fs.readFileSync(new URL('../src/i18n/en.json', import.meta.url)) as unknown as string,
+  fs.readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'),
 );
 const failures: string[] = [];
 function walk(node: unknown, visit: (node: AstNode) => void): void {
@@ -87,12 +87,10 @@ const variables = (text: string): string =>
     .map((match) => match[1])
     .sort()
     .join(',');
-const locales: { code: string }[] = JSON.parse(
-  fs.readFileSync('src/i18n/locales.json') as unknown as string,
-);
+const locales: { code: string }[] = JSON.parse(fs.readFileSync('src/i18n/locales.json', 'utf8'));
 for (const { code } of locales) {
   const dictionary: Record<string, string> = JSON.parse(
-    fs.readFileSync(`src/i18n/${code}.json`) as unknown as string,
+    fs.readFileSync(`src/i18n/${code}.json`, 'utf8'),
   );
   for (const [key, value] of Object.entries(english))
     if (typeof dictionary[key] === 'string' && variables(value) !== variables(dictionary[key]))

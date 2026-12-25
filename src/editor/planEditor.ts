@@ -359,7 +359,7 @@ function applyStaticLang() {
   document.querySelectorAll<HTMLElement>('#langSel [data-lang]').forEach((b) => {
     const on = b.dataset.lang === LANG;
     b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', on as unknown as string);
+    b.setAttribute('aria-pressed', String(on));
   });
 }
 
@@ -3481,8 +3481,8 @@ function updateHeader(): void {
   $('#subtitle').textContent = areaUnit(tot);
   $<HTMLButtonElement>('#undo').disabled = !undoStack.length;
   $<HTMLButtonElement>('#redo').disabled = !redoStack.length;
-  $('#undo').style.opacity = (undoStack.length ? 1 : 0.4) as unknown as string;
-  $('#redo').style.opacity = (redoStack.length ? 1 : 0.4) as unknown as string;
+  $('#undo').style.opacity = String(undoStack.length ? 1 : 0.4);
+  $('#redo').style.opacity = String(redoStack.length ? 1 : 0.4);
 }
 
 const esc = (s: unknown): string =>
@@ -5242,11 +5242,11 @@ function enlargeCaptureLabels(width: number): PlanLabelReport {
       cy = group.anchor.y,
       f = group.factor;
     for (const item of group.texts) {
-      item.el.setAttribute('font-size', (item.size * f) as unknown as string);
+      item.el.setAttribute('font-size', String(item.size * f));
       if (item.el.hasAttribute('stroke-width'))
-        item.el.setAttribute('stroke-width', (item.stroke * f) as unknown as string);
-      item.el.setAttribute('x', Math.round(cx + (item.x - cx) * f) as unknown as string);
-      item.el.setAttribute('y', Math.round(cy + (item.y - cy) * f) as unknown as string);
+        item.el.setAttribute('stroke-width', String(item.stroke * f));
+      item.el.setAttribute('x', String(Math.round(cx + (item.x - cx) * f)));
+      item.el.setAttribute('y', String(Math.round(cy + (item.y - cy) * f)));
     }
   };
   for (const group of groups.values()) {
@@ -6562,8 +6562,9 @@ function renderLibraryGroup(ci: number, group: LibraryGroup): void {
   group.rendered = 0;
   const matches = new Set(searchLibrary(group.items, { ...libraryFilters, query: libraryQuery }));
   group.indices = group.items.flatMap((item, index) => (matches.has(item) ? [index] : []));
-  group.element.querySelector<HTMLElement>('.lib-accordion-count')!.textContent = group.indices
-    .length as unknown as string;
+  group.element.querySelector<HTMLElement>('.lib-accordion-count')!.textContent = String(
+    group.indices.length,
+  );
   group.element.hidden = group.indices.length === 0;
   if (libraryAutoExpanding()) group.element.open = group.indices.length > 0;
   else if (group.element.hidden) group.element.open = false;
@@ -6895,8 +6896,8 @@ async function exportPlanPNG(construction: boolean = false): Promise<void> {
     W = 3200,
     H = Math.round((W * BOUNDS.h) / BOUNDS.w);
   clone.setAttribute('viewBox', `${BOUNDS.x} ${BOUNDS.y} ${BOUNDS.w} ${BOUNDS.h}`);
-  clone.setAttribute('width', W as unknown as string);
-  clone.setAttribute('height', H as unknown as string);
+  clone.setAttribute('width', String(W));
+  clone.setAttribute('height', String(H));
   clone.querySelector('#planReference')?.remove();
   clone
     .querySelectorAll('#gSel, #gNotes, #gFloorOutline, #gAreaDraft')
@@ -6909,8 +6910,8 @@ async function exportPlanPNG(construction: boolean = false): Promise<void> {
     clone.querySelector('#gDims')!.setAttribute('display', 'inline');
     clone.querySelector('#gLabels')!.setAttribute('display', 'inline');
     const title = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    title.setAttribute('x', (BOUNDS.x + 320) as unknown as string);
-    title.setAttribute('y', (BOUNDS.y + 430) as unknown as string);
+    title.setAttribute('x', String(BOUNDS.x + 320));
+    title.setAttribute('y', String(BOUNDS.y + 430));
     title.setAttribute('font-size', '250');
     title.setAttribute('font-weight', '700');
     title.setAttribute('fill', '#2b2824');
@@ -7004,9 +7005,7 @@ function readPrintSource() {
 }
 function printServices() {
   const points = state.furniture.filter(
-    (f) =>
-      isServicePoint(f) ||
-      (isConnectable(f) && state.systems?.some((s) => s.id === f.system)),
+    (f) => isServicePoint(f) || (isConnectable(f) && state.systems?.some((s) => s.id === f.system)),
   );
   if (!points.length) return null;
   const openings = state.furniture.filter((f) => /^(door|window)/.test(f.type));

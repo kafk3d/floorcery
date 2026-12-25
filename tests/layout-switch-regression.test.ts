@@ -75,7 +75,7 @@ test('layout change never directly structuredClone()s reactive state or architec
     source.indexOf('function switchRoomLayout('),
     source.indexOf("$('#splitWall').onclick"),
   );
-  assert.ok(switcher.includes('const previous = JSON.parse(before)'));
+  assert.ok(/const previous(: \w+)? = JSON\.parse\(before\)/.test(switcher));
   assert.doesNotMatch(switcher, /structuredClone\(state\)/);
   const restoration = source.slice(
     source.indexOf('function restoreArchitecture('),

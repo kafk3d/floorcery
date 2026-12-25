@@ -136,7 +136,7 @@ test('every C4 GLB embeds 1K textures and has a centered floor pivot at source s
   for (const entry of definitions) {
     const asset = assets[entry.modelKey as keyof typeof assets],
       bytes = readFileSync(`public/${asset.file}`),
-      document = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)) as unknown as string),
+      document = JSON.parse(bytes.toString('utf8', 20, 20 + bytes.readUInt32LE(12))),
       bodyStart = 28 + bytes.readUInt32LE(12);
     assert.ok(
       !document.extensionsRequired?.some((name: string) => /draco|meshopt|basisu/i.test(name)),

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 type OcrFixtures = { input0: string; input1: string; input2: string; input3: string };
 const ocrFixtures: OcrFixtures = JSON.parse(
-  readFileSync(new URL('./fixtures/ocr-labels.json', import.meta.url)) as unknown as string,
+  readFileSync(new URL('./fixtures/ocr-labels.json', import.meta.url), 'utf8'),
 );
 import test from 'node:test';
 import assert from 'node:assert/strict';

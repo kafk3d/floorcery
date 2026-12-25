@@ -38,7 +38,7 @@ test('bridge requires credentials, rejects foreign origins and routes requests o
       );
       await once(ws, 'message');
       ws.on('message', (raw) => {
-        const message = JSON.parse(raw as unknown as string);
+        const message = JSON.parse(String(raw));
         ws.send(
           JSON.stringify({ id: message.id, result: { session: id, method: message.method } }),
         );

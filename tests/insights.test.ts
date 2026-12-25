@@ -103,7 +103,7 @@ function applyFix(source: Project, insight: Insight): Project {
 test('presets report stable suggestions and the default layout has no warnings', () => {
   for (const name of ['OneBedroom', 'TwoBedroom', 'ThreeBedroom', 'FourBedroom', 'EmptyLayout']) {
     const preset: Project = JSON.parse(
-      readFileSync(new URL(`../src/layouts/${name}.json`, import.meta.url)) as unknown as string,
+      readFileSync(new URL(`../src/layouts/${name}.json`, import.meta.url), 'utf8'),
     );
     const first = collectInsights(preset),
       second = collectInsights(structuredClone(preset));
@@ -114,7 +114,7 @@ test('presets report stable suggestions and the default layout has no warnings',
     assert.ok(first.insights.every((insight) => insight.id.length <= 200 && insight.summary));
   }
   const defaultLayout: Project = JSON.parse(
-    readFileSync(new URL('../src/layouts/ThreeBedroom.json', import.meta.url)) as unknown as string,
+    readFileSync(new URL('../src/layouts/ThreeBedroom.json', import.meta.url), 'utf8'),
   );
   assert.equal(summarizeInsights(collectInsights(defaultLayout).insights).warning, 0);
 });

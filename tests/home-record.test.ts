@@ -34,7 +34,7 @@ type EditorOperations = EditorOperation[];
 type FindAnswer = { revision: number; total: number; notes: FoundNote[] };
 
 const english: Record<string, string> = JSON.parse(
-  readFileSync(new URL('../src/i18n/en.json', import.meta.url)) as unknown as string,
+  readFileSync(new URL('../src/i18n/en.json', import.meta.url), 'utf8'),
 );
 const t = (key: string, params: Record<string, string | number> = {}): string =>
   (english[key] ?? key).replace(/\{(\w+)\}/g, (_: string, name: string) =>

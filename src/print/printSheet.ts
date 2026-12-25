@@ -254,8 +254,8 @@ function schedule(
   markup += more
     ? `<text x="${x}" y="${endY}" class="t-small t-note">${esc(
         `${labels.continued || '…'} → ${String(labels.page || '')
-          .replace('{page}', 2 as unknown as string)
-          .replace('{pages}', (more + 1) as unknown as string)}`,
+          .replace('{page}', '2')
+          .replace('{pages}', String(more + 1))}`,
       )}</text>`
     : scheduleTotal(x, endY, width, total, labels);
   return markup;
@@ -294,8 +294,8 @@ function continuationSheets(
         title,
         labels.continued,
         String(labels.page || '')
-          .replace('{page}', (pageIndex + 2) as unknown as string)
-          .replace('{pages}', (pages.length + 1) as unknown as string),
+          .replace('{page}', String(pageIndex + 2))
+          .replace('{pages}', String(pages.length + 1)),
       ]
         .filter(Boolean)
         .join(' · '),

@@ -7,8 +7,8 @@ export async function capturePlan(svg: SVGSVGElement): Promise<string> {
   const width = Math.max(1, Math.round(bounds.width * scale)),
     height = Math.max(1, Math.round(bounds.height * scale));
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  clone.setAttribute('width', width as unknown as string);
-  clone.setAttribute('height', height as unknown as string);
+  clone.setAttribute('width', String(width));
+  clone.setAttribute('height', String(height));
   clone.querySelector('#planReference')?.remove();
   clone
     .querySelectorAll('#gSel, #gFloorOutline, #gAreaDraft')

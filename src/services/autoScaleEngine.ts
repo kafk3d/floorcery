@@ -122,7 +122,7 @@ function rowInk(image: Raster, y: number, a: number, b: number, limit: number = 
   let dark = 0,
     valid = 0;
   for (let x = Math.max(0, Math.round(a)); x <= Math.min(w - 1, Math.round(b)); x++) {
-    dark += (luminance(image.data, w, x, y) < limit) as unknown as number;
+    dark += Number(luminance(image.data, w, x, y) < limit);
     valid++;
   }
   return valid ? dark / valid : 0;
@@ -134,7 +134,7 @@ function colInk(image: Raster, x: number, a: number, b: number, limit: number = 
   let dark = 0,
     valid = 0;
   for (let y = Math.max(0, Math.round(a)); y <= Math.min(h - 1, Math.round(b)); y++) {
-    dark += (luminance(image.data, w, x, y) < limit) as unknown as number;
+    dark += Number(luminance(image.data, w, x, y) < limit);
     valid++;
   }
   return valid ? dark / valid : 0;

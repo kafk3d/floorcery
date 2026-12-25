@@ -10,9 +10,7 @@ import { MATS } from '../src/services/catalogIndex.ts';
 import type { EstimateSettings, Project } from '../src/types/project.ts';
 
 const preset = (): Project =>
-  JSON.parse(
-    readFileSync(new URL('../src/layouts/TwoBedroom.json', import.meta.url)) as unknown as string,
-  );
+  JSON.parse(readFileSync(new URL('../src/layouts/TwoBedroom.json', import.meta.url), 'utf8'));
 const batch = (project: Project, operations: BatchInput['operations']): Project =>
   prepareBatch({ requestId: 'phase', expectedRevision: 0, operations }, project, [], MATS).next;
 const newWall: BatchInput['operations'][number] = {

@@ -420,9 +420,7 @@ test('switching levels bumps the revision and proposals keep their level', async
 test('whole-house readers add up every level of the two-storey template', async () => {
   const { readFileSync } = await import('node:fs');
   const { project }: { project: Project } = JSON.parse(
-    readFileSync(
-      new URL('../src/templates/two-storey-townhouse.json', import.meta.url),
-    ) as unknown as string,
+    readFileSync(new URL('../src/templates/two-storey-townhouse.json', import.meta.url), 'utf8'),
   );
   const { validateProject } = await import('../src/services/projectValidation.ts');
   const { createProjectQuote } = await import('../src/estimates/quoteEngine.ts');
