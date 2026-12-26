@@ -29,7 +29,8 @@ function fixture({ flush = async () => {} }: { flush?: () => Promise<void> } = {
       architecture: { wallSegments: [] },
     } as Project,
     revision = 0,
-    busy = false;
+    busy = false,
+    held = false;
   const history = createHistoryManager();
   const api = createEditorApi({
     getState: () => state,
@@ -51,7 +52,7 @@ function fixture({ flush = async () => {} }: { flush?: () => Promise<void> } = {
       state = history.undo(state) as Project;
       revision++;
     },
-    isBusy: () => busy,
+    isBusy: (origin?: string) => busy || (held && origin !== 'user'),
     flush,
   } as never);
   const batch = (operations: Operation[], requestId = 'batch-1') => ({
@@ -70,6 +71,9 @@ function fixture({ flush = async () => {} }: { flush?: () => Promise<void> } = {
     },
     setBusy(value: boolean) {
       busy = value;
+    },
+    holdPointer(value: boolean) {
+      held = value;
     },
   };
 }
@@ -521,4 +525,17 @@ test('approving one proposal leaves proposals that touch other objects approvabl
     (c.api.get_insights() as Insights).proposals.find((value) => value.id === rename.id)!.status,
     'stale',
   );
+});
+
+test('a held pointer blocks agent edits but not the edit the user is committing', async () => {
+  const { api, batch, holdPointer, setBusy } = fixture();
+  const edit = (id: string) =>
+    batch([{ type: 'updateRoom', id: 'living', patch: { name: id } }], id);
+  holdPointer(true);
+  await assert.rejects(async () => api.apply_batch(edit('agent')), { code: 'BUSY' });
+  assert.equal((await api.apply_batch(edit('user'), { origin: 'user' })).revision, 1);
+  setBusy(true);
+  await assert.rejects(async () => api.apply_batch(edit('drag'), { origin: 'user' }), {
+    code: 'BUSY',
+  });
 });

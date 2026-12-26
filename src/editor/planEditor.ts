@@ -7648,8 +7648,12 @@ const editorApi = createEditorApi({
       validateSel();
     }, label) as boolean,
   undo,
-  isBusy: () =>
-    !!drag || !!libDrag || switching || isManualInteraction() || !!sceneController?.editing(),
+  isBusy: (origin) =>
+    !!drag ||
+    !!libDrag ||
+    switching ||
+    (origin !== 'user' && isManualInteraction()) ||
+    !!sceneController?.editing(),
   flush: flushProjectBackups,
   capture: async () => {
     if (focus3D()) return sceneController!.capture();
