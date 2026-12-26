@@ -626,7 +626,7 @@ function floorMat(kind: string, layout?: Partial<FloorLayout> | null): THREE.Mes
           sy: material.sy!,
           base: material.sw,
           rough: material.rough!,
-          grout: '#bcb9af',
+          grout: pattern === 'grass' ? undefined : '#bcb9af',
         }
       : TEX[kind] || TEX.tile800,
     R = rng(kind.length * 977 + 13),
@@ -693,6 +693,24 @@ function floorMat(kind: string, layout?: Partial<FloorLayout> | null): THREE.Mes
       g.beginPath();
       g.arc(R() * W, R() * Hh, 2 + R() * 7, 0, 7);
       g.fill();
+    }
+  } else if (pattern === 'grass') {
+    g.lineCap = 'round';
+    for (let k = 0; k < 9000; k++) {
+      const x = R() * W,
+        y = R() * Hh,
+        length = 7 + R() * 13,
+        angle = R() * Math.PI * 2;
+      g.strokeStyle = rgbK(baseColor, 0.62 + R() * 0.72);
+      g.lineWidth = 1 + R() * 1.6;
+      for (const dx of [-W, 0, W])
+        for (const dy of [-Hh, 0, Hh]) {
+          if (x + dx < -20 || x + dx > W + 20 || y + dy < -20 || y + dy > Hh + 20) continue;
+          g.beginPath();
+          g.moveTo(x + dx, y + dy);
+          g.lineTo(x + dx + Math.cos(angle) * length, y + dy + Math.sin(angle) * length);
+          g.stroke();
+        }
     }
   } else {
     for (let k = 0; k < 1500; k++) {

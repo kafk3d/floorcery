@@ -24,6 +24,7 @@ import { bundledVariant } from '../src/furniture/models/bundledModels.ts';
 import bundledAssets from '../src/catalog/bundledAssets.json' with { type: 'json' };
 import bundledMaterials from '../src/catalog/bundledMaterials.json' with { type: 'json' };
 import { checkFurnitureCollision } from '../src/furniture/core/collisionEngine.ts';
+import { expandedFloorPatterns } from '../src/materials/floorPatterns.ts';
 import { defaultFinishes } from '../src/materials/projectFinishes.ts';
 import type { BatchInput } from '../src/editor/editorApi.ts';
 import type { Furniture, Project } from '../src/types/project.ts';
@@ -38,10 +39,10 @@ const originalGenericItems = catalog.filter(
 const added = originalGenericItems.filter((item) => item.defaults.h);
 const near = (actual: number, expected: number): void =>
   assert.ok(Math.abs(actual - expected) < 1e-5, `${actual} differs from ${expected}`);
-test('expanded catalog has 127 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
-  assert.equal(added.length, 127);
-  assert.equal(originalGenericItems.length, 193);
-  assert.equal(Object.values(MATS).filter((material) => !material.product).length, 36);
+test('expanded catalog has 128 dimensioned expansion variants, distinct renderer types and filtered discovery', () => {
+  assert.equal(added.length, 128);
+  assert.equal(originalGenericItems.length, 194);
+  assert.equal(Object.values(MATS).filter((material) => !material.product).length, 37);
   assert.equal(searchCatalog(catalog, { representation: 'mesh', limit: 100 }).length, 22);
   const fits = searchCatalog(catalog, {
     query: 'freezer',
@@ -72,7 +73,7 @@ test('expanded catalog has 127 dimensioned expansion variants, distinct renderer
   }
 });
 test('all expanded procedural types render nonempty geometry and plan symbols at their declared dimensions', () => {
-  assert.equal(expandedTypes.length, 71);
+  assert.equal(expandedTypes.length, 72);
   for (const type of expandedTypes) {
     const item = added.find((item) => item.type === type)!,
       f = { ...item, ...placementProperties(item) } as Furniture;
@@ -356,7 +357,7 @@ test('everyday variants keep reserved identities, translated labels, separate cl
     }
     return item;
   });
-  assert.equal(items.length, 29);
+  assert.equal(items.length, 30);
   assert.equal(symbols.size, items.length * 2);
   assert.equal(catalog.filter((item) => item.name === 'Garden Bench').length, 1);
   const project: Project = { rooms: {}, furniture: [] };
@@ -419,4 +420,13 @@ test('thin yoga mats keep editable realistic heights through the command boundar
   );
   assert.equal(next.furniture[0].h, 5);
   assert.throws(() => validateFurnitureProperties({ type: 'standingdesk' } as never, { h: 5 }));
+});
+
+test('artificial grass is a floor finish with its own plan pattern', () => {
+  assert.equal(MATS.artificialgrass?.pattern, 'grass');
+  const pattern = expandedFloorPatterns().match(
+    /<pattern id="m-artificialgrass".*?<\/pattern>/,
+  )?.[0];
+  assert.match(pattern || '', /<path d="M\d+ \d+l/);
+  assert.doesNotMatch(pattern || '', /NaN|undefined/);
 });

@@ -53,6 +53,7 @@ export const heightDefaults: Record<string, number> = {
   ironingboard: 900,
   dryingrack: 1050,
   clothesrack: 1700,
+  ivytrellis: 1100,
 
   grandpiano: 1020,
   digitalpiano: 780,
