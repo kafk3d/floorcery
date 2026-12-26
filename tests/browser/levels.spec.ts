@@ -95,3 +95,13 @@ test('levels are added, switched, traced over the level below and joined by stai
   await page.screenshot({ path: 'test-results/levels-3d.png' });
   expect(errors).toEqual([]);
 });
+
+test('leaving the level height with a click saves it', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('[data-editor-ready="true"]')).toBeVisible();
+  await page.locator('[data-level-switcher]').getByRole('button', { name: 'Level 1' }).click();
+  await page.locator('[data-level-height]').click({ clickCount: 3 });
+  await page.keyboard.type('2700');
+  await page.locator('[data-level-slab]').click();
+  await expect.poll(async () => (await project(page)).architecture?.ceilingHeight).toBe(2700);
+});
