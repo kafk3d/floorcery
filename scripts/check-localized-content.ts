@@ -46,6 +46,10 @@ const acceptedSharedValues = new Set([
   'Home',
   'Password',
   'Radiator',
+  'Source',
+  'Approved Document M',
+  'BS 7671, section 701',
+  'NEC (NFPA 70)',
 ]);
 let failures = 0;
 
