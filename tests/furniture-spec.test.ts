@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  elevationRange,
   furnitureHeight,
   furniturePropertyFields,
   applyFurnitureProperties,
@@ -78,4 +79,25 @@ test('project wall heights determine the ceiling, with legacy fallback and expli
     ),
     2500,
   );
+});
+
+test('only objects with an elevation can be lifted, between the floor and the ceiling', () => {
+  const item = (type: string, extra: Partial<Furniture> = {}): Furniture => ({
+    id: type,
+    type,
+    name: type,
+    cx: 0,
+    cy: 0,
+    w: 600,
+    d: 400,
+    rot: 0,
+    ...extra,
+  });
+  assert.deepEqual(elevationRange(item('socket', { h: 80, elev: 260 }), 2500), {
+    value: 260,
+    max: 2420,
+  });
+  assert.equal(elevationRange(item('uppercabinet', { elev: 1500 }), 2500)?.value, 1500);
+  assert.equal(elevationRange(item('sofa'), 2500), null);
+  assert.equal(elevationRange(item('pipe', { vertical: true }), 2500), null);
 });

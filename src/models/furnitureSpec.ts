@@ -300,6 +300,18 @@ export function furniturePropertyFields(
     }
   return fields;
 }
+export function elevationRange(
+  f: Furniture,
+  ceilingHeight: number = 2800,
+): { value: number; max: number } | null {
+  const elevation = furniturePropertyFields(f, { ceilingHeight }).find(({ key }) => key === 'elev');
+  if (elevation?.type !== 'number' || (elevation.hidden && !isServicePoint(f))) return null;
+  const value = Number(elevation.value),
+    height = isServicePoint(f)
+      ? f.h || serviceMounting[f.type as ServiceType].h
+      : furnitureHeight(f);
+  return { value, max: Math.max(value, Math.min(elevation.max, ceilingHeight - height)) };
+}
 export function validateFurnitureProperties(f: Furniture, patch: FurniturePatch): void {
   const fields = new Map<string, PropertyField>(
     [...furniturePropertyFields({ ...f, ...patch }), ...furniturePropertyFields(f)].map(
