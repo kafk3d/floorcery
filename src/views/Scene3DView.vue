@@ -25,7 +25,7 @@
       <i></i>
     </div>
     <button
-      class="btn primary absolute right-4 bottom-7 z-10 hidden h-9 rounded-lg bg-ink px-4 text-[13px] font-medium text-paper shadow-float transition-colors hover:bg-graphite"
+      class="btn primary absolute right-4 bottom-16 z-10 hidden h-9 rounded-lg bg-ink px-4 text-[13px] font-medium text-paper shadow-float transition-colors hover:bg-graphite"
       id="walkExit"
       data-en="Exit walk"
     >

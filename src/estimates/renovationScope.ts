@@ -2,12 +2,16 @@ import { projectOpenings } from '../architecture/core/openings.ts';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.ts';
 import { projectWalls } from '../editor/projectGeometry.ts';
 import { pointInPolygon, projectRooms } from '../insights/geometry.ts';
-import { openingAreaBelow as below, openingTouches as touches } from '../insights/planFacts.ts';
+import {
+  openingAreaBelow as below,
+  openingTouches as touches,
+  railingLength,
+} from '../insights/planFacts.ts';
 import { inferRoomUse } from '../insights/roomUse.ts';
 import { phaseChanges } from '../architecture/core/phases.ts';
 import type { PhaseChanges } from '../architecture/core/phases.ts';
 import type { RoomUse } from '../insights/roomUses.ts';
-import type { Point, Project } from '../types/project.ts';
+import type { Point, Project, Wall } from '../types/project.ts';
 
 export { projectOpenings };
 
@@ -79,9 +83,14 @@ export function renovationScope(
   const settings: RenovationSettings = { ...renovationDefaults, ...overrides };
   const ceiling = projectCeilingHeight(project.architecture, project.demolished);
   const openings = projectOpenings(project, settings);
+  const demolished = new Set(project.demolished || []);
+  const isDemolished = (wall: Wall, index: number): boolean =>
+    demolished.has(wall.id) || demolished.has(`w${index}`);
+  const standing = projectWalls(project).filter((wall, index) => !isDemolished(wall, index));
   const rooms: RenovationRoom[] = projectRooms(project).map((room): RenovationRoom => {
     const { use } = inferRoomUse(room, project.furniture, room.settings);
     const edge = perimeter(room.polygon),
+      walled = Math.max(0, edge - railingLength(room.polygon, standing)),
       floor = area(room.polygon);
     const adjacent = openings.filter((opening) => touches(opening, room.polygon));
     const openingArea = adjacent.reduce((sum, opening) => sum + below(opening, ceiling), 0);
@@ -92,7 +101,7 @@ export function renovationScope(
     const wetTile = tileHeight
       ? Math.max(
           0,
-          edge * tileHeight -
+          walled * tileHeight -
             adjacent.reduce((sum, opening) => sum + below(opening, tileHeight), 0),
         )
       : 0;
@@ -104,7 +113,7 @@ export function renovationScope(
           pointInPolygon({ x: item.cx, y: item.cy }, room.polygon),
       )
       .reduce((sum, item) => sum + item.w * settings.backsplashHeight, 0);
-    const grossWall = edge * ceiling,
+    const grossWall = walled * ceiling,
       netWall = Math.max(0, grossWall - openingArea);
     const tiled = Math.min(netWall, wetTile + backsplash);
     return {
@@ -119,15 +128,12 @@ export function renovationScope(
       wallTileM2: m2(tiled / 1e6),
       wallPaintM2: m2((netWall - tiled) / 1e6),
       ceilingPaintM2: m2(floor / 1e6),
-      skirtingM: m2(Math.max(0, edge - doorWidth) / 1000),
+      skirtingM: m2(Math.max(0, walled - doorWidth) / 1000),
       doors: adjacent.filter((opening) => opening.kind === 'door').length,
       windows: adjacent.filter((opening) => opening.kind === 'window').length,
     };
   });
-  const demolished = new Set(project.demolished || []);
-  const removed = projectWalls(project).filter(
-    (wall, index) => demolished.has(wall.id) || demolished.has(`w${index}`),
-  );
+  const removed = projectWalls(project).filter(isDemolished);
   const demolition = removed.reduce(
     (sum, wall) => {
       const span = length(wall.start, wall.end),

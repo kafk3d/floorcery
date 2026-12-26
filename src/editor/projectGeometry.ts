@@ -495,6 +495,13 @@ function unique(items: { id: string }[], label: string): void {
   if (new Set(items.map((item) => item.id)).size !== items.length)
     throw new Error(`${label} IDs must be unique.`);
 }
+function requireOpeningHost(wall: Wall | undefined): void {
+  if (wall?.type === 'railing')
+    throw new GeometryError(
+      'INVALID_OPENING',
+      `Wall ${wall.id} is a railing, which cannot hold doors or windows. Leave a gap between two railings, or choose another wall.`,
+    );
+}
 function positionOpening(opening: Opening, walls: Wall[]): Furniture {
   const wall = walls.find((w) => w.id === opening.wallId);
   if (!wall) throw new Error(`Unknown opening wall: ${opening.wallId}`);
@@ -573,8 +580,10 @@ export function applyGeometryOperation(
     };
     saveWalls(project, op.floorPlan.walls);
     project.rooms = Object.fromEntries(op.floorPlan.rooms.map((r) => [r.id, roomSettings(r)]));
-    for (const opening of op.floorPlan.openings)
+    for (const opening of op.floorPlan.openings) {
+      requireOpeningHost(op.floorPlan.walls.find((wall) => wall.id === opening.wallId));
       project.furniture.push(positionOpening(opening, projectWalls(project)));
+    }
     unique(project.furniture, 'Object');
     created.push(
       ...op.floorPlan.walls.map((w) => w.id),
@@ -614,6 +623,7 @@ export function applyGeometryOperation(
       for (const { item } of services) delete item.wallId;
     } else {
       const descriptors = openings.map((f) => readOpening(f, walls));
+      if (op.patch.type && openings.length) requireOpeningHost({ ...walls[index], ...op.patch });
       walls[index] = { ...walls[index], ...op.patch };
       for (const opening of descriptors)
         Object.assign(
@@ -637,6 +647,7 @@ export function applyGeometryOperation(
   } else if (op.type === 'addOpening') {
     if (project.furniture.some((f) => f.id === op.opening.id))
       throw new Error(`Object already exists: ${op.opening.id}`);
+    requireOpeningHost(walls.find((wall) => wall.id === op.opening.wallId));
     project.furniture.push(positionOpening(op.opening, walls));
     created.push(op.opening.id);
   } else if (op.type === 'updateOpening' || op.type === 'removeOpening') {
@@ -647,6 +658,7 @@ export function applyGeometryOperation(
     if (op.type === 'removeOpening') project.furniture.splice(index, 1);
     else {
       const f = project.furniture[index];
+      if (op.patch.wallId) requireOpeningHost(walls.find((wall) => wall.id === op.patch.wallId));
       const base =
         f.wallId && walls.some((w) => w.id === f.wallId)
           ? readOpening(f, walls)
