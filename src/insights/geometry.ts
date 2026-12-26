@@ -97,7 +97,7 @@ export function roomAt<R extends { polygon: Point[] }>(rooms: R[], point: Point)
       .sort((a, b) => polygonArea(a.polygon) - polygonArea(b.polygon))[0] || null
   );
 }
-function polygonArea(polygon: Point[]): number {
+export function polygonArea(polygon: Point[]): number {
   return Math.abs(
     polygon.reduce((sum, point, index) => {
       const next = polygon[(index + 1) % polygon.length];

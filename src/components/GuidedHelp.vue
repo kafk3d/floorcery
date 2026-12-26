@@ -231,6 +231,7 @@
                 </button>
               </div>
             </div>
+            <InstallationSettings @review="reviewGaps" />
             <div class="px-5 py-4">
               <label class="flex cursor-pointer items-center gap-4">
                 <span class="min-w-0 flex-1">
@@ -369,6 +370,8 @@
 import SelectMenu from './SelectMenu.vue';
 import AppIcon from './AppIcon.vue';
 import SwitchControl from './SwitchControl.vue';
+import InstallationSettings from './InstallationSettings.vue';
+import { insightsState } from '../stores/insightsState.ts';
 import { computed, nextTick, onMounted, onUnmounted, ref, useId } from 'vue';
 import { t, localeState, locales, setLocale } from '../i18n/index.ts';
 import { btnClass, btnIconClass, btnOutlineClass, inputClass } from './ui.ts';
@@ -527,6 +530,10 @@ function savePreferences() {
 function closeDialogs() {
   helpOpen.value = false;
   settingsOpen.value = false;
+}
+function reviewGaps(): void {
+  closeDialogs();
+  insightsState.open = true;
 }
 function openSettings() {
   closeDialogs();

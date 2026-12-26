@@ -28,7 +28,12 @@ export type Severity = 'warning' | 'advice' | 'info';
 export type RuleId = `${string}.${string}`;
 export type InsightParams = Record<string, string | number | null | undefined>;
 export type InsightOperation =
-  | { type: 'updateFurniture'; id: string; patch: FurniturePatch; levelId?: string }
+  | {
+      type: 'updateFurniture';
+      id: string;
+      patch: FurniturePatch & { mountingHeight?: number };
+      levelId?: string;
+    }
   | {
       type: 'addFurniture';
       catalogId: string;
@@ -51,6 +56,7 @@ export type Finding = {
   rule: RuleId;
   category: string;
   severity: Severity;
+  standard?: string;
   title: string;
   detail: string;
   params: InsightParams;
