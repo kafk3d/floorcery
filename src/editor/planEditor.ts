@@ -117,6 +117,7 @@ import {
   serviceGroup,
   mountServicePoint,
 } from '../furniture/models/serviceTypes.ts';
+import { applyInstallationDefaults } from '../installation/installationSettings.ts';
 import { isStair, mountStair, resizeStair, stairFootprint } from '../furniture/models/stairSpec.ts';
 import {
   activeLevelId,
@@ -4664,6 +4665,7 @@ function addItem(it: LibraryItem | ModelLibraryItem, x: number, y: number): void
   else if ((modelAssetId as LibraryMetadata | undefined)?.id)
     Object.assign(f, placementProperties(describeCatalogItem(it as LibraryItem, '')));
   mountServicePoint(f, projectCeilingHeight(state.architecture, state.demolished));
+  applyInstallationDefaults(f, state.installation);
   mountStair(f, projectCeilingHeight(state.architecture, state.demolished));
   if (isStair(f)) {
     const target = stairTarget(state, activeLevelId(state));

@@ -18,6 +18,7 @@ import {
   systemsSchema,
 } from '../furniture/models/serviceSystems.ts';
 import { estimateSettingsSchema, savedQuoteSchema, identifier } from '../catalog/contracts.ts';
+import { installationSchema } from '../installation/installationSettings.ts';
 import { layoutPatterns } from '../catalog/flooring.ts';
 import {
   activeLevelId,
@@ -274,6 +275,7 @@ export const projectSchema = z
     site: siteSchema.optional(),
     finishes: projectFinishesSchema.optional(),
     estimateSettings: estimateSettingsSchema.optional(),
+    installation: installationSchema.optional(),
     quoteSnapshots: z.array(savedQuoteSchema).max(10).optional(),
     insights: z
       .object({ dismissed: z.array(z.string().min(1).max(200)).max(500).optional() })

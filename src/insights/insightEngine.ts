@@ -13,6 +13,7 @@ import { servicesRules } from './rules/services.ts';
 import { stairsRules } from './rules/stairs.ts';
 import { roomWallRules } from './rules/rooms.ts';
 import { enclosedRoomRules } from './rules/enclosure.ts';
+import { standardAudits, standardsRules } from './rules/standards.ts';
 import { levelProjects, levelScoped, levelVoids } from '../architecture/core/levels.ts';
 import type { LevelProjection } from '../architecture/core/levels.ts';
 import type { Project } from '../types/project.ts';
@@ -28,6 +29,7 @@ export type RoomSummary = {
 export type InsightsResult = {
   rulePack: { id: string; label: string };
   advisory: string;
+  standards: ReturnType<typeof standardAudits>;
   rooms: RoomSummary[];
   insights: Insight[];
 };
@@ -49,6 +51,7 @@ export const insightRules: InsightRule[] = [
   stairsRules,
   roomWallRules,
   enclosedRoomRules,
+  standardsRules,
   estimateRules,
 ];
 const severityOrder: Record<Severity, number> = { warning: 0, advice: 1, info: 2 };
@@ -132,18 +135,24 @@ export function collectInsights(project: Project, options: InsightOptions = {}):
         a.rule.localeCompare(b.rule) ||
         a.id.localeCompare(b.id),
     );
+  const rooms = contexts.flatMap(({ floor, context }) =>
+    context.rooms.map(({ id, name, use, source }) => ({
+      id,
+      name,
+      use,
+      source,
+      ...(floors.length > 1 ? { levelId: floor.id } : {}),
+    })),
+  );
   return {
     rulePack: { id: context.pack.id, label: context.pack.label },
     advisory: insightAdvisory,
-    rooms: contexts.flatMap(({ floor, context }) =>
-      context.rooms.map(({ id, name, use, source }) => ({
-        id,
-        name,
-        use,
-        source,
-        ...(floors.length > 1 ? { levelId: floor.id } : {}),
-      })),
+    standards: standardAudits(
+      project.installation?.standards || [],
+      insights,
+      rooms.filter((room) => !room.use).length,
     ),
+    rooms,
     insights,
   };
 }

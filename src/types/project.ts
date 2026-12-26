@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import type { baselineSchema } from '../architecture/core/phases.ts';
 import type { estimateSettingsSchema, savedQuoteSchema } from '../catalog/contracts.ts';
+import type { Installation } from '../installation/installationSettings.ts';
 import type { bidSchema } from '../estimates/bids.ts';
 import type { workPlanSettingsSchema } from '../estimates/workPlan.ts';
 import type { systemSchema } from '../furniture/models/serviceSystems.ts';
@@ -198,6 +199,7 @@ export type Project = Floor & {
   site?: Site;
   finishes?: ProjectFinishes;
   estimateSettings?: EstimateSettings;
+  installation?: Installation;
   quoteSnapshots?: SavedQuote[];
   insights?: { dismissed?: string[] };
   workPlan?: WorkPlanSettings;
