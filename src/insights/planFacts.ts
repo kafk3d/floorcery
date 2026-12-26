@@ -215,6 +215,34 @@ function wallsBehind(edge: Edge, normal: Point, walls: Wall[]): Wall[] {
   });
 }
 
+function railingSpan(edge: Edge, normal: Point, walls: Wall[]): number {
+  const span = length(edge.a, edge.b),
+    position = (point: Point): number =>
+      ((point.x - edge.a.x) * (edge.b.x - edge.a.x) +
+        (point.y - edge.a.y) * (edge.b.y - edge.a.y)) /
+      span;
+  const spans = wallsBehind(
+    edge,
+    normal,
+    walls.filter((wall) => wall.type === 'railing'),
+  )
+    .map((wall) => [position(wall.start), position(wall.end)].sort((a, b) => a - b))
+    .sort((a, b) => a[0] - b[0]);
+  let covered = 0,
+    reached = 0;
+  for (const [from, to] of spans) {
+    const end = Math.min(span, to);
+    covered += Math.max(0, end - Math.max(reached, from));
+    reached = Math.max(reached, end);
+  }
+  return covered;
+}
+export const railingLength = (polygon: Point[], walls: Wall[]): number =>
+  mergedEdges(polygon).reduce(
+    (sum, edge) => sum + railingSpan(edge, outward(edge, polygon), walls),
+    0,
+  );
+
 function neighbours(
   edge: Edge,
   normal: Point,
@@ -263,7 +291,7 @@ export function roomSides(
       planDirection = bearing(normal, 0),
       list = assigned.get(edge)!,
       openingArea = list.reduce((sum, opening) => sum + openingAreaBelow(opening, ceiling), 0),
-      gross = span * ceiling;
+      gross = (span - railingSpan(edge, normal, walls)) * ceiling;
     return {
       ref: `${room.id}/s${index + 1}`,
       from: [Math.round(edge.a.x), Math.round(edge.a.y)],
@@ -373,7 +401,7 @@ function floorFacts(
         openingsM2: m2(sum('openingsMm2')),
         wallNetM2: m2(sum('netMm2')),
         ceilingM2: m2(floorArea),
-        skirtingM: metres(Math.max(0, perimeter - doorWidth)),
+        skirtingM: metres(Math.max(0, perimeter - railingLength(room.polygon, walls) - doorWidth)),
         sides: sides.map(({ grossMm2, openingsMm2, netMm2, ...side }) => ({
           ...side,
           grossM2: m2(grossMm2),

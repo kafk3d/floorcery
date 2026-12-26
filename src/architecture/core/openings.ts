@@ -26,7 +26,7 @@ export function projectOpenings(
       kind: 'door',
       width: Number(door.len) || rectSpan(door.rect),
       sill: 0,
-      height: settings.doorHeight,
+      height: Number(door.height) || settings.doorHeight,
       polygon: rectPolygon(door.rect),
     }));
   const slides = (architecture.slides || [])
