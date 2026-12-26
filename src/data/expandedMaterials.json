@@ -120,6 +120,17 @@
     "rough": 1,
     "rightsId": "floorcery:rights:builtin-mit"
   },
+  "artificialgrass": {
+    "id": "floorcery:material:artificialgrass",
+    "version": 1,
+    "name": "Artificial Grass",
+    "sw": "#6c9a4a",
+    "pattern": "grass",
+    "sx": 0.5,
+    "sy": 0.5,
+    "rough": 1,
+    "rightsId": "floorcery:rights:builtin-mit"
+  },
   "tilecharcoal": {
     "id": "floorcery:material:tilecharcoal",
     "version": 1,

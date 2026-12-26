@@ -961,7 +961,7 @@ test('everyday groups expose dedicated rail icons, keyboard flyouts and localize
   const library = page.locator('aside.lib');
   await library.locator('.panel-heading button').click();
   for (const [name, icon, count] of [
-    ['Outdoor & balcony', 'trees', 10],
+    ['Outdoor & balcony', 'trees', 11],
     ['Music, games & fitness', 'dumbbell', 23],
     ['Pets', 'paw-print', 4],
     ['Beds', 'bed-double', null],
@@ -987,7 +987,7 @@ test('everyday groups expose dedicated rail icons, keyboard flyouts and localize
   for (const entry of JSON.parse(readFileSync('src/data/expandedCatalog.json', 'utf8')).filter(
     (item: ExpandedCatalogEntry) =>
       item.metadata.id >= 'floorcery:variant:00220' &&
-      item.metadata.id <= 'floorcery:variant:00248',
+      item.metadata.id <= 'floorcery:variant:00249',
   )) {
     await search.fill(entry.type);
     await page.locator('#lib .item:visible .preview3d-btn').click();

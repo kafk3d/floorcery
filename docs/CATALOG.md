@@ -122,7 +122,7 @@ The open catalog now has 172 placeable generic furniture variants: 66 original v
 
 The Studio collection contains a wooden table, painted chair, two-seat sofa and steel-frame shelving from Poly Haven. Each model retains its contributing artist, source, CC0 rights, original geometry dimensions and hashes. They are community digital assets, not branded products or purchasable SKUs. The four self-contained GLBs total about 5 MB, use 1K textures and stay below 10,000 source triangles each. They load only when needed in 3D or preview; repeated placements reuse cached source geometry and textures. Instance material changes preserve the cache, and removing instances releases their materials. Model loading is restricted to the approved built-in manifest; projects cannot supply arbitrary model URLs.
 
-There are 36 floor finishes, including the original 22 choices: oak treatments, bamboo, slate, sandstone, terracotta, porcelain, concrete, microcement, carpet colors and two scanned CC0 PBR surfaces. New finishes have actual 2D patterns and 3D rendering rather than falling back to an unrelated tile. Scanned surfaces retain separate sRGB color, linear OpenGL normal and packed roughness maps. Visual repeat size is an application setting; it is not a supplier's product measurement or pack coverage.
+There are 37 floor finishes, including the original 22 choices: oak treatments, bamboo, slate, sandstone, terracotta, porcelain, concrete, microcement, carpet colors and two scanned CC0 PBR surfaces. New finishes have actual 2D patterns and 3D rendering rather than falling back to an unrelated tile. Scanned surfaces retain separate sRGB color, linear OpenGL normal and packed roughness maps. Visual repeat size is an application setting; it is not a supplier's product measurement or pack coverage.
 
 Twelve generic paint swatches complement unrestricted custom wall/ceiling colors. Project `finishes` persists both colors, participates in undo and native JSON, and is editable by `setProjectFinishes` through `apply_batch`. Colors are visual approximations and do not claim RAL, Pantone or manufacturer color matching. Paint quantities and purchase prices are not included in the estimate yet.
 
@@ -162,7 +162,7 @@ Fifteen generic procedural presets extend Study & Leisure, using permanent varia
 
 ## Outdoor, nursery, fitness, pets and utility presets
 
-Twenty-nine generic procedural presets use permanent IDs `00220`–`00248`; `00300` and later remain reserved. Outdoor & Balcony, Kids & Nursery, Fitness and Pets have localized library groups and collapsed-rail icons. Office items join Study & Leisure; laundry accessories join Balcony Styles. The existing Garden Bench (`00140`) joins Outdoor & Balcony without adding a duplicate or changing its identity.
+Thirty generic procedural presets use permanent IDs `00220`–`00249`; `00300` and later remain reserved. Outdoor & Balcony, Kids & Nursery, Fitness and Pets have localized library groups and collapsed-rail icons. Office items join Study & Leisure; laundry accessories join Balcony Styles. The existing Garden Bench (`00140`) joins Outdoor & Balcony without adding a duplicate or changing its identity.
 
 Each preset has a dedicated silhouette in both plan styles, primitive-based 3D geometry, dimensions in millimetres, localized labels in all 20 languages, searchable tags and planning clearances separate from its footprint. Dimensions cover the complete object: the patio set includes four chairs, the parasol includes its canopy, the hammock includes its stand, and exercise equipment includes handles and weights. The drying rack is open and the standing desk is raised. The yoga mat is 8 mm thick and permits height edits down to 5 mm. Models share the existing fitting boundary for centered footprints, floor contact and editable dimensions. These are generic planning allowances, not installation or safety specifications for a specific product.
 
@@ -197,10 +197,11 @@ Each preset has a dedicated silhouette in both plan styles, primitive-based 3D g
 | Ironing Board       | 1300 × 400 × 900            |
 | Laundry Drying Rack | 1800 × 600 × 1050           |
 | Clothes Rack        | 1000 × 500 × 1700           |
+| Ivy Trellis         | 1500 × 80 × 1100            |
 
 ## Open model and material pack C4
 
-Permanent variant IDs `00300`–`00317` add 18 Poly Haven CC0 assets to the Studio collection. IDs `00220`–`00248` hold the everyday presets above. The pack covers carved and lounge seating, marble and oak tables, bedside and display storage, a daybed, office desk, table and pendant lighting, a succulent, garden seating, a planter and stools. Labels are translated into all 20 interface locales. Source meshes are artistic assets with wear and period details; their millimeter dimensions describe geometry rather than certified product specifications. Suggested operating clearances remain separate from the footprint.
+Permanent variant IDs `00300`–`00317` add 18 Poly Haven CC0 assets to the Studio collection. IDs `00220`–`00249` hold the everyday presets above. The pack covers carved and lounge seating, marble and oak tables, bedside and display storage, a daybed, office desk, table and pendant lighting, a succulent, garden seating, a planter and stools. Labels are translated into all 20 interface locales. Source meshes are artistic assets with wear and period details; their millimeter dimensions describe geometry rather than certified product specifications. Suggested operating clearances remain separate from the footprint.
 
 The added GLBs total 12,345,720 bytes; each is below 900 KB and 10,000 triangles. Each embeds its 1K JPEG textures without Draco, meshopt or additional runtime dependencies. Root transforms center the footprint at the origin and place the lowest geometry at floor level; local +Z is the front. The globe pendant defaults to a 1500 mm elevation, placing its top at 2452 mm. Other objects start on the floor, including small decorative objects that can be raised in properties.
 

@@ -128,6 +128,7 @@ const sections: Record<string, string[]> = {
     'largeplanter',
     'hammock',
     'outdoorsofa',
+    'ivytrellis',
     'balconyutility',
     'balconylounge',
     'balconygarden',

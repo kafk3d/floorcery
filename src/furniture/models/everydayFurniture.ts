@@ -188,6 +188,44 @@ export function buildEverydayFurniture(f: FurnitureModelInput): FurnitureModelRe
         leaf.rotation.y = -a;
       }
       break;
+    case 'ivytrellis': {
+      const columns = Math.max(2, Math.round(w / 0.15)),
+        rows = Math.max(2, Math.round(h / 0.15)),
+        leaves = Math.max(160, Math.min(3200, Math.round(w * h * 1000))),
+        tint = [-0.07, 0, 0.06].map((light) =>
+          material(`#${body.color.clone().offsetHSL(0, 0, light).getHexString()}`, 0.85),
+        ),
+        points: [number, number, number][][] = [[], [], []];
+      for (let i = 0; i <= columns; i++) box(-0.5 + i / columns, 0, -0.3, 0.012 / w, 1, 0.12, wood);
+      for (let i = 0; i <= rows; i++) box(0, i / rows, -0.38, 1, 0.012 / h, 0.12, wood);
+      for (let i = 0; i < leaves; i++) {
+        const x = ((i * 0.754878) % 1) - 0.5,
+          y = (i * 0.569841) % 1,
+          turn = i * 2.39996,
+          size = 0.032 + ((i * 7) % 5) * 0.005,
+          depth = -0.2 + ((i * 0.381966) % 1) * 0.5,
+          at = (along: number, across: number, lift: number): [number, number, number] => [
+            Math.max(
+              -0.5,
+              Math.min(0.5, x + (Math.cos(turn) * along - Math.sin(turn) * across) / w),
+            ),
+            Math.max(0, Math.min(1, y + (Math.sin(turn) * along + Math.cos(turn) * across) / h)),
+            Math.min(0.5, depth + lift),
+          ],
+          stem = at(-size, 0, 0),
+          tip = at(size, 0, 0.12);
+        points[i % 3]!.push(
+          stem,
+          at(0, -size * 0.75, 0.2),
+          tip,
+          stem,
+          tip,
+          at(0, size * 0.75, 0.2),
+        );
+      }
+      points.forEach((leaf, i) => panel(leaf, tint[i]));
+      break;
+    }
     case 'hammock':
       for (const x of [-0.32, 0.32]) rod([x, 0.025, -0.48], [x, 0.025, 0.48], 0.035, dark);
       rod([-0.34, 0.06, 0], [0.34, 0.06, 0], 0.04, dark);

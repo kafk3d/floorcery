@@ -74,6 +74,16 @@ export function everydayPlanSymbol(
       }
       return symbol;
     }
+    case 'ivytrellis': {
+      const leaves = Math.max(4, Math.min(40, Math.round(w / 90)));
+      return (
+        rect(-0.5, -0.5, 1, 1, paper) +
+        Array.from({ length: leaves }, (_, i) => {
+          const x = (i + 0.5) / leaves - 0.5;
+          return `<ellipse cx="${x * w}" cy="${(i % 2 ? 0.14 : -0.14) * d}" rx="${(w / leaves) * 0.62}" ry="${d * 0.34}" fill="${color}" stroke="${ink}" stroke-width="0.6" vector-effect="non-scaling-stroke"/>`;
+        }).join('')
+      );
+    }
     case 'hammock':
       return (
         path([
