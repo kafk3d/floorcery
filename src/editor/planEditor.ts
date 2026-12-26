@@ -2769,11 +2769,15 @@ function renderSystemTags() {
   );
 }
 
+const railingStroke = ' stroke="#5c5750" stroke-width="1" vector-effect="non-scaling-stroke"';
+function railingBars(start: Point, end: Point, thickness: number): string {
+  return `<line class="pointer-events-none" x1="${start.x}" y1="${start.y}" x2="${end.x}" y2="${end.y}" stroke="#5c5750" stroke-width="${thickness * 0.5}" stroke-dasharray="20 94"/>`;
+}
 function renderWalls() {
   const joins = joinFootprints(ANGLED_WALLS);
   const angledMarkup = ANGLED_WALLS.map(
     (w, i) =>
-      `<polygon class="wall cursor-pointer" data-angled="${i}" points="${joins[i].map((p) => p.join(',')).join(' ')}" fill="${w.type === 'structural' ? '#b8412c' : w.type === 'exterior' ? '#5c5750' : '#8a8378'}"/>`,
+      `<polygon class="wall cursor-pointer" data-angled="${i}" points="${joins[i].map((p) => p.join(',')).join(' ')}" fill="${w.type === 'structural' ? '#b8412c' : w.type === 'exterior' ? '#5c5750' : w.type === 'railing' ? '#fbfaf7' : '#8a8378'}"${w.type === 'railing' ? railingStroke : ''}/>${w.type === 'railing' ? railingBars(w.start, w.end, w.thickness) : ''}`,
   ).join('');
   const markup =
     angledMarkup +
@@ -2788,17 +2792,25 @@ function renderWalls() {
             : '#3f3c38'
           : k === 'low'
             ? '#e9e3d8'
-            : k === 'e'
-              ? '#5c5750'
-              : '#8a8378';
+            : k === 'railing'
+              ? '#fbfaf7'
+              : k === 'e'
+                ? '#5c5750'
+                : '#8a8378';
       let ex =
-        k === 'low' ? 'stroke="#8f897d" stroke-width="1" vector-effect="non-scaling-stroke"' : '';
+        k === 'low'
+          ? 'stroke="#8f897d" stroke-width="1" vector-effect="non-scaling-stroke"'
+          : k === 'railing'
+            ? railingStroke
+            : '';
       if (dem) {
         fill = 'rgba(198,91,58,.12)';
         ex =
           'stroke="#c65b3a" stroke-width="1.2" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"';
       }
-      return `<rect class="wall cursor-pointer" data-wall="${id}" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="${fill}" ${ex}/>`;
+      const segment = k === 'railing' && !dem ? legacyWallToSegment(w, liveWallGeometry) : null,
+        bars = segment ? railingBars(segment.start, segment.end, segment.thickness) : '';
+      return `<rect class="wall cursor-pointer" data-wall="${id}" x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="${fill}" ${ex}/>${bars}`;
     }).join('');
   const openings = openingRects({
     windows: WINS,
@@ -4149,7 +4161,7 @@ function wallPanel(index: number): string {
   return `<section><h3><span class="sr-only">${T('ui.wall.properties')}</span>${idChip(wallSegmentOf(w)?.id)}</h3><div class="${formClass}">
     <label>${T('ui.wall.start.x')}<input id="wx0" type="number" value="${x0}" step="10"></label><label>${T('ui.wall.start.y')}<input id="wy0" type="number" value="${y0}" step="10"></label>
     <label>${T('ui.wall.end.x')}<input id="wx1" type="number" value="${x1}" step="10"></label><label>${T('ui.wall.end.y')}<input id="wy1" type="number" value="${y1}" step="10"></label>
-    <label>${T('ui.wall.thickness')} (mm)<input id="wThick" type="number" value="${thickness}" min="50" step="10"></label><label class="full col-span-full">${T('ui.wall.type')}<select id="wType" data-enhance><option value="n">${T('ui.wall.type.partition')}</option><option value="b">${T('ui.wall.type.bearing')}</option><option value="e">${T('ui.wall.type.exterior')}</option><option value="low">${T('ui.wall.type.low')}</option></select></label>
+    <label>${T('ui.wall.thickness')} (mm)<input id="wThick" type="number" value="${thickness}" min="50" step="10"></label><label class="full col-span-full">${T('ui.wall.type')}<select id="wType" data-enhance><option value="n">${T('ui.wall.type.partition')}</option><option value="b">${T('ui.wall.type.bearing')}</option><option value="e">${T('ui.wall.type.exterior')}</option><option value="low">${T('ui.wall.type.low')}</option><option value="railing">${T('ui.wall.type.railing')}</option></select></label>
   </div><div class="${actionsClass}"><button class="${btnClass} danger" id="wDel">${T('ui.wall.remove')}</button><button class="${btnClass}" id="back">${T('ui.back')}</button></div></section>`;
 }
 function bindWallPanel(index: number): void {
