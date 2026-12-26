@@ -56,7 +56,12 @@ export const wallSchema = z
       .max(2000)
       .describe('Wall thickness in mm, centred on the centreline.'),
     height: z.number().finite().min(100).max(10000),
-    type: z.enum(['partition', 'exterior', 'structural', 'low']).default('partition'),
+    type: z
+      .enum(['partition', 'exterior', 'structural', 'low', 'railing'])
+      .default('partition')
+      .describe(
+        'low is a solid half-height wall. railing is a see-through balcony railing with vertical bars, 1100 mm high unless height is 1500 mm or less.',
+      ),
     loadBearing: z.boolean().default(false),
     materialId: entityId.nullable().optional(),
   })

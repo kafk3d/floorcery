@@ -49,10 +49,13 @@ import { wallOutlines } from '../architecture/core/wallOutline.ts';
 import { levelContent, levelProject, levelStack, levelVoids } from '../architecture/core/levels.ts';
 import { isStair, stairHeightAt, stairSpec } from '../furniture/models/stairSpec.ts';
 import { convexIntersection, polygonArea } from '../architecture/core/polygonClip.ts';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
+  legacyWallToSegment,
   normalizeArchitecture,
   signatureOfWall,
 } from '../architecture/adapters/legacyLayoutAdapter.ts';
+import { railingHeight, railingParts } from '../architecture/core/railing.ts';
 import { doorHeights } from '../architecture/core/doorHeight.ts';
 import { levelState } from '../stores/levelState.ts';
 import { normalLayout } from '../catalog/flooring.ts';
@@ -3670,6 +3673,24 @@ function sunBlocker([x0, y0, x1, y1]: Rect, top: number, head = 2.1): void {
   mesh.position.set(wx((x0 + x1) / 2), height / 2, wz((y0 + y1) / 2));
   archUp.add(mesh);
 }
+let railMat: THREE.MeshStandardMaterial | undefined;
+function railingGroup(start: Point, end: Point, height: number, thickness: number): THREE.Group {
+  railMat ||= new THREE.MeshStandardMaterial({ color: '#4b4f50', roughness: 0.45, metalness: 0.5 });
+  const group = new THREE.Group();
+  group.position.set(wx(start.x), 0, wz(start.y));
+  group.rotation.y = -Math.atan2(end.y - start.y, end.x - start.x);
+  const parts = railingParts(
+    M(Math.hypot(end.x - start.x, end.y - start.y)),
+    height,
+    M(thickness),
+  ).map(({ x, y, w, h, d }) => new THREE.BoxGeometry(w, h, d).translate(x, y, 0));
+  if (!parts.length) return group;
+  const mesh = new THREE.Mesh(mergeGeometries(parts), railMat);
+  parts.forEach((part) => part.dispose());
+  mesh.castShadow = mesh.receiveShadow = true;
+  group.add(mesh);
+  return group;
+}
 function wallBox([x0, y0, x1, y1]: Rect, yb: number, yt: number, m?: THREE.Material[]): void {
   if (yt - yb <= 0.001) return;
   const isHand = editorPreferences.renderStyle === 'handDrawn';
@@ -4292,6 +4313,11 @@ function buildArchFrom(source: ArchSource) {
       L = Math.hypot(b.x - a.x, b.y - a.y),
       height = Math.min(top, (w.height || 2800) / 1000);
     if (L < 100 || height <= 0) return;
+    if (w.type === 'railing') {
+      archUp.add(railingGroup(a, b, Math.min(top, M(railingHeight(w.height))), w.thickness));
+      colliders.push([wx(a.x), wz(a.y), wx(b.x), wz(b.y), M(w.thickness)]);
+      return;
+    }
     const line = placementLines.find((l) => l.id === w.id && !l.legacy) || {
       p: a,
       q: b,
@@ -4411,6 +4437,7 @@ function buildArchFrom(source: ArchSource) {
   });
   const junctions = new Map<string, { p: Point; r: number; n: number }>();
   ANGLED_WALLS.forEach((w) => {
+    if (w.type === 'railing') return;
     for (const p of [w.start, w.end]) {
       const key = `${p.x.toFixed(1)}:${p.y.toFixed(1)}`;
       const item = junctions.get(key) || { p, r: 0, n: 0 };
@@ -4433,6 +4460,13 @@ function buildArchFrom(source: ArchSource) {
   });
   WALLS.forEach((w, i) => {
     if (state.demolished.includes('w' + i)) return;
+    if (w[4] === 'railing') {
+      const { start, end, thickness } = legacyWallToSegment(w, { id: `w${i}` }),
+        height = Math.min(cut, M(railingHeight(wallHeightOf(w))));
+      archUp.add(railingGroup(start, end, height, thickness));
+      colliders.push([wx(w[0]), wz(w[1]), wx(w[2]), wz(w[3]), M(thickness)]);
+      return;
+    }
     const top = Math.min(cut, M(wallHeightOf(w) || ceilingY * 1000));
     const horiz = Math.abs(w[2] - w[0]) >= Math.abs(w[3] - w[1]),
       axis0 = horiz ? Math.min(w[0], w[2]) : Math.min(w[1], w[3]),
@@ -4496,7 +4530,9 @@ function buildArchFrom(source: ArchSource) {
       M(Math.min(rect[2] - rect[0], rect[3] - rect[1])),
     ]);
   });
-  const liveWalls = WALLS.filter((w, i) => !state.demolished.includes('w' + i) && w[4] !== 'low');
+  const liveWalls = WALLS.filter(
+    (w, i) => !state.demolished.includes('w' + i) && w[4] !== 'low' && w[4] !== 'railing',
+  );
   userWindows.filter(isStandardWindow).forEach((f) => {
     const placed = placedStandardWindows.has(f.id);
     const info = windowInfill(f, liveWalls, coveredWindowSpans.get(f.id) || []);

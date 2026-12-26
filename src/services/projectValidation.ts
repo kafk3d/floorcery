@@ -49,7 +49,13 @@ export const architectureSchema = z
       .array(
         z.union([
           rectangle,
-          z.tuple([coordinate, coordinate, coordinate, coordinate, z.enum(['b', 'e', 'n', 'low'])]),
+          z.tuple([
+            coordinate,
+            coordinate,
+            coordinate,
+            coordinate,
+            z.enum(['b', 'e', 'n', 'low', 'railing']),
+          ]),
         ]),
       )
       .max(10000)
