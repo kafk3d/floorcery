@@ -49,6 +49,7 @@ import {
   normalizeArchitecture,
   signatureOfWall,
 } from '../architecture/adapters/legacyLayoutAdapter.ts';
+import { doorHeights } from '../architecture/core/doorHeight.ts';
 import { levelState } from '../stores/levelState.ts';
 import { normalLayout } from '../catalog/flooring.ts';
 import { plankPatternId, plankTile, shadeColor } from '../materials/plankLayout.ts';
@@ -3619,8 +3620,8 @@ function sunBlockerMesh(width: number, height: number, depth: number): THREE.Mes
   mesh.raycast = () => {};
   return mesh;
 }
-function sunBlocker([x0, y0, x1, y1]: Rect, top: number): void {
-  const height = Math.min(2.1, top);
+function sunBlocker([x0, y0, x1, y1]: Rect, top: number, head = 2.1): void {
+  const height = Math.min(head, top);
   if (height <= 0.001) return;
   const mesh = sunBlockerMesh(M(Math.abs(x1 - x0)), height, M(Math.abs(y1 - y0)));
   mesh.position.set(wx((x0 + x1) / 2), height / 2, wz((y0 + y1) / 2));
@@ -4490,9 +4491,10 @@ function buildArchFrom(source: ArchSource) {
     )
     .forEach((f) => addBayWindow(f, Math.abs((f.rot || 0) % 180) !== 90));
 
-  DOORS.forEach((d) => sunBlocker(d.rect, top));
+  const doorSize = (d: (typeof DOORS)[number]) => doorHeights(d, ceilingY * 1000);
+  DOORS.forEach((d) => sunBlocker(d.rect, top, M(doorSize(d).head)));
   [
-    ...DOORS.map((d): [Rect, number] => [d.rect, 2.1]),
+    ...DOORS.map((d): [Rect, number] => [d.rect, M(doorSize(d).head)]),
     ...SLIDES.map((s): [Rect, number] => [s.rect, s.v ? 2.4 : 2.1]),
   ].forEach(([r, h]) => {
     if (top > h) wallBox(r, h, top);
@@ -4540,7 +4542,7 @@ function buildArchFrom(source: ArchSource) {
   DOORS.forEach((d, initialDoorIndex) => {
     const pivot = new THREE.Group(),
       L = M(d.len),
-      dh = Math.min(2.05, top);
+      dh = Math.min(M(doorSize(d).leaf), top);
     pivot.position.set(wx(d.h[0]), 0, wz(d.h[1]));
     const leaf = box(L, dh, 0.04, mat(d.entry ? '#6b4f3a' : '#efe6d8', { roughness: 0.5 }), L / 2);
     const plate = box(0.13, 0.13, 0.018, metal(), L - 0.14, Math.min(1, dh - 0.06), 0.032);

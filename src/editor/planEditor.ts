@@ -246,6 +246,7 @@ import { createEmptyGeometry } from '../layouts/EmptyLayout.ts';
 import { showsCounterFixtures } from '../models/counterFixtures.ts';
 import { houseBounds, resizeArchitecture } from '../models/houseGeometry.ts';
 import { balconyPresets } from '../data/balconyPresets.ts';
+import { defaultDoorHeight } from '../architecture/core/doorHeight.ts';
 import { completeCatalog } from '../data/completeCatalog.ts';
 import { subtractZone } from '../models/roomZones.ts';
 import { createTargetResolver, noteAnchors } from '../homeRecord/notes.ts';
@@ -4003,6 +4004,7 @@ function doorPanel(index: number): string {
     <label>${tr('ui.editor.center.x')} (mm)<input id="dX" type="number" step="10" value="${(x0 + x1) / 2}"></label>
     <label>${tr('ui.editor.center.y')} (mm)<input id="dY" type="number" step="10" value="${(y0 + y1) / 2}"></label>
     <label>${tr('ui.editor.door.width')} (mm)<input id="dLen" type="number" min="500" max="2500" step="10" value="${d.len}"></label>
+    <label>${tr('ui.editor.door.height')} (mm)<input id="dHeight" type="number" min="1000" max="10000" step="10" value="${d.height || defaultDoorHeight}"></label>
   </div><div class="[margin-top:8px] muted text-xs leading-relaxed text-mute" >${tr('ui.editor.edit.position.name.and.width.2d.and.3d.update.together')}</div>
   <div class="${actionsClass}"><button class="${btnClass} danger" id="dDel">${tr('ui.editor.delete.door')}</button><button class="${btnClass}" id="back">${tr('ui.back')}</button></div></section>`;
 }
@@ -4034,9 +4036,12 @@ function bindDoorPanel(index: number): void {
       ];
       d.name = $<HTMLInputElement>('#dName').value.trim() || d.name;
       d.len = L;
+      const height = Number($<HTMLInputElement>('#dHeight').value) || defaultDoorHeight;
+      if (height === defaultDoorHeight) delete d.height;
+      else d.height = Math.max(1000, Math.min(10000, height));
       state.archVersion = (state.archVersion || 0) + 1;
     });
-  ['dName', 'dX', 'dY', 'dLen'].forEach((id) => ($('#' + id).onchange = update));
+  ['dName', 'dX', 'dY', 'dLen', 'dHeight'].forEach((id) => ($('#' + id).onchange = update));
   $('#dDel').onclick = () => {
     if (!confirm(tr('ui.editor.delete.door.10saegs'))) return;
     mutate(() => {
