@@ -16,9 +16,13 @@ Rectangle walls are stored as axis-aligned boxes, and two boxes that meet at a c
 
 **Railings.** A wall of type `railing` keeps the geometry, joins and room detection of any other wall, while `railingParts` (`src/architecture/core/railing.ts`) splits it into rails, posts at most 1.5 m apart and bars with gaps of at most 100 mm. The scene merges the parts into one mesh, and corner fills and sun blockers skip railings.
 
+**Door heights.** `doorHeights` (`src/architecture/core/doorHeight.ts`) resolves the optional `height` of an existing door against the ceiling; a door as tall as the ceiling gets no lintel.
+
 **Rooms from walls.** `detectRooms` (`src/architecture/core/roomDetection.ts`) derives enclosed rooms from the wall centre lines: it joins crossings, T junctions and short gaps, treats openings as closed, drops dangling ends, traces the enclosed faces and offsets each side by half the wall thickness. Spaces under 0.5 m² are ignored. On a blank plan, rooms are rebuilt in the same undo step as the wall edit for as long as they still match the walls before that edit (same count, outlines within 30 mm). When rooms merge, the largest keeps its identity. An outline reshaped by hand stops following and is left alone. Other plans are never changed automatically: if their rooms split or miss a walled space, the `rooms.walls` suggestion offers an undoable fix.
 
 **Drawn walls in 3D.** Each drawn wall is one extruded solid. `wallOutlines` (`src/architecture/core/wallOutline.ts`) turns its length, height and openings into an outline with windows as holes and doors as notches. In cutaway views, an opening that reaches the cut height opens the top edge, and a full-height opening splits the wall. Building a wall from separate boxes left light lines where the boxes met.
+
+**3D transform handles.** The gizmo only shows handles whose result can be stored. The vertical arrow appears for objects with an elevation (`elevationRange` in `src/models/furnitureSpec.ts`), writes `elev` and stops at the floor and the ceiling; other objects move on the floor plane. Rotation keeps the vertical axis only, and scaling changes width and depth.
 
 **Built-in parts.** Some table, TV stand and dresser models include their own chairs, screen or stool. `builtinExtras` (`src/models/builtinExtras.ts`) hides these when the plan has a separate seat within 700 mm or a separate TV within 900 mm, in 2D and 3D. Nothing is stored in the project, so moving the separate item away brings the built-in part back.
 

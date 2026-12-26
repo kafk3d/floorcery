@@ -38,7 +38,11 @@ import {
   releaseBundledInstance,
 } from '../furniture/models/bundledModels.ts';
 import { defaultFinishes } from '../materials/projectFinishes.ts';
-import { furnitureHeight, applyFurnitureProperties } from '../models/furnitureSpec.ts';
+import {
+  applyFurnitureProperties,
+  elevationRange,
+  furnitureHeight,
+} from '../models/furnitureSpec.ts';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.ts';
 import { rectWallCorners, openingRects } from '../architecture/core/cornerEngine.ts';
 import { wallOutlines } from '../architecture/core/wallOutline.ts';
@@ -52,6 +56,7 @@ import {
   signatureOfWall,
 } from '../architecture/adapters/legacyLayoutAdapter.ts';
 import { railingHeight, railingParts } from '../architecture/core/railing.ts';
+import { doorHeights } from '../architecture/core/doorHeight.ts';
 import { levelState } from '../stores/levelState.ts';
 import { normalLayout } from '../catalog/flooring.ts';
 import { plankPatternId, plankTile, shadeColor } from '../materials/plankLayout.ts';
@@ -183,6 +188,7 @@ const studio: {
   wallColor: string;
 } = { tool: 'translate', quality: 'medium', lighting: 'day', wallColor: '#f4eee5' };
 let transform: TransformControls | null = null,
+  transformBase = 0,
   transformBefore: ReturnType<typeof snap> | null = null,
   transformFid: string | null = null;
 
@@ -261,6 +267,7 @@ function init() {
     orbit.enabled = !e.value;
     if (e.value) {
       transformBefore = snap();
+      transformBase = transform!.object?.position.y || 0;
     } else if (transformBefore) {
       const before = transformBefore;
       transformBefore = null;
@@ -270,6 +277,11 @@ function init() {
         if (studio.tool === 'translate') {
           f.cx = Math.round(obj.position.x * 1000 + OX);
           f.cy = Math.round(obj.position.z * 1000 + OY);
+          const ceilingHeight = projectCeilingHeight(state.architecture, state.demolished),
+            elevation = elevationRange(f, ceilingHeight),
+            lift = Math.round((obj.position.y - transformBase) * 1000);
+          if (elevation && lift)
+            applyFurnitureProperties(f, { elev: elevation.value + lift }, { ceilingHeight });
         }
         if (studio.tool === 'rotate') {
           f.rot = ((Math.round((-obj.rotation.y * 180) / Math.PI) % 360) + 360) % 360;
@@ -285,6 +297,20 @@ function init() {
     }
   });
   transform.addEventListener('objectChange', () => {
+    const f = getF(transformFid),
+      obj = transform!.object;
+    if (f && obj && studio.tool === 'translate') {
+      const elevation = elevationRange(
+        f,
+        projectCeilingHeight(state.architecture, state.demolished),
+      );
+      if (elevation)
+        obj.position.y = THREE.MathUtils.clamp(
+          obj.position.y,
+          transformBase - M(elevation.value),
+          transformBase + M(elevation.max - elevation.value),
+        );
+    }
     renderDirty = true;
     if (selHelper) selHelper.update();
   });
@@ -629,7 +655,7 @@ function floorMat(kind: string, layout?: Partial<FloorLayout> | null): THREE.Mes
           sy: material.sy!,
           base: material.sw,
           rough: material.rough!,
-          grout: '#bcb9af',
+          grout: pattern === 'grass' ? undefined : '#bcb9af',
         }
       : TEX[kind] || TEX.tile800,
     R = rng(kind.length * 977 + 13),
@@ -696,6 +722,24 @@ function floorMat(kind: string, layout?: Partial<FloorLayout> | null): THREE.Mes
       g.beginPath();
       g.arc(R() * W, R() * Hh, 2 + R() * 7, 0, 7);
       g.fill();
+    }
+  } else if (pattern === 'grass') {
+    g.lineCap = 'round';
+    for (let k = 0; k < 9000; k++) {
+      const x = R() * W,
+        y = R() * Hh,
+        length = 7 + R() * 13,
+        angle = R() * Math.PI * 2;
+      g.strokeStyle = rgbK(baseColor, 0.62 + R() * 0.72);
+      g.lineWidth = 1 + R() * 1.6;
+      for (const dx of [-W, 0, W])
+        for (const dy of [-Hh, 0, Hh]) {
+          if (x + dx < -20 || x + dx > W + 20 || y + dy < -20 || y + dy > Hh + 20) continue;
+          g.beginPath();
+          g.moveTo(x + dx, y + dy);
+          g.lineTo(x + dx + Math.cos(angle) * length, y + dy + Math.sin(angle) * length);
+          g.stroke();
+        }
     }
   } else {
     for (let k = 0; k < 1500; k++) {
@@ -3622,8 +3666,8 @@ function sunBlockerMesh(width: number, height: number, depth: number): THREE.Mes
   mesh.raycast = () => {};
   return mesh;
 }
-function sunBlocker([x0, y0, x1, y1]: Rect, top: number): void {
-  const height = Math.min(2.1, top);
+function sunBlocker([x0, y0, x1, y1]: Rect, top: number, head = 2.1): void {
+  const height = Math.min(head, top);
   if (height <= 0.001) return;
   const mesh = sunBlockerMesh(M(Math.abs(x1 - x0)), height, M(Math.abs(y1 - y0)));
   mesh.position.set(wx((x0 + x1) / 2), height / 2, wz((y0 + y1) / 2));
@@ -4526,9 +4570,10 @@ function buildArchFrom(source: ArchSource) {
     )
     .forEach((f) => addBayWindow(f, Math.abs((f.rot || 0) % 180) !== 90));
 
-  DOORS.forEach((d) => sunBlocker(d.rect, top));
+  const doorSize = (d: (typeof DOORS)[number]) => doorHeights(d, ceilingY * 1000);
+  DOORS.forEach((d) => sunBlocker(d.rect, top, M(doorSize(d).head)));
   [
-    ...DOORS.map((d): [Rect, number] => [d.rect, 2.1]),
+    ...DOORS.map((d): [Rect, number] => [d.rect, M(doorSize(d).head)]),
     ...SLIDES.map((s): [Rect, number] => [s.rect, s.v ? 2.4 : 2.1]),
   ].forEach(([r, h]) => {
     if (top > h) wallBox(r, h, top);
@@ -4576,7 +4621,7 @@ function buildArchFrom(source: ArchSource) {
   DOORS.forEach((d, initialDoorIndex) => {
     const pivot = new THREE.Group(),
       L = M(d.len),
-      dh = Math.min(2.05, top);
+      dh = Math.min(M(doorSize(d).leaf), top);
     pivot.position.set(wx(d.h[0]), 0, wz(d.h[1]));
     const leaf = box(L, dh, 0.04, mat(d.entry ? '#6b4f3a' : '#efe6d8', { roughness: 0.5 }), L / 2);
     const plate = box(0.13, 0.13, 0.018, metal(), L - 0.14, Math.min(1, dh - 0.06), 0.032);
@@ -5661,6 +5706,11 @@ function updateSel() {
       if (transform.object !== group) transform.attach(group);
       transformFid = key;
       transform.setMode(studio.tool);
+      transform.showX = transform.showZ = studio.tool !== 'rotate';
+      transform.showY =
+        studio.tool === 'rotate' ||
+        (studio.tool === 'translate' &&
+          !!elevationRange(f, projectCeilingHeight(state.architecture, state.demolished)));
     } else {
       transform.detach();
       transformFid = null;

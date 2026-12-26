@@ -71,6 +71,15 @@ export const architectureSchema = z
             c: pair,
             o: pair,
             len: z.number().finite().positive().max(100000),
+            height: z
+              .number()
+              .finite()
+              .min(1000)
+              .max(10000)
+              .optional()
+              .describe(
+                'Opening height in mm, 2100 by default. Use the ceiling height for a full-height door.',
+              ),
           })
           .passthrough(),
       )

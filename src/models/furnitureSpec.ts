@@ -53,6 +53,7 @@ export const heightDefaults: Record<string, number> = {
   ironingboard: 900,
   dryingrack: 1050,
   clothesrack: 1700,
+  ivytrellis: 1100,
 
   grandpiano: 1020,
   digitalpiano: 780,
@@ -299,6 +300,18 @@ export function furniturePropertyFields(
       if (field.key === 'elev') field.hidden = f.vertical !== false;
     }
   return fields;
+}
+export function elevationRange(
+  f: Furniture,
+  ceilingHeight: number = 2800,
+): { value: number; max: number } | null {
+  const elevation = furniturePropertyFields(f, { ceilingHeight }).find(({ key }) => key === 'elev');
+  if (elevation?.type !== 'number' || (elevation.hidden && !isServicePoint(f))) return null;
+  const value = Number(elevation.value),
+    height = isServicePoint(f)
+      ? f.h || serviceMounting[f.type as ServiceType].h
+      : furnitureHeight(f);
+  return { value, max: Math.max(value, Math.min(elevation.max, ceilingHeight - height)) };
 }
 export function validateFurnitureProperties(f: Furniture, patch: FurniturePatch): void {
   const fields = new Map<string, PropertyField>(

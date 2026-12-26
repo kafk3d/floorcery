@@ -645,7 +645,7 @@ export type EditorApiOptions = {
   materials: Materials;
   transact: (next: Project, label: string) => boolean;
   undo: () => void;
-  isBusy?: () => boolean;
+  isBusy?: (origin?: EditOrigin) => boolean;
   flush?: () => Promise<void>;
   capture: () => Promise<string>;
   prepareRender?: (request: RenderRequest) => Promise<RenderCaptureResult>;
@@ -1367,6 +1367,7 @@ export function prepareBatch(
     pruneAttachments(next);
   return { batch, next: validateProject(next), created, moves };
 }
+export type EditOrigin = 'agent' | 'user';
 export function createEditorApi({
   getState,
   getRevision,
@@ -1402,8 +1403,8 @@ export function createEditorApi({
     return { ...plain(value), status: proposalStatus(proposal) };
   };
   const publishProposals = () => onProposalsChange(proposals.map(viewProposal));
-  function ready(expectedRevision: number) {
-    if (isBusy())
+  function ready(expectedRevision: number, origin: EditOrigin = 'agent') {
+    if (isBusy(origin))
       throw new EditorApiError('BUSY', 'Finish the current interaction before editing.');
     if (expectedRevision !== getRevision())
       throw new EditorApiError(
@@ -1430,7 +1431,7 @@ export function createEditorApi({
         throw new EditorApiError('REQUEST_ID_REUSED', 'Use a new requestId for a different batch.');
       return existing.result;
     }
-    ready(command.expectedRevision);
+    ready(command.expectedRevision, agent ? 'agent' : 'user');
     const { next, created, moves } = prepare();
     const before = getState();
     const differs = JSON.stringify(next) !== JSON.stringify(before);
