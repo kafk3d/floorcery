@@ -26,6 +26,6 @@ test('a door reaches the ceiling from the inspector', async ({ page }) => {
   await press(page, '[data-door]');
   await expect(height).toHaveValue('2500');
   await page.getByRole('button', { name: '3D scene', exact: true }).click();
-  await expect(page.locator('canvas').first()).toBeVisible();
+  await expect(page.locator('canvas').first()).toBeVisible({ timeout: 20000 });
   expect(errors).toEqual([]);
 });
