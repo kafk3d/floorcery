@@ -55,6 +55,7 @@ import {
   normalizeArchitecture,
   signatureOfWall,
 } from '../architecture/adapters/legacyLayoutAdapter.ts';
+import { isWalkThrough, openingLeaves, solidSpans } from '../architecture/core/walkOpenings.ts';
 import { railingHeight, railingParts } from '../architecture/core/railing.ts';
 import { doorHeights } from '../architecture/core/doorHeight.ts';
 import { levelState } from '../stores/levelState.ts';
@@ -125,7 +126,17 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 
 type SunStudy = { date: string; minutes: number; site: Site };
 type StudyRestore = { cut: number };
-type SceneDoor = { pivot: THREE.Group; a0: number; a1: number; open: boolean; cur: number };
+type SceneLeaf = {
+  node: THREE.Object3D;
+  axis: 'turn' | 'slide';
+  closed: number;
+  opened: number;
+  from: number;
+  to: number;
+  open: boolean;
+  cur: number;
+};
+type SceneDoor = { id?: string; leaves: SceneLeaf[] };
 type SceneCollider = [number, number, number, number, number];
 type SceneHit = {
   fid?: string;
@@ -492,20 +503,18 @@ function init() {
     if (look?.id === e.pointerId) {
       look = null;
       if (tap) {
-        const h = pick(e);
-        if (h?.door && h.dist! < 3.5) h.door.open = !h.door.open;
+        toggleDoor(e, 3.5);
       }
       return;
     }
     if (anim || opt.mode !== 'orbit' || !tap) return;
-    const h = pick(e);
     if (viewState.readOnly) {
-      if (h?.door) h.door.open = !h.door.open;
+      toggleDoor(e);
       return;
     }
+    const h = pick(e);
     if (h?.initialWindow !== undefined) select({ kind: 'window', index: h.initialWindow });
     else if (h?.initialDoor !== undefined) select({ kind: 'door', index: h.initialDoor });
-    else if (h?.door) h.door.open = !h.door.open;
     else if (h?.fid) select({ kind: 'furn', id: h.fid });
     else if (h?.room) select({ kind: 'room', id: h.room });
     else select(null);
@@ -3861,8 +3870,40 @@ function updateGround(stack: ReturnType<typeof levelStack>, index: number): void
 type ArchSource = ReturnType<typeof levelSource>;
 type ArchWallSpan = LegacyWall | Rect;
 type WindowSpecOf = ReturnType<typeof windowSpec>;
-type ArchDoorSwing = { pivot: THREE.Group; a0: number; a1: number; open: boolean; cur?: number };
 type ArchVoid = { start: number; end: number; low: number; high: number };
+
+function poseLeaf({ node, axis, closed, opened }: SceneLeaf, amount: number): void {
+  const value = closed + (opened - closed) * amount;
+  if (axis === 'turn') node.rotation.y = value;
+  else node.position.x = value;
+}
+function registerDoor(leaves: Omit<SceneLeaf, 'open' | 'cur'>[], open: boolean, id?: string): void {
+  const door: SceneDoor = {
+    id,
+    leaves: leaves.map((leaf) => ({ ...leaf, open, cur: Number(open) })),
+  };
+  door.leaves.forEach((leaf) => {
+    leaf.node.userData.door = door;
+    poseLeaf(leaf, leaf.cur);
+  });
+  doors.push(door);
+}
+function aimedLeaf({ leaves }: SceneDoor): number {
+  const base = leaves[0].node.parent!,
+    local = ray.ray.clone().applyMatrix4(base.matrixWorld.clone().invert()),
+    x = local.origin.x - (local.origin.z / local.direction.z) * local.direction.x,
+    next = leaves.findIndex(({ closed, to }) => x < closed + to);
+  return next < 0 ? leaves.length - 1 : next;
+}
+function toggleLeaves(door: SceneDoor): void {
+  const { leaves } = door;
+  if (leaves[0].axis === 'turn' || leaves.length === 1) {
+    leaves.forEach((leaf) => (leaf.open = !leaf.open));
+    return;
+  }
+  const aimed = aimedLeaf(door);
+  leaves.forEach((leaf, index) => (leaf.open = index === aimed && !leaf.open));
+}
 
 function buildArchFrom(source: ArchSource) {
   const { WALLS, ANGLED_WALLS, WINS, DOORS, SLIDES, ROOMS, wallHeightOf, state } = source;
@@ -3988,8 +4029,8 @@ function buildArchFrom(source: ArchSource) {
   const userWindows = state.furniture.filter((f) => f.type.startsWith('window'));
   const userDoors = state.furniture.filter((f) => f.type.startsWith('door'));
 
-  const insideRoom = (px: number, py: number): boolean =>
-    ROOMS.some((room) => {
+  const insideRoom = (px: number, py: number, rooms: typeof ROOMS = ROOMS): boolean =>
+    rooms.some((room) => {
       const polygon = room.poly;
       if (!polygon || polygon.length < 3) return false;
       let inside = false;
@@ -4001,6 +4042,22 @@ function buildArchFrom(source: ArchSource) {
       }
       return inside;
     });
+  const indoorRooms = ROOMS.filter(
+    (room) =>
+      inferRoomUse({ ...room, name: state.rooms?.[room.id]?.name ?? room.name }, [], {
+        use: state.rooms?.[room.id]?.use,
+      }).use !== 'balcony',
+  );
+  const indoorSide = (f: Furniture): number => {
+    const angle = ((f.rot || 0) * Math.PI) / 180,
+      reach = (f.d || 200) / 2 + 150,
+      nx = -Math.sin(angle) * reach,
+      ny = Math.cos(angle) * reach;
+    return (
+      Number(insideRoom(f.cx + nx, f.cy + ny, indoorRooms)) -
+      Number(insideRoom(f.cx - nx, f.cy - ny, indoorRooms))
+    );
+  };
   const addBayWindow = (f: Furniture, horiz: boolean, wall: ArchWallSpan | null = null) => {
     const isProject = f.type === 'windowproject';
     const width = M(f.w),
@@ -4163,6 +4220,10 @@ function buildArchFrom(source: ArchSource) {
     const L = M(f.w),
       cx = wx(f.cx),
       cz = wz(f.cy);
+    if (isWalkThrough(f)) {
+      addOpeningLeaves(f, archUp, [cx, cz], L, [sill, head], horiz ? 0 : 90);
+      return;
+    }
     const pane = new THREE.Mesh(
       new THREE.BoxGeometry(horiz ? L : 0.025, gh, horiz ? 0.025 : L),
       glassMat,
@@ -4190,6 +4251,74 @@ function buildArchFrom(source: ArchSource) {
     });
   };
 
+  const addOpeningLeaves = (
+    f: Furniture,
+    parent: THREE.Object3D,
+    [x, z]: Pair,
+    width: number,
+    [low, high]: Pair,
+    wallAngle: number,
+    parentAngle: number = 0,
+  ) => {
+    const flipped = Math.cos((((f.rot || 0) - wallAngle) * Math.PI) / 180) < 0,
+      glazed = f.type.startsWith('window') || f.type === 'doorglass',
+      height = high - low,
+      middle = low + height / 2;
+    const base = new THREE.Group();
+    base.position.set(x, 0, z);
+    base.rotation.y = ((parentAngle - wallAngle - (flipped ? 180 : 0)) * Math.PI) / 180;
+    parent.add(base);
+    const put = (
+      target: THREE.Object3D,
+      [w, h, d]: [number, number, number],
+      [px, py, pz]: [number, number, number],
+      material: THREE.Material,
+    ) => {
+      const part = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+      part.position.set(px, py, pz);
+      part.userData.fid = f.id;
+      target.add(part);
+      return part;
+    };
+    put(base, [width, 0.05, 0.08], [0, high, 0], frameMat);
+    if (glazed) {
+      put(base, [width, 0.02, 0.08], [0, low + 0.01, 0], frameMat);
+      for (const side of [-1, 1])
+        put(base, [0.03, height, 0.08], [(side * width) / 2, middle, 0], frameMat);
+    }
+    const leaves = openingLeaves({ ...f, w: width * 1000 }, indoorSide(f)),
+      layers = Math.max(...leaves.map((leaf) => leaf.layer));
+    const build = (leaf: (typeof leaves)[number]): Omit<SceneLeaf, 'open' | 'cur'> => {
+      const node = new THREE.Group(),
+        hinge = M(leaf.hinge),
+        from = M(leaf.from) - hinge,
+        to = M(leaf.to) - hinge,
+        span = to - from,
+        mid = (from + to) / 2;
+      node.position.set(hinge, 0, (leaf.layer - layers / 2) * 0.035);
+      base.add(node);
+      if (glazed) {
+        put(node, [span, height, 0.012], [mid, middle, 0], glassMat);
+        for (const edge of [from + 0.0225, to - 0.0225])
+          put(node, [0.045, height, 0.032], [edge, middle, 0], frameMat);
+        for (const edge of [low + 0.0225, high - 0.0225])
+          put(node, [span, 0.045, 0.032], [mid, edge, 0], frameMat);
+      } else {
+        const panel = [span, height, 0.032] as [number, number, number];
+        put(node, panel, [mid, middle, 0], woodM(f.color || '#b78b63')).castShadow = true;
+      }
+      const free = Math.abs(from) > Math.abs(to) ? from : to,
+        grip = free - Math.sign(free - mid) * (glazed ? 0.0225 : 0.1);
+      if (height > 1.2)
+        for (const face of [-1, 1])
+          put(node, [0.02, 0.14, 0.03], [grip, low + 1.02, face * 0.028], metal());
+      return leaf.turn
+        ? { node, axis: 'turn', closed: 0, opened: leaf.turn, from, to }
+        : { node, axis: 'slide', closed: hinge, opened: hinge + M(leaf.shift), from, to };
+    };
+    registerDoor(leaves.map(build), false, f.id);
+  };
+
   const addSwingDoor = (
     f: Furniture,
     parent: THREE.Object3D,
@@ -4208,9 +4337,12 @@ function buildArchFrom(source: ArchSource) {
     parent.add(base);
     const hinge = new THREE.Group();
     hinge.position.x = -width / 2;
-    hinge.rotation.y = Math.PI / 2;
-    hinge.userData.swingOpen = hinge.rotation.y;
     base.add(hinge);
+    registerDoor(
+      [{ node: hinge, axis: 'turn', closed: 0, opened: Math.PI / 2, from: 0, to: width }],
+      true,
+      f.id,
+    );
     const panel = new THREE.Mesh(
       new THREE.BoxGeometry(width, h, leafThickness),
       woodM(f.color || (entry ? '#755942' : '#b78b63')),
@@ -4233,37 +4365,16 @@ function buildArchFrom(source: ArchSource) {
     base.add(lintel);
     return base;
   };
+  const placedDoors = new Set<string>();
   const addUserDoor = (f: Furniture, horiz: boolean) => {
+    if (placedDoors.has(f.id)) return;
+    placedDoors.add(f.id);
     const L = M(f.w),
       cx = wx(f.cx),
-      cz = wz(f.cy),
-      thick = Math.max(M(f.d), 0.04);
-    if (f.type === 'dooropen' || f.type === 'doorentry') {
+      cz = wz(f.cy);
+    if (f.type === 'dooropen' || f.type === 'doorentry')
       addSwingDoor(f, archUp, cx, cz, (-(f.rot || 0) * Math.PI) / 180, L);
-      return;
-    }
-    const leafMat = f.type === 'doorglass' ? glassMat : woodM(f.color || '#b78b63');
-    const leaf = new THREE.Mesh(
-      new THREE.BoxGeometry(horiz ? L : thick, 2.05, horiz ? thick : L),
-      leafMat,
-    );
-    leaf.position.set(cx, 1.025, cz);
-    archUp.add(leaf);
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 10), metal());
-    knob.position.set(
-      cx + (horiz ? L / 2 - 0.13 : 0),
-      1.02,
-      cz + (horiz ? thick / 2 + 0.035 : L / 2 - 0.13),
-    );
-    archUp.add(knob);
-    if (['doorslide', 'doorglass', 'doorfold'].includes(f.type)) {
-      const line = new THREE.Mesh(
-        new THREE.BoxGeometry(horiz ? L : 0.03, 0.05, horiz ? 0.03 : L),
-        frameMat,
-      );
-      line.position.set(cx, 2.1, cz);
-      archUp.add(line);
-    }
+    else addOpeningLeaves(f, archUp, [cx, cz], L, [0, Math.min(2.075, top)], horiz ? 0 : 90);
   };
 
   const capFaces = (geometry: THREE.BufferGeometry, height: number) => {
@@ -4307,6 +4418,24 @@ function buildArchFrom(source: ArchSource) {
       );
     return joins ? PIECE_BLEED : 0;
   };
+  const collideWall = (
+    a: Point,
+    b: Point,
+    thickness: number,
+    openings: { start: number; end: number }[],
+  ) => {
+    const length = Math.hypot(b.x - a.x, b.y - a.y),
+      ux = (b.x - a.x) / length,
+      uy = (b.y - a.y) / length;
+    for (const span of solidSpans(length, thickness, openings))
+      colliders.push([
+        wx(a.x + ux * span.start),
+        wz(a.y + uy * span.start),
+        wx(a.x + ux * span.end),
+        wz(a.y + uy * span.end),
+        M(span.thickness),
+      ]);
+  };
   ANGLED_WALLS.forEach((w) => {
     const a = w.start,
       b = w.end,
@@ -4332,6 +4461,7 @@ function buildArchFrom(source: ArchSource) {
     group.position.set(wx(a.x), 0, wz(a.y));
     group.rotation.y = -Math.atan2(b.y - a.y, b.x - a.x);
     archUp.add(group);
+    const wallAngle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
     const thick = M(w.thickness);
     const lo = jointBleed([a.x, a.y], w),
       hi = jointBleed([b.x, b.y], w);
@@ -4361,20 +4491,17 @@ function buildArchFrom(source: ArchSource) {
           blocker.position.set(mid, Math.min(2.1, height) / 2, 0);
           group.add(blocker);
         }
-        if (f.type === 'dooropen' || f.type === 'doorentry') {
-          addSwingDoor(f, group, mid, 0, 0, width);
-        } else {
-          const frame = new THREE.Mesh(new THREE.BoxGeometry(width, 0.055, 0.08), frameMat);
-          frame.position.set(mid, Math.min(head, height), 0);
-          group.add(frame);
-          const panel = new THREE.Mesh(
-            new THREE.BoxGeometry(width, Math.min(2.05, height), 0.04),
-            woodM(f.color || '#ab886b'),
-          );
-          panel.position.set(mid, Math.min(2.05, height) / 2, 0);
-          panel.userData.fid = f.id;
-          group.add(panel);
+        if (!placedDoors.has(f.id)) {
+          placedDoors.add(f.id);
+          const span: Pair = [0, Math.min(2.075, height)];
+          if (f.type === 'dooropen' || f.type === 'doorentry')
+            addSwingDoor(f, group, mid, 0, 0, width);
+          else addOpeningLeaves(f, group, [mid, 0], width, span, wallAngle, wallAngle);
         }
+      } else if (isWalkThrough(f)) {
+        const span: Pair = [Math.min(sill, height), Math.min(head, height)];
+        if (span[1] - span[0] > 0.01)
+          addOpeningLeaves(f, group, [mid, 0], width, span, wallAngle, wallAngle);
       } else {
         const low = Math.min(sill, height),
           high = Math.min(head, height);
@@ -4433,7 +4560,12 @@ function buildArchFrom(source: ArchSource) {
         group.add(mesh);
       },
     );
-    colliders.push([wx(w.start.x), wz(w.start.y), wx(w.end.x), wz(w.end.y), M(w.thickness || 180)]);
+    collideWall(
+      a,
+      b,
+      w.thickness || 180,
+      openings.filter(({ f }) => isWalkThrough(f)),
+    );
   });
   const junctions = new Map<string, { p: Point; r: number; n: number }>();
   ANGLED_WALLS.forEach((w) => {
@@ -4491,6 +4623,17 @@ function buildArchFrom(source: ArchSource) {
       colliders.push([wx(w[0]), wz(w[1]), wx(w[2]), wz(w[3]), tk]);
       return;
     }
+    const [ax, ay] = endPoint(axis0),
+      [bx, by] = endPoint(axis1);
+    collideWall(
+      { x: ax, y: ay },
+      { x: bx, y: by },
+      tk * 1000,
+      wins.filter(isWalkThrough).map((f) => {
+        const centre = (horiz ? f.cx : f.cy) - axis0;
+        return { start: centre - f.w / 2, end: centre + f.w / 2 };
+      }),
+    );
     let cursor = axis0;
     wins.forEach((f) => {
       const a = Math.max(axis0, (horiz ? f.cx : f.cy) - f.w / 2),
@@ -4546,6 +4689,7 @@ function buildArchFrom(source: ArchSource) {
           : [info.cross[0], a, info.cross[1], b];
         wallBox(r, 0, low);
         if (top > high) wallBox(r, high, top);
+        if (isWalkThrough(f)) return;
         colliders.push([
           wx(r[0]),
           wz(r[1]),
@@ -4634,13 +4778,11 @@ function buildArchFrom(source: ArchSource) {
         initialDoorIndex;
     pivot.add(leaf, plate, knob);
     const ang = (v: Pair): number => Math.atan2(-v[1], v[0]),
-      door: ArchDoorSwing = { pivot, a0: ang(d.c), a1: ang(d.o), open: true };
-    if (door.a1 - door.a0 > Math.PI) door.a1 -= Math.PI * 2;
-    if (door.a0 - door.a1 > Math.PI) door.a1 += Math.PI * 2;
-    door.cur = door.a1;
-    pivot.rotation.y = door.cur;
-    leaf.userData.door = knob.userData.door = door;
-    doors.push(door as SceneDoor);
+      closed = ang(d.c);
+    let opened = ang(d.o);
+    if (opened - closed > Math.PI) opened -= Math.PI * 2;
+    if (closed - opened > Math.PI) opened += Math.PI * 2;
+    registerDoor([{ node: pivot, axis: 'turn', closed, opened, from: 0, to: L }], true);
     archUp.add(pivot);
   });
   SLIDES.forEach(({ rect: [x0, y0, x1, y1], v }) => {
@@ -4747,6 +4889,7 @@ function buildFurn() {
           new THREE.BoxGeometry(M(f.w), 2.45, Math.max(M(f.d) * 3, 0.12)),
           new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
         );
+      hit.userData.opening = f.id;
       g.add(hit);
       g.position.set(wx(f.cx), 1.2, wz(f.cy));
       g.rotation.y = (-(f.rot || 0) * Math.PI) / 180;
@@ -5593,13 +5736,34 @@ async function exit({ animate: animated = true } = {}) {
 
 const ray = new THREE.Raycaster(),
   ptr = new THREE.Vector2();
-function pick(e?: { clientX: number; clientY: number }) {
+function aim(e?: { clientX: number; clientY: number }): void {
   if (!e) ptr.set(0, 0);
   else {
     const r = renderer.domElement.getBoundingClientRect();
     ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, (-(e.clientY - r.top) / r.height) * 2 + 1);
   }
   ray.setFromCamera(ptr, camera);
+}
+function toggleDoor(e?: { clientX: number; clientY: number }, reach: number = Infinity): void {
+  aim(e);
+  for (const h of ray.intersectObjects([...(opt.furn ? [furnG] : []), archUp], true)) {
+    if (h.distance > reach) return;
+    const hit = h.object as SceneNode;
+    if (!hit.isMesh || !hit.visible) continue;
+    let o: THREE.Object3D | null = hit;
+    while (o && !o.userData.door) o = o.parent;
+    const opening: string | undefined = hit.userData.opening,
+      door: SceneDoor | undefined =
+        o?.userData.door || (opening && doors.find((item) => item.id === opening));
+    if (door) {
+      toggleLeaves(door);
+      return;
+    }
+    if (!opening && hit.material !== glassMat) return;
+  }
+}
+function pick(e: { clientX: number; clientY: number }) {
+  aim(e);
   const hits = ray.intersectObjects([...(opt.furn ? [furnG] : []), archUp, archFloor], true);
 
   for (const h of hits) {
@@ -5613,11 +5777,7 @@ function pick(e?: { clientX: number; clientY: number }) {
   }
   for (const h of hits) {
     if (h.object.userData.initialDoor !== undefined)
-      return {
-        initialDoor: h.object.userData.initialDoor,
-        door: h.object.userData.door,
-        dist: h.distance,
-      };
+      return { initialDoor: h.object.userData.initialDoor };
   }
 
   for (const h of hits) {
@@ -5626,7 +5786,6 @@ function pick(e?: { clientX: number; clientY: number }) {
   for (const h of hits) {
     let o = h.object as THREE.Object3D & { material?: THREE.Material };
     if (o.material === glassMat) continue;
-    if (o.userData.door) return { door: o.userData.door, dist: h.distance };
     if (o.userData.room) return { room: o.userData.room };
     return null;
   }
@@ -5848,7 +6007,7 @@ type PixelStat = {
   cells: number[];
 };
 type StandingPoint = { height: number; item?: StairFurniture; up?: boolean; to?: string };
-type ShotState = { before: { cut: number; visible: Map<SceneNode, boolean> }; hinges: SceneNode[] };
+type ShotState = { before: { cut: number; visible: Map<SceneNode, boolean> } };
 
 function setMode(m: string): void {
   if (anim) return;
@@ -5899,6 +6058,17 @@ function setMode(m: string): void {
     if (o.userData.walkOnly) o.visible = m === 'walk';
   });
 }
+const leafStart = new THREE.Vector3(),
+  leafEnd = new THREE.Vector3();
+function leafDistance({ node, from, to }: SceneLeaf, x: number, z: number): number {
+  node.updateWorldMatrix(true, false);
+  node.localToWorld(leafStart.set(from, 0, 0));
+  node.localToWorld(leafEnd.set(to, 0, 0));
+  const dx = leafEnd.x - leafStart.x,
+    dz = leafEnd.z - leafStart.z,
+    t = clamp01(((x - leafStart.x) * dx + (z - leafStart.z) * dz) / (dx * dx + dz * dz || 1));
+  return Math.hypot(x - (leafStart.x + t * dx), z - (leafStart.z + t * dz));
+}
 function blocked(x: number, z: number, r = 0.22): boolean {
   for (const [x0, z0, x1, z1, thick = 0.18] of colliders) {
     const minX = Math.min(x0, x1),
@@ -5919,17 +6089,12 @@ function blocked(x: number, z: number, r = 0.22): boolean {
       pz = z0 + t * dz;
     if (Math.hypot(x - px, z - pz) < thresh) return true;
   }
-  for (const d of doors) {
-    const a = d.pivot.rotation.y,
-      px = d.pivot.position.x,
-      pz = d.pivot.position.z,
-      ex = px + Math.cos(a) * 0.9,
-      ez = pz - Math.sin(a) * 0.9;
-    const t = clamp01(
-      ((x - px) * (ex - px) + (z - pz) * (ez - pz)) / ((ex - px) ** 2 + (ez - pz) ** 2),
-    );
-    if (Math.hypot(x - (px + t * (ex - px)), z - (pz + t * (ez - pz))) < r * 0.8) return true;
-  }
+  const here = camera.position;
+  for (const door of doors)
+    for (const leaf of door.leaves) {
+      const gap = leafDistance(leaf, x, z);
+      if (gap < r * 0.8 && gap < leafDistance(leaf, here.x, here.z)) return true;
+    }
   return false;
 }
 function stepWalk(dt: number): void {
@@ -5993,8 +6158,7 @@ addEventListener('keydown', (e) => {
   if (!active || (e.target as Element).matches('input,select,textarea')) return;
   keys[e.code] = true;
   if (opt.mode === 'walk' && e.code === 'KeyE') {
-    const h = pick();
-    if (h?.door && (h.dist as number) < 2.5) h.door.open = !h.door.open;
+    toggleDoor(undefined, 2.5);
   }
 });
 addEventListener('keyup', (e) => (keys[e.code] = false));
@@ -6124,12 +6288,13 @@ function loop(timestamp = 0) {
   } else if (opt.mode === 'orbit') orbit.update();
   else stepWalk(dt);
   let doorsMoving = false;
-  doors.forEach((d) => {
-    const tg = d.open ? d.a1 : d.a0;
-    if (Math.abs(tg - d.cur) > 0.001) doorsMoving = true;
-    d.cur += (tg - d.cur) * Math.min(1, dt * 6);
-    d.pivot.rotation.y = d.cur;
-  });
+  for (const { leaves } of doors)
+    for (const leaf of leaves) {
+      const target = leaf.open ? 1 : 0;
+      if (Math.abs(target - leaf.cur) > 0.001) doorsMoving = true;
+      leaf.cur += (target - leaf.cur) * Math.min(1, dt * 6);
+      poseLeaf(leaf, leaf.cur);
+    }
   updateSel();
   if (!renderDirty && !moving && !doorsMoving) return;
   renderDirty = false;
@@ -6387,21 +6552,12 @@ async function beginShot(current: boolean): Promise<ShotState> {
       node.visible = true;
     }
   });
-  const hinges: SceneNode[] = [];
-  if (!current) {
-    doors.forEach((door) => (door.pivot.rotation.y = door.a0));
-    archUp.traverse((node: SceneNode) => {
-      if (node.userData.swingOpen === undefined) return;
-      hinges.push(node);
-      node.rotation.y = 0;
-    });
-  }
-  return { before, hinges };
+  if (!current) doors.forEach(({ leaves }) => leaves.forEach((leaf) => poseLeaf(leaf, 0)));
+  return { before };
 }
 
-function endShot({ before, hinges }: ShotState): void {
-  doors.forEach((door) => (door.pivot.rotation.y = door.cur));
-  hinges.forEach((hinge) => (hinge.rotation.y = hinge.userData.swingOpen));
+function endShot({ before }: ShotState): void {
+  doors.forEach(({ leaves }) => leaves.forEach((leaf) => poseLeaf(leaf, leaf.cur)));
   before.visible.forEach((visible, node) => (node.visible = visible));
   if (opt.cut !== before.cut) {
     opt.cut = before.cut;
@@ -6736,11 +6892,18 @@ registerScene({
   syncSoon,
   setSplit,
   furnitureBuilds: () => furnitureBuilds,
-  walkTo: (x: number, y: number) => {
+  walkTo: (x: number, y: number, toward?: Point) => {
     camera.position.set(wx(x), eye, wz(y));
     climb(1);
+    if (toward) camera.lookAt(wx(toward.x), camera.position.y - 0.2, wz(toward.y));
     return { y: camera.position.y, level: state.activeLevelId || null };
   },
+  walker: () => ({ x: camera.position.x * 1000 + OX, y: camera.position.z * 1000 + OY }),
+  walkDoors: () =>
+    doors.map(({ id, leaves }) => ({
+      id,
+      leaves: leaves.map(({ open, cur }) => ({ open, amount: cur })),
+    })),
   standingHeight: () => standingOn(camera.position.x, camera.position.z).height,
   balustrades: () => {
     const found: unknown[] = [];

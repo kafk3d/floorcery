@@ -99,7 +99,13 @@ export type SceneController = {
   syncSoon: () => void;
   setSplit: (on: boolean) => void;
   furnitureBuilds: () => number;
-  walkTo: (x: number, y: number) => { y: number; level: string | null };
+  walkTo: (
+    x: number,
+    y: number,
+    toward?: { x: number; y: number },
+  ) => { y: number; level: string | null };
+  walker: () => { x: number; y: number };
+  walkDoors: () => { id?: string; leaves: { open: boolean; amount: number }[] }[];
   standingHeight: () => number;
   balustrades: () => unknown[];
   levelGroups: () => { id: string; y: number; meshes: number }[];
