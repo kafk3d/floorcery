@@ -14,6 +14,7 @@ export function projectCeilingHeight(
   for (const [index, wall] of (architecture.wallSegments || []).entries()) {
     if (
       wall.type === 'low' ||
+      wall.type === 'railing' ||
       demolished.includes(wall.id) ||
       (wall.legacyRect && demolished.includes(`w${index}`))
     )

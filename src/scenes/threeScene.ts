@@ -38,18 +38,26 @@ import {
   releaseBundledInstance,
 } from '../furniture/models/bundledModels.ts';
 import { defaultFinishes } from '../materials/projectFinishes.ts';
-import { furnitureHeight, applyFurnitureProperties } from '../models/furnitureSpec.ts';
+import {
+  applyFurnitureProperties,
+  elevationRange,
+  furnitureHeight,
+} from '../models/furnitureSpec.ts';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.ts';
 import { rectWallCorners, openingRects } from '../architecture/core/cornerEngine.ts';
 import { wallOutlines } from '../architecture/core/wallOutline.ts';
 import { levelContent, levelProject, levelStack, levelVoids } from '../architecture/core/levels.ts';
 import { isStair, stairHeightAt, stairSpec } from '../furniture/models/stairSpec.ts';
 import { convexIntersection, polygonArea } from '../architecture/core/polygonClip.ts';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
+  legacyWallToSegment,
   normalizeArchitecture,
   signatureOfWall,
 } from '../architecture/adapters/legacyLayoutAdapter.ts';
 import { isWalkThrough, openingLeaves, solidSpans } from '../architecture/core/walkOpenings.ts';
+import { railingHeight, railingParts } from '../architecture/core/railing.ts';
+import { doorHeights } from '../architecture/core/doorHeight.ts';
 import { levelState } from '../stores/levelState.ts';
 import { normalLayout } from '../catalog/flooring.ts';
 import { plankPatternId, plankTile, shadeColor } from '../materials/plankLayout.ts';
@@ -191,6 +199,7 @@ const studio: {
   wallColor: string;
 } = { tool: 'translate', quality: 'medium', lighting: 'day', wallColor: '#f4eee5' };
 let transform: TransformControls | null = null,
+  transformBase = 0,
   transformBefore: ReturnType<typeof snap> | null = null,
   transformFid: string | null = null;
 
@@ -269,6 +278,7 @@ function init() {
     orbit.enabled = !e.value;
     if (e.value) {
       transformBefore = snap();
+      transformBase = transform!.object?.position.y || 0;
     } else if (transformBefore) {
       const before = transformBefore;
       transformBefore = null;
@@ -278,6 +288,11 @@ function init() {
         if (studio.tool === 'translate') {
           f.cx = Math.round(obj.position.x * 1000 + OX);
           f.cy = Math.round(obj.position.z * 1000 + OY);
+          const ceilingHeight = projectCeilingHeight(state.architecture, state.demolished),
+            elevation = elevationRange(f, ceilingHeight),
+            lift = Math.round((obj.position.y - transformBase) * 1000);
+          if (elevation && lift)
+            applyFurnitureProperties(f, { elev: elevation.value + lift }, { ceilingHeight });
         }
         if (studio.tool === 'rotate') {
           f.rot = ((Math.round((-obj.rotation.y * 180) / Math.PI) % 360) + 360) % 360;
@@ -293,6 +308,20 @@ function init() {
     }
   });
   transform.addEventListener('objectChange', () => {
+    const f = getF(transformFid),
+      obj = transform!.object;
+    if (f && obj && studio.tool === 'translate') {
+      const elevation = elevationRange(
+        f,
+        projectCeilingHeight(state.architecture, state.demolished),
+      );
+      if (elevation)
+        obj.position.y = THREE.MathUtils.clamp(
+          obj.position.y,
+          transformBase - M(elevation.value),
+          transformBase + M(elevation.max - elevation.value),
+        );
+    }
     renderDirty = true;
     if (selHelper) selHelper.update();
   });
@@ -635,7 +664,7 @@ function floorMat(kind: string, layout?: Partial<FloorLayout> | null): THREE.Mes
           sy: material.sy!,
           base: material.sw,
           rough: material.rough!,
-          grout: '#bcb9af',
+          grout: pattern === 'grass' ? undefined : '#bcb9af',
         }
       : TEX[kind] || TEX.tile800,
     R = rng(kind.length * 977 + 13),
@@ -702,6 +731,24 @@ function floorMat(kind: string, layout?: Partial<FloorLayout> | null): THREE.Mes
       g.beginPath();
       g.arc(R() * W, R() * Hh, 2 + R() * 7, 0, 7);
       g.fill();
+    }
+  } else if (pattern === 'grass') {
+    g.lineCap = 'round';
+    for (let k = 0; k < 9000; k++) {
+      const x = R() * W,
+        y = R() * Hh,
+        length = 7 + R() * 13,
+        angle = R() * Math.PI * 2;
+      g.strokeStyle = rgbK(baseColor, 0.62 + R() * 0.72);
+      g.lineWidth = 1 + R() * 1.6;
+      for (const dx of [-W, 0, W])
+        for (const dy of [-Hh, 0, Hh]) {
+          if (x + dx < -20 || x + dx > W + 20 || y + dy < -20 || y + dy > Hh + 20) continue;
+          g.beginPath();
+          g.moveTo(x + dx, y + dy);
+          g.lineTo(x + dx + Math.cos(angle) * length, y + dy + Math.sin(angle) * length);
+          g.stroke();
+        }
     }
   } else {
     for (let k = 0; k < 1500; k++) {
@@ -3628,12 +3675,30 @@ function sunBlockerMesh(width: number, height: number, depth: number): THREE.Mes
   mesh.raycast = () => {};
   return mesh;
 }
-function sunBlocker([x0, y0, x1, y1]: Rect, top: number): void {
-  const height = Math.min(2.1, top);
+function sunBlocker([x0, y0, x1, y1]: Rect, top: number, head = 2.1): void {
+  const height = Math.min(head, top);
   if (height <= 0.001) return;
   const mesh = sunBlockerMesh(M(Math.abs(x1 - x0)), height, M(Math.abs(y1 - y0)));
   mesh.position.set(wx((x0 + x1) / 2), height / 2, wz((y0 + y1) / 2));
   archUp.add(mesh);
+}
+let railMat: THREE.MeshStandardMaterial | undefined;
+function railingGroup(start: Point, end: Point, height: number, thickness: number): THREE.Group {
+  railMat ||= new THREE.MeshStandardMaterial({ color: '#4b4f50', roughness: 0.45, metalness: 0.5 });
+  const group = new THREE.Group();
+  group.position.set(wx(start.x), 0, wz(start.y));
+  group.rotation.y = -Math.atan2(end.y - start.y, end.x - start.x);
+  const parts = railingParts(
+    M(Math.hypot(end.x - start.x, end.y - start.y)),
+    height,
+    M(thickness),
+  ).map(({ x, y, w, h, d }) => new THREE.BoxGeometry(w, h, d).translate(x, y, 0));
+  if (!parts.length) return group;
+  const mesh = new THREE.Mesh(mergeGeometries(parts), railMat);
+  parts.forEach((part) => part.dispose());
+  mesh.castShadow = mesh.receiveShadow = true;
+  group.add(mesh);
+  return group;
 }
 function wallBox([x0, y0, x1, y1]: Rect, yb: number, yt: number, m?: THREE.Material[]): void {
   if (yt - yb <= 0.001) return;
@@ -4377,6 +4442,11 @@ function buildArchFrom(source: ArchSource) {
       L = Math.hypot(b.x - a.x, b.y - a.y),
       height = Math.min(top, (w.height || 2800) / 1000);
     if (L < 100 || height <= 0) return;
+    if (w.type === 'railing') {
+      archUp.add(railingGroup(a, b, Math.min(top, M(railingHeight(w.height))), w.thickness));
+      colliders.push([wx(a.x), wz(a.y), wx(b.x), wz(b.y), M(w.thickness)]);
+      return;
+    }
     const line = placementLines.find((l) => l.id === w.id && !l.legacy) || {
       p: a,
       q: b,
@@ -4499,6 +4569,7 @@ function buildArchFrom(source: ArchSource) {
   });
   const junctions = new Map<string, { p: Point; r: number; n: number }>();
   ANGLED_WALLS.forEach((w) => {
+    if (w.type === 'railing') return;
     for (const p of [w.start, w.end]) {
       const key = `${p.x.toFixed(1)}:${p.y.toFixed(1)}`;
       const item = junctions.get(key) || { p, r: 0, n: 0 };
@@ -4521,6 +4592,13 @@ function buildArchFrom(source: ArchSource) {
   });
   WALLS.forEach((w, i) => {
     if (state.demolished.includes('w' + i)) return;
+    if (w[4] === 'railing') {
+      const { start, end, thickness } = legacyWallToSegment(w, { id: `w${i}` }),
+        height = Math.min(cut, M(railingHeight(wallHeightOf(w))));
+      archUp.add(railingGroup(start, end, height, thickness));
+      colliders.push([wx(w[0]), wz(w[1]), wx(w[2]), wz(w[3]), M(thickness)]);
+      return;
+    }
     const top = Math.min(cut, M(wallHeightOf(w) || ceilingY * 1000));
     const horiz = Math.abs(w[2] - w[0]) >= Math.abs(w[3] - w[1]),
       axis0 = horiz ? Math.min(w[0], w[2]) : Math.min(w[1], w[3]),
@@ -4595,7 +4673,9 @@ function buildArchFrom(source: ArchSource) {
       M(Math.min(rect[2] - rect[0], rect[3] - rect[1])),
     ]);
   });
-  const liveWalls = WALLS.filter((w, i) => !state.demolished.includes('w' + i) && w[4] !== 'low');
+  const liveWalls = WALLS.filter(
+    (w, i) => !state.demolished.includes('w' + i) && w[4] !== 'low' && w[4] !== 'railing',
+  );
   userWindows.filter(isStandardWindow).forEach((f) => {
     const placed = placedStandardWindows.has(f.id);
     const info = windowInfill(f, liveWalls, coveredWindowSpans.get(f.id) || []);
@@ -4634,9 +4714,10 @@ function buildArchFrom(source: ArchSource) {
     )
     .forEach((f) => addBayWindow(f, Math.abs((f.rot || 0) % 180) !== 90));
 
-  DOORS.forEach((d) => sunBlocker(d.rect, top));
+  const doorSize = (d: (typeof DOORS)[number]) => doorHeights(d, ceilingY * 1000);
+  DOORS.forEach((d) => sunBlocker(d.rect, top, M(doorSize(d).head)));
   [
-    ...DOORS.map((d): [Rect, number] => [d.rect, 2.1]),
+    ...DOORS.map((d): [Rect, number] => [d.rect, M(doorSize(d).head)]),
     ...SLIDES.map((s): [Rect, number] => [s.rect, s.v ? 2.4 : 2.1]),
   ].forEach(([r, h]) => {
     if (top > h) wallBox(r, h, top);
@@ -4684,7 +4765,7 @@ function buildArchFrom(source: ArchSource) {
   DOORS.forEach((d, initialDoorIndex) => {
     const pivot = new THREE.Group(),
       L = M(d.len),
-      dh = Math.min(2.05, top);
+      dh = Math.min(M(doorSize(d).leaf), top);
     pivot.position.set(wx(d.h[0]), 0, wz(d.h[1]));
     const leaf = box(L, dh, 0.04, mat(d.entry ? '#6b4f3a' : '#efe6d8', { roughness: 0.5 }), L / 2);
     const plate = box(0.13, 0.13, 0.018, metal(), L - 0.14, Math.min(1, dh - 0.06), 0.032);
@@ -5784,6 +5865,11 @@ function updateSel() {
       if (transform.object !== group) transform.attach(group);
       transformFid = key;
       transform.setMode(studio.tool);
+      transform.showX = transform.showZ = studio.tool !== 'rotate';
+      transform.showY =
+        studio.tool === 'rotate' ||
+        (studio.tool === 'translate' &&
+          !!elevationRange(f, projectCeilingHeight(state.architecture, state.demolished)));
     } else {
       transform.detach();
       transformFid = null;

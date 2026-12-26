@@ -19,12 +19,14 @@ const kinds: Record<LegacyWallKind, WallType> = {
   e: 'exterior',
   n: 'partition',
   low: 'low',
+  railing: 'railing',
 };
 const legacyKinds: Record<WallType, LegacyWallKind> = {
   structural: 'b',
   exterior: 'e',
   partition: 'n',
   low: 'low',
+  railing: 'railing',
 };
 const round = (v: number): number => Math.round(v * 1000) / 1000;
 export function signatureOfWall(w: LegacyWall): string {

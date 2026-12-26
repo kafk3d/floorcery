@@ -16,9 +16,9 @@ export type Polygon = Pair[];
 export type Rect = [number, number, number, number];
 export type Bounds = { x: number; y: number; w: number; h: number };
 
-export type LegacyWallKind = 'b' | 'e' | 'n' | 'low';
+export type LegacyWallKind = 'b' | 'e' | 'n' | 'low' | 'railing';
 export type LegacyWall = [number, number, number, number, LegacyWallKind?];
-export type WallType = 'partition' | 'exterior' | 'structural' | 'low';
+export type WallType = 'partition' | 'exterior' | 'structural' | 'low' | 'railing';
 export type Wall = {
   id: string;
   start: Point;
@@ -58,6 +58,7 @@ export type LegacyDoor = {
   c: Pair;
   o: Pair;
   len: number;
+  height?: number;
   name?: string;
   entry?: boolean;
 };

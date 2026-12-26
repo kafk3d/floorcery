@@ -141,9 +141,12 @@ export function rectWallCorners(
 ): CornerResult[] {
   const live: LiveWall[] = walls
     .map((w, i) => ({ i, r: normalRect(w), kind: w[4] as LegacyWallKind }))
-    .filter((w) => w.kind !== 'low' && !demolished.includes('w' + w.i));
+    .filter((w) => w.kind !== 'low' && w.kind !== 'railing' && !demolished.includes('w' + w.i));
   for (const segment of segments) {
-    const r = !demolished.includes(segment.id) && straightSegmentRect(segment);
+    const r =
+      segment.type !== 'railing' &&
+      !demolished.includes(segment.id) &&
+      straightSegmentRect(segment);
     if (r) live.push({ i: null, r, kind: segmentKinds[segment.type] || 'n' });
   }
   const across = live.filter((w) => w.r[2] - w.r[0] >= w.r[3] - w.r[1]);

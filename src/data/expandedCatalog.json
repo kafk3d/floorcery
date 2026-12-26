@@ -1990,5 +1990,29 @@
       },
       "tags": ["utility", "clothes", "garment", "rack", "hangers"]
     }
+  },
+  {
+    "category": 11,
+    "type": "ivytrellis",
+    "name": "Ivy Trellis",
+    "w": 1500,
+    "d": 80,
+    "color": "#5f8a45",
+    "metadata": {
+      "id": "floorcery:variant:00249",
+      "assetId": "floorcery:expanded:ivytrellis",
+      "labelKey": "ui.catalog.item.ivytrellis",
+      "rightsId": "floorcery:rights:builtin-mit",
+      "defaults": {
+        "h": 1100
+      },
+      "clearances": {
+        "front": 300,
+        "back": 0,
+        "left": 0,
+        "right": 0
+      },
+      "tags": ["outdoor", "balcony", "ivy", "trellis", "privacy screen", "artificial hedge"]
+    }
   }
 ]

@@ -129,7 +129,7 @@ export function sunShadows(
       );
     });
   const solids = walls
-    .filter((wall) => wall.type !== 'exterior' && wall.type !== 'low' && !hosts(wall))
+    .filter((wall) => !['exterior', 'low', 'railing'].includes(wall.type) && !hosts(wall))
     .map((wall): Caster => {
       const dx = wall.end.x - wall.start.x,
         dy = wall.end.y - wall.start.y;

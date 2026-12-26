@@ -28,6 +28,7 @@ export const everydayTypes = Object.freeze([
   'ironingboard',
   'dryingrack',
   'clothesrack',
+  'ivytrellis',
 ]);
 
 export const leisureTypes = Object.freeze([
