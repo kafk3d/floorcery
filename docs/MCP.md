@@ -149,6 +149,22 @@ Service points are catalog furniture: search for `socket`, `switch`, `dimmer`, `
 
 Pass detailed options in `addFurniture.properties` or `updateFurniture.patch`: `finish` (`white`, `black`, `anthracite`, `steel`, `chrome`, `brass`, `custom` using `color`), `standard` (`eu` Schuko, `uk` BS 1363, `us` NEMA 5-15) and `gangs` (1–4 for sockets, 1–3 for switches), `socketLayout` (`horizontal`, `vertical`, or `grid` with two columns) and `usb` for sockets, `switchKind` (`oneWay`, `twoWay`, `dimmer`), `outletKind` (`data`, `tv`, `combo`), `lightKind` (`surface`, `downlight`, `pendant`), `mount` (`ceiling`, `wall`) for extractor fans, `water` (`cold`, `hot`), `drainKind` (`floor`, `wall`) and `diameter` (mm) for wall wastes, and `mountingHeight`. Changing the standard, module count or arrangement resizes the generic plate and keeps its centre height. `search_catalog` and `get_project.propertyDefinitions` list the allowed values.
 
+Set the plan's own default heights and the standards to check with `setInstallation`:
+
+```json
+{
+  "type": "setInstallation",
+  "patch": {
+    "heights": { "socket": 190, "switch": 1100 },
+    "socketStandard": "eu",
+    "standards": ["fr-nf-c-15-100", "fr-accessibility-2015"]
+  },
+  "moveExisting": true
+}
+```
+
+Heights are centre heights for `socket`, `dataoutlet`, `switch` and `sconce`; `null` restores the built-in one. `moveExisting` updates only the points still at the previous default. Available standards are `fr-nf-c-15-100`, `fr-accessibility-2015`, `gb-approved-document-m`, `gb-bs-7671-701`, `us-nfpa-70` and `us-fair-housing-act`. Tick only those the user says apply. `get_insights` then returns `standards` with the number of gaps for each and marks each finding with its `standard`. Report these as gaps found in the drawing, never as proof of compliance.
+
 Mount wall points exactly with `wall` instead of `cx`/`cy`:
 
 ```json

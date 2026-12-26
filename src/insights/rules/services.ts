@@ -13,6 +13,7 @@ import { finding, label, roomOf } from '../context.ts';
 import type { Finding, InsightContext, InsightOperation } from '../context.ts';
 import type { CatalogItem } from '../../types/catalog.ts';
 import type { Point } from '../../types/project.ts';
+import { defaultHeight } from '../../installation/installationSettings.ts';
 
 export const catalogFor = (context: InsightContext, type: string): CatalogItem | undefined =>
   context.catalog.find((item) => item.type === type && item.identity === 'generic');
@@ -28,7 +29,9 @@ function wallSocket(
     w: socket.w,
     d: socket.d,
     h: socket.h,
-    elev: socket.defaults.elev,
+    elev: Math.floor(
+      defaultHeight(context.project.installation, 'socket') - (Number(socket.h) || 0) / 2,
+    ),
   };
   const snapped = snapToWall(item, place.x, place.y, walls, 450);
   if (!snapped) return null;

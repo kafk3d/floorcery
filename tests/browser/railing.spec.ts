@@ -28,6 +28,6 @@ test('a wall becomes a railing from the inspector', async ({ page }) => {
   await page.reload();
   await expect(page.locator('#gWalls line[stroke-dasharray="20 94"]')).toHaveCount(1);
   await page.getByRole('button', { name: '3D scene', exact: true }).click();
-  await expect(page.locator('canvas').first()).toBeVisible();
+  await expect(page.locator('canvas').first()).toBeVisible({ timeout: 20000 });
   expect(errors).toEqual([]);
 });

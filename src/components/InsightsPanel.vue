@@ -149,6 +149,49 @@
           </article>
         </section>
         <section
+          v-if="audits.length"
+          class="grid grid-cols-[minmax(0,1fr)] gap-2"
+          data-testid="standards-audit"
+        >
+          <h3 :class="sectionClass">
+            <span class="min-w-0 truncate">{{ $t('ui.standards.audit') }}</span>
+          </h3>
+          <ul class="m-0 grid list-none gap-1.5 rounded-lg border border-line bg-paper p-3">
+            <li
+              v-for="audit in audits"
+              :key="audit.id"
+              class="flex min-w-0 items-start gap-2 text-[12.5px] leading-snug"
+              :data-audit="audit.id"
+            >
+              <AppIcon
+                :name="audit.gaps ? 'warning' : 'check-circle'"
+                :size="14"
+                class="mt-px shrink-0"
+                :class="audit.gaps ? 'text-amber-600' : 'text-sage-600'"
+              />
+              <span class="min-w-0 flex-1">
+                <span class="font-medium">{{ $t(audit.name) }}</span>
+                <span
+                  v-if="audit.uncheckedRooms"
+                  class="block text-[12px] text-mute"
+                >
+                  {{ $t('ui.standards.unchecked', { count: audit.uncheckedRooms }) }}
+                </span>
+              </span>
+              <span class="shrink-0 text-graphite tabular-nums">
+                {{
+                  audit.gaps
+                    ? $t('ui.standards.gaps', { count: audit.gaps })
+                    : $t('ui.standards.none')
+                }}
+              </span>
+            </li>
+          </ul>
+          <p class="m-0 px-0.5 text-[12px] leading-snug text-mute">
+            {{ $t('ui.standards.limits') }}
+          </p>
+        </section>
+        <section
           v-for="group in groups"
           :key="group.severity"
           class="grid grid-cols-[minmax(0,1fr)] gap-2"
@@ -327,6 +370,7 @@ import InsightsAssistant from './InsightsAssistant.vue';
 import InsightsFocusBar from './InsightsFocusBar.vue';
 import { layer } from './ui.ts';
 import { summarizeOperations } from '../insights/proposalSummary.ts';
+import { findStandard } from '../installation/standards.ts';
 import { getEditorHost } from '../services/editorHost.ts';
 import { insightsState } from '../stores/insightsState.ts';
 import { claimSurface, releaseSurface, sidebarState } from '../stores/sidebarState.ts';
@@ -374,6 +418,12 @@ const panel = ref<HTMLElement | null>(null),
   snapshot = ref<Insight | null>(null),
   focusIndex = ref(0);
 const insights = computed(() => data.value?.insights || []);
+const audits = computed(() =>
+  (data.value?.standards || []).map((audit) => ({
+    ...audit,
+    name: findStandard(audit.id)?.name || audit.id,
+  })),
+);
 const proposals = computed(() =>
   (data.value?.proposals || []).filter((proposal) => proposal.status === 'pending'),
 );

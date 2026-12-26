@@ -51,7 +51,17 @@ import { checkApplianceClearance, checkOpeningClearance } from '../insights/open
 import { sashHinges, sashSides } from '../architecture/core/windowSpec.ts';
 import { roomUses } from '../insights/roomUses.ts';
 import { captureBaseline } from '../architecture/core/phases.ts';
-import { mountServicePoint, serviceOptions } from '../furniture/models/serviceTypes.ts';
+import {
+  isServicePoint,
+  mountServicePoint,
+  serviceOptions,
+} from '../furniture/models/serviceTypes.ts';
+import {
+  applyInstallationDefaults,
+  followInstallation,
+  installationPatchSchema,
+  patchInstallation,
+} from '../installation/installationSettings.ts';
 import {
   applyStairProperties,
   isStair,
@@ -459,6 +469,18 @@ const operationSchemas = [
     .object({
       type: z.literal('setEstimateSettings'),
       settings: estimateSettingsWriteSchema,
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('setInstallation'),
+      patch: installationPatchSchema,
+      moveExisting: z
+        .boolean()
+        .optional()
+        .describe(
+          'Also update the points on every level that still have the previous default height or face. Points with their own height stay.',
+        ),
     })
     .strict(),
   z.object({ type: z.literal('saveQuote'), id, label: z.string().min(1).max(120) }).strict(),
@@ -893,6 +915,11 @@ function footprintOf(project: Project, operation: BatchOperation): unknown {
   if (operation.type === 'setAreaMeasurements') return project.areaMeasurements ?? null;
   if (operation.type === 'setProjectFinishes') return project.finishes ?? null;
   if (operation.type === 'setEstimateSettings') return project.estimateSettings ?? null;
+  if (operation.type === 'setInstallation')
+    return [
+      project.installation ?? null,
+      operation.moveExisting ? allFurniture(project).filter(isServicePoint) : null,
+    ];
   if (operation.type === 'setDismissedInsights') return project.insights ?? null;
   if (operation.type === 'captureBaseline')
     return [
@@ -1165,6 +1192,18 @@ function applyOperation(
     applyRoomPlan(next, plan);
     return;
   }
+  if (operation.type === 'setInstallation') {
+    const previous = next.installation;
+    const installation = patchInstallation(previous, operation.patch);
+    if (installation) next.installation = installation;
+    else delete next.installation;
+    if (operation.moveExisting)
+      for (const level of levelStack(next))
+        withLevel(next, level.id, (floor) =>
+          followInstallation(floor.furniture, previous, installation),
+        );
+    return;
+  }
   if (operation.type === 'setDismissedInsights') {
     const dismissed = [...new Set(operation.ids)];
     if (dismissed.length) next.insights = { ...next.insights, dismissed };
@@ -1226,6 +1265,7 @@ function applyOperation(
       color: operation.color || item.color,
     };
     mountServicePoint(added, ceilingHeight);
+    applyInstallationDefaults(added, next.installation);
     mountStair(added, ceilingHeight);
     const { system, toLevel, ...properties } = operation.properties || {};
     if (isStair(added))
