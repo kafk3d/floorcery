@@ -8,7 +8,7 @@ Open-source floor planner, 3D home planner and renovation planner that runs in y
 
 [Open the app](https://app.floorcery.app) · [Website](https://floorcery.app) · [Features](#features) · [Quick start](#quick-start) · [AI agents](#connect-an-ai-agent-mcp) · [Docs](#documentation)
 
-![A two-storey townhouse in Floorcery: the furnished 2D plan and the 3D model side by side](docs/assets/floorcery-split.png)
+![A one-bedroom flat in Floorcery: a sofa dragged on the 2D plan moves in the 3D model beside it, sunlight crosses the rooms from morning to evening, then a walk through the flat opens the balcony door](docs/assets/floorcery-demo.gif)
 
 Draw your home to scale, furnish it with real products, walk through it in 3D, and turn it into a measured renovation that contractors can quote on the same basis. Keep the measurements, manuals and connections you will need years later. Draw, furnish and plan your renovation for free, with projects saved in your browser by default.
 
@@ -26,7 +26,7 @@ Comparing tools? See [six floor planners compared](https://floorcery.app/compare
 
 **Draw**
 
-- Walls, doors, sliding doors and windows in millimetres with live dimension chains, snapping and alignment.
+- Walls, balcony railings, doors, sliding doors and windows in millimetres with live dimension chains, snapping and alignment. A door can have its own height.
 - Rooms with net areas in m² or ft² that follow the walls you draw on a blank plan, plus a ceiling height for the plan and a height for any single wall.
 - Several storeys in one project, with straight, L-shaped, U-shaped and spiral staircases that link levels and open the floor above.
 - Import a photo, scan or PDF using **File → Trace a floor plan**. Set the scale from one known distance, review straight wall detections, and add editable walls in one undoable step. You can also trace by hand.
@@ -42,7 +42,7 @@ Comparing tools? See [six floor planners compared](https://floorcery.app/compare
 
 **See**
 
-- A lit 3D model you can orbit or walk through, alone or side by side with the plan.
+- A lit 3D model you can orbit or walk through, opening doors as you go, alone or side by side with the plan.
 - The current level, the levels below it, or the whole house in 3D. Walk up a linked staircase.
 - A sunlight study for any city and date, in 3D and on the 2D plan.
 - Eye-level photo render input: `prepare_render` frames any room as an interior photographer would, or from a camera you place yourself, and returns a clean reference image with a brief of the finishes and furniture in view, ready for your own image model. The hosted app turns it into a realistic picture.
@@ -52,6 +52,7 @@ Comparing tools? See [six floor planners compared](https://floorcery.app/compare
 
 - Suggestions for overlaps, blocked door swings and doorways, beds reachable from one side, narrow walkways, kitchen layout, toilet clearance, windowless bathrooms and missing sockets, with one-click fixes you can undo.
 - Check whether appliance doors, drawers and inward-opening windows have room to open.
+- Default heights for sockets and switches, and optional checks against published wiring and accessibility guidance.
 - Room facts: every wall face with its facing, neighbour, length, openings and net area, highlighted on the plan.
 - Existing and proposed phases with demolition and new work drawings.
 - Quantities for paint, wall tiles, skirting, demolition and new partitions, with priced estimates.
