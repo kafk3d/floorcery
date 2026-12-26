@@ -58,6 +58,7 @@ export type LegacyDoor = {
   c: Pair;
   o: Pair;
   len: number;
+  height?: number;
   name?: string;
   entry?: boolean;
 };
