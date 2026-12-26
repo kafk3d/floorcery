@@ -38,7 +38,11 @@ import {
   releaseBundledInstance,
 } from '../furniture/models/bundledModels.ts';
 import { defaultFinishes } from '../materials/projectFinishes.ts';
-import { furnitureHeight, applyFurnitureProperties } from '../models/furnitureSpec.ts';
+import {
+  applyFurnitureProperties,
+  elevationRange,
+  furnitureHeight,
+} from '../models/furnitureSpec.ts';
 import { projectCeilingHeight } from '../architecture/core/projectHeights.ts';
 import { rectWallCorners, openingRects } from '../architecture/core/cornerEngine.ts';
 import { wallOutlines } from '../architecture/core/wallOutline.ts';
@@ -180,6 +184,7 @@ const studio: {
   wallColor: string;
 } = { tool: 'translate', quality: 'medium', lighting: 'day', wallColor: '#f4eee5' };
 let transform: TransformControls | null = null,
+  transformBase = 0,
   transformBefore: ReturnType<typeof snap> | null = null,
   transformFid: string | null = null;
 
@@ -258,6 +263,7 @@ function init() {
     orbit.enabled = !e.value;
     if (e.value) {
       transformBefore = snap();
+      transformBase = transform!.object?.position.y || 0;
     } else if (transformBefore) {
       const before = transformBefore;
       transformBefore = null;
@@ -267,6 +273,11 @@ function init() {
         if (studio.tool === 'translate') {
           f.cx = Math.round(obj.position.x * 1000 + OX);
           f.cy = Math.round(obj.position.z * 1000 + OY);
+          const ceilingHeight = projectCeilingHeight(state.architecture, state.demolished),
+            elevation = elevationRange(f, ceilingHeight),
+            lift = Math.round((obj.position.y - transformBase) * 1000);
+          if (elevation && lift)
+            applyFurnitureProperties(f, { elev: elevation.value + lift }, { ceilingHeight });
         }
         if (studio.tool === 'rotate') {
           f.rot = ((Math.round((-obj.rotation.y * 180) / Math.PI) % 360) + 360) % 360;
@@ -282,6 +293,20 @@ function init() {
     }
   });
   transform.addEventListener('objectChange', () => {
+    const f = getF(transformFid),
+      obj = transform!.object;
+    if (f && obj && studio.tool === 'translate') {
+      const elevation = elevationRange(
+        f,
+        projectCeilingHeight(state.architecture, state.demolished),
+      );
+      if (elevation)
+        obj.position.y = THREE.MathUtils.clamp(
+          obj.position.y,
+          transformBase - M(elevation.value),
+          transformBase + M(elevation.max - elevation.value),
+        );
+    }
     renderDirty = true;
     if (selHelper) selHelper.update();
   });
@@ -5625,6 +5650,11 @@ function updateSel() {
       if (transform.object !== group) transform.attach(group);
       transformFid = key;
       transform.setMode(studio.tool);
+      transform.showX = transform.showZ = studio.tool !== 'rotate';
+      transform.showY =
+        studio.tool === 'rotate' ||
+        (studio.tool === 'translate' &&
+          !!elevationRange(f, projectCeilingHeight(state.architecture, state.demolished)));
     } else {
       transform.detach();
       transformFid = null;
