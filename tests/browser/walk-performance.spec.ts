@@ -84,7 +84,7 @@ test('walk mode keeps its frame rate, shadow and shader budget', async ({ page }
     };
   });
 
-  expect(seen.shown, 'frames shown out of 30 on a 60 Hz screen').toBeGreaterThanOrEqual(20);
+  expect(seen.shown, 'frames shown out of 30 on a 60 Hz screen').toBe(30);
 
   expect(seen.stillShadows, 'shadow draws while nothing moves').toBeLessThanOrEqual(1900);
 

@@ -57,6 +57,7 @@ import {
 import { lightCircuits, switchBeside } from '../furniture/models/lightCircuits.ts';
 import { serviceMounting } from '../furniture/models/serviceTypes.ts';
 import { wallBlocker, type LampBlocker } from '../architecture/core/lampReach.ts';
+import { nextFrame } from './framePace.ts';
 import { blockLamps, castLampShadows } from './lampShadows.ts';
 import { isStair, stairHeightAt, stairSpec } from '../furniture/models/stairSpec.ts';
 import { convexIntersection, polygonArea } from '../architecture/core/polygonClip.ts';
@@ -6513,9 +6514,9 @@ function loop(timestamp = 0) {
     timer.update(timestamp);
     return;
   }
-  const interval = COARSE ? 1000 / 30 : 1000 / 60;
-  if (!anim && !fly && timestamp - lastRender < interval) return;
-  lastRender = timestamp;
+  const due = anim || fly ? timestamp : nextFrame(timestamp, lastRender, 1000 / (COARSE ? 30 : 60));
+  if (due === null) return;
+  lastRender = due;
   timer.update(timestamp);
   const dt = Math.min(timer.getDelta(), 0.05),
     now = performance.now();
