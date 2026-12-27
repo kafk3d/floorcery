@@ -94,6 +94,17 @@ The shadows of the sun do not depend on where the visitor stands. The loop draws
 
 three.js works out every point light for every pixel, even a light that is off or out of reach. `lampShadows.ts` wraps that part of the shader so that a pixel skips each lamp that is off, out of reach or behind a wall.
 
+Measured December 27, 2026 on an Apple M5, Node v26.12.1, in a 1600 × 1000 window at 2x. Times are medians of three runs; "before" is the version without the changes above.
+
+| Scenario                                | Before  | Now    |
+| --------------------------------------- | ------- | ------ |
+| Look around by day, light points        | 8.3 ms  | 2.9 ms |
+| Look around at night, light points      | 8.2 ms  | 4 ms   |
+| Open a door, light points               | 10.8 ms | 8 ms   |
+| First lamp, no light point, worst frame | 814 ms  | 21 ms  |
+| Draw calls per frame, light points      | 1914    | 274    |
+| Frames per second on a 60 Hz screen     | 40      | 60     |
+
 ## Photo render capture
 
 Photo render input is split so that only one module touches Three.js. `src/render/` is pure and runs in Node: `renderRequest.ts` holds the validated request schema and image sizes, `renderViews.ts` proposes up to 24 eye-level candidates per room (corners, doorways, wall middles, rings around the main furniture, each with up to three yaws, a downward tilt for low furniture) and scores them from measurements, not from 2D guesses; `renderCamera.ts` keeps the geometry helpers and the older 2D ranking used by its tests, and `renderBrief.ts` describes the framed room and the furniture the camera sees. `threeScene.measureViews` renders every candidate at 96 × 72 with flat colours per wall, floor, ceiling, glass, door and furniture group and returns each class's share of the frame, each object's share, bounding box, edge cut and facing; `threeScene.renderShot` returns the visibility of the clean shot from an object-ID pass, not from ray tests. Scoring rewards whole main furniture seen from its front, several objects, walls, floor, a window and depth, and penalises main furniture cut at the side or top or seen from behind, one near object filling the frame, a blank wall or closed door filling it, and an almost empty frame. Lens: 90° on short sides under 1.9 m, 80° under 2.7 m, 75° under 3.6 m, otherwise 70°; eye height 1150 mm with a bath, 1250 with a bed, 1450 with storage over 1.7 m, otherwise 1350. The ranking is cached per room and plan, so stepping through angles reruns only the shot. `src/services/renderCapture.ts` orchestrates a capture: it validates the request, picks the room and viewpoint, asks the scene for a shot, works out which room a current-view camera stands in, and builds the brief. Captures are queued so two requests never share the renderer. The editor host (`prepareRender`) and the agent API (`prepare_render`) share this service. Prompts, styles, the render dialog and model calls live in hosts; see [photo render capture](AI.md#photo-render-capture).
