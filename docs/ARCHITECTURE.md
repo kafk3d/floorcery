@@ -30,7 +30,7 @@ Rectangle walls are stored as axis-aligned boxes, and two boxes that meet at a c
 
 L turns every light on, or all of them off when they are already on. At night the walk also keeps a minimum of ambient light, so that a room with its lights off stays readable and its switches can be found. The + and − keys move it through five levels, from the plain night light up to near daylight. Like the switches, the level is never saved. Reflections, the slight glow of outlets, switches and vents, and the light that ceilings send back do not come from the lights of the scene. At night and in the sun study `dimMaterials` ties all of them to the ambient light, so that nothing looks lit in a dark room. In the sun study a ceiling also gets daylight when its room has a window or a glass door to the outside, which `src/architecture/core/daylitRooms.ts` works out.
 
-Point lights have no shadows of their own, and three.js would need one texture per lamp, which exceeds the 16 a material can read. `src/architecture/core/lampReach.ts` instead looks on the plan in 2048 directions around each lamp and keeps the first four obstacles, each with the height band that stays open, and `src/scenes/lampShadows.ts` gives the result to the standard materials as one texture. Light passes under the wall above a door, over an open leaf and over walls lower than 1.9 m, and crosses glass doors and railings. It ignores furniture. Doors update it as they move. A plan without light points keeps the original three.js shader until someone uses one of its lamps; the materials compile again when that changes. The shader patch depends on a few lines of three.js; a unit test fails if an update changes them.
+Point lights have no shadows of their own, and three.js would need one texture per lamp, which exceeds the 16 a material can read. `src/architecture/core/lampReach.ts` instead looks on the plan in 2048 directions around each lamp and keeps the first four obstacles, each with the height band that stays open, and `src/scenes/lampShadows.ts` gives the result to the standard materials as one texture. Light passes under the wall above a door, over an open leaf and over walls lower than 1.9 m, and crosses glass doors and railings. It ignores furniture. Doors update it as they move. A plan without light points keeps the original three.js shader until someone uses one of its lamps; the materials compile again when that changes, which freezes the walk for about a second. Keeping the lookup in every material from the start would avoid that, but without a graphics card it made the 3D view take 19 s to open instead of 10, and hosted captures may run that way. The shader patch depends on a few lines of three.js; a unit test fails if an update changes them.
 
 **3D transform handles.** The gizmo only shows handles whose result can be stored. The vertical arrow appears for objects with an elevation (`elevationRange` in `src/models/furnitureSpec.ts`), writes `elev` and stops at the floor and the ceiling; other objects move on the floor plane. Rotation keeps the vertical axis only, and scaling changes width and depth.
 
@@ -96,16 +96,18 @@ The shadows of the sun do not depend on where the visitor stands. The loop draws
 
 three.js works out every point light for every pixel, even a light that is off or out of reach. `lampShadows.ts` wraps that part of the shader so that a pixel skips each lamp that is off, out of reach or behind a wall.
 
-Measured December 27, 2026 on an Apple M5, Node v26.12.1, in a 1600 × 1000 window at 2x. Times are medians of three runs; "before" is the version without the changes above.
+Measured December 27, 2026 on an Apple M3 Pro, Node v24.22.1, in a 1600 × 1000 window at 2x. Times are medians of three runs; "before" is the version without the changes above.
 
-| Scenario                                | Before  | Now    |
-| --------------------------------------- | ------- | ------ |
-| Look around by day, light points        | 8.3 ms  | 2.9 ms |
-| Look around at night, light points      | 8.2 ms  | 4 ms   |
-| Open a door, light points               | 10.8 ms | 8 ms   |
-| First lamp, no light point, worst frame | 814 ms  | 21 ms  |
-| Draw calls per frame, light points      | 1914    | 274    |
-| Frames per second on a 60 Hz screen     | 40      | 60     |
+| Scenario                                | Before  | Now     |
+| --------------------------------------- | ------- | ------- |
+| Look around by day, light points        | 11.1 ms | 5.8 ms  |
+| Look around at night, light points      | 11.6 ms | 7.1 ms  |
+| Open a door, light points               | 15.5 ms | 12 ms   |
+| First lamp, no light point, worst frame | 1086 ms | 1173 ms |
+| Draw calls per frame, light points      | 1914    | 274     |
+| Frames per second on a 60 Hz screen     | 40      | 60      |
+
+Before changing a shader, also time how long the 3D view takes to open in a browser without a graphics card. A longer shader can cost nothing on a graphics card and double that time without one.
 
 ## Photo render capture
 
