@@ -13,6 +13,7 @@ export type WalkFrame = {
 export type WalkFrames = {
   hold: () => Promise<void>;
   step: (ms: number) => WalkFrame;
+  lampDraws: () => number;
 };
 
 export function installWalkFrames(): void {
@@ -21,11 +22,14 @@ export function installWalkFrames(): void {
     cancel = window.cancelAnimationFrame.bind(window),
     waiting = new Map<number, FrameRequestCallback>(),
     pixel = new Uint8Array(4),
+    lookups = new WeakMap<WebGLProgram, boolean>(),
     counts = { draws: 0, shadowDraws: 0, programs: 0 };
   let held = false,
     clock = 0,
     ids = 1e9,
     offscreen = false,
+    lookup = false,
+    lampDraws = 0,
     context: WebGL2RenderingContext | null = null;
   const watch = (name: keyof WebGL2RenderingContext, seen: (args: unknown[]) => void): void => {
     const original = prototype[name] as (...args: unknown[]) => unknown;
@@ -46,9 +50,16 @@ export function installWalkFrames(): void {
     watch(name, () => {
       counts.draws++;
       if (offscreen) counts.shadowDraws++;
+      if (lookup) lampDraws++;
     });
   watch('bindFramebuffer', ([, target]) => (offscreen = Boolean(target)));
   watch('linkProgram', () => counts.programs++);
+  watch('useProgram', ([used]) => {
+    const program = used as WebGLProgram | null;
+    if (program && !lookups.has(program))
+      lookups.set(program, Boolean(context!.getUniformLocation(program, 'lampReach')));
+    lookup = Boolean(program && lookups.get(program));
+  });
   window.requestAnimationFrame = (callback) => {
     if (!held) return request(callback);
     waiting.set(++ids, callback);
@@ -58,6 +69,7 @@ export function installWalkFrames(): void {
     if (!waiting.delete(id)) cancel(id);
   };
   window.walkFrames = {
+    lampDraws: () => lampDraws,
     async hold() {
       held = true;
       clock = performance.now();
