@@ -25,6 +25,7 @@ import type {
 } from '../types/project.ts';
 import { showsCounterFixtures, sinkTapPath } from '../models/counterFixtures.ts';
 import { builtinExtras, builtinExtrasKey } from '../models/builtinExtras.ts';
+import { furnitureKey } from '../models/furnitureKey.ts';
 import { daylitRooms } from '../architecture/core/daylitRooms.ts';
 import { roomSeamQuads } from '../architecture/core/roomSeams.ts';
 import { isBalcony } from '../insights/roomUse.ts';
@@ -5030,73 +5031,93 @@ function layerFurniture(object: THREE.Object3D, rank: number) {
   });
 }
 
-let furnitureBuilds = 0;
-function buildFurn() {
+type BuiltFurniture = Map<string, { key: string; group: THREE.Object3D }>;
+const outdatedFurniture = new THREE.Group();
+let furnitureBuilds = 0,
+  builtFurniture: BuiltFurniture = new Map();
+function buildPiece(
+  f: Furniture,
+  rank: number,
+  light?: { light: string; share: number },
+): THREE.Object3D {
   furnitureBuilds++;
+  if (f.type !== 'customglb' && !bundledVariant(f)) {
+    const group = buildFurniture(f, state.furniture);
+    wireLamps(group, f, light);
+    layerFurniture(group, rank);
+    return group;
+  }
+  const holder = new THREE.Group();
+  holder.userData.fid = f.id;
+  holder.position.set(wx(f.cx), 0, wz(f.cy));
+  holder.rotation.y = (-(f.rot || 0) * Math.PI) / 180;
+  const assetReady = (bundledVariant(f) ? loadBundledFurniture(f) : loadCustomFurniture(f))
+    .then((model) => {
+      if (holder.parent !== furnG) return;
+      holder.userData.sharedModel = true;
+      layerFurniture(model, rank);
+      holder.add(model);
+      renderDirty = true;
+      model.traverse((o: THREE.Object3D & { isMesh?: boolean }) => {
+        if (o.isMesh) o.userData.fid = f.id;
+      });
+    })
+    .catch((e) => {
+      if (holder.parent !== furnG) return;
+      console.warn('GLB Loading failed', f.name, e);
+
+      const w = Math.max(0.2, M(f.w)),
+        d = Math.max(0.2, M(f.d));
+      const missing = new THREE.Mesh(
+        new THREE.BoxGeometry(w, Math.max(0.4, M(f.modelHeight || 800)), d),
+        new THREE.MeshBasicMaterial({ color: '#db675c', wireframe: true, depthTest: true }),
+      );
+      missing.position.y = Math.max(0.4, M(f.modelHeight || 800)) / 2;
+      missing.userData.fid = f.id;
+      holder.add(missing);
+      holder.userData.modelError = e.message;
+    })
+    .finally(() => pendingFurnitureAssets.delete(assetReady));
+  pendingFurnitureAssets.add(assetReady);
+  return holder;
+}
+function buildFurn(force = false) {
   transform?.detach();
-  clearGroup(furnG);
-  const { lights } = wiredLights();
-  state.furniture
-    .filter((f) => !f.type.startsWith('window') && !f.type.startsWith('door'))
-    .forEach((f, rank) => {
-      if (f.type === 'customglb' || bundledVariant(f)) {
-        const holder = new THREE.Group();
-        holder.userData.fid = f.id;
-        holder.position.set(wx(f.cx), 0, wz(f.cy));
-        holder.rotation.y = (-(f.rot || 0) * Math.PI) / 180;
-        furnG.add(holder);
-        const sourceGroup = furnG;
-        const assetReady = (bundledVariant(f) ? loadBundledFurniture(f) : loadCustomFurniture(f))
-          .then((model) => {
-            if (holder.parent !== sourceGroup) return;
-            holder.userData.sharedModel = true;
-            layerFurniture(model, rank);
-            holder.add(model);
-            renderDirty = true;
-            model.traverse((o: THREE.Object3D & { isMesh?: boolean }) => {
-              if (o.isMesh) o.userData.fid = f.id;
-            });
-          })
-          .catch((e) => {
-            if (holder.parent !== sourceGroup) return;
-            console.warn('GLB Loading failed', f.name, e);
-
-            const w = Math.max(0.2, M(f.w)),
-              d = Math.max(0.2, M(f.d));
-            const missing = new THREE.Mesh(
-              new THREE.BoxGeometry(w, Math.max(0.4, M(f.modelHeight || 800)), d),
-              new THREE.MeshBasicMaterial({ color: '#db675c', wireframe: true, depthTest: true }),
-            );
-            missing.position.y = Math.max(0.4, M(f.modelHeight || 800)) / 2;
-            missing.userData.fid = f.id;
-            holder.add(missing);
-            holder.userData.modelError = e.message;
-          })
-          .finally(() => pendingFurnitureAssets.delete(assetReady));
-        pendingFurnitureAssets.add(assetReady);
-      } else {
-        const group = buildFurniture(f, state.furniture);
-        wireLamps(group, f, lights.get(f.id));
-        layerFurniture(group, rank);
-        furnG.add(group);
-      }
+  const former: BuiltFurniture = force ? new Map() : builtFurniture,
+    { furniture } = state,
+    { lights } = wiredLights(),
+    isOpening = ({ type }: Furniture) => type.startsWith('window') || type.startsWith('door');
+  builtFurniture = new Map();
+  const groups = furniture
+    .filter((f) => !isOpening(f))
+    .map((f, rank) => {
+      const light = lights.get(f.id),
+        key = furnitureKey(f, { furniture, rank, ceiling: sceneCeiling, light }),
+        built = former.get(f.id),
+        kept = built?.key === key && !built.group.userData.modelError,
+        group = kept ? built.group : buildPiece(f, rank, light);
+      if (kept) placeFurniture(group, f);
+      former.delete(f.id);
+      builtFurniture.set(f.id, { key, group });
+      return group;
     });
+  for (const group of [...furnG.children])
+    if (!groups.includes(group)) outdatedFurniture.add(group);
+  for (const group of groups) furnG.add(group);
 
-  state.furniture
-    .filter((f) => f.type.startsWith('window') || f.type.startsWith('door'))
-    .forEach((f) => {
-      const g = new THREE.Group(),
-        hit = new THREE.Mesh(
-          new THREE.BoxGeometry(M(f.w), 2.45, Math.max(M(f.d) * 3, 0.12)),
-          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
-        );
-      hit.userData.opening = f.id;
-      g.add(hit);
-      g.position.set(wx(f.cx), 1.2, wz(f.cy));
-      g.rotation.y = (-(f.rot || 0) * Math.PI) / 180;
-      g.userData.fid = f.id;
-      furnG.add(g);
-    });
+  furniture.filter(isOpening).forEach((f) => {
+    const g = new THREE.Group(),
+      hit = new THREE.Mesh(
+        new THREE.BoxGeometry(M(f.w), 2.45, Math.max(M(f.d) * 3, 0.12)),
+        new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }),
+      );
+    hit.userData.opening = f.id;
+    g.add(hit);
+    g.position.set(wx(f.cx), 1.2, wz(f.cy));
+    g.rotation.y = (-(f.rot || 0) * Math.PI) / 180;
+    g.userData.fid = f.id;
+    furnG.add(g);
+  });
   const byId = new Map(state.furniture.map((f) => [f.id, f]));
   for (const group of furnG.children) {
     const f = byId.get(group.userData.fid);
@@ -5176,14 +5197,15 @@ function poseChanges(next: typeof lastFurniture) {
   }
   return moved;
 }
+function placeFurniture(group: THREE.Object3D, { cx, cy, rot }: Furniture): void {
+  group.position.x = group.userData.base.x + wx(cx);
+  group.position.z = group.userData.base.z + wz(cy);
+  group.rotation.y = (-(rot || 0) * Math.PI) / 180;
+}
 function moveFurniture(moved: NonNullable<ReturnType<typeof poseChanges>>) {
   for (const [, after] of moved)
     for (const group of furnG.children)
-      if (group.userData.fid === after.id && group.userData.base) {
-        group.position.x = group.userData.base.x + wx(after.cx);
-        group.position.z = group.userData.base.z + wz(after.cy);
-        group.rotation.y = (-(after.rot || 0) * Math.PI) / 180;
-      }
+      if (group.userData.fid === after.id && group.userData.base) placeFurniture(group, after);
   selKey = null;
   updateSel();
 }
@@ -5225,7 +5247,7 @@ function sync(force?: boolean) {
     lastFurniture = next;
     if (moved) moveFurniture(moved);
     else {
-      buildFurn();
+      buildFurn(force);
       built = true;
     }
   }
@@ -6668,6 +6690,7 @@ function loop(timestamp = 0) {
   renderDirty = false;
   warmLampShadows(renderer, scene, camera);
   drawScene();
+  if (outdatedFurniture.children.length) clearGroup(outdatedFurniture);
   renderer.shadowMap.autoUpdate = true;
   labelRenderer.render(scene, camera);
 }

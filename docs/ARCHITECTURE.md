@@ -82,7 +82,13 @@ The source uses English labels, names, errors, and identifiers. Dedicated locale
 
 Only the active locale is loaded alongside the English catalog. Three.js, custom-model management, and furniture previews load when requested. The 3D loop avoids drawing an unchanged idle scene and respects reduced-motion preferences during view transitions.
 
-Further renderer work should use measured fixtures: update only changed furniture, share appropriate GPU resources, and avoid rebuilding architecture during furniture-only changes.
+An edit rebuilds only the furniture that looks different. `furnitureKey` (`src/models/furnitureKey.ts`) lists what the look of a piece depends on: its own properties, its neighbours (chairs at a table, a sink in a counter), its rank, the ceiling height and its share of the light. `buildFurn` keeps a piece whose key has not changed. If `buildFurniture` starts to read something else, add it to the key, or the piece will stay as it was. Moving or turning a piece only changes its position, unless a neighbour looks different because of it. A change of drawing style and entering the 3D view rebuild everything. Replaced pieces are freed after the next frame, so that a shader they share with the new ones is not compiled again.
+
+Further renderer work should use measured fixtures:
+
+- [x] update only changed furniture
+- [ ] share appropriate GPU resources
+- [ ] avoid rebuilding architecture during furniture-only changes
 
 ### Walk mode speed
 
