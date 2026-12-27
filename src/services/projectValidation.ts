@@ -81,6 +81,12 @@ export const architectureSchema = z
               .describe(
                 'Opening height in mm, 2100 by default. Use the ceiling height for a full-height door.',
               ),
+            startsClosed: z
+              .boolean()
+              .optional()
+              .describe(
+                'true starts the door closed in 3D, false open. By default it starts as the plan draws it, usually open.',
+              ),
           })
           .passthrough(),
       )
@@ -210,6 +216,7 @@ const furniture = z
     sashHinge: z.enum(sashHinges).optional(),
     sashSide: z.enum(sashSides).optional(),
     sashWidth: z.number().int().min(0).max(maxFrontClearance).optional(),
+    startsClosed: z.boolean().optional(),
   })
   .passthrough()
   .superRefine((item, context) => {

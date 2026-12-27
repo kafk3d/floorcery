@@ -62,6 +62,7 @@ export type LegacyDoor = {
   height?: number;
   name?: string;
   entry?: boolean;
+  startsClosed?: boolean;
 };
 export type LegacySlide = { rect: Rect; v?: boolean; name?: string };
 
@@ -126,6 +127,7 @@ export type Furniture = {
   sillProjection?: number;
   sillThickness?: number;
   sillExtend?: number;
+  startsClosed?: boolean;
   gangs?: number;
   usb?: boolean;
   finish?: string;

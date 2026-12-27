@@ -1109,6 +1109,7 @@
   "ui.studio.ceiling.color": "Цвет потолка",
   "ui.materials.paint.palette": "Палитра красок",
   "ui.property.drawers": "Фасады ящиков",
+  "ui.property.starts.closed": "Изначально закрыта в 3D",
   "ui.catalog.clearance": "Рекомендуемое свободное пространство",
   "ui.catalog.expansion.ph.table": "Текстурированный деревянный стол",
   "ui.catalog.expansion.ph.chair": "Окрашенный деревянный стул",

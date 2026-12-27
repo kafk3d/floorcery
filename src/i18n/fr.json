@@ -1109,6 +1109,7 @@
   "ui.studio.ceiling.color": "Couleur du plafond",
   "ui.materials.paint.palette": "Palette de peintures",
   "ui.property.drawers": "Façades de tiroirs",
+  "ui.property.starts.closed": "Fermée au départ en 3D",
   "ui.catalog.clearance": "Dégagement conseillé",
   "ui.catalog.expansion.ph.table": "Table en bois texturée",
   "ui.catalog.expansion.ph.chair": "Chaise en bois peinte",

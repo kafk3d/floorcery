@@ -1109,6 +1109,7 @@
   "ui.studio.ceiling.color": "天花板顏色",
   "ui.materials.paint.palette": "油漆色盤",
   "ui.property.drawers": "抽屜面板",
+  "ui.property.starts.closed": "在 3D 中初始為關閉",
   "ui.catalog.clearance": "建議規劃淨空距離",
   "ui.catalog.expansion.ph.table": "紋理木桌",
   "ui.catalog.expansion.ph.chair": "彩繪木椅",

@@ -248,6 +248,7 @@ import { showsCounterFixtures } from '../models/counterFixtures.ts';
 import { houseBounds, resizeArchitecture } from '../models/houseGeometry.ts';
 import { balconyPresets } from '../data/balconyPresets.ts';
 import { defaultDoorHeight } from '../architecture/core/doorHeight.ts';
+import { doorSwing } from '../architecture/core/doorSwing.ts';
 import { completeCatalog } from '../data/completeCatalog.ts';
 import { subtractZone } from '../models/roomZones.ts';
 import { createTargetResolver, noteAnchors } from '../homeRecord/notes.ts';
@@ -4008,6 +4009,9 @@ function bindFlooring(id: string): void {
 
 type ProductVariant = CatalogItem & { product: NonNullable<CatalogItem['product']> };
 
+const checkField = (attributes: string, checked: boolean, label: string): string =>
+  `<label class="col-span-full cursor-pointer flex-row! items-center! gap-2! rounded-lg border border-line p-2 text-graphite!"><span class="${checkWrapperClass}"><input type="checkbox" class="${checkInputClass}" ${attributes} ${checked ? 'checked' : ''}><span class="${checkMarkClass}" aria-hidden="true">${iconMarkup('check', 12)}</span></span>${label}</label>`;
+
 function doorPanel(index: number): string {
   const d = DOORS[index];
   if (!d) return '';
@@ -4018,6 +4022,7 @@ function doorPanel(index: number): string {
     <label>${tr('ui.editor.center.y')} (mm)<input id="dY" type="number" step="10" value="${(y0 + y1) / 2}"></label>
     <label>${tr('ui.editor.door.width')} (mm)<input id="dLen" type="number" min="500" max="2500" step="10" value="${d.len}"></label>
     <label>${tr('ui.editor.door.height')} (mm)<input id="dHeight" type="number" min="1000" max="10000" step="10" value="${d.height || defaultDoorHeight}"></label>
+    ${checkField('id="dClosed"', doorSwing(d).startsClosed, tr('ui.property.starts.closed'))}
   </div><div class="[margin-top:8px] muted text-xs leading-relaxed text-mute" >${tr('ui.editor.edit.position.name.and.width.2d.and.3d.update.together')}</div>
   <div class="${actionsClass}"><button class="${btnClass} danger" id="dDel">${tr('ui.editor.delete.door')}</button><button class="${btnClass}" id="back">${tr('ui.back')}</button></div></section>`;
 }
@@ -4052,9 +4057,14 @@ function bindDoorPanel(index: number): void {
       const height = Number($<HTMLInputElement>('#dHeight').value) || defaultDoorHeight;
       if (height === defaultDoorHeight) delete d.height;
       else d.height = Math.max(1000, Math.min(10000, height));
+      const startsClosed = $<HTMLInputElement>('#dClosed').checked;
+      delete d.startsClosed;
+      if (startsClosed !== doorSwing(d).startsClosed) d.startsClosed = startsClosed;
       state.archVersion = (state.archVersion || 0) + 1;
     });
-  ['dName', 'dX', 'dY', 'dLen', 'dHeight'].forEach((id) => ($('#' + id).onchange = update));
+  ['dName', 'dX', 'dY', 'dLen', 'dHeight', 'dClosed'].forEach(
+    (id) => ($('#' + id).onchange = update),
+  );
   $('#dDel').onclick = () => {
     if (!confirm(tr('ui.editor.delete.door.10saegs'))) return;
     mutate(() => {
@@ -4291,7 +4301,7 @@ function extraFurnFields(f: Furniture): string {
     .map((field) => {
       const label = esc(T(field.label));
       if (field.type === 'boolean')
-        return `<label class="col-span-full cursor-pointer flex-row! items-center! gap-2! rounded-lg border border-line p-2 text-graphite!"><span class="${checkWrapperClass}"><input type="checkbox" class="${checkInputClass}" data-furniture-property="${field.key}" ${field.value ? 'checked' : ''}><span class="${checkMarkClass}" aria-hidden="true">${iconMarkup('check', 12)}</span></span>${label}</label>`;
+        return checkField(`data-furniture-property="${field.key}"`, field.value, label);
       if (field.type === 'color')
         return `<label>${label}<input type="color" data-furniture-property="${field.key}" value="${esc(field.value)}"></label>`;
       if (field.type === 'action')
