@@ -92,5 +92,5 @@ test('walk mode keeps its frame rate, shadow and shader budget', async ({ page }
   expect(seen.doorShadows, 'shadow draws while a door opens').toBeGreaterThan(0);
 
   expect(seen.lampLit).toBe(true);
-  expect(seen.lampPrograms, 'shaders built by the first lamp').toBeLessThanOrEqual(6);
+  expect(seen.lampPrograms, 'shaders built by the first lamp').toBe(0);
 });
