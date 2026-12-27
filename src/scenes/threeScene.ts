@@ -5091,6 +5091,7 @@ function sync(force?: boolean) {
   renderDirty = true;
   if (!inited || (!active && !force)) return;
   const a = JSON.stringify([
+      state.architecture,
       state.rooms,
       state.demolished,
       state.archVersion,
@@ -5103,7 +5104,7 @@ function sync(force?: boolean) {
       state.furniture.filter((f) => f.toLevel).map((f) => [f.id, f.cx, f.cy, f.rot, f.w, f.d]),
     ]),
     f = JSON.stringify(state.furniture),
-    l = JSON.stringify([state.rooms, opt.cut]);
+    l = JSON.stringify([state.architecture?.rooms, state.rooms, opt.cut]);
   let built = false;
   if (force || a !== sigArch) {
     const now = performance.now();
