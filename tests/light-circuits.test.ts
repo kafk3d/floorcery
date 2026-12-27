@@ -10,7 +10,7 @@ import {
   wallBlocker,
 } from '../src/architecture/core/lampReach.ts';
 import { lightCircuits, switchBeside } from '../src/furniture/models/lightCircuits.ts';
-import { lampAnchor } from '../src/scenes/lampShadows.ts';
+import { lampAnchor, lampEnd } from '../src/scenes/lampShadows.ts';
 import type { Furniture, Polygon } from '../src/types/project.ts';
 
 const room = (id: string, x: number): { id: string; poly: Polygon } => ({
@@ -202,6 +202,11 @@ test('the blocker of an angled wall keeps its square ends', () => {
   assert.ok(Math.abs(ux - 0.6) < 1e-9 && Math.abs(uz - 0.8) < 1e-9);
 });
 
-test('three.js still has the shader line that lamp shadows extend', () => {
+test('three.js still has the shader lines that lamps extend', () => {
+  const [, afterLamp] = ShaderChunk.lights_fragment_begin.split(lampAnchor);
   assert.equal(ShaderChunk.lights_fragment_begin.split(lampAnchor).length, 2);
+  assert.ok(afterLamp.split('#pragma unroll_loop_end')[0].includes(lampEnd));
+  assert.ok(
+    ShaderChunk.lights_pars_begin.includes('light.visible = ( light.color != vec3( 0.0 ) );'),
+  );
 });
