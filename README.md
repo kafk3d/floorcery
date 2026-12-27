@@ -27,7 +27,7 @@ Comparing tools? See [six floor planners compared](https://floorcery.app/compare
 **Draw**
 
 - Walls, balcony railings, doors, sliding doors and windows in millimetres with live dimension chains, snapping and alignment. A door can have its own height.
-- Rooms with net areas in m² or ft² that follow the walls you draw on a blank plan, plus a ceiling height for the plan and a height for any single wall.
+- Rooms with net areas in m² or ft² that follow the walls you draw on a blank plan, a net total with and without balconies, plus a ceiling height for the plan and a height for any single wall.
 - Several storeys in one project, with straight, L-shaped, U-shaped and spiral staircases that link levels and open the floor above.
 - Import a photo, scan or PDF using **File → Trace a floor plan**. Set the scale from one known distance, review straight wall detections, and add editable walls in one undoable step. You can also trace by hand.
 - Start with a furnished template in **New plan**. Try the **1960s flat** with its walk-through living room or the **Polish M4** with two bedrooms and a separate kitchen. Both are illustrative layouts. Check the dimensions against your own flat.

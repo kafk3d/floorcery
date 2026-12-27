@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "Γωνία περιστροφής (°)",
   "ui.room.multi.selection": "Επιλεγμένα έπιπλα ({count} είδη)",
   "ui.room.net.floor": "Καθαρή επιφάνεια δαπέδου",
+  "ui.room.net.without.balconies": "Χωρίς μπαλκόνια",
   "ui.room.net.note": "* Τα σαχνισιά εξαιρούνται· τα εμβαδά βασίζονται στις καθαρές εσωτερικές διαστάσεις",
   "ui.room.panel": "Ιδιότητες",
   "ui.room.plan.stats": "Στατιστικά Σχεδίου",

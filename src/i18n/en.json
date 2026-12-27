@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "Rotation angle (°)",
   "ui.room.multi.selection": "Selected furniture ({count} items)",
   "ui.room.net.floor": "Net floor area",
+  "ui.room.net.without.balconies": "Excluding balconies",
   "ui.room.net.note": "* Bay windows are excluded; areas use net inner wall dimensions",
   "ui.room.panel": "Properties",
   "ui.room.plan.stats": "Plan Stats",

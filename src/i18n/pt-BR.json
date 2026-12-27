@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "Ângulo de rotação (°)",
   "ui.room.multi.selection": "Móveis selecionados ({count} itens)",
   "ui.room.net.floor": "Área útil",
+  "ui.room.net.without.balconies": "Sem varandas",
   "ui.room.net.note": "* Janelas salientes são excluídas; as áreas usam as dimensões internas líquidas das paredes",
   "ui.room.panel": "Propriedades",
   "ui.room.plan.stats": "Estatísticas da planta",

@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "Góc quay (°)",
   "ui.room.multi.selection": "Nội thất đã chọn ({count} món)",
   "ui.room.net.floor": "Diện tích sàn thực",
+  "ui.room.net.without.balconies": "Không tính ban công",
   "ui.room.net.note": "* Không tính cửa sổ lồi; diện tích tính theo kích thước thông thủy bên trong tường",
   "ui.room.panel": "Thuộc tính",
   "ui.room.plan.stats": "Thống kê mặt bằng",

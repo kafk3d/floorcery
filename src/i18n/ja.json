@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "回転角度(°)",
   "ui.room.multi.selection": "選択中の家具（{count} 点）",
   "ui.room.net.floor": "正味床面積",
+  "ui.room.net.without.balconies": "バルコニーを除く",
   "ui.room.net.note": "※出窓は除きます。面積は内壁の正味寸法で計算します",
   "ui.room.panel": "プロパティ",
   "ui.room.plan.stats": "プランの統計",

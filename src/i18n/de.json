@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "Drehwinkel (°)",
   "ui.room.multi.selection": "Ausgewählte Möbel ({count} Objekte)",
   "ui.room.net.floor": "Nettogrundfläche",
+  "ui.room.net.without.balconies": "Ohne Balkon",
   "ui.room.net.note": "* Erkerfenster sind ausgeschlossen; Flächen basieren auf den Netto-Innenmaßen der Wände",
   "ui.room.panel": "Eigenschaften",
   "ui.room.plan.stats": "Planstatistiken",

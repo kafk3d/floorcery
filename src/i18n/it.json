@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "Angolo di rotazione (°)",
   "ui.room.multi.selection": "Mobili selezionati ({count} elementi)",
   "ui.room.net.floor": "Superficie netta",
+  "ui.room.net.without.balconies": "Esclusi i balconi",
   "ui.room.net.note": "* Sono esclusi i bovindi; le superfici si basano sulle dimensioni interne nette dei muri",
   "ui.room.panel": "Proprietà",
   "ui.room.plan.stats": "Statistiche della pianta",

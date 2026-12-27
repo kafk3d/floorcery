@@ -108,6 +108,7 @@ import {
 } from '../services/projectStorage.ts';
 import { createEditorApi } from './editorApi.ts';
 import { inferRoomUse, roomUses } from '../insights/roomUse.ts';
+import { netFloorArea } from '../insights/netFloorArea.ts';
 import { renovationScope } from '../estimates/renovationScope.ts';
 import { roomFacts } from '../insights/planFacts.ts';
 import {
@@ -3632,7 +3633,7 @@ function overviewPanel(): string {
       <td class="r text-right">${areaUnit(area(r.poly))}</td></tr>`;
     })
     .join('');
-  const tot = ROOMS.filter((r) => r.counted !== false).reduce((a, r) => a + area(r.poly), 0);
+  const net = netFloorArea(ROOMS, state.rooms);
   const byMat: Record<string, number> = {};
   ROOMS.filter((r) => r.counted !== false).forEach((r) => {
     const m = state.rooms[r.id].mat!;
@@ -3653,7 +3654,8 @@ function overviewPanel(): string {
   return `
   <section><h3>${T('ui.room.areas')} <small>${T('ui.room.flooring.help')}</small></h3>
     <table>${rows}</table>
-    <div class="${totalClass}"><span>${T('ui.room.net.floor')}</span><b>${areaUnit(tot)}</b></div>
+    <div class="${totalClass}"><span>${T('ui.room.net.floor')}</span><b>${areaUnit(net.total)}</b></div>
+    ${net.withoutBalconies === null ? '' : `<div class="mt-1 flex items-center justify-between gap-3 text-[13px] text-graphite [&_b]:shrink-0 [&_b]:font-mono [&_b]:font-medium [&_b]:tabular-nums" data-testid="net-without-balconies"><span>${T('ui.room.net.without.balconies')}</span><b>${areaUnit(net.withoutBalconies)}</b></div>`}
     <div class="[font-size:11px] [margin-top:4px] muted text-xs leading-relaxed text-mute" >${T('ui.room.net.note')}</div></section>
   <section><h3>${T('ui.room.flooring.estimate')} <small>${T('ui.room.waste')}</small></h3>
     <table>${matRows}</table>

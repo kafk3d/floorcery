@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "Кут повороту (°)",
   "ui.room.multi.selection": "Вибрані меблі (предметів: {count})",
   "ui.room.net.floor": "Чиста площа",
+  "ui.room.net.without.balconies": "Без балконів",
   "ui.room.net.note": "* Еркери не враховуються; площі розраховуються за чистими внутрішніми розмірами",
   "ui.room.panel": "Властивості",
   "ui.room.plan.stats": "Статистика плану",

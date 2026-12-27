@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "회전 각도(°)",
   "ui.room.multi.selection": "선택한 가구({count}개)",
   "ui.room.net.floor": "순바닥면적",
+  "ui.room.net.without.balconies": "발코니 제외",
   "ui.room.net.note": "* 퇴창은 제외됩니다. 면적은 내벽 기준 순치수로 계산합니다.",
   "ui.room.panel": "속성",
   "ui.room.plan.stats": "평면도 통계",

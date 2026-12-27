@@ -30,6 +30,8 @@ Rectangle walls are stored as axis-aligned boxes, and two boxes that meet at a c
 
 **Measure area** (Shift+M) saves a closed polygon under the optional project field `areaMeasurements`. Mark the corners, then select the first point again or choose **Done**. Area measurements share the custom dimensions layer and its print setting. The Overview lists and removes individual areas. These annotations have no effect on room boundaries or estimates.
 
+**Net floor area.** The Overview total adds every counted room of the open level. When one of them is a balcony, `netFloorArea` (`src/insights/netFloorArea.ts`) also returns the total without balconies, because in some buildings they are shared property with private use. A room is a balcony when its room type is set to Balcony, or when no type is set and its English name or ID says so (balcony, terrace, loggia, patio or deck). Other totals, prices and estimates do not change.
+
 ## Live bridge
 
 ```mermaid
