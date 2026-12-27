@@ -25,6 +25,7 @@ import type {
 } from '../types/project.ts';
 import { showsCounterFixtures, sinkTapPath } from '../models/counterFixtures.ts';
 import { builtinExtras, builtinExtrasKey } from '../models/builtinExtras.ts';
+import { daylitRooms } from '../architecture/core/daylitRooms.ts';
 import { roomSeamQuads } from '../architecture/core/roomSeams.ts';
 import { isBalcony } from '../insights/roomUse.ts';
 import { MATS } from '../data/catalog.ts';
@@ -46,7 +47,17 @@ import {
 import { projectCeilingHeight } from '../architecture/core/projectHeights.ts';
 import { rectWallCorners, openingRects } from '../architecture/core/cornerEngine.ts';
 import { wallOutlines } from '../architecture/core/wallOutline.ts';
-import { levelContent, levelProject, levelStack, levelVoids } from '../architecture/core/levels.ts';
+import {
+  allFurniture,
+  levelContent,
+  levelProject,
+  levelStack,
+  levelVoids,
+} from '../architecture/core/levels.ts';
+import { lightCircuits, switchBeside } from '../furniture/models/lightCircuits.ts';
+import { serviceMounting } from '../furniture/models/serviceTypes.ts';
+import { wallBlocker, type LampBlocker } from '../architecture/core/lampReach.ts';
+import { blockLamps, castLampShadows } from './lampShadows.ts';
 import { isStair, stairHeightAt, stairSpec } from '../furniture/models/stairSpec.ts';
 import { convexIntersection, polygonArea } from '../architecture/core/polygonClip.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -142,8 +153,9 @@ type SceneLeaf = {
   open: boolean;
   cur: number;
 };
-type SceneDoor = { id?: string; leaves: SceneLeaf[] };
-type SceneCollider = [number, number, number, number, number];
+type SceneDoor = { id?: string; top: number; leaves: SceneLeaf[] };
+type SceneCollider = [number, number, number, number, number, lightOver?: number];
+type LightGap = { low?: number; high: number };
 type SceneHit = {
   fid?: string;
   initialWindow?: number;
@@ -236,6 +248,8 @@ let archFloor!: THREE.Group,
   labelG!: THREE.Group,
   lampG!: THREE.Group,
   colliders: SceneCollider[] = [],
+  lampWalls: LampBlocker[] = [],
+  lintels: LampBlocker[] = [],
   selKey: string | null = null,
   selHelper: THREE.BoxHelper | null = null;
 let sigArch = '',
@@ -394,6 +408,7 @@ function init() {
   ground.position.y = -0.015;
   ground.receiveShadow = true;
   scene.add(hemi, sun, sun.target, ground);
+  scene.onBeforeRender = castLampShadows;
 
   const pm = new THREE.PMREMGenerator(renderer);
   envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -509,13 +524,13 @@ function init() {
     if (look?.id === e.pointerId) {
       look = null;
       if (tap) {
-        toggleDoor(e, 3.5);
+        useAimed(e, 3.5);
       }
       return;
     }
     if (anim || opt.mode !== 'orbit' || !tap) return;
     if (viewState.readOnly) {
-      toggleDoor(e);
+      useAimed(e);
       return;
     }
     const h = pick(e);
@@ -536,24 +551,24 @@ function init() {
 }
 
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
-const ceilingMats = new Set<THREE.MeshStandardMaterial>();
-let ceilingBounce = 0.5;
-function ceilingMaterial(color: THREE.ColorRepresentation): THREE.MeshStandardMaterial {
-  const m = new THREE.MeshStandardMaterial({
-    color,
-    roughness: 1,
-    emissive: color,
-    emissiveIntensity: ceilingBounce,
-  });
-  ceilingMats.add(m);
+const ceilingMats = new Map<THREE.MeshStandardMaterial, boolean>();
+function ceilingMaterial(
+  color: THREE.ColorRepresentation,
+  daylit: boolean,
+): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: 1, emissive: color });
+  ceilingMats.set(m, daylit);
   return m;
 }
-function setCeilingBounce(value: number): void {
-  ceilingBounce = value;
-  for (const m of ceilingMats) m.emissiveIntensity = value;
-}
 let envTex: THREE.Texture | null = null,
-  envK = 1;
+  daylight = 0.5;
+const dimmed = (): boolean => inited && Boolean(study || opt.night);
+function dimMaterial(m: THREE.MeshStandardMaterial): void {
+  const { env, daylit } = m.userData,
+    dim = (share: number): number => (dimmed() ? hemi.intensity * share : 1);
+  if (m.envMap && env) m.envMapIntensity = env * dim(m.metalness < 0.5 ? 0.12 : 0.25);
+  if (daylit) m.emissiveIntensity = daylit * dim(0.12);
+}
 function mat(
   color: string,
   o: THREE.MeshStandardMaterialParameters = {},
@@ -565,8 +580,8 @@ function mat(
     if (envTex && (m.metalness > 0 || m.roughness < 0.4)) {
       m.envMap = envTex;
       m.userData.env = m.metalness > 0.5 ? 1 : 0.5;
-      m.envMapIntensity = m.userData.env * envK;
     }
+    dimMaterial(m);
     matCache.set(key, m);
   }
   return matCache.get(key)!;
@@ -1101,8 +1116,14 @@ const fabric = (c: string) => mat(c, { roughness: 0.96 });
 const woodM = (c: string) => mat(c, { roughness: 0.55 });
 const screenMat = (glow: string = '#1a2636') =>
   mat('#0b0e13', { roughness: 0.1, metalness: 0.3, emissive: glow, emissiveIntensity: 0.35 });
-const glowMat = (c: string = '#fff4dc', e: string = '#ffdca0', k: number = 0.5) =>
-  mat(c, { emissive: e, emissiveIntensity: k, roughness: 0.9, side: THREE.DoubleSide });
+const glowMat = (c: string = '#fff4dc', e: string = '#ffdca0', k: number = 0.5, trim = false) =>
+  mat(c, {
+    emissive: e,
+    emissiveIntensity: k,
+    roughness: 0.9,
+    side: THREE.DoubleSide,
+    userData: trim ? { daylit: k } : { glow: true },
+  });
 
 function pull(
   g: THREE.Object3D,
@@ -1410,15 +1431,17 @@ function buildFurniture(f: Furniture, furniture: Furniture[] = []) {
   const standaloneTable =
     (f.type === 'table' || f.type === 'roundtable') &&
     f.catalogItemId?.startsWith('floorcery:product:');
-  if (expanded?.userData.serviceType && envTex)
+  if (expanded?.userData.serviceType)
     expanded.traverse((node) => {
       const material =
         (node as THREE.Mesh).isMesh &&
         ((node as THREE.Mesh).material as THREE.MeshStandardMaterial);
-      if (!material || !(material.metalness > 0 || material.roughness < 0.4)) return;
-      material.envMap = envTex;
-      material.userData.env = material.metalness > 0.5 ? 1 : 0.5;
-      material.envMapIntensity = material.userData.env * envK;
+      if (!material) return;
+      if (envTex && (material.metalness > 0 || material.roughness < 0.4)) {
+        material.envMap = envTex;
+        material.userData.env = material.metalness > 0.5 ? 1 : 0.5;
+      }
+      dimMaterial(material);
     });
   const g = expanded || new THREE.Group(),
     w = M(f.w),
@@ -1826,7 +1849,15 @@ function buildFurniture(f: Furniture, furniture: Furniture[] = []) {
             n = Math.max(1, Math.round(w / 0.45));
           g.add(
             box(w, h - y0, d - 0.02, cm, 0, y0, -0.01),
-            box(w - 0.04, 0.01, 0.03, glowMat('#fff7e6', '#ffe9c4', 0.8), 0, y0 - 0.01, fz - 0.06),
+            box(
+              w - 0.04,
+              0.01,
+              0.03,
+              glowMat('#fff7e6', '#ffe9c4', 0.8, true),
+              0,
+              y0 - 0.01,
+              fz - 0.06,
+            ),
           );
           fronts(g, -w / 2, y0, w, h - y0, fz, n, 1, cm, 'edge');
           g.add(rbox(w + 0.01, 0.025, d, woodM(c || '#d8bea2'), 0, h, 0, 0.006));
@@ -2376,7 +2407,7 @@ function buildFurniture(f: Furniture, furniture: Furniture[] = []) {
               w - 0.04,
               0.01,
               0.02,
-              glowMat('#fff7e6', '#ffe9c4', 0.8),
+              glowMat('#fff7e6', '#ffe9c4', 0.8, true),
               0,
               upperY - 0.01,
               bz + 0.29,
@@ -2661,7 +2692,16 @@ function buildFurniture(f: Furniture, furniture: Furniture[] = []) {
         }
         const mw = Math.min(w * 0.9, nb * 0.7);
         g.add(
-          rbox(mw + 0.02, 0.82, 0.02, glowMat('#fff7e6', '#ffe9c4', 0.9), 0, 1.14, bz + 0.01, 0.01),
+          rbox(
+            mw + 0.02,
+            0.82,
+            0.02,
+            glowMat('#fff7e6', '#ffe9c4', 0.9, true),
+            0,
+            1.14,
+            bz + 0.01,
+            0.01,
+          ),
           box(mw, 0.8, 0.01, mirror(), 0, 1.15, bz + 0.025),
         );
         plantPot(g, w / 2 - 0.1, 0.81, bz + 0.1, 0.7);
@@ -3803,15 +3843,20 @@ function shapeWithVoids(
   return shape;
 }
 function buildArch() {
-  ceilingMats.forEach((material) => material.dispose());
+  ceilingMats.forEach((_, material) => material.dispose());
   ceilingMats.clear();
   clearGroup(archFloor);
   clearGroup(archUp);
   clearGroup(lampG);
   doors.length = 0;
   colliders = [];
+  lintels = [];
   buildArchFrom(liveSource());
   attachHandDrawnEdges(archUp);
+  lampWalls = colliders
+    .filter(([, , , , , low]) => low !== 0)
+    .map(([x0, z0, x1, z1, thick, low]) => ({ ...wallBlocker([x0, z0, x1, z1, thick]), low }));
+  lampWalls.push(...lintels);
   applyLight();
   applyGrow();
   buildLevels();
@@ -3878,14 +3923,27 @@ type ArchWallSpan = LegacyWall | Rect;
 type WindowSpecOf = ReturnType<typeof windowSpec>;
 type ArchVoid = { start: number; end: number; low: number; high: number };
 
+const lightOver = (type: string | undefined, height: number): number | undefined =>
+  type === 'low' || height < 1900 ? M(height) : undefined;
+const openingGap = (f: Furniture): LightGap => {
+  if (f.type.startsWith('door')) return { high: 2.1 };
+  const { sill, head } = windowSpec(f);
+  return { low: sill > 0 ? M(sill) : undefined, high: M(head) };
+};
 function poseLeaf({ node, axis, closed, opened }: SceneLeaf, amount: number): void {
   const value = closed + (opened - closed) * amount;
   if (axis === 'turn') node.rotation.y = value;
   else node.position.x = value;
 }
-function registerDoor(leaves: Omit<SceneLeaf, 'open' | 'cur'>[], open: boolean, id?: string): void {
+function registerDoor(
+  leaves: Omit<SceneLeaf, 'open' | 'cur'>[],
+  top: number,
+  open: boolean,
+  id?: string,
+): void {
   const door: SceneDoor = {
     id,
+    top,
     leaves: leaves.map((leaf) => ({ ...leaf, open, cur: Number(open) })),
   };
   door.leaves.forEach((leaf) => {
@@ -3923,6 +3981,16 @@ function buildArchFrom(source: ArchSource) {
     voids: [...source.floorVoids, ...source.ceilingVoids],
     outdoor: (room) => isBalcony(room, state.rooms?.[room.id]),
   });
+  const daylit = daylitRooms({
+    rooms: ROOMS,
+    openings: [...WINS, ...SLIDES.map(({ rect }) => rect)],
+    furniture: state.furniture,
+    outdoor: (id) =>
+      isBalcony(
+        ROOMS.find((room) => room.id === id)!,
+        state.rooms?.[id],
+      ),
+  });
   if (wallMat)
     wallMat.color.set(
       editorPreferences.renderStyle === 'handDrawn'
@@ -3957,7 +4025,10 @@ function buildArchFrom(source: ArchSource) {
     cg.rotateX(Math.PI / 2);
     const ceil = new THREE.Mesh(
       cg,
-      ceilingMaterial(state.finishes?.ceilingColor || defaultFinishes.ceilingColor),
+      ceilingMaterial(
+        state.finishes?.ceilingColor || defaultFinishes.ceilingColor,
+        daylit.has(r.id),
+      ),
     );
     ceil.position.y = ceilingY;
     ceil.visible = cut >= ceilingY;
@@ -3983,10 +4054,11 @@ function buildArchFrom(source: ArchSource) {
         }),
       );
       lamp.position.set(wx(r.at[0]), ceilingY - 0.012, wz(r.at[1]));
-      lamp.visible = cut >= ceilingY;
+      lamp.userData = { room: r.id, light: `room:${r.id}`, shown: cut >= ceilingY };
       lampG.add(lamp);
       const pl = new THREE.PointLight(0xffd9a8, 0, 7, 1.6);
       pl.position.set(wx(r.at[0]), ceilingY - 0.25, wz(r.at[1]));
+      pl.userData = { room: r.id, light: `room:${r.id}` };
       lampG.add(pl);
     }
   });
@@ -4314,7 +4386,7 @@ function buildArchFrom(source: ArchSource) {
         ? { node, axis: 'turn', closed: 0, opened: leaf.turn, from, to }
         : { node, axis: 'slide', closed: hinge, opened: hinge + M(leaf.shift), from, to };
     };
-    registerDoor(leaves.map(build), false, f.id);
+    registerDoor(leaves.map(build), high, false, f.id);
   };
 
   const addSwingDoor = (
@@ -4338,6 +4410,7 @@ function buildArchFrom(source: ArchSource) {
     base.add(hinge);
     registerDoor(
       [{ node: hinge, axis: 'turn', closed: 0, opened: Math.PI / 2, from: 0, to: width }],
+      h,
       !f.startsClosed,
       f.id,
     );
@@ -4415,23 +4488,34 @@ function buildArchFrom(source: ArchSource) {
       );
     return joins ? PIECE_BLEED : 0;
   };
+  const rectBlocker = ([x0, y0, x1, y1]: Rect): LampBlocker =>
+    wallBlocker([wx(x0), wz(y0), wx(x1), wz(y1), M(Math.min(x1 - x0, y1 - y0))]);
   const collideWall = (
     a: Point,
     b: Point,
     thickness: number,
-    openings: { start: number; end: number }[],
+    openings: { start: number; end: number; gap: LightGap }[],
+    over: number | undefined,
   ) => {
     const length = Math.hypot(b.x - a.x, b.y - a.y),
       ux = (b.x - a.x) / length,
       uy = (b.y - a.y) / length;
+    const line = (start: number, end: number, thick: number) =>
+      [
+        wx(a.x + ux * start),
+        wz(a.y + uy * start),
+        wx(a.x + ux * end),
+        wz(a.y + uy * end),
+        M(thick),
+      ] as const;
     for (const span of solidSpans(length, thickness, openings))
-      colliders.push([
-        wx(a.x + ux * span.start),
-        wz(a.y + uy * span.start),
-        wx(a.x + ux * span.end),
-        wz(a.y + uy * span.end),
-        M(span.thickness),
-      ]);
+      colliders.push([...line(span.start, span.end, span.thickness), over]);
+    if (over !== undefined) return;
+    for (const { start, end, gap } of openings)
+      lintels.push({
+        ...wallBlocker(line(Math.max(0, start), Math.min(length, end), thickness)),
+        ...gap,
+      });
   };
   ANGLED_WALLS.forEach((w) => {
     const a = w.start,
@@ -4441,7 +4525,7 @@ function buildArchFrom(source: ArchSource) {
     if (L < 100 || height <= 0) return;
     if (w.type === 'railing') {
       archUp.add(railingGroup(a, b, Math.min(top, M(railingHeight(w.height))), w.thickness));
-      colliders.push([wx(a.x), wz(a.y), wx(b.x), wz(b.y), M(w.thickness)]);
+      colliders.push([wx(a.x), wz(a.y), wx(b.x), wz(b.y), M(w.thickness), 0]);
       return;
     }
     const line = placementLines.find((l) => l.id === w.id && !l.legacy) || {
@@ -4560,7 +4644,10 @@ function buildArchFrom(source: ArchSource) {
       a,
       b,
       w.thickness || 180,
-      openings.filter(({ f }) => isWalkThrough(f)),
+      openings
+        .filter(({ f }) => isWalkThrough(f))
+        .map(({ f, start, end }) => ({ start, end, gap: openingGap(f) })),
+      lightOver(w.type, w.height || 2800),
     );
   });
   const junctions = new Map<string, { p: Point; r: number; n: number }>();
@@ -4592,10 +4679,11 @@ function buildArchFrom(source: ArchSource) {
       const { start, end, thickness } = legacyWallToSegment(w, { id: `w${i}` }),
         height = Math.min(cut, M(railingHeight(wallHeightOf(w))));
       archUp.add(railingGroup(start, end, height, thickness));
-      colliders.push([wx(w[0]), wz(w[1]), wx(w[2]), wz(w[3]), M(thickness)]);
+      colliders.push([wx(w[0]), wz(w[1]), wx(w[2]), wz(w[3]), M(thickness), 0]);
       return;
     }
-    const top = Math.min(cut, M(wallHeightOf(w) || ceilingY * 1000));
+    const wallHeight = wallHeightOf(w) || ceilingY * 1000,
+      top = Math.min(cut, M(wallHeight));
     const horiz = Math.abs(w[2] - w[0]) >= Math.abs(w[3] - w[1]),
       axis0 = horiz ? Math.min(w[0], w[2]) : Math.min(w[1], w[3]),
       axis1 = horiz ? Math.max(w[0], w[2]) : Math.max(w[1], w[3]);
@@ -4616,7 +4704,14 @@ function buildArchFrom(source: ArchSource) {
       hi = jointBleed(endPoint(axis1), i);
     if (!wins.length) {
       wallBox(span(axis0 - lo, axis1 + hi), 0, w[4] === 'low' ? Math.min(1, top) : top);
-      colliders.push([wx(w[0]), wz(w[1]), wx(w[2]), wz(w[3]), tk]);
+      colliders.push([
+        wx(w[0]),
+        wz(w[1]),
+        wx(w[2]),
+        wz(w[3]),
+        tk,
+        lightOver(w[4], w[4] === 'low' ? Math.min(1000, wallHeight) : wallHeight),
+      ]);
       return;
     }
     const [ax, ay] = endPoint(axis0),
@@ -4627,8 +4722,9 @@ function buildArchFrom(source: ArchSource) {
       tk * 1000,
       wins.filter(isWalkThrough).map((f) => {
         const centre = (horiz ? f.cx : f.cy) - axis0;
-        return { start: centre - f.w / 2, end: centre + f.w / 2 };
+        return { start: centre - f.w / 2, end: centre + f.w / 2, gap: openingGap(f) };
       }),
+      lightOver(w[4], wallHeight),
     );
     let cursor = axis0;
     wins.forEach((f) => {
@@ -4685,14 +4781,15 @@ function buildArchFrom(source: ArchSource) {
           : [info.cross[0], a, info.cross[1], b];
         wallBox(r, 0, low);
         if (top > high) wallBox(r, high, top);
-        if (isWalkThrough(f)) return;
-        colliders.push([
-          wx(r[0]),
-          wz(r[1]),
-          wx(r[2]),
-          wz(r[3]),
-          M(Math.min(r[2] - r[0], r[3] - r[1])),
-        ]);
+        if (isWalkThrough(f)) lintels.push({ ...rectBlocker(r), ...openingGap(f) });
+        else
+          colliders.push([
+            wx(r[0]),
+            wz(r[1]),
+            wx(r[2]),
+            wz(r[3]),
+            M(Math.min(r[2] - r[0], r[3] - r[1])),
+          ]);
       });
     }
     if (placed) return;
@@ -4717,6 +4814,7 @@ function buildArchFrom(source: ArchSource) {
     ...SLIDES.map((s): [Rect, number] => [s.rect, s.v ? 2.4 : 2.1]),
   ].forEach(([r, h]) => {
     if (top > h) wallBox(r, h, top);
+    lintels.push({ ...rectBlocker(r), high: h });
   });
   WINS.forEach((r, i) => {
     const sill = i === 0 ? 1.4 : i >= 6 ? 0.45 : 0.9,
@@ -4781,6 +4879,7 @@ function buildArchFrom(source: ArchSource) {
     if (closed - opened > Math.PI) opened += Math.PI * 2;
     registerDoor(
       [{ node: pivot, axis: 'turn', closed, opened, from: 0, to: L }],
+      dh,
       !swing.startsClosed,
     );
     archUp.add(pivot);
@@ -4836,6 +4935,7 @@ function buildFurn() {
   furnitureBuilds++;
   transform?.detach();
   clearGroup(furnG);
+  const { lights } = wiredLights();
   state.furniture
     .filter((f) => !f.type.startsWith('window') && !f.type.startsWith('door'))
     .forEach((f, rank) => {
@@ -4876,6 +4976,7 @@ function buildFurn() {
         pendingFurnitureAssets.add(assetReady);
       } else {
         const group = buildFurniture(f, state.furniture);
+        wireLamps(group, f, lights.get(f.id));
         layerFurniture(group, rank);
         furnG.add(group);
       }
@@ -5028,6 +5129,7 @@ function sync(force?: boolean) {
     }
   }
   if (built) refreshStudyShadows();
+  if (inited) lightLamps();
   if (force || l !== sigLabels) {
     sigLabels = l;
     buildLabels();
@@ -5227,6 +5329,164 @@ function updateSunPath(current: { azimuth: number; altitude: number }) {
   disc.visible = current.altitude > 0;
   disc.position.copy(centre).addScaledVector(sunDirection(current, north), radius);
 }
+type LampNode = THREE.Object3D & {
+  isPointLight?: boolean;
+  intensity?: number;
+  material?: THREE.Material;
+};
+const switched = new Map<string, boolean>();
+let lampTime = { night: false, dusk: false };
+const darkLevels = [0, 0.4, 0.8, 1.2, 1.8];
+let darkLevel = 1,
+  skyLight = 1.1;
+const wiredLights = () =>
+  lightCircuits({
+    rooms: ROOMS,
+    furniture: state.furniture,
+    homeFurniture: allFurniture(state),
+    systems: state.systems,
+  });
+function lampLevel({ light, isLocalLamp }: THREE.Object3D['userData']): number {
+  const { night, dusk } = lampTime;
+  return Number(switched.get(light) ?? (night || (isLocalLamp && dusk ? 0.45 : 0)));
+}
+function allLights(): Map<string, boolean> {
+  const { circuits } = wiredLights(),
+    found = new Map([...circuits].map((light) => [light, lampLevel({ light }) > 0]));
+  const add = (o: LampNode): void => {
+    if (o.isPointLight && o.visible && o.userData.light)
+      found.set(o.userData.light, lampLevel(o.userData) > 0);
+  };
+  lampG.children.forEach(add);
+  if (opt.furn) furnG.traverse(add);
+  return found;
+}
+function lightLamps(time = lampTime): void {
+  lampTime = time;
+  renderDirty = true;
+  const { rooms } = wiredLights();
+  hemi.intensity = opt.mode === 'walk' ? Math.max(skyLight, darkLevels[darkLevel]) : skyLight;
+  lampG.children.forEach((o: LampNode) => {
+    const replaced = opt.furn && rooms.has(o.userData.room),
+      level = lampLevel(o.userData);
+    if (o.isPointLight) {
+      o.visible = !replaced;
+      o.intensity = 6 * level;
+    } else {
+      o.visible = o.userData.shown && !replaced;
+      (o.material as THREE.MeshStandardMaterial).emissiveIntensity =
+        level > 0 ? 2 : dimmed() ? 0 : 0.3;
+    }
+  });
+  furnG.traverse((o: LampNode) => {
+    const { light, nightIntensity, glow, wash } = o.userData;
+    if (!light) return;
+    const level = lampLevel(o.userData),
+      shines = level > 0 || (!dimmed() && !switched.has(light));
+    if (o.isPointLight) o.intensity = nightIntensity * level;
+    if (glow) (o.material as THREE.MeshStandardMaterial).emissiveIntensity = shines ? glow : 0;
+    if (wash) o.visible = shines;
+  });
+  shadeLamps();
+  dimMaterials();
+}
+function shadeLamps(): void {
+  const shaded = switched.size > 0 || wiredLights().lights.size > 0;
+  blockLamps(shaded ? lampWalls : null, shaded ? doors.flatMap(leafBlockers) : []);
+}
+function leafBlockers({ top, leaves }: SceneDoor): LampBlocker[] {
+  const low = top < opt.cut ? top + 0.03 : undefined;
+  return leaves.flatMap(({ node, from, to }) => {
+    if (node.children.some((child) => (child as THREE.Mesh).material === glassMat)) return [];
+    node.updateWorldMatrix(true, false);
+    node.localToWorld(leafStart.set(from, 0, 0));
+    node.localToWorld(leafEnd.set(to, 0, 0));
+    return [{ ...wallBlocker([leafStart.x, leafStart.z, leafEnd.x, leafEnd.z, 0.04]), low }];
+  });
+}
+function wireLamps(
+  group: THREE.Group,
+  f: Furniture,
+  point?: { light: string; share: number },
+): void {
+  if (point) {
+    const ceiling = f.type === 'ceilinglight',
+      light = new THREE.PointLight(0xffd9a8, 0, 7, 1.6),
+      { elev, h } = serviceMounting[ceiling ? 'ceilinglight' : 'sconce'];
+    light.position.set(
+      0,
+      ceiling ? M(f.elev ?? elev) - 0.1 : M((f.elev ?? elev) + (f.h ?? h) / 2),
+      ceiling ? 0 : 0.1,
+    );
+    light.userData.nightIntensity = (ceiling ? 6 : 3) * point.share;
+    group.add(light);
+  }
+  let lamp = false;
+  group.traverse((o: LampNode) => (lamp ||= Boolean(o.isPointLight)));
+  if (!lamp) return;
+  group.traverse((o: LampNode) => {
+    const material = o.material as THREE.MeshStandardMaterial | undefined;
+    if (material?.userData.glow) {
+      o.userData.glow = material.emissiveIntensity;
+      o.material = material.clone();
+    }
+    if (o.isPointLight || o.userData.glow || o.userData.wash)
+      Object.assign(o.userData, { light: point?.light ?? f.id, isLocalLamp: !point });
+  });
+}
+function lightAt({ object, point }: THREE.Intersection): { light?: string; far: boolean } {
+  if (object.userData.room) return { light: object.userData.light, far: true };
+  let owner: THREE.Object3D | null = object;
+  while (owner && !owner.userData.fid && !owner.userData.door) owner = owner.parent;
+  const aimed = owner
+    ? getF(owner.userData.fid)
+    : switchBeside(
+        { x: point.x * 1000 + OX, y: point.z * 1000 + OY, height: point.y * 1000 },
+        state.furniture,
+      );
+  if (aimed?.type === 'switch') {
+    const { system } = aimed;
+    return { light: system && wiredLights().circuits.has(system) ? system : undefined, far: false };
+  }
+  let light: string | undefined;
+  owner?.traverse((o: LampNode) => {
+    const near =
+      !o.userData.isLocalLamp ||
+      aimed?.type === 'floorlamp' ||
+      o.getWorldPosition(lampSpot).distanceTo(point) < 0.4;
+    if (o.isPointLight && near) light = o.userData.light;
+  });
+  return { light, far: true };
+}
+const lampSpot = new THREE.Vector3();
+function useLight(hit: THREE.Intersection, reach: number): boolean {
+  const { light, far } = lightAt(hit);
+  if (!light || hit.distance > (far ? Math.max(reach, 6) : reach)) return false;
+  switched.set(light, !allLights().get(light));
+  lightLamps();
+  return true;
+}
+function useLightKey(key: string, code: string): void {
+  const step = '+='.includes(key) ? 1 : '-_'.includes(key) ? -1 : 0;
+  if (code === 'KeyL') {
+    const lights = allLights(),
+      lit = ![...lights.values()].every(Boolean);
+    for (const id of lights.keys()) switched.set(id, lit);
+  } else if (step) darkLevel = Math.max(0, Math.min(darkLevels.length - 1, darkLevel + step));
+  else return;
+  lightLamps();
+}
+function dimMaterials(): void {
+  ceilingMats.forEach((daylit, m) => {
+    m.emissiveIntensity = dimmed() ? hemi.intensity * 0.12 + (daylit ? daylight : 0) : daylight;
+  });
+  matCache.forEach(dimMaterial);
+  for (const group of [furnG, levelsG])
+    group.traverse((o) => {
+      const { material } = o as THREE.Mesh;
+      if (material) [material].flat().forEach((m) => dimMaterial(m as THREE.MeshStandardMaterial));
+    });
+}
 function applyStudyLight() {
   renderDirty = true;
   updateShadowBounds();
@@ -5245,35 +5505,16 @@ function applyStudyLight() {
   camera.updateProjectionMatrix();
   sun.intensity = altitude <= 0 ? 0 : 1.4 + day * 3.4;
   sun.color.setHSL(0.08, 0.3 + low * 0.55, 0.9 - low * 0.2);
-  hemi.intensity = 0.08 + twilight * 0.44;
-  setCeilingBounce(night ? 0 : 0.25 + day * 0.25);
+  skyLight = 0.08 + twilight * 0.44;
+  daylight = day * 0.5;
   const isHand = editorPreferences.renderStyle === 'handDrawn';
   const sky = new THREE.Color(0x1c2130)
     .lerp(new THREE.Color(0xefc9a3), clamp01((altitude + 8) / 9))
     .lerp(new THREE.Color(isHand ? 0xf6ede0 : 0xf8f6f0), clamp01(altitude / 14));
   scene.background = sky;
   (ground.material as THREE.MeshStandardMaterial).color.copy(sky);
-  lampG.children.forEach(
-    (
-      o: THREE.Object3D & { isPointLight?: boolean; intensity?: number; material?: THREE.Material },
-    ) => {
-      if (o.isPointLight) o.intensity = night ? 6 : 0;
-      else (o.material as THREE.MeshStandardMaterial).emissiveIntensity = night ? 2 : 0.3;
-    },
-  );
-  furnG.traverse((o: THREE.Object3D & { intensity?: number }) => {
-    if (o.userData?.isLocalLamp)
-      o.intensity = night
-        ? o.userData.nightIntensity || 2.5
-        : altitude < 6
-          ? (o.userData.nightIntensity || 2.5) * 0.45
-          : 0;
-  });
+  lightLamps({ night, dusk: altitude < 6 });
   renderer.toneMappingExposure = night ? 1.25 : 1.05;
-  envK = 0.15 + twilight * 0.85;
-  matCache.forEach((m) => {
-    if (m.envMap) m.envMapIntensity = m.userData.env * envK;
-  });
   updateSunPath(position);
 }
 function setSunStudy(next?: { active: boolean; date: string; minutes: number; site: Site | null }) {
@@ -5318,34 +5559,14 @@ function applyLight() {
   updateShadowBounds();
   sun.color.setHSL(0.09, 0.5 + warm * 0.4, 0.92 - warm * 0.12);
   sun.intensity = opt.night ? 0.05 : 1.4 + Math.sin(Math.PI * t) * 1.6;
-  hemi.intensity = opt.night ? 0.12 : 1.1;
-  setCeilingBounce(opt.night ? 0 : 0.5);
+  skyLight = opt.night ? 0.12 : 1.1;
+  daylight = opt.night ? 0 : 0.5;
   const isHand = editorPreferences.renderStyle === 'handDrawn';
   const dayBg = isHand ? 0xf6ede0 : 0xf8f6f0;
   scene.background = new THREE.Color(opt.night ? 0x1c2130 : dayBg);
   (ground.material as THREE.MeshStandardMaterial).color.set(opt.night ? 0x2a2e38 : dayBg);
-  lampG.children.forEach(
-    (
-      o: THREE.Object3D & { isPointLight?: boolean; intensity?: number; material?: THREE.Material },
-    ) => {
-      if (o.isPointLight) o.intensity = opt.night ? 6 : 0;
-      else (o.material as THREE.MeshStandardMaterial).emissiveIntensity = opt.night ? 2 : 0.3;
-    },
-  );
-  furnG.traverse((o: THREE.Object3D & { intensity?: number }) => {
-    if (o.userData?.isLocalLamp) {
-      o.intensity = opt.night
-        ? o.userData.nightIntensity || 2.5
-        : opt.hour >= 17 || opt.hour <= 7
-          ? (o.userData.nightIntensity || 2.5) * 0.45
-          : 0;
-    }
-  });
+  lightLamps({ night: opt.night, dusk: opt.hour >= 17 || opt.hour <= 7 });
   renderer.toneMappingExposure = opt.night ? 1.25 : 1.05;
-  envK = opt.night ? 0.15 : 1;
-  matCache.forEach((m) => {
-    if (m.envMap) m.envMapIntensity = m.userData.env * envK;
-  });
 }
 
 const ease = (t: number): number => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -5742,11 +5963,24 @@ function aim(e?: { clientX: number; clientY: number }): void {
     const r = renderer.domElement.getBoundingClientRect();
     ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, (-(e.clientY - r.top) / r.height) * 2 + 1);
   }
+  camera.updateMatrixWorld();
   ray.setFromCamera(ptr, camera);
 }
-function toggleDoor(e?: { clientX: number; clientY: number }, reach: number = Infinity): void {
+function useAimed(e?: { clientX: number; clientY: number }, reach: number = Infinity): void {
   aim(e);
-  for (const h of ray.intersectObjects([...(opt.furn ? [furnG] : []), archUp], true)) {
+  const hits = ray.intersectObjects([...(opt.furn ? [furnG] : []), archUp, lampG], true),
+    solid = hits.find(({ object }) => {
+      const { isMesh, visible, material, userData } = object as SceneNode;
+      return isMesh && visible && !userData.opening && material !== glassMat;
+    });
+  const doorway = hits.some(
+    ({ distance, object }) =>
+      distance <= reach &&
+      object.userData.opening &&
+      doors.some(({ id }) => id === object.userData.opening),
+  );
+  if (solid && (solid.distance <= reach || !doorway) && useLight(solid, reach)) return;
+  for (const h of hits) {
     if (h.distance > reach) return;
     const hit = h.object as SceneNode;
     if (!hit.isMesh || !hit.visible) continue;
@@ -5888,8 +6122,13 @@ const HINT_ORBIT = () =>
 const HINT_TOUCHWALK = () => tr('ui.editor.joystick.moves.drag.to.look.tap.doors.to.open');
 const HINT_WALK = () => tr('ui.editor.wasd.moves.mouse.looks.shift.runs.e.opens.doors.esc.pauses');
 function syncHint3d() {
-  $('#hint3d').textContent =
-    opt.mode === 'orbit' ? HINT_ORBIT() : touchWalk ? HINT_TOUCHWALK() : HINT_WALK();
+  const hint = opt.mode === 'orbit' ? HINT_ORBIT() : touchWalk ? HINT_TOUCHWALK() : HINT_WALK(),
+    lights = opt.mode === 'walk' && allLights().size > 0;
+  $('#hint3d').textContent = !lights
+    ? hint
+    : touchWalk
+      ? `${hint} · ${tr('ui.walk.switch.tap')}`
+      : `${hint} · ${tr('ui.walk.switch.click')} · ${tr('ui.walk.lights.keys')}`;
 }
 let touchWalk = false;
 const joy: { x: number; y: number; id: number | null } = { x: 0, y: 0, id: null },
@@ -5955,7 +6194,9 @@ function forgetWalkContext() {
   lastWalk = null;
 }
 window.addEventListener('floorplan:project-change', ((event: CustomEvent) => {
-  if (event.detail?.type === 'open') forgetWalkContext();
+  if (event.detail?.type !== 'open') return;
+  forgetWalkContext();
+  switched.clear();
 }) as EventListener);
 window.addEventListener('floorplan:level-change', forgetWalkContext);
 function rememberWalker() {
@@ -6054,6 +6295,7 @@ function setMode(m: string): void {
     flyTo(viewState.readOnly ? isoFrom(planPose()) : isoWhole());
   }
   showLabels(opt.labels && m === 'orbit');
+  lightLamps();
   archUp.traverse((o) => {
     if (o.userData.walkOnly) o.visible = m === 'walk';
   });
@@ -6157,11 +6399,14 @@ function climb(dt: number): void {
 addEventListener('keydown', (e) => {
   if (!active || (e.target as Element).matches('input,select,textarea')) return;
   keys[e.code] = true;
-  if (opt.mode === 'walk' && e.code === 'KeyE') {
-    toggleDoor(undefined, 2.5);
-  }
+  if (opt.mode !== 'walk') return;
+  if (e.code === 'KeyE') useAimed(undefined, 2.5);
+  else if (!e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) useLightKey(e.key, e.code);
 });
 addEventListener('keyup', (e) => (keys[e.code] = false));
+document.addEventListener('mousedown', (e) => {
+  if (active && opt.mode === 'walk' && walkCtl.isLocked && e.button === 0) useAimed(undefined, 2.5);
+});
 
 function syncModeBtns() {
   document
@@ -6226,6 +6471,7 @@ function bindUI() {
         if (k === 'furn') {
           furnG.visible = opt.furn;
           if (!opt.furn && ui.sel?.kind === 'furn') select(null);
+          lightLamps();
         }
         if (k === 'labels') showLabels(opt.labels && opt.mode === 'orbit' && !anim);
         if (k === 'night') applyLight();
@@ -6295,6 +6541,7 @@ function loop(timestamp = 0) {
       leaf.cur += (target - leaf.cur) * Math.min(1, dt * 6);
       poseLeaf(leaf, leaf.cur);
     }
+  if (doorsMoving) shadeLamps();
   updateSel();
   if (!renderDirty && !moving && !doorsMoving) return;
   renderDirty = false;
@@ -6892,10 +7139,15 @@ registerScene({
   syncSoon,
   setSplit,
   furnitureBuilds: () => furnitureBuilds,
-  walkTo: (x: number, y: number, toward?: Point) => {
+  walkTo: (x: number, y: number, toward?: Point & { height?: number }) => {
     camera.position.set(wx(x), eye, wz(y));
     climb(1);
-    if (toward) camera.lookAt(wx(toward.x), camera.position.y - 0.2, wz(toward.y));
+    if (toward)
+      camera.lookAt(
+        wx(toward.x),
+        toward.height === undefined ? camera.position.y - 0.2 : M(toward.height),
+        wz(toward.y),
+      );
     return { y: camera.position.y, level: state.activeLevelId || null };
   },
   walker: () => ({ x: camera.position.x * 1000 + OX, y: camera.position.z * 1000 + OY }),
@@ -6904,6 +7156,7 @@ registerScene({
       id,
       leaves: leaves.map(({ open, cur }) => ({ open, amount: cur })),
     })),
+  lights: () => [...allLights()].map(([id, lit]) => ({ id, lit })),
   standingHeight: () => standingOn(camera.position.x, camera.position.z).height,
   balustrades: () => {
     const found: unknown[] = [];

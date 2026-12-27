@@ -42,7 +42,7 @@ Comparing tools? See [six floor planners compared](https://floorcery.app/compare
 
 **See**
 
-- A lit 3D model you can orbit or walk through, opening doors as you go, alone or side by side with the plan.
+- A lit 3D model you can orbit or walk through, opening doors and turning lights on and off as you go, alone or side by side with the plan.
 - The current level, the levels below it, or the whole house in 3D. Walk up a linked staircase.
 - A sunlight study for any city and date, in 3D and on the 2D plan.
 - Eye-level photo render input: `prepare_render` frames any room as an interior photographer would, or from a camera you place yourself, and returns a clean reference image with a brief of the finishes and furniture in view, ready for your own image model. The hosted app turns it into a realistic picture.
