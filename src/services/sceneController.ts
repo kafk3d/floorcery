@@ -102,10 +102,11 @@ export type SceneController = {
   walkTo: (
     x: number,
     y: number,
-    toward?: { x: number; y: number },
+    toward?: { x: number; y: number; height?: number },
   ) => { y: number; level: string | null };
   walker: () => { x: number; y: number };
   walkDoors: () => { id?: string; leaves: { open: boolean; amount: number }[] }[];
+  lights: () => { id: string; lit: boolean }[];
   standingHeight: () => number;
   balustrades: () => unknown[];
   levelGroups: () => { id: string; y: number; meshes: number }[];

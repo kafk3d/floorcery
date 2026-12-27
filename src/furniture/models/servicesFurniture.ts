@@ -99,6 +99,7 @@ function materials(f: Furniture) {
       clearcoat: metalness ? 0 : 0.35,
       clearcoatRoughness: 0.4,
       emissive: new THREE.Color(color).multiplyScalar(metalness ? 0.04 : 0.1),
+      userData: { daylit: 1 },
       ...extra,
     });
   return {
@@ -114,6 +115,7 @@ function materials(f: Furniture) {
       metalness: 0.75,
       roughness: 0.2,
       emissive: '#2a2c2e',
+      userData: { daylit: 1 },
     }),
     pvc: new THREE.MeshStandardMaterial({ color: '#9fa5aa', roughness: 0.55 }),
     cold: new THREE.MeshStandardMaterial({ color: '#2f7fd1', roughness: 0.35 }),
@@ -124,6 +126,7 @@ function materials(f: Furniture) {
       emissive: '#ffe7b8',
       emissiveIntensity: 1.1,
       roughness: 0.25,
+      userData: { glow: true },
     }),
   };
 }

@@ -283,6 +283,8 @@ Limits: `rise` 1200 to 5000, `steps` 8 to 30 (computed from the rise until set; 
 }
 ```
 
+Switches and light points on the same circuit work together in the 3D walk: using a switch turns the circuit's lights on or off. A light point without such a circuit can still be clicked there.
+
 `updateSystem` changes `name`, `label`, `location`, `notes`, `rating` or `protection` (`null` clears an optional field), and `removeSystem` deletes a system and disconnects its points in the same undo step. `updateFurniture` `patch.system: null` disconnects one point; `addFurniture` accepts `properties.system`. Connecting a point to an incompatible or unknown system fails with `INVALID_SYSTEM` or `NOT_FOUND`. `get_systems` answers questions such as "which breaker do I switch off for the kitchen sockets?": it returns each system with `pointCount` and its points (object ID, type, name, room, wall ID, face and distances from both inner corners, centre height), points not yet connected grouped by the kind they need, and the connection rules. Systems store endpoints and membership only, never cable or pipe routes, so they are no substitute for isolating and testing before work.
 
 `get_work_plan` returns the renovation as ordered packages with quantities, durations in working days, day ranges and dates when a start date is set, affected room IDs, status and known cost, plus the total, finish date and each room's out-of-use days. `updateWorkPlan` takes a `patch` with `startDate` (`YYYY-MM-DD` or `null`), `excluded` package IDs and a partial `status` map (`todo`, `doing`, `done`). Durations are rough single-crew estimates.

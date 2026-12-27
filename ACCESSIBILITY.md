@@ -10,7 +10,7 @@ This statement covers the open-source editor in this repository and the hosted a
 - **Editing the plan without a pointer.** Press Enter or Space on a library item to place it. A selected object moves with the arrow keys (10 mm, or 100 mm with Shift), rotates with R and is deleted with Delete. Its size and rotation can be typed in the properties panel. Ctrl or Cmd+Z undoes any change. Other shortcuts: F fits the plan, + and − zoom, Page Up and Page Down change level, T switches between 2D and 3D, and Shift+T opens the split view.
 - **The plan as text.** Room facts list every wall face of a room with its facing, length, openings and net area. Suggestions, the estimate, the work plan and the home record are lists, not pictures. Every object has a readable ID such as `sofa-otter`.
 - **Working through an AI agent.** Through the [MCP server](docs/MCP.md), an AI client you already use can read rooms, walls and measurements and make validated edits as text. Each change can be undone.
-- **3D.** You can walk through the model with the arrow keys or W, A, S and D. Camera transitions are skipped when your system asks for reduced motion.
+- **3D.** You can walk through the model with the arrow keys or W, A, S and D. E opens doors and uses lamps and light switches, L turns all lights on or off, and + and − change how much you see in the dark. Camera transitions are skipped when your system asks for reduced motion.
 - **Languages and devices.** The interface is available in 20 languages, with right-to-left layouts for Arabic and Persian. It works on desktop, tablet and phone, with controls at least 40 px square on touch screens.
 
 ## Known limitations
