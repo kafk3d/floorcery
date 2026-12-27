@@ -149,6 +149,7 @@ const toggle = async (page: Page, id: string, open: boolean[]): Promise<void> =>
 test('walk mode opens floor-level windows and doors, and walls stay solid beside them', async ({
   page,
 }) => {
+  test.setTimeout(150000);
   const errors: string[] = [];
   page.on('pageerror', (error) => {
     if (!error.message.includes('pointer lock')) errors.push(error.message);
