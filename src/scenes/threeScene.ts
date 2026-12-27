@@ -410,6 +410,9 @@ function init() {
   ground.receiveShadow = true;
   scene.add(hemi, sun, sun.target, ground);
   scene.onBeforeRender = castLampShadows;
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    renderDirty = true;
+  });
 
   const pm = new THREE.PMREMGenerator(renderer);
   envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -6520,7 +6523,8 @@ function loop(timestamp = 0) {
   timer.update(timestamp);
   const dt = Math.min(timer.getDelta(), 0.05),
     now = performance.now();
-  const moving = !!anim || !!fly || opt.mode !== 'orbit';
+  const growing = !!anim,
+    moving = growing || !!fly || opt.mode !== 'orbit';
   if (anim) {
     const t = clamp01((now - anim.t0) / anim.dur);
     anim.fn(t);
@@ -6546,8 +6550,10 @@ function loop(timestamp = 0) {
   if (doorsMoving) shadeLamps();
   updateSel();
   if (!renderDirty && !moving && !doorsMoving) return;
+  renderer.shadowMap.autoUpdate = renderDirty || doorsMoving || growing;
   renderDirty = false;
   drawScene();
+  renderer.shadowMap.autoUpdate = true;
   labelRenderer.render(scene, camera);
 }
 
