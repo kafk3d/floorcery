@@ -42,6 +42,7 @@ import {
   pair,
   projectWalls,
   roomPolygon,
+  doorGlassFields,
   startsClosedSchema,
   wallMoveDistance,
 } from './projectGeometry.ts';
@@ -225,6 +226,7 @@ const furniturePatch = z
     topColor: color.optional(),
     drawers: z.boolean().optional(),
     startsClosed: startsClosedSchema.optional(),
+    ...doorGlassFields,
     finish: z
       .enum(serviceOptions.finish)
       .optional()

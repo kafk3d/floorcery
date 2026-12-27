@@ -35,6 +35,7 @@ import {
   point,
   pair,
   areaMeasurementsSchema,
+  doorGlassFields,
   wallSchema,
   roomSchema,
   projectWalls,
@@ -87,6 +88,11 @@ export const architectureSchema = z
               .describe(
                 'true starts the door closed in 3D, false open. By default it starts as the plan draws it, usually open.',
               ),
+            glazed: z
+              .boolean()
+              .optional()
+              .describe('true puts a pane of glass in the leaf, sized by the glass fields.'),
+            ...doorGlassFields,
           })
           .passthrough(),
       )
@@ -217,6 +223,7 @@ const furniture = z
     sashSide: z.enum(sashSides).optional(),
     sashWidth: z.number().int().min(0).max(maxFrontClearance).optional(),
     startsClosed: z.boolean().optional(),
+    ...doorGlassFields,
   })
   .passthrough()
   .superRefine((item, context) => {

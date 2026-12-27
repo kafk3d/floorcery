@@ -155,6 +155,7 @@ export const hingedDoors: ReadonlySet<string> = new Set([
   'door',
   'dooropen',
   'doorentry',
+  'doorglazed',
   'doordouble',
 ]);
 export function furnitureDoorSwings(project: Project, segments: number = 8): DoorSwing[] {

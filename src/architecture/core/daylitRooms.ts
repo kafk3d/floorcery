@@ -1,4 +1,5 @@
 import { pointInPolygon } from './roomSeams.ts';
+import { hasDoorGlass } from './doorGlass.ts';
 import { glazedDoors } from './sunPatches.ts';
 import type { Furniture, Pair, Room } from '../../types/project.ts';
 
@@ -27,7 +28,9 @@ export function daylitRooms({
     found = new Set<string>();
   for (const { cx, cy, d, rot } of [
     ...openings.map(fromRect),
-    ...furniture.filter(({ type }) => type.startsWith('window') || glazedDoors[type]),
+    ...furniture.filter(
+      (item) => item.type.startsWith('window') || glazedDoors[item.type] || hasDoorGlass(item),
+    ),
   ]) {
     const turn = ((rot || 0) * Math.PI) / 180,
       side = (sign: number): string | undefined => {

@@ -1072,6 +1072,18 @@ export const LIB: Library = [
           assetId: 'floorcery:doorglass:glass-sliding-door',
         },
       ],
+      [
+        'doorglazed',
+        'Glazed Door',
+        830,
+        90,
+        '#f3f1ec',
+        {
+          id: 'floorcery:variant:00339',
+          legacyId: 'builtin:8:7',
+          assetId: 'floorcery:doorglazed:glazed-door',
+        },
+      ],
     ],
   },
 ];
