@@ -31,7 +31,9 @@ function reachTexture(lamps: number): THREE.DataTexture {
   return texture;
 }
 
-export const lampAnchor = 'getPointLightInfo( pointLight, geometryPosition, directLight );';
+export const lampAnchor = 'getPointLightInfo( pointLight, geometryPosition, directLight );',
+  lampEnd =
+    'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
 const lampShade = `
     directLight.color *= lampClear( geometryPosition + geometryNormal * 0.03 - pointLight.position, float( UNROLLED_LOOP_INDEX ) );`;
 const lampClear = `
@@ -56,16 +58,23 @@ float lampClear( const in vec3 viewRay, const in float lamp ) {
 }
 `;
 
+function litLamps(shade: string): string {
+  const { lights_fragment_begin: lights } = THREE.ShaderChunk,
+    start = lights.indexOf(lampAnchor) + lampAnchor.length,
+    end = lights.indexOf(lampEnd, start) + lampEnd.length;
+  return `${lights.slice(0, start)}
+    if ( directLight.visible ) {${shade}
+    if ( directLight.color != vec3( 0.0 ) ) {${lights.slice(start, end)}
+    }}${lights.slice(end)}`;
+}
+
 THREE.MeshStandardMaterial.prototype.customProgramCacheKey = () => (shaded ? 'lamps' : '');
 THREE.MeshStandardMaterial.prototype.onBeforeCompile = (shader) => {
-  if (!shaded) return;
-  Object.assign(shader.uniforms, uniforms);
-  shader.fragmentShader =
-    lampClear +
-    shader.fragmentShader.replace(
-      '#include <lights_fragment_begin>',
-      THREE.ShaderChunk.lights_fragment_begin.replace(lampAnchor, `${lampAnchor}${lampShade}`),
-    );
+  if (shaded) Object.assign(shader.uniforms, uniforms);
+  shader.fragmentShader = `${shaded ? lampClear : ''}${shader.fragmentShader.replace(
+    '#include <lights_fragment_begin>',
+    litLamps(shaded ? lampShade : ''),
+  )}`;
 };
 
 export function blockLamps(
