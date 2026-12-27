@@ -1109,6 +1109,7 @@
   "ui.studio.ceiling.color": "天井の色",
   "ui.materials.paint.palette": "塗装カラーパレット",
   "ui.property.drawers": "引き出し前板",
+  "ui.property.starts.closed": "3D で最初は閉じた状態",
   "ui.catalog.clearance": "推奨される計画用クリアランス",
   "ui.catalog.expansion.ph.table": "テクスチャ付き木製テーブル",
   "ui.catalog.expansion.ph.chair": "塗装仕上げの木製チェア",

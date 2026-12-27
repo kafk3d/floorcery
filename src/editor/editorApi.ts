@@ -42,6 +42,7 @@ import {
   pair,
   projectWalls,
   roomPolygon,
+  startsClosedSchema,
   wallMoveDistance,
 } from './projectGeometry.ts';
 import { batchWarnings } from './batchWarnings.ts';
@@ -223,6 +224,7 @@ const furniturePatch = z
     handles: z.boolean().optional(),
     topColor: color.optional(),
     drawers: z.boolean().optional(),
+    startsClosed: startsClosedSchema.optional(),
     finish: z
       .enum(serviceOptions.finish)
       .optional()

@@ -55,9 +55,15 @@ import {
   normalizeArchitecture,
   signatureOfWall,
 } from '../architecture/adapters/legacyLayoutAdapter.ts';
-import { isWalkThrough, openingLeaves, solidSpans } from '../architecture/core/walkOpenings.ts';
+import {
+  isSwingDoor,
+  isWalkThrough,
+  openingLeaves,
+  solidSpans,
+} from '../architecture/core/walkOpenings.ts';
 import { railingHeight, railingParts } from '../architecture/core/railing.ts';
 import { doorHeights } from '../architecture/core/doorHeight.ts';
+import { doorSwing } from '../architecture/core/doorSwing.ts';
 import { levelState } from '../stores/levelState.ts';
 import { normalLayout } from '../catalog/flooring.ts';
 import { plankPatternId, plankTile, shadeColor } from '../materials/plankLayout.ts';
@@ -4340,7 +4346,7 @@ function buildArchFrom(source: ArchSource) {
     base.add(hinge);
     registerDoor(
       [{ node: hinge, axis: 'turn', closed: 0, opened: Math.PI / 2, from: 0, to: width }],
-      true,
+      !f.startsClosed,
       f.id,
     );
     const panel = new THREE.Mesh(
@@ -4372,8 +4378,7 @@ function buildArchFrom(source: ArchSource) {
     const L = M(f.w),
       cx = wx(f.cx),
       cz = wz(f.cy);
-    if (f.type === 'dooropen' || f.type === 'doorentry')
-      addSwingDoor(f, archUp, cx, cz, (-(f.rot || 0) * Math.PI) / 180, L);
+    if (isSwingDoor(f)) addSwingDoor(f, archUp, cx, cz, (-(f.rot || 0) * Math.PI) / 180, L);
     else addOpeningLeaves(f, archUp, [cx, cz], L, [0, Math.min(2.075, top)], horiz ? 0 : 90);
   };
 
@@ -4494,8 +4499,7 @@ function buildArchFrom(source: ArchSource) {
         if (!placedDoors.has(f.id)) {
           placedDoors.add(f.id);
           const span: Pair = [0, Math.min(2.075, height)];
-          if (f.type === 'dooropen' || f.type === 'doorentry')
-            addSwingDoor(f, group, mid, 0, 0, width);
+          if (isSwingDoor(f)) addSwingDoor(f, group, mid, 0, 0, width);
           else addOpeningLeaves(f, group, [mid, 0], width, span, wallAngle, wallAngle);
         }
       } else if (isWalkThrough(f)) {
@@ -4778,11 +4782,15 @@ function buildArchFrom(source: ArchSource) {
         initialDoorIndex;
     pivot.add(leaf, plate, knob);
     const ang = (v: Pair): number => Math.atan2(-v[1], v[0]),
-      closed = ang(d.c);
-    let opened = ang(d.o);
+      swing = doorSwing(d),
+      closed = ang(swing.shut);
+    let opened = ang(swing.open);
     if (opened - closed > Math.PI) opened -= Math.PI * 2;
     if (closed - opened > Math.PI) opened += Math.PI * 2;
-    registerDoor([{ node: pivot, axis: 'turn', closed, opened, from: 0, to: L }], true);
+    registerDoor(
+      [{ node: pivot, axis: 'turn', closed, opened, from: 0, to: L }],
+      !swing.startsClosed,
+    );
     archUp.add(pivot);
   });
   SLIDES.forEach(({ rect: [x0, y0, x1, y1], v }) => {

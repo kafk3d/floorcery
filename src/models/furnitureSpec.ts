@@ -6,6 +6,7 @@ import {
   sashSides,
   supportsSashSwing,
 } from '../architecture/core/windowSpec.ts';
+import { isSwingDoor } from '../architecture/core/walkOpenings.ts';
 import { isSizePreset } from '../data/furnitureSizePresets.ts';
 import {
   serviceMounting,
@@ -136,6 +137,8 @@ const minimumHeights: Record<string, number> = {
   fridge: 1200,
   ovencol: 2000,
 };
+const propertyLabel = (name: string): string =>
+  `ui.property.${name.replace(/[A-Z]/g, (letter) => '.' + letter.toLowerCase())}`;
 const field = (
   key: string,
   min: number,
@@ -149,13 +152,13 @@ const field = (
   max,
   value: Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value as number))) : min,
   step,
-  label: `ui.property.${label.replace(/[A-Z]/g, (letter) => '.' + letter.toLowerCase())}`,
+  label: propertyLabel(label),
   type: 'number',
 });
 const toggle = (key: string, value: boolean): ToggleField => ({
   key,
   value,
-  label: `ui.property.${key}`,
+  label: propertyLabel(key),
   type: 'boolean',
 });
 const choice = (
@@ -265,6 +268,7 @@ export function furniturePropertyFields(
       field('count', 1, 8, f.count ?? 2, 'count', 1),
       toggle('vertical', f.vertical !== false),
     );
+  if (isSwingDoor(f)) fields.push(toggle('startsClosed', f.startsClosed === true));
   if (f.type === 'basecabinet') fields.push(toggle('drawers', f.drawers === true));
   if (hasApplianceClearance(f) || hasDrawerClearance(f))
     fields.push({

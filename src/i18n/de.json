@@ -1109,6 +1109,7 @@
   "ui.studio.ceiling.color": "Deckenfarbe",
   "ui.materials.paint.palette": "Farbpalette",
   "ui.property.drawers": "Schubladenfronten",
+  "ui.property.starts.closed": "In 3D anfangs geschlossen",
   "ui.catalog.clearance": "Empfohlener Planungsabstand",
   "ui.catalog.expansion.ph.table": "Texturierter Holztisch",
   "ui.catalog.expansion.ph.chair": "Lackierter Holzstuhl",

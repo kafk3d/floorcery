@@ -1109,6 +1109,7 @@
   "ui.studio.ceiling.color": "Color del techo",
   "ui.materials.paint.palette": "Paleta de pintura",
   "ui.property.drawers": "Frentes de cajón",
+  "ui.property.starts.closed": "Cerrada al inicio en 3D",
   "ui.catalog.clearance": "Espacio libre recomendado",
   "ui.catalog.expansion.ph.table": "Mesa de madera texturizada",
   "ui.catalog.expansion.ph.chair": "Silla de madera pintada",
