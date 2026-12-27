@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { doorGlassDefaults, doorGlassLimits } from '../architecture/core/doorGlass.ts';
 import { windowSpec } from '../architecture/core/windowSpec.ts';
 import {
   synchronizeWallSegments,
@@ -91,8 +92,21 @@ export const roomSettings = (room: Pick<Room, 'name' | 'mat' | 'use'>): RoomSett
 export const startsClosedSchema = z
   .boolean()
   .describe(
-    'Swing doors (dooropen, doorentry): true starts the door closed in 3D instead of open. The plan symbol stays the same. Other doors always start closed.',
+    'Swing doors (dooropen, doorentry, doorglazed): true starts the door closed in 3D instead of open. The plan symbol stays the same. Other doors always start closed.',
   );
+const glassField = (key: keyof typeof doorGlassLimits, use: string) =>
+  z
+    .number()
+    .int()
+    .min(doorGlassLimits[key][0])
+    .max(doorGlassLimits[key][1])
+    .optional()
+    .describe(`${use} in mm, ${doorGlassDefaults[key]} by default. Kept inside the door leaf.`);
+export const doorGlassFields = {
+  glassWidth: glassField('glassWidth', 'Visible width of the pane of a glazed door'),
+  glassHeight: glassField('glassHeight', 'Visible height of the pane of a glazed door'),
+  glassSill: glassField('glassSill', 'Height of the bottom of the pane above the floor'),
+};
 export const openingSchema = z
   .object({
     id: entityId,
@@ -112,6 +126,7 @@ export const openingSchema = z
       'doorslide',
       'doorfold',
       'doorglass',
+      'doorglazed',
       'windowbuilt',
       'window',
       'windowwide',
@@ -132,6 +147,7 @@ export const openingSchema = z
     sillThickness: z.number().int().min(5).max(200).optional(),
     sillExtend: z.number().int().min(0).max(500).optional(),
     startsClosed: startsClosedSchema.optional(),
+    ...doorGlassFields,
   })
   .strict();
 export const floorPlanSchema = z

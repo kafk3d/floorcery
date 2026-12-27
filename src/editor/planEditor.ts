@@ -248,8 +248,17 @@ import { createEmptyGeometry } from '../layouts/EmptyLayout.ts';
 import { showsCounterFixtures } from '../models/counterFixtures.ts';
 import { houseBounds, resizeArchitecture } from '../models/houseGeometry.ts';
 import { balconyPresets } from '../data/balconyPresets.ts';
-import { defaultDoorHeight } from '../architecture/core/doorHeight.ts';
+import { defaultDoorHeight, doorTop } from '../architecture/core/doorHeight.ts';
+import { isSwingDoor } from '../architecture/core/walkOpenings.ts';
 import { doorSwing } from '../architecture/core/doorSwing.ts';
+import {
+  doorGlassDefaults,
+  doorGlassKeys,
+  doorGlassLimits,
+  doorGlassSize,
+  doorPane,
+  placedLeafHeight,
+} from '../architecture/core/doorGlass.ts';
 import { completeCatalog } from '../data/completeCatalog.ts';
 import { subtractZone } from '../models/roomZones.ts';
 import { createTargetResolver, noteAnchors } from '../homeRecord/notes.ts';
@@ -1125,6 +1134,17 @@ function hdCup(cx: number, cy: number, r: number = 26): string {
     <path d="M${cx + r * 0.85} ${cy - r * 0.3} Q${cx + r * 1.55} ${cy} ${cx + r * 0.85} ${cy + r * 0.3}" fill="none" ${HD_ST}/>`;
 }
 
+const doorGlassColor = '#cdeaf7';
+function doorGlassMark(
+  f: Furniture | null,
+  width: number,
+  x: number,
+  y: number,
+  thickness: number,
+): string {
+  const { left, right } = doorPane(width, placedLeafHeight, f || {});
+  return `<rect data-door-glass x="${x}" y="${y + left}" width="${thickness}" height="${right - left}" fill="${doorGlassColor}" stroke="#5d7285" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+}
 function handDrawnFurnSVG(
   t: string,
   w: number,
@@ -1198,9 +1218,10 @@ function handDrawnFurnSVG(
     case 'doordouble':
     case 'doorslide':
     case 'doorfold':
-    case 'doorglass': {
+    case 'doorglass':
+    case 'doorglazed': {
       const s = hdRc(x, y, w, d, '#eedecb');
-      if (t === 'dooropen' || t === 'doorentry') {
+      if (isSwingDoor({ type: t })) {
         const entry = t === 'doorentry';
         const hingeX = x,
           baseY = y + d / 2,
@@ -1213,7 +1234,8 @@ function handDrawnFurnSVG(
           `<rect x="${hingeX}" y="${baseY - r}" width="${Math.max(thickness * 0.25, 12)}" height="${r}" fill="${doorShade}" opacity=".85"/>`;
         const threshold = `<line x1="${hingeX}" y1="${baseY}" x2="${hingeX + r}" y2="${baseY}" stroke="${entry ? '#be6e3b' : '#c6794b'}" stroke-width="${entry ? 5 : 4}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
         const swing = `<path d="M ${hingeX} ${baseY - r} A ${r} ${r} 0 0 1 ${hingeX + r} ${baseY}" fill="none" stroke="#77716b" stroke-width="1.2" stroke-dasharray="6 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
-        return openLeaf + threshold + swing;
+        const glass = t === 'doorglazed' ? doorGlassMark(f, r, hingeX, baseY - r, thickness) : '';
+        return openLeaf + glass + threshold + swing;
       }
       if (t === 'doorslide' || t === 'doorglass')
         return (
@@ -1936,9 +1958,10 @@ function defaultFurnSVG(
     case 'doordouble':
     case 'doorslide':
     case 'doorfold':
-    case 'doorglass': {
+    case 'doorglass':
+    case 'doorglazed': {
       const s = rc(x, y, w, d, '#eedecb');
-      if (t === 'dooropen' || t === 'doorentry') {
+      if (isSwingDoor({ type: t })) {
         const entry = t === 'doorentry';
         const hingeX = x,
           baseY = y + d / 2,
@@ -1951,7 +1974,8 @@ function defaultFurnSVG(
           `<rect x="${hingeX}" y="${baseY - r}" width="${Math.max(thickness * 0.25, 12)}" height="${r}" fill="${doorShade}" opacity=".85"/>`;
         const threshold = `<line x1="${hingeX}" y1="${baseY}" x2="${hingeX + r}" y2="${baseY}" stroke="${entry ? '#be6e3b' : '#c6794b'}" stroke-width="${entry ? 5 : 4}" vector-effect="non-scaling-stroke"/>`;
         const swing = `<path d="M ${hingeX} ${baseY - r} A ${r} ${r} 0 0 1 ${hingeX + r} ${baseY}" fill="none" stroke="#77716b" stroke-width="1.2" stroke-dasharray="6 5" vector-effect="non-scaling-stroke"/>`;
-        return openLeaf + threshold + swing;
+        const glass = t === 'doorglazed' ? doorGlassMark(f, r, hingeX, baseY - r, thickness) : '';
+        return openLeaf + glass + threshold + swing;
       }
       if (t === 'doorslide' || t === 'doorglass')
         return (
@@ -2738,7 +2762,7 @@ function renderFurn() {
         ? `<rect x="${-f.w / 2 - 80}" y="${-f.d / 2 - 80}" width="${f.w + 160}" height="${f.d + 160}" fill="transparent" pointer-events="all"/>`
         : '';
       let symbol = furnSVG(f.type, f.w, f.d, f.color, f, furnished);
-      const gap = ['dooropen', 'doorentry'].includes(f.type)
+      const gap = isSwingDoor(f)
         ? `<rect data-door-gap x="${-f.w / 2}" y="${-f.d / 2}" width="${f.w}" height="${f.d}" fill="#f4efe6"/>`
         : '';
       if (furnished) {
@@ -2866,6 +2890,12 @@ function renderOpenings() {
     const sweep = d.o[0] * d.c[1] - d.o[1] * d.c[0] > 0 ? 1 : 0;
     const col = d.entry ? '#476657' : '#3d3a34';
     s += `<polygon class="furn cursor-move" data-door="${DOORS.indexOf(d)}" points="${hx},${hy} ${ox},${oy} ${ox + d.c[0] * T},${oy + d.c[1] * T} ${hx + d.c[0] * T},${hy + d.c[1] * T}" fill="#fff" stroke="${col}" stroke-width="${d.entry ? 2 : 1.25}" vector-effect="non-scaling-stroke"/>`;
+    if (d.glazed) {
+      const { left, right } = doorPane(L, doorTop(d, Infinity), d),
+        corner = (along: number, across: number): string =>
+          `${hx + d.o[0] * along + d.c[0] * across},${hy + d.o[1] * along + d.c[1] * across}`;
+      s += `<polygon data-door-glass points="${corner(left, 0)} ${corner(right, 0)} ${corner(right, T)} ${corner(left, T)}" fill="${doorGlassColor}" stroke="${col}" stroke-width="0.85" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+    }
     s += `<path d="M${ox} ${oy}A${L} ${L} 0 0 ${sweep} ${cx} ${cy}" fill="none" stroke="#3d3a34" stroke-width="0.85" vector-effect="non-scaling-stroke" stroke-dasharray="5 3" opacity=".75"/>`;
   });
   SLIDES.forEach(({ rect: [x0, y0, x1, y1], v }) => {
@@ -2908,8 +2938,7 @@ const roundedPoly = (poly: Polygon): Polygon =>
 const boundsOverlap = (a: Rect, b: Rect): boolean =>
   a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
 function furnitureFootprint(f: Furniture): Polygon {
-  const swing = f.type === 'dooropen' || f.type === 'doorentry';
-  const top = swing ? Math.min(-f.d / 2, f.d / 2 - f.w) : -f.d / 2;
+  const top = isSwingDoor(f) ? Math.min(-f.d / 2, f.d / 2 - f.w) : -f.d / 2;
   const a = ((f.rot || 0) * Math.PI) / 180,
     c = Math.cos(a),
     s = Math.sin(a);
@@ -4014,6 +4043,20 @@ type ProductVariant = CatalogItem & { product: NonNullable<CatalogItem['product'
 const checkField = (attributes: string, checked: boolean, label: string): string =>
   `<label class="col-span-full cursor-pointer flex-row! items-center! gap-2! rounded-lg border border-line p-2 text-graphite!"><span class="${checkWrapperClass}"><input type="checkbox" class="${checkInputClass}" ${attributes} ${checked ? 'checked' : ''}><span class="${checkMarkClass}" aria-hidden="true">${iconMarkup('check', 12)}</span></span>${label}</label>`;
 
+const doorGlassLabels = {
+  glassWidth: 'ui.property.glass.width',
+  glassHeight: 'ui.property.glass.height',
+  glassSill: 'ui.property.glass.sill',
+} as const;
+function doorGlassInputs(d: LegacyDoor): string {
+  const shown = doorGlassSize(d.len, doorTop(d, Infinity), d);
+  return doorGlassKeys
+    .map((key) => {
+      const [min, max] = doorGlassLimits[key];
+      return `<label>${tr(doorGlassLabels[key])} (mm)<input type="number" data-door-glass-field="${key}" value="${shown[key]}" min="${min}" max="${max}" step="10"></label>`;
+    })
+    .join('');
+}
 function doorPanel(index: number): string {
   const d = DOORS[index];
   if (!d) return '';
@@ -4025,6 +4068,8 @@ function doorPanel(index: number): string {
     <label>${tr('ui.editor.door.width')} (mm)<input id="dLen" type="number" min="500" max="2500" step="10" value="${d.len}"></label>
     <label>${tr('ui.editor.door.height')} (mm)<input id="dHeight" type="number" min="1000" max="10000" step="10" value="${d.height || defaultDoorHeight}"></label>
     ${checkField('id="dClosed"', doorSwing(d).startsClosed, tr('ui.property.starts.closed'))}
+    ${checkField('id="dGlazed"', d.glazed === true, tr('ui.property.glazed'))}
+    ${d.glazed ? doorGlassInputs(d) : ''}
   </div><div class="[margin-top:8px] muted text-xs leading-relaxed text-mute" >${tr('ui.editor.edit.position.name.and.width.2d.and.3d.update.together')}</div>
   <div class="${actionsClass}"><button class="${btnClass} danger" id="dDel">${tr('ui.editor.delete.door')}</button><button class="${btnClass}" id="back">${tr('ui.back')}</button></div></section>`;
 }
@@ -4062,11 +4107,26 @@ function bindDoorPanel(index: number): void {
       const startsClosed = $<HTMLInputElement>('#dClosed').checked;
       delete d.startsClosed;
       if (startsClosed !== doorSwing(d).startsClosed) d.startsClosed = startsClosed;
+      if ($<HTMLInputElement>('#dGlazed').checked) d.glazed = true;
+      else delete d.glazed;
       state.archVersion = (state.archVersion || 0) + 1;
     });
-  ['dName', 'dX', 'dY', 'dLen', 'dHeight', 'dClosed'].forEach(
+  ['dName', 'dX', 'dY', 'dLen', 'dHeight', 'dClosed', 'dGlazed'].forEach(
     (id) => ($('#' + id).onchange = update),
   );
+  document.querySelectorAll<HTMLInputElement>('[data-door-glass-field]').forEach((input) => {
+    const key = input.dataset.doorGlassField as (typeof doorGlassKeys)[number],
+      [min, max] = doorGlassLimits[key];
+    input.onchange = () =>
+      mutate(() => {
+        const d = DOORS[index],
+          value = input.value ? Math.round(Number(input.value)) : doorGlassDefaults[key];
+        if (!d) return;
+        if (value === doorGlassDefaults[key]) delete d[key];
+        else d[key] = Math.max(min, Math.min(max, value));
+        state.archVersion = (state.archVersion || 0) + 1;
+      });
+  });
   $('#dDel').onclick = () => {
     if (!confirm(tr('ui.editor.delete.door.10saegs'))) return;
     mutate(() => {
