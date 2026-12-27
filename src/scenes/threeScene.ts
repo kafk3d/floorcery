@@ -62,7 +62,7 @@ import {
   solidSpans,
 } from '../architecture/core/walkOpenings.ts';
 import { railingHeight, railingParts } from '../architecture/core/railing.ts';
-import { doorHeights } from '../architecture/core/doorHeight.ts';
+import { doorTop } from '../architecture/core/doorHeight.ts';
 import { doorSwing } from '../architecture/core/doorSwing.ts';
 import { levelState } from '../stores/levelState.ts';
 import { normalLayout } from '../catalog/flooring.ts';
@@ -4710,10 +4710,10 @@ function buildArchFrom(source: ArchSource) {
     )
     .forEach((f) => addBayWindow(f, Math.abs((f.rot || 0) % 180) !== 90));
 
-  const doorSize = (d: (typeof DOORS)[number]) => doorHeights(d, ceilingY * 1000);
-  DOORS.forEach((d) => sunBlocker(d.rect, top, M(doorSize(d).head)));
+  const doorHead = (d: (typeof DOORS)[number]) => M(doorTop(d, ceilingY * 1000));
+  DOORS.forEach((d) => sunBlocker(d.rect, top, doorHead(d)));
   [
-    ...DOORS.map((d): [Rect, number] => [d.rect, M(doorSize(d).head)]),
+    ...DOORS.map((d): [Rect, number] => [d.rect, doorHead(d)]),
     ...SLIDES.map((s): [Rect, number] => [s.rect, s.v ? 2.4 : 2.1]),
   ].forEach(([r, h]) => {
     if (top > h) wallBox(r, h, top);
@@ -4761,7 +4761,7 @@ function buildArchFrom(source: ArchSource) {
   DOORS.forEach((d, initialDoorIndex) => {
     const pivot = new THREE.Group(),
       L = M(d.len),
-      dh = Math.min(M(doorSize(d).leaf), top);
+      dh = Math.min(doorHead(d), top);
     pivot.position.set(wx(d.h[0]), 0, wz(d.h[1]));
     const leaf = box(L, dh, 0.04, mat(d.entry ? '#6b4f3a' : '#efe6d8', { roughness: 0.5 }), L / 2);
     const plate = box(0.13, 0.13, 0.018, metal(), L - 0.14, Math.min(1, dh - 0.06), 0.032);
