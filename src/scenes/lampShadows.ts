@@ -10,11 +10,12 @@ import {
 type Lamp = { x: number; y: number; z: number };
 const uniforms = {
   lampReach: { value: reachTexture(1) },
-  lampRows: { value: 0 },
+  lampRows: { value: 1 },
 };
 let walls: readonly LampBlocker[] | null = null,
   leaves: readonly LampBlocker[] = [],
   stale = false,
+  shaded = false,
   cast: (Lamp & { walls: readonly LampBlocker[]; map: Float32Array })[] = [];
 
 function reachTexture(lamps: number): THREE.DataTexture {
@@ -34,7 +35,7 @@ export const lampAnchor = 'getPointLightInfo( pointLight, geometryPosition, dire
   lampEnd =
     'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
 const lampShade = `
-    if ( lampRows > 0.0 ) directLight.color *= lampClear( geometryPosition + geometryNormal * 0.03 - pointLight.position, float( UNROLLED_LOOP_INDEX ) );`;
+    directLight.color *= lampClear( geometryPosition + geometryNormal * 0.03 - pointLight.position, float( UNROLLED_LOOP_INDEX ) );`;
 const lampClear = `
 uniform sampler2D lampReach;
 uniform float lampRows;
@@ -57,20 +58,23 @@ float lampClear( const in vec3 viewRay, const in float lamp ) {
 }
 `;
 
-function litLamps(): string {
+function litLamps(shade: string): string {
   const { lights_fragment_begin: lights } = THREE.ShaderChunk,
     start = lights.indexOf(lampAnchor) + lampAnchor.length,
     end = lights.indexOf(lampEnd, start) + lampEnd.length;
   return `${lights.slice(0, start)}
-    if ( directLight.visible ) {${lampShade}
+    if ( directLight.visible ) {${shade}
     if ( directLight.color != vec3( 0.0 ) ) {${lights.slice(start, end)}
     }}${lights.slice(end)}`;
 }
 
+THREE.MeshStandardMaterial.prototype.customProgramCacheKey = () => (shaded ? 'lamps' : '');
 THREE.MeshStandardMaterial.prototype.onBeforeCompile = (shader) => {
-  Object.assign(shader.uniforms, uniforms);
-  shader.fragmentShader =
-    lampClear + shader.fragmentShader.replace('#include <lights_fragment_begin>', litLamps);
+  if (shaded) Object.assign(shader.uniforms, uniforms);
+  shader.fragmentShader = `${shaded ? lampClear : ''}${shader.fragmentShader.replace(
+    '#include <lights_fragment_begin>',
+    litLamps(shaded ? lampShade : ''),
+  )}`;
 };
 
 export function blockLamps(
@@ -83,10 +87,14 @@ export function blockLamps(
 }
 
 export function castLampShadows(this: THREE.Scene): void {
-  if (!walls) {
-    uniforms.lampRows.value = 0;
-    return;
+  if (shaded !== Boolean(walls)) {
+    shaded = !shaded;
+    this.traverse((node) => {
+      for (const material of [(node as THREE.Mesh).material].flat())
+        if (material instanceof THREE.MeshStandardMaterial) material.needsUpdate = true;
+    });
   }
+  if (!walls) return;
   const solid = walls,
     lamps: Lamp[] = [];
   this.traverseVisible((node) => {
