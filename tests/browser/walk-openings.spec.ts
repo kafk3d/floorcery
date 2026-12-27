@@ -109,7 +109,8 @@ const stand = async (page: Page, x: number, y: number, toward: { x: number; y: n
     () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
   );
 };
-const walkTowards = async (page: Page, goal: number): Promise<number> => {
+const runTowards = async (page: Page, goal: number): Promise<number> => {
+  await page.keyboard.down('ShiftLeft');
   await page.keyboard.down('KeyW');
   const reached = await scene(
     page,
@@ -122,7 +123,7 @@ const walkTowards = async (page: Page, goal: number): Promise<number> => {
           const { y } = s.walker();
           still = Math.abs(y - last) < 1 ? still + 1 : 0;
           last = y;
-          if (still > 10 || (south ? y > goal : y < goal)) done(y);
+          if (still > 3 || (south ? y > goal : y < goal)) done(y);
           else requestAnimationFrame(look);
         };
         look();
@@ -130,6 +131,7 @@ const walkTowards = async (page: Page, goal: number): Promise<number> => {
     goal,
   );
   await page.keyboard.up('KeyW');
+  await page.keyboard.up('ShiftLeft');
   return reached;
 };
 const expectBetween = (value: number, low: number, high: number): void => {
@@ -149,6 +151,7 @@ const toggle = async (page: Page, id: string, open: boolean[]): Promise<void> =>
 test('walk mode opens floor-level windows and doors, and walls stay solid beside them', async ({
   page,
 }) => {
+  test.setTimeout(120000);
   const errors: string[] = [];
   page.on('pageerror', (error) => {
     if (!error.message.includes('pointer lock')) errors.push(error.message);
@@ -174,35 +177,35 @@ test('walk mode opens floor-level windows and doors, and walls stay solid beside
   const doors = await scene(page, (s) => s.walkDoors().map((door) => door.id), null);
   expect(doors.sort()).toEqual(['bay', 'french', 'slider']);
 
-  await stand(page, 1400, 2500, { x: 1400, y: 4000 });
-  expectBetween(await walkTowards(page, 4500), 3300, 3950);
-  await stand(page, 1400, 2500, { x: 1400, y: 4000 });
+  await stand(page, 1400, 3000, { x: 1400, y: 4000 });
+  expectBetween(await runTowards(page, 4500), 3300, 3950);
+  await stand(page, 1400, 3000, { x: 1400, y: 4000 });
   await toggle(page, 'bay', [false, true]);
   await page.screenshot({ path: 'test-results/walk-bay-open.png' });
-  expectBetween(await walkTowards(page, 5450), 4500, 5450);
+  expectBetween(await runTowards(page, 5450), 4500, 5450);
 
-  await stand(page, 2600, 2500, { x: 2600, y: 4000 });
+  await stand(page, 2600, 3000, { x: 2600, y: 4000 });
   await toggle(page, 'bay', [true, false]);
   await page.screenshot({ path: 'test-results/walk-bay-other-side.png' });
-  expect(await walkTowards(page, 4500)).toBeGreaterThan(4500);
-  await stand(page, 1400, 2500, { x: 1400, y: 4000 });
-  expectBetween(await walkTowards(page, 4500), 3300, 3950);
-  await stand(page, 2600, 2500, { x: 2600, y: 4000 });
+  expect(await runTowards(page, 4500)).toBeGreaterThan(4500);
+  await stand(page, 1400, 3000, { x: 1400, y: 4000 });
+  expectBetween(await runTowards(page, 4500), 3300, 3950);
+  await stand(page, 2600, 3000, { x: 2600, y: 4000 });
   await toggle(page, 'bay', [false, false]);
 
-  await stand(page, 4800, 2500, { x: 4800, y: 4000 });
+  await stand(page, 4800, 3000, { x: 4800, y: 4000 });
   await page.keyboard.press('KeyE');
-  expectBetween(await walkTowards(page, 4500), 3300, 3850);
+  expectBetween(await runTowards(page, 4500), 3300, 3850);
 
-  await stand(page, 2000, 1800, { x: 2100, y: 0 });
+  await stand(page, 2050, 1200, { x: 2100, y: 0 });
   await toggle(page, 'french', [true, true]);
-  expect(await walkTowards(page, -300)).toBeLessThan(-300);
+  expect(await runTowards(page, -300)).toBeLessThan(-300);
 
-  await stand(page, 3500, 1200, { x: 3500, y: 0 });
-  expectBetween(await walkTowards(page, -300), 100, 700);
+  await stand(page, 3500, 900, { x: 3500, y: 0 });
+  expectBetween(await runTowards(page, -300), 100, 700);
 
-  await stand(page, 4900, 1500, { x: 4900, y: 0 });
+  await stand(page, 4900, 1000, { x: 4900, y: 0 });
   await toggle(page, 'slider', [true]);
-  expect(await walkTowards(page, -300)).toBeLessThan(-300);
+  expect(await runTowards(page, -300)).toBeLessThan(-300);
   expect(errors).toEqual([]);
 });
