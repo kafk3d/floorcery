@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "Kąt obrotu (°)",
   "ui.room.multi.selection": "Wybrane meble (elementy: {count})",
   "ui.room.net.floor": "Powierzchnia netto",
+  "ui.room.net.without.balconies": "Bez balkonów",
   "ui.room.net.note": "* Wykusze nie są wliczane; powierzchnie liczone według wewnętrznych wymiarów netto",
   "ui.room.panel": "Właściwości",
   "ui.room.plan.stats": "Statystyki planu",

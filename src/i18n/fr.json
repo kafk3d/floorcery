@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "Angle de rotation (°)",
   "ui.room.multi.selection": "Meubles sélectionnés ({count} éléments)",
   "ui.room.net.floor": "Superficie nette",
+  "ui.room.net.without.balconies": "Hors balcon",
   "ui.room.net.note": "* Les bow-windows sont exclus ; les surfaces sont calculées sur les dimensions intérieures nettes des murs",
   "ui.room.panel": "Propriétés",
   "ui.room.plan.stats": "Statistiques du plan",

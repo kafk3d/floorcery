@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "มุมการหมุน (°)",
   "ui.room.multi.selection": "เฟอร์นิเจอร์ที่เลือก ({count} รายการ)",
   "ui.room.net.floor": "พื้นที่ใช้สอยสุทธิ",
+  "ui.room.net.without.balconies": "ไม่รวมระเบียง",
   "ui.room.net.note": "* ไม่รวมหน้าต่างที่ยื่นจากผนัง พื้นที่ใช้ขนาดผนังด้านในสุทธิ",
   "ui.room.panel": "คุณสมบัติ",
   "ui.room.plan.stats": "สถิติแปลน",

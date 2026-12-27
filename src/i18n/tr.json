@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "Dönme açısı (°)",
   "ui.room.multi.selection": "Seçilen mobilyalar ({count} öğe)",
   "ui.room.net.floor": "Net taban alanı",
+  "ui.room.net.without.balconies": "Balkon hariç",
   "ui.room.net.note": "* Cumbalı pencereler hariçtir; alanlarda net iç duvar boyutları kullanılır",
   "ui.room.panel": "Özellikler",
   "ui.room.plan.stats": "Plan İstatistikleri",

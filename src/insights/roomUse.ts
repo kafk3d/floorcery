@@ -44,6 +44,10 @@ export function furnitureInRoom<T extends Pick<Furniture, 'cx' | 'cy'>>(
       pointInPolygon({ x: item.cx, y: item.cy }, polygon),
   );
 }
+export const isBalcony = (
+  room: { id: string; name: string; poly: Polygon },
+  settings: RoomSettings = {},
+): boolean => inferRoomUse(room, [], settings).use === 'balcony';
 export function inferRoomUse(
   room: { id: string; name: string; poly: Polygon },
   furniture: Furniture[] = [],

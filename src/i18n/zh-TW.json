@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "旋轉角度（°）",
   "ui.room.multi.selection": "多選家具（{count} 件）",
   "ui.room.net.floor": "室內使用面積",
+  "ui.room.net.without.balconies": "不含陽台",
   "ui.room.net.note": "* 飄窗不計入使用面積；依牆體內側淨尺寸計算",
   "ui.room.panel": "屬性",
   "ui.room.plan.stats": "方案統計",

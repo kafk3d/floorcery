@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "زاویه چرخش (°)",
   "ui.room.multi.selection": "مبلمان انتخاب‌شده ({count} مورد)",
   "ui.room.net.floor": "مساحت خالص",
+  "ui.room.net.without.balconies": "بدون بالکن",
   "ui.room.net.note": "* پنجره‌های بیرون‌زده لحاظ نشده‌اند؛ مساحت‌ها بر اساس ابعاد خالص داخلی دیوارها محاسبه می‌شوند",
   "ui.room.panel": "ویژگی‌ها",
   "ui.room.plan.stats": "آمار نقشه",

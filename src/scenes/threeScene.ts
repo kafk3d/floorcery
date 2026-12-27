@@ -26,7 +26,7 @@ import type {
 import { showsCounterFixtures, sinkTapPath } from '../models/counterFixtures.ts';
 import { builtinExtras, builtinExtrasKey } from '../models/builtinExtras.ts';
 import { roomSeamQuads } from '../architecture/core/roomSeams.ts';
-import { inferRoomUse } from '../insights/roomUse.ts';
+import { isBalcony } from '../insights/roomUse.ts';
 import { MATS } from '../data/catalog.ts';
 import bundledMaterials from '../catalog/bundledMaterials.json' with { type: 'json' };
 import { buildExpandedFurniture } from '../furniture/models/expandedFurniture.ts';
@@ -3915,10 +3915,7 @@ function buildArchFrom(source: ArchSource) {
     rooms: ROOMS,
     walls: WALLS,
     voids: [...source.floorVoids, ...source.ceilingVoids],
-    outdoor: (room) =>
-      inferRoomUse({ ...room, name: state.rooms?.[room.id]?.name ?? room.name }, [], {
-        use: state.rooms?.[room.id]?.use,
-      }).use === 'balcony',
+    outdoor: (room) => isBalcony(room, state.rooms?.[room.id]),
   });
   if (wallMat)
     wallMat.color.set(
@@ -4042,12 +4039,7 @@ function buildArchFrom(source: ArchSource) {
       }
       return inside;
     });
-  const indoorRooms = ROOMS.filter(
-    (room) =>
-      inferRoomUse({ ...room, name: state.rooms?.[room.id]?.name ?? room.name }, [], {
-        use: state.rooms?.[room.id]?.use,
-      }).use !== 'balcony',
-  );
+  const indoorRooms = ROOMS.filter((room) => !isBalcony(room, state.rooms?.[room.id]));
   const indoorSide = (f: Furniture): number => {
     const angle = ((f.rot || 0) * Math.PI) / 180,
       reach = (f.d || 200) / 2 + 150,

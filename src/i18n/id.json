@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "Sudut rotasi (°)",
   "ui.room.multi.selection": "Furnitur terpilih ({count} item)",
   "ui.room.net.floor": "Luas lantai bersih",
+  "ui.room.net.without.balconies": "Tanpa balkon",
   "ui.room.net.note": "* Jendela menjorok tidak termasuk; luas dihitung dari dimensi bersih bagian dalam dinding",
   "ui.room.panel": "Properti",
   "ui.room.plan.stats": "Statistik Denah",

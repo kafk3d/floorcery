@@ -558,6 +558,7 @@
   "ui.room.multi.rotation": "زاوية الدوران (°)",
   "ui.room.multi.selection": "الأثاث المحدد ({count} عناصر)",
   "ui.room.net.floor": "المساحة الأرضية الصافية",
+  "ui.room.net.without.balconies": "بدون الشرفات",
   "ui.room.net.note": "* النوافذ البارزة مستبعدة؛ تُحسب المساحات بالأبعاد الداخلية الصافية للجدران",
   "ui.room.panel": "خصائص",
   "ui.room.plan.stats": "إحصائيات المخطط",
