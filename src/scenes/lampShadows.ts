@@ -8,6 +8,7 @@ import {
 } from '../architecture/core/lampReach.ts';
 
 type Lamp = { x: number; y: number; z: number };
+type Twins = Map<THREE.Material, THREE.Material>;
 const uniforms = {
   lampReach: { value: reachTexture(1) },
   lampRows: { value: 1 },
@@ -16,6 +17,8 @@ let walls: readonly LampBlocker[] | null = null,
   leaves: readonly LampBlocker[] = [],
   stale = false,
   shaded = false,
+  twins: Twins = new Map(),
+  unused: Twins[] = [],
   cast: (Lamp & { walls: readonly LampBlocker[]; map: Float32Array })[] = [];
 
 function reachTexture(lamps: number): THREE.DataTexture {
@@ -68,14 +71,87 @@ function litLamps(shade: string): string {
     }}${lights.slice(end)}`;
 }
 
-THREE.MeshStandardMaterial.prototype.customProgramCacheKey = () => (shaded ? 'lamps' : '');
-THREE.MeshStandardMaterial.prototype.onBeforeCompile = (shader) => {
-  if (shaded) Object.assign(shader.uniforms, uniforms);
-  shader.fragmentShader = `${shaded ? lampClear : ''}${shader.fragmentShader.replace(
+function extendShader(shader: THREE.WebGLProgramParametersWithUniforms, lookup: boolean): void {
+  if (lookup) Object.assign(shader.uniforms, uniforms);
+  shader.fragmentShader = `${lookup ? lampClear : ''}${shader.fragmentShader.replace(
     '#include <lights_fragment_begin>',
-    litLamps(shaded ? lampShade : ''),
+    litLamps(lookup ? lampShade : ''),
   )}`;
-};
+}
+
+THREE.MeshStandardMaterial.prototype.customProgramCacheKey = () => (shaded ? 'lamps' : '');
+THREE.MeshStandardMaterial.prototype.onBeforeCompile = (shader) => extendShader(shader, shaded);
+
+function lampTwin(material: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial {
+  const twin = material.clone();
+  twin.customProgramCacheKey = () => 'lamps';
+  twin.onBeforeCompile = (shader) => extendShader(shader, true);
+  return twin;
+}
+
+function withTwins(scene: THREE.Scene, group: Twins, draw: () => void): void {
+  const restore: (() => void)[] = [];
+  scene.traverse((node) => {
+    const mesh = node as THREE.Mesh,
+      { material, frustumCulled } = mesh;
+    if (![material].flat().some((own) => group.has(own))) return;
+    const twinOf = (own: THREE.Material): THREE.Material => group.get(own) ?? own;
+    mesh.material = Array.isArray(material) ? material.map(twinOf) : twinOf(material);
+    mesh.frustumCulled = false;
+    restore.push(() => Object.assign(mesh, { material, frustumCulled }));
+  });
+  try {
+    draw();
+  } finally {
+    for (const undo of restore) undo();
+  }
+}
+
+export async function prepareLampShadows(
+  renderer: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+): Promise<void> {
+  const former = twins,
+    made: Twins = new Map();
+  twins = made;
+  unused = [];
+  let ready: Promise<unknown> | null = null;
+  if (!shaded && renderer.extensions.has('KHR_parallel_shader_compile')) {
+    scene.traverse((node) => {
+      for (const material of [(node as THREE.Mesh).material].flat())
+        if (material instanceof THREE.MeshStandardMaterial && !made.has(material))
+          made.set(material, lampTwin(material));
+    });
+    withTwins(scene, made, () => (ready = renderer.compileAsync(scene, camera)));
+  }
+  former.forEach((twin) => twin.dispose());
+  await ready;
+  if (twins !== made) return;
+  const programs = new Map<unknown, Twins>();
+  made.forEach((twin, material) => {
+    const { currentProgram } = renderer.properties.get(twin) as { currentProgram?: unknown };
+    programs.set(currentProgram, (programs.get(currentProgram) ?? new Map()).set(material, twin));
+  });
+  unused = [...programs.values()];
+}
+
+export function warmLampShadows(
+  renderer: THREE.WebGLRenderer,
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+): void {
+  const group = unused.pop();
+  if (!group || shaded) return;
+  const { shadowMap } = renderer,
+    { autoUpdate } = shadowMap;
+  shadowMap.autoUpdate = false;
+  renderer.setScissorTest(true);
+  renderer.setScissor(0, 0, 1, 1);
+  withTwins(scene, group, () => renderer.render(scene, camera));
+  renderer.setScissorTest(false);
+  shadowMap.autoUpdate = autoUpdate;
+}
 
 export function blockLamps(
   still: readonly LampBlocker[] | null,

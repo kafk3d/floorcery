@@ -58,7 +58,7 @@ import { lightCircuits, switchBeside } from '../furniture/models/lightCircuits.t
 import { serviceMounting } from '../furniture/models/serviceTypes.ts';
 import { wallBlocker, type LampBlocker } from '../architecture/core/lampReach.ts';
 import { nextFrame } from './framePace.ts';
-import { blockLamps, castLampShadows } from './lampShadows.ts';
+import { blockLamps, castLampShadows, prepareLampShadows, warmLampShadows } from './lampShadows.ts';
 import { isStair, stairHeightAt, stairSpec } from '../furniture/models/stairSpec.ts';
 import { convexIntersection, polygonArea } from '../architecture/core/polygonClip.ts';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -6417,6 +6417,7 @@ function setMode(m: string): void {
   archUp.traverse((o) => {
     if (o.userData.walkOnly) o.visible = m === 'walk';
   });
+  if (m === 'walk') void prepareLampShadows(renderer, scene, camera);
 }
 const leafStart = new THREE.Vector3(),
   leafEnd = new THREE.Vector3();
@@ -6665,6 +6666,7 @@ function loop(timestamp = 0) {
   if (!renderDirty && !moving && !doorsMoving) return;
   renderer.shadowMap.autoUpdate = renderDirty || doorsMoving || growing;
   renderDirty = false;
+  warmLampShadows(renderer, scene, camera);
   drawScene();
   renderer.shadowMap.autoUpdate = true;
   labelRenderer.render(scene, camera);

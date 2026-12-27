@@ -51,11 +51,28 @@ const plan = {
   },
 };
 
+const compileInBackground = (): void => {
+  const { prototype } = WebGL2RenderingContext,
+    { getExtension, getProgramParameter } = prototype,
+    done = 0x91b1;
+  Object.assign(prototype, {
+    getExtension(this: WebGL2RenderingContext, name: string): unknown {
+      return name === 'KHR_parallel_shader_compile'
+        ? { COMPLETION_STATUS_KHR: done }
+        : Reflect.apply(getExtension, this, [name]);
+    },
+    getProgramParameter(this: WebGL2RenderingContext, program: WebGLProgram, name: number) {
+      return name === done || getProgramParameter.call(this, program, name);
+    },
+  });
+};
+
 test('walk mode keeps its frame rate, shadow and shader budget', async ({ page }) => {
+  await page.addInitScript(compileInBackground);
   await walkIn(page, plan);
   const seen = await page.evaluate(async () => {
     const scene = (await import('/src/services/sceneController.ts')).sceneController!,
-      { step } = window.walkFrames,
+      { step, lampDraws } = window.walkFrames,
       frames = (count: number) => Array.from({ length: count }, () => step(1000 / 60)),
       press = (code: string, key: string) => {
         for (const type of ['keydown', 'keyup'])
@@ -64,6 +81,12 @@ test('walk mode keeps its frame rate, shadow and shader budget', async ({ page }
       open = () => scene.walkDoors()[0].leaves[0].open,
       sum = (list: ReturnType<typeof step>[], key: 'shadowDraws' | 'programs') =>
         list.reduce((total, frame) => total + frame[key], 0);
+    let prepared = 0;
+    for (let tries = 0; tries < 100 && (!prepared || prepared !== lampDraws()); tries++) {
+      prepared = lampDraws();
+      step(1000 / 60);
+      await new Promise((done) => setTimeout(done, 5));
+    }
     scene.walkTo(3000, 2000, { x: 4000, y: 2000, height: 1000 });
     frames(6);
     const still = frames(30),
@@ -73,8 +96,12 @@ test('walk mode keeps its frame rate, shadow and shader budget', async ({ page }
       moved = open() !== before;
     frames(60);
     press('KeyL', 'l');
-    const lamp = frames(6);
+    const unlit = lampDraws(),
+      lamp = frames(6);
     return {
+      prepared,
+      unlitDraws: unlit - prepared,
+      litDraws: lampDraws() - unlit,
       shown: still.filter(({ shown }) => shown).length,
       stillShadows: sum(still, 'shadowDraws'),
       moved,
@@ -92,5 +119,8 @@ test('walk mode keeps its frame rate, shadow and shader budget', async ({ page }
   expect(seen.doorShadows, 'shadow draws while a door opens').toBeGreaterThan(0);
 
   expect(seen.lampLit).toBe(true);
-  expect(seen.lampPrograms, 'shaders built by the first lamp').toBeLessThanOrEqual(6);
+  expect(seen.lampPrograms, 'shaders built by the first lamp').toBe(0);
+  expect(seen.prepared, 'draws that prepare the lamp shaders').toBeGreaterThan(0);
+  expect(seen.unlitDraws, 'draws with the lamp shaders while no lamp is used').toBe(0);
+  expect(seen.litDraws, 'draws with the lamp shaders once a lamp is used').toBeGreaterThan(0);
 });
