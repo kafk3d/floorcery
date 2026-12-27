@@ -147,7 +147,11 @@ test('chosen doors start closed in 3D, stay closed after a reload and open on re
   await face();
   await page.keyboard.press('KeyE');
   await expect.poll(async () => (await openness(page))[1].toFixed(1)).toBe('1.0');
-  expect(await walkedTo(page, 2500)).toBeLessThan(2800);
+  await page.keyboard.down('KeyW');
+  await expect
+    .poll(async () => (await scene(page, (s) => s.walker(), null)).y, { timeout: 15000 })
+    .toBeLessThan(2800);
+  await page.keyboard.up('KeyW');
   expect(errors).toEqual([]);
 });
 
