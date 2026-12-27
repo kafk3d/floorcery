@@ -4,6 +4,7 @@ import type { Furniture, Pair, Polygon, Room, Wall } from '../../types/project.t
 import type { SunPosition } from '../../services/solarPosition.ts';
 import { convexIntersection, polygonArea } from './polygonClip.ts';
 import { furnitureHeight } from '../../models/furnitureSpec.ts';
+import { doorPane, hasDoorGlass, placedLeafHeight, type DoorGlassFields } from './doorGlass.ts';
 
 export type SunRay = { x: number; y: number; altitude: number };
 export type SunShadow = { id: string; poly: Polygon };
@@ -12,7 +13,8 @@ type SunItem = Pick<
   Furniture,
   'id' | 'type' | 'cx' | 'cy' | 'w' | 'd' | 'rot' | 'elev' | 'h' | 'representationId'
 > &
-  WindowFields;
+  WindowFields &
+  DoorGlassFields;
 type ShadowWall = Pick<Wall, 'id' | 'start' | 'end' | 'thickness' | 'height' | 'type'>;
 type Caster = { id: string; footprint: Polygon; bottom: number; top: number };
 
@@ -39,10 +41,14 @@ export function sunRay(position: SunPosition, north: number = 0): SunRay {
   return { x: -Math.sin(turn), y: Math.cos(turn), altitude: position.altitude };
 }
 
-function glazing(item: SunItem): { sill: number; head: number } | null {
+function glazing(item: SunItem): { sill: number; head: number; width?: number } | null {
   if (/^window/.test(item.type || '')) {
     const spec = windowSpec(item);
     return { sill: spec.sill, head: spec.head };
+  }
+  if (hasDoorGlass(item)) {
+    const { left, right, low, high } = doorPane(item.w, placedLeafHeight, item);
+    return { sill: low, head: high, width: right - left };
   }
   return glazedDoors[item.type] ? { sill: 0, head: glazedDoors[item.type] } : null;
 }
@@ -113,7 +119,7 @@ export function sunShadows(
       };
     })
     .filter((item) => item.top >= lowest);
-  const glass = furniture.filter((item) => glazing(item));
+  const glass = furniture.filter((item) => glazing(item) && !hasDoorGlass(item));
   const hosts = (wall: ShadowWall): boolean =>
     glass.some((item) => {
       const dx = wall.end.x - wall.start.x,
@@ -179,7 +185,7 @@ export function sunPatches(
       room = (front || back)!,
       inward: Pair = [n[0] * sign, n[1] * sign];
     if (ray.x * inward[0] + ray.y * inward[1] <= 0.02) continue;
-    const half = (Number(item.w) || 0) / 2,
+    const half = (glass.width ?? (Number(item.w) || 0)) / 2,
       face: Pair = [item.cx + inward[0] * depth, item.cy + inward[1] * depth],
       a: Pair = [face[0] - u[0] * half, face[1] - u[1] * half],
       b: Pair = [face[0] + u[0] * half, face[1] + u[1] * half],

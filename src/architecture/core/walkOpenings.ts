@@ -20,8 +20,9 @@ const twoPanelWidth = 1400;
 const pocketTravel = 0.85;
 const quarter = Math.PI / 2;
 
-export const isSwingDoor = (f: Pick<Furniture, 'type'>): boolean =>
-  f.type === 'dooropen' || f.type === 'doorentry';
+const swingDoors = new Set(['dooropen', 'doorentry', 'doorglazed']);
+
+export const isSwingDoor = (f: Pick<Furniture, 'type'>): boolean => swingDoors.has(f.type);
 
 export function isWalkThrough(f: OpeningItem): boolean {
   if (f.type.startsWith('door')) return true;

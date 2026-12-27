@@ -6,6 +6,13 @@ import {
   sashSides,
   supportsSashSwing,
 } from '../architecture/core/windowSpec.ts';
+import {
+  doorGlassKeys,
+  doorGlassLimits,
+  doorGlassSize,
+  hasDoorGlass,
+  placedLeafHeight,
+} from '../architecture/core/doorGlass.ts';
 import { isSwingDoor } from '../architecture/core/walkOpenings.ts';
 import { isSizePreset } from '../data/furnitureSizePresets.ts';
 import {
@@ -269,6 +276,13 @@ export function furniturePropertyFields(
       toggle('vertical', f.vertical !== false),
     );
   if (isSwingDoor(f)) fields.push(toggle('startsClosed', f.startsClosed === true));
+  if (hasDoorGlass(f)) {
+    const shown = doorGlassSize(f.w, placedLeafHeight, f);
+    for (const key of doorGlassKeys) {
+      const [min, max] = doorGlassLimits[key];
+      fields.push(field(key, min, max, shown[key]));
+    }
+  }
   if (f.type === 'basecabinet') fields.push(toggle('drawers', f.drawers === true));
   if (hasApplianceClearance(f) || hasDrawerClearance(f))
     fields.push({
