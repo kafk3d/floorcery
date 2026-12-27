@@ -118,6 +118,7 @@ npm test              # source and type checks, unit tests and translation check
 npm run build
 npx playwright install chromium
 npm run test:e2e      # browser and MCP tests, for UI, persistence or MCP changes
+npm run benchmark:walk # frame times of the 3D walk on this machine
 ```
 
 CI runs `npm run format:check`, `npm test`, `npm run build` and `npm run test:e2e`. With a dev server on port 5276, `node scripts/refresh-previews.ts` regenerates the screenshots in this README.

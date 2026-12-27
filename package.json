@@ -22,7 +22,8 @@
     "check:types": "vue-tsc --noEmit",
     "mcp:setup": "node scripts/setup-mcp.ts",
     "brand:icons": "node scripts/build-icons.ts",
-    "benchmark:catalog": "node scripts/benchmark-catalog.ts"
+    "benchmark:catalog": "node scripts/benchmark-catalog.ts",
+    "benchmark:walk": "node scripts/benchmark-walk.ts"
   },
   "dependencies": {
     "@floating-ui/vue": "^2.0.1",
