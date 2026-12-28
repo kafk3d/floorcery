@@ -59,6 +59,7 @@ export const cities = (
     ['Oslo', 'Norway', 59.9139, 10.7522, 'Europe/Oslo'],
     ['Paris', 'France', 48.8566, 2.3522, 'Europe/Paris'],
     ['Prague', 'Czechia', 50.0755, 14.4378, 'Europe/Prague'],
+    ['Pune', 'India', 18.5204, 73.8567, 'Asia/Kolkata'],
     ['Reykjavík', 'Iceland', 64.1466, -21.9426, 'Atlantic/Reykjavik'],
     ['Riga', 'Latvia', 56.9496, 24.1052, 'Europe/Riga'],
     ['Rio de Janeiro', 'Brazil', -22.9068, -43.1729, 'America/Sao_Paulo'],
@@ -114,8 +115,16 @@ export function siteFromCity(city: (typeof cities)[number]): Site {
   };
 }
 
+const legacyZones: Record<string, string> = {
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+  'Europe/Kiev': 'Europe/Kyiv',
+};
+
 export function defaultSite(): Site {
-  const timeZone = browserTimeZone();
+  const reported = browserTimeZone();
+  const timeZone = legacyZones[reported] || reported;
   const city = cities.find((item) => item.timeZone === timeZone);
   if (city) return siteFromCity(city);
   const offset = zoneOffset(timeZone, new Date());
