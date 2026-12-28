@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dayTimes, sunAt, zonedInstant } from '../src/services/solarPosition.ts';
+import { cities, defaultSite } from '../src/data/cities.ts';
 
 const kyiv = { latitude: 50.4501, longitude: 30.5234, timeZone: 'Europe/Kyiv' };
 const newYork = { latitude: 40.7128, longitude: -74.006, timeZone: 'America/New_York' };
@@ -43,4 +44,17 @@ test('zoned instants respect daylight saving offsets', () => {
     zonedInstant('2024-01-15', 12 * 60, 'Europe/Kyiv').toISOString(),
     '2024-01-15T10:00:00.000Z',
   );
+});
+
+test('the default site finds a listed city when the browser reports a legacy time zone name', () => {
+  const previous = process.env.TZ;
+  try {
+    for (const { name, timeZone } of cities) {
+      process.env.TZ = timeZone;
+      assert.equal(defaultSite().timeZone, timeZone, name);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.TZ;
+    else process.env.TZ = previous;
+  }
 });

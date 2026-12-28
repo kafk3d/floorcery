@@ -114,8 +114,16 @@ export function siteFromCity(city: (typeof cities)[number]): Site {
   };
 }
 
+const legacyZones: Record<string, string> = {
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+  'Europe/Kiev': 'Europe/Kyiv',
+};
+
 export function defaultSite(): Site {
-  const timeZone = browserTimeZone();
+  const reported = browserTimeZone();
+  const timeZone = legacyZones[reported] || reported;
   const city = cities.find((item) => item.timeZone === timeZone);
   if (city) return siteFromCity(city);
   const offset = zoneOffset(timeZone, new Date());
