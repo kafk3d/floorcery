@@ -32,7 +32,7 @@
     "@lucide/vue": "^1.96.0",
     "@modelcontextprotocol/sdk": "^1.32.3",
     "pdfjs-dist": "~6.5.438",
-    "three": "^0.188.0",
+    "three": "^0.187.0",
     "vue": "^3.5.48",
     "ws": "^8.23.4",
     "zod": "^4.6.7"
@@ -44,7 +44,7 @@
     "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^22.20.8",
-    "@types/three": "^0.188.0",
+    "@types/three": "^0.187.0",
     "@types/ws": "^8.18.2",
     "@vitejs/plugin-vue": "^6.1.2",
     "@vue/compiler-sfc": "^3.5.47",
