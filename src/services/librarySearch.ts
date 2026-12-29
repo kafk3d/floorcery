@@ -53,6 +53,7 @@ export function searchLibrary<T extends SearchableItem>(
       .trim()
       .toLowerCase(),
     digits = /^[\d.\s-]{6,}$/.test(query) ? query.replace(/\D/g, '') : '',
+    words = digits ? [query] : query.split(/\s+/),
     brand = options.brand?.toLowerCase(),
     category = options.category?.toLowerCase(),
     width = options.maxWidth || Infinity,
@@ -67,7 +68,9 @@ export function searchLibrary<T extends SearchableItem>(
       }
     }
     return (
-      (!query || entry.searchText.includes(query) || (digits && entry.articleDigits === digits)) &&
+      (!query ||
+        words.every((word) => entry.searchText.includes(word)) ||
+        (digits && entry.articleDigits === digits)) &&
       (!brand || entry.brandKey === brand) &&
       (!category || entry.categoryKey === category) &&
       (!options.identity || item.identity === options.identity) &&
