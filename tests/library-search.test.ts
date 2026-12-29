@@ -69,6 +69,15 @@ test('indexed labels, names, categories and tags remain searchable', () => {
   assert.deepEqual(searchLibrary([entry], { category: 'Storage' }), []);
 });
 
+test('words match in any order and every word must match', () => {
+  for (const query of ['IKEA bookcase', 'bookcase ikea', 'billy  ikea storage'])
+    assert.deepEqual(searchLibrary(items, { query }), [items[1]]);
+  assert.deepEqual(searchLibrary(items, { query: 'ikea bench' }), []);
+  const ids = (query: string) => searchCatalog(catalog, { query, limit: 100 }).map(({ id }) => id);
+  assert.ok(ids('IKEA sofa').length > 0);
+  assert.deepEqual(ids('IKEA sofa'), ids('sofa IKEA'));
+});
+
 test('missing height is excluded only when a maximum height is requested', () => {
   assert.deepEqual(searchLibrary(items, { maxHeight: 2020 }), [items[1]]);
   assert.deepEqual(searchLibrary(items, { maxHeight: 2019 }), []);
