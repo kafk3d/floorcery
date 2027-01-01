@@ -102,6 +102,8 @@ The shadows of the sun do not depend on where the visitor stands. The loop draws
 
 three.js works out every point light for every pixel, even a light that is off or out of reach. `lampShadows.ts` wraps that part of the shader so that a pixel skips each lamp that is off, out of reach or behind a wall.
 
+The live view and the 3D PNG exports darken corners and the floor under furniture with ambient occlusion (`src/scenes/ambientOcclusion.ts`). It runs while orbiting, and also while walking at high quality. Low quality, touch screens and pictures above 16 million pixels draw without it, and so does a browser that renders without a graphics card, such as the browser tests and hosted captures: there one frame with occlusion takes long enough to time them out. The occlusion pass leaves out glass, click targets and sun blockers, and does not redraw shadow maps. Measurements and photo render references do not use it.
+
 Measured December 27, 2026 on an Apple M3 Pro, Node v24.22.1, in a 1600 × 1000 window at 2x. Times are medians of three runs; "before" is the version without the changes above.
 
 | Scenario                            | Before  | Now    |

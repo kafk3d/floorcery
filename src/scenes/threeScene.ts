@@ -148,6 +148,7 @@ import { PointerLockControls } from 'three/addons/controls/PointerLockControls.j
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { ambientOcclusion } from './ambientOcclusion.ts';
 
 type SunStudy = { date: string; minutes: number; site: Site };
 type StudyRestore = { cut: number };
@@ -425,6 +426,7 @@ function init() {
   const pm = new THREE.PMREMGenerator(renderer);
   envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
   pm.dispose();
+  drawOccluded = ambientOcclusion(renderer, scene, camera);
   glassMat = new THREE.MeshPhysicalMaterial({
     color: 0xcfe6ef,
     roughness: 0.05,
@@ -4138,14 +4140,14 @@ function buildArchFrom(source: ArchSource) {
     }
     if (r.at) {
       const lamp = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.22, 0.22, 0.02, 32),
+        new THREE.CircleGeometry(0.22, 32).rotateX(Math.PI / 2),
         new THREE.MeshStandardMaterial({
           color: '#fff',
           emissive: '#fff2d6',
           emissiveIntensity: 0.3,
         }),
       );
-      lamp.position.set(wx(r.at[0]), ceilingY - 0.012, wz(r.at[1]));
+      lamp.position.set(wx(r.at[0]), ceilingY - 0.022, wz(r.at[1]));
       lamp.userData = { room: r.id, light: `room:${r.id}`, shown: cut >= ceilingY };
       lampG.add(lamp);
       const pl = new THREE.PointLight(0xffd9a8, 0, 7, 1.6);
@@ -6641,9 +6643,13 @@ function fitDepthRange() {
   camera.updateProjectionMatrix();
 }
 
+let drawOccluded: () => boolean = () => false;
+const occludes = (): boolean =>
+  !COARSE && studio.quality !== 'low' && (opt.mode === 'orbit' || studio.quality === 'high');
+
 function drawScene() {
   if (sun) fitDepthRange();
-  renderer.render(scene, camera);
+  if (!occludes() || !drawOccluded()) renderer.render(scene, camera);
 }
 
 function loop(timestamp = 0) {
