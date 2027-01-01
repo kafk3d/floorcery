@@ -80,6 +80,13 @@ test('agents and saved plans can describe a pane on wall openings and existing d
   assert.equal(hasDoorGlass({ type: 'door' }), false);
 });
 
+test('the pane settings tell agents their unit and default size', () => {
+  const { glassWidth, glassHeight, glassSill } = openingSchema.shape;
+  assert.match(glassWidth.description ?? '', /in mm, 500 by default/);
+  assert.match(glassHeight.description ?? '', /in mm, 1400 by default/);
+  assert.match(glassSill.description ?? '', /in mm, 400 by default/);
+});
+
 test('sunlight comes in through the pane only', () => {
   const room = { id: 'living', poly: square },
     [patch] = sunPatches({ furniture: [door], rooms: [room] }, noon),
